@@ -1,0 +1,545 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Showcase video</title>
+<style>html, body { margin: 0; background: #f5f4f1; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="logo.js"></script>
+<script src="scenes.js"></script>
+<script src="tour.js"></script>
+<script>loadTour();</script>
+<script>
+// A tour as a video: video.html?tour=<id>. Stills come from raw/, live clips from raw/clips/<name>/.
+// On a still, the camera moves to one point at a time and its caption sits beside it; a live clip plays
+// at its real speed with its notes in a corner. Each caption holds for as long as it takes to say it.
+// Open it in a browser to watch; render.mjs calls record() to save it and reads SUBTITLES for the script.
+const W = 1920, H = 1080;
+const INK = "#1d1b22", MUTED = "#5d5966", PAPER = "#f5f4f1", LINE = "#dedbd4", ACCENT = "#7c5cff";
+const FONT = '"Segoe UI", system-ui, sans-serif';
+const ctx = document.getElementById("c").getContext("2d");
+ctx.imageSmoothingQuality = "high";
+const PARTS = resolveTour(TOUR);
+const CREDITS = [
+	"Every frame is the real UniverseView plugin, drawn live: screenshots and screen recordings",
+	"of it running on the example vault in its browser test harness. Nothing is drawn by hand.",
+];
+
+const WPS = 3; // words per second: about 180 a minute, a steady narration pace
+const words = (s) => s.split(/\s+/).filter(Boolean).length;
+const say = (s, min, max) => Math.min(max, Math.max(min, words(s) / WPS));
+const MOVE = 0.8, FADE = 0.5, ZOOM = 1.75;
+
+// The picture's frame on screen (16:10), below a slim header.
+const V = { x: 173, y: 84, w: 1574, h: 984 };
+const K = V.w / 1440;
+
+// ---- Timeline -------------------------------------------------------------------------------------
+const TIMELINE = [];
+let at = 0;
+const add = (part) => { part.start = at; at += part.len; TIMELINE.push(part); return part; };
+add({ kind: "intro", len: 7, say: `${TOUR.title}. ${TOUR.tagline}. Version ${TOUR.version}. Everything you'll see is the real plugin, recorded live.` });
+for (const p of PARTS) {
+	if (p.kind === "chapter") add({ kind: "chapter", len: 3, title: p.title, say: p.title });
+	else if (p.kind === "card") add({ kind: "card", ...p, len: say(p.bullets.join(" "), 6, 20) + 2, say: `${p.title}. ${p.bullets.join(" ")}` });
+	else if (p.kind === "clip") add({ kind: "clip", s: p, len: 1, open: say(`${p.title}. ${p.line}`, 3, 5.5), say: `${p.title}. ${p.line}` });
+	else {
+		const pts = p.videoPoints.map((i) => ({ ...p.points[i], n: i + 1 }));
+		const scene = { kind: "scene", s: p, say: `${p.title}. ${p.line}`, steps: [] };
+		scene.open = say(scene.say, 3.2, 6) + (pts.length ? 0 : 1.5);
+		let t = scene.open;
+		for (const pt of pts) {
+			const hold = say(`${pt.label}. ${pt.text}`, 3.2, 8) + 0.5;
+			scene.steps.push({ p: pt, start: t, hold, say: `${pt.label}. ${pt.text}` });
+			t += MOVE + hold;
+		}
+		scene.len = t + (pts.length ? MOVE + 0.8 : 0.4);
+		add(scene);
+	}
+}
+add({ kind: "outro", len: 9, say: `UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.` });
+let TOTAL = at;
+
+function subtitles() {
+	return TIMELINE.flatMap((x) => {
+		const title = x.s?.title ?? x.title ?? x.kind;
+		if (x.kind === "scene") return [{ start: x.start, end: x.start + x.open, title, say: x.say }, ...x.steps.map((st) => ({ start: x.start + st.start, end: x.start + st.start + MOVE + st.hold, title, say: st.say }))];
+		if (x.kind === "clip") return [{ start: x.start, end: x.start + x.open, title, say: x.say }, ...x.s.notes.map((n, i, all) => ({ start: x.start + n.at, end: x.start + (all[i + 1]?.at ?? x.len), title, say: `${n.label}. ${n.text}` }))];
+		return [{ start: x.start, end: x.start + x.len, title, say: x.say }];
+	});
+}
+
+// ---- Drawing helpers ------------------------------------------------------------------------------
+const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
+const ease = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const out = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+const back = (x) => { x = clamp01(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+function lines(text, width, size, weight) {
+	ctx.font = `${weight} ${size}px ${FONT}`;
+	const rows = [];
+	let line = "";
+	for (const word of text.split(" ")) {
+		const test = line ? line + " " + word : word;
+		if (ctx.measureText(test).width > width && line) { rows.push(line); line = word; } else line = test;
+	}
+	rows.push(line);
+	return rows;
+}
+function text(rows, x, y, size, lh, color, weight, alpha = 1) {
+	ctx.font = `${weight} ${size}px ${FONT}`;
+	ctx.fillStyle = color;
+	ctx.globalAlpha = alpha;
+	rows.forEach((r, i) => ctx.fillText(r, x, y + i * lh));
+	ctx.globalAlpha = 1;
+	return y + rows.length * lh;
+}
+function round(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function card(x, y, w, h, a) {
+	ctx.save(); ctx.globalAlpha = a;
+	ctx.shadowColor = "rgba(30,20,60,0.18)"; ctx.shadowBlur = 36; ctx.shadowOffsetY = 10;
+	round(x, y, w, h, 16); ctx.fillStyle = "#fff"; ctx.fill(); ctx.restore();
+	ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = LINE; round(x, y, w, h, 16); ctx.stroke(); ctx.restore();
+}
+
+const logo = (() => {
+	const img = new Image();
+	img.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" color="${ACCENT}">${LOGO_SVG}</svg>`);
+	return img;
+})();
+function drawLogo(cx, cy, size, t) {
+	// The star grows, the orbit draws itself, the moon arrives on it.
+	ctx.save();
+	ctx.translate(cx, cy); ctx.scale(size / 100, size / 100); ctx.translate(-50, -50);
+	ctx.fillStyle = ACCENT; ctx.strokeStyle = ACCENT;
+	const g = back(t / 0.7);
+	ctx.save(); ctx.translate(50, 50); ctx.scale(g, g); ctx.translate(-50, -50);
+	ctx.fill(new Path2D("M50 10C52.6 35 65 47.4 90 50 65 52.6 52.6 65 50 90 47.4 65 35 52.6 10 50 35 47.4 47.4 35 50 10Z"));
+	ctx.restore();
+	ctx.save(); ctx.translate(50, 50); ctx.rotate(-Math.PI / 6); ctx.lineWidth = 4.5;
+	ctx.beginPath(); ctx.ellipse(0, 0, 47, 17, 0, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 2 * out((t - 0.3) / 1.1)); ctx.stroke();
+	ctx.restore();
+	if (t > 1.2) { ctx.beginPath(); ctx.arc(87, 23, 5.5 * back((t - 1.2) / 0.5), 0, Math.PI * 2); ctx.fill(); }
+	ctx.restore();
+}
+
+const images = new Map();
+const BLOBS = new Map(); // clip frame path -> in-memory copy (see record)
+function image(src) {
+	if (!images.has(src)) { const i = new Image(); i.src = BLOBS.get(src) ?? src; images.set(src, i); }
+	return images.get(src);
+}
+
+// ---- Live clips: frames loaded a little ahead of time, the newest one ready drawn -------------------
+const CLIPS = new Map();
+async function loadClip(name) {
+	const info = await (await fetch(`raw/clips/${name}/frames.json`)).json();
+	// The browser can hand over screencast frames slightly out of order; the lookups below need them in time order.
+	info.frames.sort((a, b) => a.t - b.t);
+	CLIPS.set(name, { ...info, shown: null });
+	return info;
+}
+
+/** Frames small enough to compare: a 64 x 40 grey picture of each. Used by check to find flicker. */
+async function checkClips() {
+	const cv = document.createElement("canvas"); cv.width = 64; cv.height = 40;
+	const g = cv.getContext("2d", { willReadFrequently: true });
+	const results = [];
+	for (const x of TIMELINE.filter((p) => p.kind === "clip")) {
+		const name = x.s.clip;
+		// Frames as they were saved, in saved order: this is what shows flicker in the file itself.
+		const raw = await (await fetch(`raw/clips/${name}/frames.json`)).json();
+		const grey = [];
+		for (const fr of raw.frames) {
+			const img = new Image(); img.src = `raw/clips/${name}/${fr.f}`; await img.decode();
+			g.drawImage(img, 0, 0, 64, 40);
+			const d = g.getImageData(0, 0, 64, 40).data, v = new Float32Array(64 * 40);
+			for (let i = 0; i < v.length; i++) v[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+			grey.push(v);
+		}
+		const diff = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; };
+		const order = raw.frames.map((f, i) => i).sort((a, b) => raw.frames[a].t - raw.frames[b].t);
+		let unordered = 0;
+		for (let i = 1; i < raw.frames.length; i++) if (raw.frames[i].t < raw.frames[i - 1].t - 0.001) unordered++;
+		// Flicker, as played (in time order): A to B to A again, with B quite different from both.
+		let flicker = 0; const at = [];
+		for (let k = 2; k < order.length; k++) {
+			const a = grey[order[k - 2]], b = grey[order[k - 1]], c = grey[order[k]];
+			const ab = diff(a, b), bc = diff(b, c), ac = diff(a, c);
+			if (ab > 3 && bc > 3 && ac < Math.min(ab, bc) * 0.3) { flicker++; at.push(+raw.frames[order[k - 1]].t.toFixed(1)); }
+		}
+		results.push({ clip: name, frames: raw.frames.length, unordered, flicker, at: at.slice(0, 8) });
+	}
+	return results;
+}
+function clipFrame(name, t) {
+	const c = CLIPS.get(name);
+	let lo = 0, hi = c.frames.length - 1;
+	while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (c.frames[mid].t <= t) lo = mid; else hi = mid - 1; }
+	// Ask for the next second or so of frames, and forget those well behind.
+	for (let i = lo; i < Math.min(c.frames.length, lo + 30); i++) image(`raw/clips/${name}/${c.frames[i].f}`);
+	for (let i = Math.max(0, lo - 60); i < lo - 10; i++) images.delete(`raw/clips/${name}/${c.frames[i].f}`);
+	for (let i = lo; i >= 0; i--) {
+		const img = images.get(`raw/clips/${name}/${c.frames[i].f}`);
+		if (img?.complete && img.naturalWidth) { c.shown = img; break; }
+	}
+	return c.shown;
+}
+
+// ---- Parts ------------------------------------------------------------------------------------------
+function header(s) {
+	ctx.drawImage(logo, 173, 26, 34, 34);
+	ctx.font = `600 22px ${FONT}`; ctx.fillStyle = INK; ctx.fillText(`UniverseView ${TOUR.version}`, 218, 52);
+	ctx.textAlign = "right"; ctx.font = `400 22px ${FONT}`; ctx.fillStyle = MUTED;
+	ctx.fillText(`${s.kicker} · ${s.title}`, V.x + V.w, 52); ctx.textAlign = "left";
+}
+
+function intro(t) {
+	drawLogo(W / 2, 360, 200, t + 0.7);
+	ctx.textAlign = "center";
+	const a = out((t - 1.2) / 0.6);
+	const title = lines(TOUR.title, 1500, 76, 650);
+	ctx.globalAlpha = a;
+	text(title.map((r) => r), W / 2, 580 + (1 - a) * 20 - (title.length - 1) * 40, 76, 84, INK, 650, a);
+	const tag = lines(TOUR.tagline, 1300, 32, 400);
+	text(tag, W / 2, 660 + (title.length - 1) * 44, 32, 44, MUTED, 400, out((t - 1.7) / 0.6));
+	text([`Version ${TOUR.version}`], W / 2, 750 + (title.length - 1) * 44 + (tag.length - 1) * 44, 26, 30, ACCENT, 600, out((t - 2.2) / 0.6));
+	text(["Recorded live from the real plugin. Nothing is mocked up."], W / 2, 980, 24, 30, MUTED, 400, out((t - 3) / 0.6));
+	ctx.globalAlpha = 1; ctx.textAlign = "left";
+}
+
+function chapter(part, t) {
+	const n = TIMELINE.filter((x) => x.kind === "chapter");
+	const a = out(t / 0.6);
+	ctx.textAlign = "center";
+	text([`Part ${n.indexOf(part) + 1} of ${n.length}`], W / 2, 480, 26, 30, ACCENT, 600, a);
+	text([part.title], W / 2, 580 + (1 - a) * 16, 76, 84, INK, 650, a);
+	ctx.textAlign = "left";
+}
+
+function bullets(part, t) {
+	const a = out(t / 0.6);
+	text([part.title], 260, 300 + (1 - a) * 16, 64, 72, INK, 650, a);
+	let y = 400;
+	part.bullets.forEach((b, i) => {
+		const bA = out((t - 0.6 - i * 0.5) / 0.5);
+		ctx.globalAlpha = bA; ctx.fillStyle = ACCENT; ctx.beginPath(); ctx.arc(276, y - 11, 7, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+		y = text(lines(b, 1300, 34, 400), 310, y, 34, 46, INK, 400, bA) + 26;
+	});
+}
+
+function outro(t) {
+	drawLogo(W / 2, 250, 140, t + 2);
+	ctx.textAlign = "center";
+	const rows = [
+		[`650 60px ${FONT}`, INK, "UniverseView for Obsidian", 420],
+		[`400 30px ${FONT}`, MUTED, "Install with the BRAT plugin, or from the latest release on GitHub", 485],
+		[`600 30px ${FONT}`, ACCENT, "github.com/StoutCrow/universe-view", 540],
+		[`600 30px ${FONT}`, INK, "Coded entirely by Claude, Anthropic's AI (Opus 5.5 and Sonnet 5.5), directed by Oli_G.", 680],
+		[`400 26px ${FONT}`, MUTED, "This video, its pictures, its sound effects and the scripts that make them were made by Claude (Opus 5.5 and Sonnet 5.5).", 728],
+		[`400 22px ${FONT}`, MUTED, CREDITS[0], 880],
+		[`400 22px ${FONT}`, MUTED, CREDITS[1], 912],
+		[`400 22px ${FONT}`, MUTED, "Example world: the Tudors. Map tiles © OpenStreetMap contributors.", 960],
+	];
+	rows.forEach(([font, color, line, y], i) => { ctx.globalAlpha = out((t - 0.3 - i * 0.3) / 0.6); ctx.font = font; ctx.fillStyle = color; ctx.fillText(line, W / 2, y); });
+	ctx.globalAlpha = 1; ctx.textAlign = "left";
+}
+
+/** Where the camera looks (in screenshot pixels) and how far in, for a point with its caption beside it. */
+function focus(p) {
+	const half = 720 / ZOOM, halfY = 450 / ZOOM;
+	const right = p.x < 820;
+	let cx = p.x + (right ? 1 : -1) * 0.2 * (1440 / ZOOM);
+	cx = Math.min(Math.max(cx, half), 1440 - half);
+	const cy = Math.min(Math.max(p.y, halfY), 900 - halfY);
+	return { cx, cy, s: ZOOM };
+}
+const WIDE = { cx: 720, cy: 450, s: 1 };
+const mix = (a, b, k) => ({ cx: a.cx + (b.cx - a.cx) * k, cy: a.cy + (b.cy - a.cy) * k, s: a.s + (b.s - a.s) * k });
+const toScreen = (cam, p) => ({ x: V.x + V.w / 2 + (p.x - cam.cx) * K * cam.s, y: V.y + V.h / 2 + (p.y - cam.cy) * K * cam.s });
+
+function picture(img, cam) {
+	ctx.save();
+	round(V.x, V.y, V.w, V.h, 14); ctx.clip();
+	ctx.fillStyle = "#fff"; ctx.fillRect(V.x, V.y, V.w, V.h);
+	const tl = toScreen(cam, { x: 0, y: 0 });
+	if (img) ctx.drawImage(img, tl.x, tl.y, 1440 * K * cam.s, 900 * K * cam.s);
+	ctx.restore();
+	ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; round(V.x, V.y, V.w, V.h, 14); ctx.stroke();
+}
+
+function openCard(s, a) {
+	if (a <= 0) return;
+	const rows = lines(s.line, 720, 28, 400);
+	const h = 70 + 56 + rows.length * 38 + 40;
+	const x = V.x + 48, y = V.y + V.h - h - 48;
+	card(x, y, 800, h, a);
+	text([s.kicker], x + 40, y + 56, 24, 30, ACCENT, 600, a);
+	text([s.title], x + 40, y + 112, 48, 56, INK, 650, a);
+	text(rows, x + 40, y + 164, 28, 38, MUTED, 400, a);
+}
+
+function scene(part, t) {
+	const { s, steps } = part;
+	let cam = steps.length ? WIDE : { cx: 720, cy: 450, s: 1 + 0.06 * clamp01(t / part.len) };
+	let cur = -1;
+	steps.forEach((st, i) => {
+		if (t >= st.start) { cur = i; cam = mix(i ? focus(steps[i - 1].p) : WIDE, focus(st.p), ease((t - st.start) / MOVE)); }
+	});
+	const end = part.len - MOVE - 0.8;
+	if (steps.length && t >= end) { cam = mix(focus(steps.at(-1).p), WIDE, ease((t - end) / MOVE)); cur = -1; }
+	header(s);
+	picture(image(`raw/${s.shot}.png`), cam);
+	openCard(s, Math.min(out(t / 0.5), steps.length ? 1 - out((t - part.open + 0.3) / 0.5) : 1));
+	steps.forEach((st, i) => {
+		if (t < st.start + MOVE * 0.6) return;
+		const q = toScreen(cam, st.p);
+		const now = i === cur;
+		const r = now ? 20 * back((t - st.start - MOVE * 0.6) / 0.4) : 15;
+		if (now) {
+			const k = ((t - st.start) % 1.6) / 1.6;
+			ctx.globalAlpha = 0.4 * (1 - k); ctx.strokeStyle = ACCENT; ctx.lineWidth = 3;
+			ctx.beginPath(); ctx.arc(q.x, q.y, 22 + k * 30, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+		}
+		ctx.globalAlpha = now ? 1 : 0.75;
+		ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q.x, q.y, r + 4, 0, Math.PI * 2); ctx.fill();
+		ctx.fillStyle = ACCENT; ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.fill();
+		ctx.fillStyle = "#fff"; ctx.font = `700 ${now ? 20 : 15}px ${FONT}`; ctx.textAlign = "center";
+		ctx.fillText(String(st.p.n), q.x, q.y + (now ? 7 : 5)); ctx.textAlign = "left"; ctx.globalAlpha = 1;
+		if (now) caption(st, q, t - st.start - MOVE);
+	});
+}
+
+function caption(st, q, t) {
+	const a = Math.min(out(t / 0.4), 1 - out((t - st.hold + 0.25) / 0.3));
+	if (a <= 0) return;
+	const width = 560, pad = 30;
+	const head = lines(st.p.label, width - 2 * pad, 34, 650);
+	const body = lines(st.p.text, width - 2 * pad, 27, 400);
+	const h = pad * 2 + head.length * 42 + 10 + body.length * 37;
+	const right = q.x + 60 + width < V.x + V.w - 20;
+	const x = right ? q.x + 56 : q.x - 56 - width;
+	const y = Math.min(Math.max(q.y - h / 2, V.y + 20), V.y + V.h - h - 20);
+	const nudge = (1 - out(t / 0.4)) * (right ? -16 : 16);
+	ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = ACCENT; ctx.lineWidth = 2;
+	ctx.beginPath(); ctx.moveTo(q.x + (right ? 24 : -24), q.y); ctx.lineTo(x + nudge + (right ? 0 : width), Math.min(Math.max(q.y, y + 24), y + h - 24)); ctx.stroke();
+	ctx.restore();
+	card(x + nudge, y, width, h, a);
+	const after = text(head, x + nudge + pad, y + pad + 32, 34, 42, INK, 650, a);
+	text(body, x + nudge + pad, after + 18, 27, 37, MUTED, 400, a);
+}
+
+function clip(part, t) {
+	const s = part.s;
+	header(s);
+	picture(clipFrame(s.clip, Math.max(0, t - 0.3)), WIDE);
+	// A "Live" mark, so it's clear this part is the plugin moving, not a still.
+	ctx.fillStyle = "#e5484d"; ctx.beginPath(); ctx.arc(442, 45, 7, 0, Math.PI * 2); ctx.fill();
+	text(["LIVE"], 456, 52, 20, 24, "#e5484d", 700, 1);
+	openCard(s, Math.min(out(t / 0.5), 1 - out((t - part.open + 0.3) / 0.5)));
+	// The current note, bottom right.
+	const ni = s.notes.findLastIndex((n) => t >= n.at);
+	if (ni < 0 || t < part.open - 0.2) return;
+	const n = s.notes[ni], next = s.notes[ni + 1]?.at ?? part.len;
+	const a = Math.min(out((t - Math.max(n.at, part.open - 0.2)) / 0.4), 1 - out((t - next + 0.3) / 0.3));
+	const width = 600, pad = 30;
+	const head = lines(n.label, width - 2 * pad, 34, 650), body = lines(n.text, width - 2 * pad, 27, 400);
+	const h = pad * 2 + head.length * 42 + 10 + body.length * 37;
+	const x = V.x + V.w - width - 40, y = V.y + V.h - h - 40;
+	card(x, y, width, h, a);
+	const after = text(head, x + pad, y + pad + 32, 34, 42, INK, 650, a);
+	text(body, x + pad, after + 18, 27, 37, MUTED, 400, a);
+}
+
+function frame(t) {
+	ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+	const part = TIMELINE.findLast((x) => t >= x.start) ?? TIMELINE[0];
+	const lt = t - part.start;
+	// Start loading the next clip's first frames a few seconds before it plays.
+	const next = TIMELINE[TIMELINE.indexOf(part) + 1];
+	if (next?.kind === "clip" && next.start - t < 4) clipFrame(next.s.clip, 0);
+	if (part.kind === "intro") intro(lt);
+	else if (part.kind === "chapter") chapter(part, lt);
+	else if (part.kind === "card") bullets(part, lt);
+	else if (part.kind === "outro") outro(lt);
+	else if (part.kind === "clip") clip(part, lt);
+	else scene(part, lt);
+	const d = Math.min(...TIMELINE.slice(1).map((x) => Math.abs(t - x.start)));
+	if (d < FADE) { ctx.globalAlpha = 1 - d / FADE; ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+	if (t > TOTAL - 0.6) { ctx.globalAlpha = clamp01((t - (TOTAL - 0.6)) / 0.6); ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+// ---- Sound effects ---------------------------------------------------------------------------------
+// Soft cues made with Web Audio (nothing downloaded), kept quiet so the narration sits above them. They
+// come from the timeline, and from the clicks and keys a live clip logged while it was recorded.
+function cues() {
+	const q = [];
+	for (const x of TIMELINE) {
+		if (x.kind === "intro") q.push({ t: x.start + 0.3, k: "logo" }, { t: x.start + 1.9, k: "chime" });
+		else if (x.kind === "chapter") q.push({ t: x.start + 0.1, k: "chapter" });
+		else if (x.kind === "card") { q.push({ t: x.start + 0.1, k: "card" }); x.bullets.forEach((_, i) => q.push({ t: x.start + 0.6 + i * 0.5, k: "tick" })); }
+		else if (x.kind === "outro") q.push({ t: x.start + 0.2, k: "end" });
+		else if (x.kind === "scene") {
+			q.push({ t: x.start + 0.1, k: "card" });
+			for (const st of x.steps) q.push({ t: x.start + st.start, k: "whoosh" }, { t: x.start + st.start + MOVE * 0.6, k: "pin" }, { t: x.start + st.start + MOVE, k: "tick" });
+			if (x.steps.length) q.push({ t: x.start + x.len - MOVE - 0.8, k: "whoosh" });
+		} else if (x.kind === "clip") {
+			q.push({ t: x.start + 0.1, k: "card" });
+			for (const n of x.s.notes) if (n.at >= x.open - 0.2) q.push({ t: x.start + n.at, k: "tick" });
+			for (const e of CLIPS.get(x.s.clip).events ?? []) q.push({ t: x.start + 0.3 + e.t, k: e.k });
+		}
+	}
+	return q.sort((a, b) => a.t - b.t);
+}
+
+/** One cue into an audio context: g is its loudness, kept low on purpose. */
+function voice(ac, noise, at, k) {
+	const out = ac.destination;
+	const tone = (f0, f1, len, g, type = "sine", delay = 0) => {
+		const o = ac.createOscillator(), v = ac.createGain();
+		o.type = type; o.frequency.setValueAtTime(f0, at + delay); o.frequency.exponentialRampToValueAtTime(f1, at + delay + len);
+		v.gain.setValueAtTime(0.0001, at + delay); v.gain.exponentialRampToValueAtTime(g, at + delay + 0.01); v.gain.exponentialRampToValueAtTime(0.0001, at + delay + len);
+		o.connect(v); v.connect(out); o.start(at + delay); o.stop(at + delay + len + 0.05);
+	};
+	const hiss = (len, f0, f1, g, q = 1, type = "bandpass", delay = 0) => {
+		const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
+		s.buffer = noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, at + delay); f.frequency.exponentialRampToValueAtTime(f1, at + delay + len);
+		v.gain.setValueAtTime(0.0001, at + delay); v.gain.exponentialRampToValueAtTime(g, at + delay + len * 0.4); v.gain.exponentialRampToValueAtTime(0.0001, at + delay + len);
+		s.connect(f); f.connect(v); v.connect(out); s.start(at + delay, Math.random() * 0.5, len + 0.05);
+	};
+	if (k === "tick") tone(940, 700, 0.09, 0.07);
+	else if (k === "pin") tone(520, 780, 0.12, 0.06, "triangle");
+	else if (k === "card") { tone(523, 523, 0.22, 0.05); tone(784, 784, 0.3, 0.05, "sine", 0.09); }
+	else if (k === "whoosh") hiss(0.45, 500, 3200, 0.05, 0.8);
+	else if (k === "chapter") { [392, 523, 659].forEach((f, i) => tone(f, f, 0.9, 0.07, "sine", i * 0.12)); hiss(0.6, 400, 2400, 0.04, 0.7); }
+	else if (k === "logo") { tone(180, 760, 1.1, 0.06, "sine"); hiss(1.1, 300, 4000, 0.03, 0.6); }
+	else if (k === "chime") { [659, 988].forEach((f, i) => tone(f, f, 1.2, 0.07, "sine", i * 0.1)); }
+	else if (k === "end") { [392, 494, 587, 784].forEach((f, i) => tone(f, f, 1.8, 0.05, "sine", i * 0.09)); }
+	else if (k === "click") { hiss(0.025, 3000, 1800, 0.11, 0.9, "highpass"); tone(150, 70, 0.05, 0.07); }
+	else if (k === "key") { hiss(0.018, 2600 + Math.random() * 1400, 2200, 0.06, 0.9, "highpass"); }
+}
+
+/** The sound track of one section (an index into SECTIONS) as a 16-bit mono WAV, base64. */
+window.renderSound = async (section) => {
+	const s = SECTIONS[section], len = s.end - s.start + 0.3, rate = 44100;
+	const ac = new OfflineAudioContext(1, Math.ceil(len * rate), rate);
+	const noise = ac.createBuffer(1, rate, rate);
+	const nd = noise.getChannelData(0);
+	for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+	let n = 0;
+	for (const c of cues()) if (c.t >= s.start - 0.01 && c.t < s.end) { voice(ac, noise, Math.max(0, c.t - s.start), c.k); n++; }
+	const pcm = (await ac.startRendering()).getChannelData(0);
+	// Level every section the same: its loudest cue peaks at about -9 dB, quiet enough to sit under a voice.
+	let peak = 0.0001;
+	for (let i = 0; i < pcm.length; i++) peak = Math.max(peak, Math.abs(pcm[i]));
+	const gain = 0.35 / peak;
+	for (let i = 0; i < pcm.length; i++) pcm[i] *= gain;
+	const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+	const str = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+	str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+	v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, pcm.length * 2, true);
+	pcm.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true));
+	const bytes = new Uint8Array(buf);
+	let bin = "";
+	for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	window.soundBase64 = btoa(bin);
+	return n;
+};
+
+// ---- Sections: the intro, each chapter with its scenes, and the end card, each recorded on its own ----
+function sections() {
+	const out = [];
+	for (const x of TIMELINE) {
+		const name = x.kind === "intro" ? "intro" : x.kind === "outro" ? "end" : x.kind === "chapter" ? x.title : null;
+		if (name || !out.length || out.at(-1).name === "intro") out.push({ name: name ?? "main", start: x.start, end: x.start + x.len });
+		else out.at(-1).end = x.start + x.len;
+	}
+	return out.map((s, i) => ({ ...s, file: `${String(i).padStart(2, "0")}-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` }));
+}
+
+// ---- Playing: a clock that stops while a clip frame is still loading --------------------------------
+// The recording pauses with it, so the video never holds a frame or jumps back while the disk catches up.
+let clock = 0, last = 0, stopAt = 0, onEnd = null, rec = null;
+function clipIndex(c, t) {
+	let lo = 0, hi = c.frames.length - 1;
+	while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (c.frames[mid].t <= t) lo = mid; else hi = mid - 1; }
+	return lo;
+}
+async function tick() {
+	const now = performance.now();
+	clock += (now - last) / 1000;
+	last = now;
+	const t = Math.min(clock, stopAt);
+	const part = TIMELINE.findLast((x) => t >= x.start);
+	if (part?.kind === "clip") {
+		const c = CLIPS.get(part.s.clip);
+		const img = image(`raw/clips/${part.s.clip}/${c.frames[clipIndex(c, Math.max(0, t - part.start - 0.3))].f}`);
+		if (!(img.complete && img.naturalWidth)) {
+			rec?.state === "recording" && rec.pause();
+			await img.decode().catch(() => {});
+			rec?.state === "paused" && rec.resume();
+			last = performance.now();
+		}
+	}
+	frame(t);
+	if (clock < stopAt) requestAnimationFrame(tick);
+	else onEnd?.();
+}
+
+// Clip lengths come from their frames.json, so the timeline is laid out again once they are known.
+Promise.all([
+	logo.decode(),
+	...PARTS.filter((p) => p.kind === "shot").map((p) => image(`raw/${p.shot}.png`).decode()),
+	...PARTS.filter((p) => p.kind === "clip").map(async (p) => { p.duration = (await loadClip(p.clip)).duration; }),
+]).then(() => {
+	at = 0;
+	for (const x of TIMELINE) {
+		if (x.kind === "clip") { x.len = x.s.duration + 0.6; x.open = Math.min(x.s.duration - 0.5, x.open); }
+		x.start = at; at += x.len;
+	}
+	TOTAL = at;
+	window.TOTAL = TOTAL;
+	window.SUBTITLES = subtitles();
+	window.SECTIONS = sections();
+	window.videoState = "ready";
+	frame(0);
+	if (!/record/.test(location.search)) { clock = 0; stopAt = TOTAL; last = performance.now(); tick(); }
+});
+
+/** Records one section (an index into SECTIONS), or the whole tour with no index. */
+window.record = async (section, bitrate = 2_500_000) => {
+	const s = section === undefined ? { start: 0, end: TOTAL } : SECTIONS[section];
+	// Fetch every clip frame this section needs into memory first (compressed, about 100 KB each), so nothing
+	// waits on the disk during the take. Frames are then served from these, and decoded a second or so ahead.
+	for (const x of TIMELINE) {
+		if (x.kind !== "clip" || x.start + x.len < s.start || x.start > s.end) continue;
+		const base = `raw/clips/${x.s.clip}/`;
+		await Promise.all(CLIPS.get(x.s.clip).frames.map(async (f) => {
+			if (!BLOBS.has(base + f.f)) BLOBS.set(base + f.f, URL.createObjectURL(await (await fetch(base + f.f)).blob()));
+		}));
+		images.clear();
+	}
+	const type = ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"].find((x) => MediaRecorder.isTypeSupported(x));
+	rec = new MediaRecorder(document.getElementById("c").captureStream(30), { mimeType: type, videoBitsPerSecond: bitrate });
+	const parts = [];
+	rec.ondataavailable = (e) => parts.push(e.data);
+	rec.onstop = async () => {
+		const bytes = new Uint8Array(await new Blob(parts, { type }).arrayBuffer());
+		let bin = "";
+		for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+		window.videoBase64 = btoa(bin);
+		window.videoState = "done";
+	};
+	onEnd = () => setTimeout(() => rec.stop(), 300);
+	clock = s.start;
+	stopAt = s.end;
+	frame(clock);
+	rec.start(1000);
+	last = performance.now();
+	tick();
+	return type;
+};</script>
+</body>
+</html>
