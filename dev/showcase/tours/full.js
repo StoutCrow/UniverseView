@@ -1,0 +1,34 @@
+// The full tour: everything UniverseView does, as it stands. Entries are scene names from scenes.js
+// (a still's `file` without its number), "clip:<name>" for a live clip, { chapter } for a part title,
+// { use, kicker } to reuse a scene under another heading, or { card, bullets } for a text card.
+window.TOUR = {
+	id: "full",
+	title: "UniverseView 5.0",
+	tagline: "Timelines, family trees, maps and more, built from your Obsidian notes",
+	version: "5.0",
+	// Which numbered points each still shows in the video (the pictures show them all).
+	videoPoints: {
+		"quick-creator": [3, 4], "new-note": [1, 2, 3], "timeline": [0, 3], "lineage": [0, 1], "calendar": [2],
+		"family-tree": [1, 3], "inspector": [2, 4], "connections": [0], "map": [0, 1], "library": [2, 3],
+		"table": [1], "view-options": [0, 3], "card-styles": [0], "map-options": [0, 3], "modules": [0, 2],
+		"themes": [0], "build-a-look": [0, 3], "starfield": [], "calendars": [1, 3], "kinds-of-place": [2, 3],
+	},
+	scenes: [
+		{ chapter: "Find your way" },
+		"overview", "clip:tour-tabs", "board", "statistics",
+		{ chapter: "Time" },
+		"timeline", "clip:timeline-zoom", "lineage", "calendar", "clip:calendar",
+		{ chapter: "People and societies" },
+		"family-tree", "inspector", "connections", "clip:connections", "clip:how-related", "houses",
+		{ chapter: "Places" },
+		"map", "clip:map-play",
+		{ chapter: "Writing notes" },
+		{ use: "new-note", kicker: "Writing notes", title: "New note window", line: "Every + opens it, already filled in with what the button knew: one button per type, the kinds under it, and questions that fit each kind." },
+		{ use: "quick-creator", kicker: "Writing notes", title: "Quick creator", line: "One line becomes a whole note. Open it from the inspector's + or with Ctrl+Alt+Q, and type." },
+		{ chapter: "Library and tools" },
+		"library", "table", "files-panel", "tools", "check-data",
+		{ chapter: "Make it yours" },
+		"view-options", "card-styles", "clip:family-styles", "map-options", "modules",
+		"themes", "clip:themes", "build-a-look", "starfield", "dark-mode", "calendars", "kinds-of-place",
+	],
+};

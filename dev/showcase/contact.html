@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Contact sheet</title>
+<style>
+	body { margin: 0; padding: 12px; background: #222; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; font: 13px "Segoe UI", sans-serif; color: #eee; }
+	figure { margin: 0; } img { width: 100%; display: block; } figcaption { padding: 3px 0; }
+</style>
+</head>
+<body>
+<script>
+	// A grid of raw/ screenshots for checking many at once: contact.html?names=a,b,c
+	const names = new URLSearchParams(location.search).get("names").split(",");
+	Promise.all(names.map((n) => {
+		const f = document.body.appendChild(document.createElement("figure"));
+		const img = f.appendChild(document.createElement("img"));
+		img.src = n.includes(".") ? `raw/${n}` : `raw/${n}.png`;
+		f.appendChild(document.createElement("figcaption")).textContent = n;
+		return img.decode();
+	})).then(() => (document.body.dataset.ready = "1"));
+</script>
+</body>
+</html>
