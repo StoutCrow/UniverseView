@@ -1,0 +1,65 @@
+// What each showcase screenshot shows: `js` runs in the harness page after a fresh load
+// (helpers: pick(name) gives a note's key, wait(ms) pauses, side() adds a right sidebar for the
+// inspector as in Obsidian; `universeview` is the plugin, `app` the stand-in for Obsidian).
+const hub = (type, state = {}) => `await universeview.activateView("chronicle-hub"); await wait(400); await universeview.activateView("${type}", ${JSON.stringify(state)}); await wait(600); document.querySelector('#main [aria-label="Fit tree"]')?.click(); await wait(300);`;
+const theme = (id) => `universeview.settings.theme = "${id}"; await universeview.saveSettings(); await wait(300);`;
+const type = (text) => `{ const t = document.querySelector("#uv-side .universeview-quickadd-input"); t.focus(); t.value = ${JSON.stringify(text)}; t.dispatchEvent(new Event("input", { bubbles: true })); await wait(500); }`;
+// 1525 on the timeline, about 180 years across the screen.
+const TUDOR_YEARS = { range: { center: -162355, scale: 0.016 } };
+const FAMILY = (root, more = {}) => ({ options: { root: `Tudors/People/${root}.md`, up: 2, down: 1, siblings: true, ...more } });
+// A settings page in the dashboard, and one of its sub-tabs.
+const settings = (section, page) => `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go("settings", "${section}"); await wait(800); ${page ? `document.querySelector('#main .uv-subtab[data-page="${page}"]')?.click(); await wait(800);` : ""}`;
+// The view's Options panel, open.
+const OPTIONS = `[...document.querySelectorAll("#main .uv-options-btn")].find((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); })?.click(); await wait(700);`;
+// Scrolls a settings page to the heading with this text, and opens a folded section with that name.
+const scrollTo = (text) => `[...document.querySelectorAll("#main *")].find((e) => e.checkVisibility() && e.childElementCount === 0 && e.textContent.trim() === "${text}")?.scrollIntoView({ block: "start" }); await wait(400);`;
+const unfold = (text) => `{ let e = [...document.querySelectorAll("#main *")].find((x) => x.checkVisibility() && x.childElementCount === 0 && x.textContent.trim() === "${text}"); while (e && !e.querySelector("button, .clickable-icon")) e = e.parentElement; e?.querySelector("button, .clickable-icon")?.click(); } await wait(600);`;
+
+export const SHOTS = [
+	{ name: "overview", js: hub("chronicle-overview") },
+	{ name: "timeline", js: hub("chronicle-timeline", TUDOR_YEARS) },
+	{ name: "lineage", js: hub("chronicle-lineage") },
+	{ name: "family", js: hub("chronicle-family", FAMILY("Henry VIII")) },
+	{ name: "network", js: hub("chronicle-network"), wait: 3000 },
+	{ name: "orgchart", js: hub("chronicle-orgchart") },
+	{ name: "realms", js: hub("chronicle-realms") },
+	{ name: "map", js: hub("chronicle-map", { options: { trace: "Tudors/Objects/Bosworth Crown.md" } }), wait: 4000 },
+	{ name: "calendar", js: `${hub("chronicle-calendar")} { const g = document.querySelector("#main input[placeholder^='Go to']"); g.value = "22 August 1485"; g.dispatchEvent(new Event("input", { bubbles: true })); g.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); g.dispatchEvent(new Event("change", { bubbles: true })); await wait(600); }` },
+	{ name: "table", js: hub("chronicle-table") },
+	{ name: "library", js: hub("chronicle-explorer") },
+	{ name: "inspector", js: `side(); ${hub("chronicle-family", FAMILY("Henry VIII"))} await universeview.inspect(pick("Henry VIII"), "about");` },
+	{ name: "quick-creator", js: `side(); ${hub("chronicle-overview")} await universeview.quickCreate(); await wait(600); ${type("Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor")}` },
+	{ name: "quick-person", js: `side(); ${hub("chronicle-family", FAMILY("Henry VIII"))} universeview.createEntityPrompt({ type: "person", parents: ["Henry VIII"] }); await wait(800);` },
+	{ name: "new-note", js: `${hub("chronicle-overview")} universeview.openFullCreator({ type: "culture" }); await wait(800); [...document.querySelectorAll(".modal button")].find((b) => b.textContent.trim() === "Realm")?.click(); await wait(300); { const n = document.querySelector(".modal input[placeholder='Note title']"); n.value = "The Kingdom of England"; n.dispatchEvent(new Event("input", { bubbles: true })); n.dispatchEvent(new Event("blur")); n.dispatchEvent(new Event("change", { bubbles: true })); await wait(500); }` },
+	{ name: "theme-manuscript", js: `${theme("manuscript")} ${hub("chronicle-family", FAMILY("Henry VIII"))}` },
+	{ name: "theme-starfield", js: `${theme("starfield")} ${hub("chronicle-timeline", TUDOR_YEARS)}` },
+	{ name: "settings-look", js: `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go?.("set-look"); await wait(800);` },
+	// Settings and customisation.
+	{ name: "set-theme", js: `${settings("set-look", "appearance")} ${scrollTo("Appearance")}` },
+	{ name: "set-surface", js: settings("set-look", "surface") },
+	{ name: "set-buttons", js: `${settings("set-look", "surface")} ${unfold("Buttons, tabs and edges")} ${scrollTo("Buttons, tabs and edges")}` },
+	{ name: "set-modules", js: settings("set-modules") },
+	{ name: "set-time", js: settings("set-time") },
+	{ name: "set-notes", js: settings("set-notes") },
+	{ name: "set-maps", js: settings("set-maps") },
+	{ name: "opt-timeline", js: `${hub("chronicle-timeline", TUDOR_YEARS)} ${OPTIONS}` },
+	{ name: "opt-family", js: `${hub("chronicle-family", FAMILY("Henry VIII", { style: "portrait" }))} ${OPTIONS}` },
+	{ name: "opt-map", js: `${hub("chronicle-map")} ${OPTIONS}`, wait: 4000 },
+	// The rest of the plugin, for the full tour.
+	{ name: "today", js: hub("chronicle-today") },
+	{ name: "board", js: hub("chronicle-dashboard"), wait: 3000 },
+	{ name: "stats", js: `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go("home", "stats"); await wait(1200);` },
+	{ name: "houses", js: hub("chronicle-houses") },
+	{ name: "orgchart2", js: hub("chronicle-orgchart") },
+	{ name: "tools", js: `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go("tools"); await wait(1000);` },
+	{ name: "check-data", js: `${hub("chronicle-overview")} universeview.runAction("check-data"); await wait(1200);` },
+	{ name: "how-related", js: `${hub("chronicle-family", FAMILY("Henry VIII"))} universeview.runAction("how-related"); await wait(1200);` },
+	{ name: "website", js: `${hub("chronicle-overview")} universeview.runAction("website"); await wait(1200);` },
+	{ name: "files-panel", js: `side(); ${hub("chronicle-timeline", TUDOR_YEARS)} { const l = new (universeview.app.workspace.getLeaf().constructor)(universeview.app, document.getElementById("uv-side")); await l.setViewState({ type: "chronicle-files" }); } await wait(900);` },
+	{ name: "hover", js: `${hub("chronicle-family", FAMILY("Henry VIII"))} { const c = [...document.querySelectorAll("#main .universeview-card")].find((x) => /HENRY VIII/i.test(x.textContent)); universeview.hoverCards.hoverOnce(c, pick("Henry VIII"), new MouseEvent("mouseover", { clientX: c.getBoundingClientRect().right, clientY: c.getBoundingClientRect().bottom })); } await wait(1500);` },
+	{ name: "dark", dark: true, js: hub("chronicle-timeline", TUDOR_YEARS) },
+	{ name: "tactile", js: `universeview.settings.surfaceStyle = "tactile"; universeview.settings.tactileOwn = true; await universeview.saveSettings(); ${hub("chronicle-overview")}` },
+	{ name: "embeds", js: `document.querySelectorAll(".nav-btn").forEach((b) => /Embeds/.test(b.textContent) && b.click()); await wait(5000);` },
+];
+
+export { hub, theme, type, settings, OPTIONS, FAMILY, TUDOR_YEARS };
