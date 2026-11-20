@@ -1,0 +1,2 @@
+// UniverseView's mark, copied from LOGO_SVG in src/views/HubView.ts (100 x 100 box, currentColor).
+window.LOGO_SVG = `<path fill="currentColor" d="M50 10C52.6 35 65 47.4 90 50 65 52.6 52.6 65 50 90 47.4 65 35 52.6 10 50 35 47.4 47.4 35 50 10Z"/><ellipse cx="50" cy="50" rx="47" ry="17" transform="rotate(-30 50 50)" fill="none" stroke="currentColor" stroke-width="4.5"/><circle cx="87" cy="23" r="5.5" fill="currentColor"/>`;

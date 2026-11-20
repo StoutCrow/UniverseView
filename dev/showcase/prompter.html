@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice-over prompter</title>
+<style>
+	:root { --ink: #1d1b22; --muted: #6b6774; --paper: #f5f4f1; --line: #dedbd4; --accent: #7c5cff; --card: #fff; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+	nav { border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
+	nav h1 { font-size: 15px; font-weight: 650; margin: 0 6px 12px; }
+	nav button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 8px; display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+	nav button:hover { background: #ebe9e4; }
+	nav button[aria-current="true"] { background: var(--card); box-shadow: 0 0 0 1px var(--line); font-weight: 600; }
+	nav button span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+	nav p { margin: auto 6px 0; color: var(--muted); font-size: 13px; }
+	kbd { font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); }
+	main { padding: 24px 32px; display: grid; grid-template-rows: auto auto 1fr; gap: 20px; max-width: 1200px; }
+	video { width: 100%; max-height: 42vh; background: #fff; border-radius: 10px; border: 1px solid var(--line); }
+	.bar { display: flex; align-items: center; gap: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+	.bar button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; }
+	.bar button.quiet { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+	.now { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px 28px; position: relative; overflow: hidden; }
+	.now .title { color: var(--accent); font-weight: 600; font-size: 15px; }
+	.now .say { font-size: clamp(24px, 3.2vw, 40px); line-height: 1.35; font-weight: 500; margin: 6px 0 0; }
+	.now .left { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--accent); transition: width 0.1s linear; }
+	.now .wait { color: var(--muted); font-size: 22px; }
+	.next { color: var(--muted); font-size: 20px; margin-top: 14px; }
+	.next b { color: var(--ink); font-weight: 600; }
+	@media (max-width: 700px) { body { grid-template-columns: 1fr; } nav { border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 16px; } }
+</style>
+</head>
+<body>
+<nav id="nav"><h1>Voice-over prompter</h1></nav>
+<main>
+	<video id="v" playsinline></video>
+	<div class="bar"><button id="play">Play</button><button class="quiet" id="back">From the start</button><span id="clock">0:00 / 0:00</span></div>
+	<section>
+		<div class="now" id="now"><div class="wait">Choose a section, then press Play (or <kbd>Space</kbd>).</div></div>
+		<div class="next" id="next"></div>
+	</section>
+</main>
+<script>
+	// Plays one section of a tour with its lines shown as they come up, for reading the narration aloud.
+	// prompter.html?tour=full&section=2. The lines come from out/<tour>/script.js (written by render.mjs).
+	const q = new URLSearchParams(location.search);
+	const tour = q.get("tour") ?? "full";
+	const s = document.createElement("script");
+	s.src = `out/${encodeURIComponent(tour)}/script.js`;
+	s.onload = start;
+	s.onerror = () => (document.getElementById("now").innerHTML = `<div class="wait">No script for “${tour}”. Run: node dev/showcase/render.mjs script ${tour}</div>`);
+	document.head.append(s);
+
+	function start() {
+		const v = document.getElementById("v"), nav = document.getElementById("nav"), now = document.getElementById("now"), next = document.getElementById("next");
+		const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+		let cur = Math.min(+(q.get("section") ?? 0), PROMPT.sections.length - 1), shown = -2;
+		const buttons = PROMPT.sections.map((sec, i) => {
+			const b = document.createElement("button");
+			b.innerHTML = `<span></span><span>${mmss(sec.duration)}</span>`;
+			b.firstChild.textContent = sec.name === "intro" ? "Intro" : sec.name === "end" ? "End card" : sec.name;
+			b.onclick = () => pick(i);
+			nav.append(b);
+			return b;
+		});
+		const help = document.createElement("p");
+		help.innerHTML = "<kbd>Space</kbd> play or pause · <kbd>R</kbd> from the start · <kbd>↑</kbd> <kbd>↓</kbd> section";
+		nav.append(help);
+		function pick(i) {
+			cur = i; shown = -2;
+			buttons.forEach((b, j) => b.setAttribute("aria-current", String(j === i)));
+			v.src = `out/${encodeURIComponent(tour)}/${PROMPT.sections[i].file}.mp4`;
+			history.replaceState(null, "", `?tour=${encodeURIComponent(tour)}&section=${i}`);
+			draw();
+		}
+		function draw() {
+			const lines = PROMPT.sections[cur].lines, t = v.currentTime;
+			const i = lines.findLastIndex((l) => t >= l.start - 0.05);
+			const line = lines[i];
+			document.getElementById("clock").textContent = `${mmss(t)} / ${mmss(PROMPT.sections[cur].duration)}`;
+			if (i !== shown) {
+				shown = i;
+				now.innerHTML = line ? `<div class="title"></div><p class="say"></p><div class="left"></div>` : `<div class="wait">Starts in a moment…</div>`;
+				if (line) { now.querySelector(".title").textContent = line.title; now.querySelector(".say").textContent = line.say; }
+				const n = lines[i + 1];
+				next.innerHTML = n ? `Next at ${mmss(n.start)}: <b></b>` : "";
+				if (n) next.querySelector("b").textContent = n.say;
+			}
+			const bar = now.querySelector(".left");
+			if (bar && line) bar.style.width = `${Math.max(0, 100 - ((t - line.start) / (line.end - line.start)) * 100)}%`;
+			if (!v.paused) requestAnimationFrame(draw);
+		}
+		const play = () => (v.paused ? v.play() : v.pause());
+		document.getElementById("play").onclick = play;
+		document.getElementById("back").onclick = () => { v.currentTime = 0; draw(); };
+		v.onplay = () => { document.getElementById("play").textContent = "Pause"; draw(); };
+		v.onpause = () => (document.getElementById("play").textContent = "Play");
+		v.onseeked = draw;
+		addEventListener("keydown", (e) => {
+			if (e.key === " ") { e.preventDefault(); play(); }
+			else if (e.key.toLowerCase() === "r") { v.currentTime = 0; draw(); }
+			else if (e.key === "ArrowDown" && cur < PROMPT.sections.length - 1) pick(cur + 1);
+			else if (e.key === "ArrowUp" && cur > 0) pick(cur - 1);
+		});
+		pick(cur);
+	}
+</script>
+</body>
+</html>
