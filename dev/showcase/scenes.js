@@ -282,8 +282,8 @@ window.CLIP_SCENES = [
 	{ clip: "calendar", kicker: "Time", title: "Go to a date", line: "Type any date in any calendar, and the calendar jumps there.", notes: [
 		{ at: 4, label: "22 August 1485", text: "The Battle of Bosworth Field, with that day's moon." },
 	] },
-	// The clip's pointer steers clear of some Options rows on purpose: while it rests on them the family tree refits
-	// every frame (a plugin bug, not fixed here), which films as flicker.
+	// The clip's pointer steers clear of some Options rows. The refit-every-frame it avoided came from the harness
+	// (an `[aria-label]:hover { position: relative }` rule in dev/harness.html, removed for 5.0), not the plugin.
 	{ clip: "family-styles", kicker: "People", title: "Card styles, live", line: "Pick a style and watch the tree redraw.", notes: [
 		{ at: 8, label: "One click, a new layout", text: "The tree resizes to fit each card style." },
 	] },

@@ -1,5 +1,6 @@
 import { ItemView, Keymap, Menu, Notice, Platform, debounce, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { buildLabel } from "../version";
+import { hubText, t, tIf } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import { el, icon } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
@@ -64,7 +65,7 @@ const actions = (list: Action[]) => (host: HTMLElement, hub: HubView) => {
 	for (const a of list) {
 		const card = el("button", { cls: "uv-hub-action" }, grid);
 		icon(el("span", { cls: "uv-hub-action-icon" }, card), a.icon);
-		el("span", { text: a.name }, card);
+		el("span", { text: tIf(`action.${a.id}`, a.name) }, card);
 		card.addEventListener("click", () => hub.run(a.id));
 	}
 };
@@ -233,7 +234,7 @@ export class HubView extends ItemView {
 		const id = this.tabs.get(this.section);
 		const m = list.find((x) => x.id === id) ?? list[0];
 		const mode = m?.modeOf ? list.find((x) => x.id === m.modeOf) : undefined;
-		return m ? `UniverseView: ${(mode ?? m).name}` : "UniverseView";
+		return m ? `UniverseView: ${hubText((mode ?? m).id, (mode ?? m).name)}` : "UniverseView";
 	}
 
 	/** Where this dashboard is, to open another one on the same page. */
@@ -418,9 +419,9 @@ export class HubView extends ItemView {
 		const list = el("div", { cls: "uv-hub-sections", attr: { role: "tablist", "aria-orientation": "vertical" } }, this.railEl);
 		for (const s of sections) {
 			const on = s.id === this.section;
-			const b = el("button", { cls: "uv-hub-section" + (on ? " is-active" : ""), attr: { role: "tab", "aria-selected": String(on), "aria-label": s.name } }, list);
+			const b = el("button", { cls: "uv-hub-section" + (on ? " is-active" : ""), attr: { role: "tab", "aria-selected": String(on), "aria-label": hubText(s.id, s.name) } }, list);
 			icon(el("span", { cls: "uv-hub-section-icon" }, b), s.icon);
-			el("span", { cls: "uv-hub-section-name", text: s.name }, b);
+			el("span", { cls: "uv-hub-section-name", text: hubText(s.id, s.name) }, b);
 			b.addEventListener("click", () => this.go(s.id));
 			b.addEventListener("contextmenu", (evt) => {
 				evt.preventDefault();
@@ -446,11 +447,11 @@ export class HubView extends ItemView {
 			const on = m === current || current.modeOf === m.id;
 			const b = el("button", { cls: "uv-hub-tab" + (on ? " is-active" : ""), attr: { role: "tab", "aria-selected": String(on) } }, tabs);
 			icon(el("span", { cls: "uv-hub-tab-icon" }, b), m.icon);
-			el("span", { text: m.name }, b);
+			el("span", { text: hubText(m.id, m.name) }, b);
 			b.addEventListener("click", () => this.go(section.id, m.id));
 		}
 		if (current.view) {
-			const reset = el("button", { cls: "clickable-icon uv-hub-out", attr: { "aria-label": `Put ${current.name} back to its defaults` } }, this.barEl);
+			const reset = el("button", { cls: "clickable-icon uv-hub-out", attr: { "aria-label": t("hub.reset", { name: hubText(current.id, current.name) }) } }, this.barEl);
 			icon(reset, "rotate-ccw");
 			reset.addEventListener("click", () => void this.resetView(current.id));
 			const out = el("button", { cls: "clickable-icon uv-hub-out", attr: { "aria-label": "Open in its own tab" } }, this.barEl);
@@ -540,11 +541,11 @@ export class HubView extends ItemView {
 		if (at > 0) menu.addItem((i) => i.setTitle("Move up").setIcon("arrow-up").onClick(() => step(at - 1)));
 		if (at < shown.length - 1) menu.addItem((i) => i.setTitle("Move down").setIcon("arrow-down").onClick(() => step(at + 1)));
 		// Settings stays, so nothing can be hidden for good.
-		if (s.id !== "settings") menu.addItem((i) => i.setTitle(`Hide ${s.name}`).setIcon("eye-off").onClick(() => {
+		if (s.id !== "settings") menu.addItem((i) => i.setTitle(t("hub.hide", { name: hubText(s.id, s.name) })).setIcon("eye-off").onClick(() => {
 			this.plugin.settings.hubHidden = [...(this.plugin.settings.hubHidden ?? []), s.id];
 			void this.saveTabs();
 		}));
-		for (const h of HUB_SECTIONS.filter((x) => this.hiddenTab(x.id))) menu.addItem((i) => i.setTitle(`Show ${h.name}`).setIcon("eye").onClick(() => {
+		for (const h of HUB_SECTIONS.filter((x) => this.hiddenTab(x.id))) menu.addItem((i) => i.setTitle(t("hub.show", { name: hubText(h.id, h.name) })).setIcon("eye").onClick(() => {
 			this.plugin.settings.hubHidden = this.plugin.settings.hubHidden?.filter((x) => x !== h.id);
 			void this.saveTabs();
 		}));
@@ -600,7 +601,7 @@ export class HubView extends ItemView {
 		}).catch((err) => {
 			console.error(`UniverseView: couldn't open ${m.name}`, err);
 			host.empty();
-			el("p", { cls: "uv-hub-lead uv-hub-failed", text: `${m.name} couldn't open here. Try the button at the top right to open it in its own tab.` }, host);
+			el("p", { cls: "uv-hub-lead uv-hub-failed", text: t("hub.failed", { name: hubText(m.id, m.name) }) }, host);
 		});
 		return pane;
 	}
@@ -653,10 +654,10 @@ export class HubView extends ItemView {
 			const mods = s.modules.filter((m) => !m.fixed);
 			if (!mods.length) continue;
 			const group = el("div", { cls: "uv-mod-group" }, list);
-			el("h3", { cls: "uv-mod-head", text: s.name }, group);
+			el("h3", { cls: "uv-mod-head", text: hubText(s.id, s.name) }, group);
 			for (const m of mods) {
-				const row = el("label", { cls: "uv-mod", title: m.desc }, group);
-				el("span", { cls: "uv-mod-name", text: m.name }, row);
+				const row = el("label", { cls: "uv-mod", title: hubText(m.id, m.desc, ".desc") }, group);
+				el("span", { cls: "uv-mod-name", text: hubText(m.id, m.name) }, row);
 				const box = el("input", { cls: "uv-switch", attr: { type: "checkbox" } }, row);
 				box.checked = this.plugin.moduleOn(m.id);
 				box.addEventListener("change", () => void this.plugin.setModule(m.id, box.checked).then(() => this.refreshTabsOnly()));

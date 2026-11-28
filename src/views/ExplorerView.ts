@@ -9,7 +9,7 @@ import { buildFieldAliases, findMapping, setMapping, type FieldName } from "../s
 import { settingWords } from "../index/worldsetting";
 import { formatDate, formatSpan } from "../dates/parser";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, importanceControl, openEntity, setPressed, showEntityMenu, svg, toggleChip, typeColorVar } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, importanceControl, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
 import { subOrgs } from "../render/orgchart";
 import { placeStyleFields, placeKinds, LAYER_NAMES, kindDefaults } from "../ui/PlaceStyleModal";
 import { TextPrompt } from "../ui/TextPrompt";
@@ -29,7 +29,8 @@ import { UniverseViewBase } from "./base";
 import { asText } from "../index/text";
 import { kindLabel } from "../index/reader";
 import { KindSuggest, kindsFor } from "../ui/kindpicker";
-import { FileTree, TREE_OPTIONS_CHANGED, folderViews, plural, treeOptionsMenu, type TreeState } from "../ui/filetree";
+import { FileTree, TREE_OPTIONS_CHANGED, folderViews, plural, treeOptionEntries, type TreeState } from "../ui/filetree";
+import { optionsButton } from "../render/optionsmenu";
 
 export const VIEW_EXPLORER = "chronicle-explorer";
 
@@ -275,25 +276,24 @@ export class ExplorerView extends UniverseViewBase {
 	private fillToolbar() {
 		this.rebuildToolbar(() => {
 			const left = this.group();
-			toggleChip(left, "UniverseView notes only", "filter", this.state.onlyNotes, (v) => {
-				this.state.onlyNotes = v;
-				this.tree.render();
-				this.save();
-			});
-			iconButton(left, "sliders-horizontal", "How the tree looks", (evt) => treeOptionsMenu(this.plugin, evt, { state: this.state, redraw: () => { this.tree.render(); this.save(); this.fillToolbar(); } }));
-			iconButton(left, "chevrons-down-up", "Collapse all folders", () => this.tree.collapseAll());
-			iconButton(left, "chevrons-up-down", "Expand all folders", () => this.tree.expandAll());
-			if (this.panel) iconButton(left, "maximize-2", "Open the Library in a tab", () => void this.plugin.activateView(VIEW_EXPLORER, {}));
-			else iconButton(left, "panel-left", "Show this tree in the side panel too", () => void this.plugin.openFilesPanel());
-			setPressed(iconButton(left, "bar-chart-3", "Show the summary", () => this.toggleLayout("hideStats")), !this.state.hideStats);
-			setPressed(iconButton(left, "panel-right", "Show details beside the tree", () => this.toggleLayout("hideDetail")), !this.state.hideDetail);
-			setPressed(iconButton(left, "layout-grid", "Customise this page: hide, move and resize its cards", () => this.layout.toggle()), this.layout.editing);
 			iconButton(left, "home", "Library home (problems, recent notes, statistics)", () => {
 				this.state.selected = undefined;
 				this.tree.render();
 				this.renderDetail();
 				this.save();
 			});
+			optionsButton(left, () => [
+				...treeOptionEntries(this.plugin, this.state, () => { this.tree.render(); this.save(); }),
+				{ type: "action", label: "Collapse all folders", icon: "chevrons-down-up", run: () => this.tree.collapseAll() },
+				{ type: "action", label: "Expand all folders", icon: "chevrons-up-down", run: () => this.tree.expandAll() },
+				{ type: "heading", label: "Page" },
+				{ type: "toggle", label: "Show the summary", get: () => !this.state.hideStats, set: () => this.toggleLayout("hideStats") },
+				{ type: "toggle", label: "Show details beside the tree", get: () => !this.state.hideDetail, set: () => this.toggleLayout("hideDetail") },
+				{ type: "action", label: "Customise this page: hide, move and resize its cards", icon: "layout-grid", run: () => this.layout.toggle() },
+				this.panel
+					? { type: "action", label: "Open the Library in a tab", icon: "maximize-2", run: () => void this.plugin.activateView(VIEW_EXPLORER, {}) }
+					: { type: "action", label: "Show this tree in the side panel too", icon: "panel-left", run: () => void this.plugin.openFilesPanel() },
+			]);
 			this.spacer();
 			const right = this.group();
 			iconButton(right, "locate", "Reveal the open note in the tree", () => {

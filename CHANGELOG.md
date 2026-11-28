@@ -4,6 +4,30 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.0.0 — not released yet
 
+### Every "+" opens the New note window
+- **Every + button opens the New note window** again (toolbars, right-click *New…*, the overview's New buttons, the `New <type>` commands), filled in with what the button knew. In 4.6.1 they opened the Quick creator. The **Quick creator** keeps its own way in: the inspector's **+** and Ctrl+Alt+Q.
+- **The New note window fits each kind**: one button per type with its kinds under it, and each kind asks its own questions and offers only the relationships that make sense for it (a language has no enemies).
+- **Name forms**: tick the forms a name takes (*Kingdom of …*, *House …*, *King …*), or write your own under Custom. *The* is its own tick for societies, and a name typed already dressed (*The Kingdom of England*) is read back into form and name.
+- **Titles after the name are read too**: *Henry VII, King of England* and *Henry VII of England* both offer *Henry VII Tudor*, keeping what you typed as an alias.
+- **The Quick creator knows the name forms**: a line such as *Kingdom of England*, *Church of England* or *Order of the Garter* is made as a realm, a faith or an organisation, with the questions for that kind. Before, only *House …* was recognised.
+
+### Options everywhere
+- **Every view has one Options button**, with a **?** on each choice saying what it does, and *More settings for this view…* at the bottom. The Library, Table and Realms toolbars now follow it too: the Library's tree look, folder and page switches, the Table's *Add a column* (and switches to remove added columns), and the Realms view's *Open as a chart*, *lineage* and *map* moved into Options.
+- Toolbar drop-downs show their name when you hover them.
+
+### Timeline
+- **Open-ended lives**: a person known to have lived at least to a year (`1888 [`) is drawn on as a fading bar, up to a lifetime past birth or today, whichever is sooner.
+- **Long bars stay steady while you pan**: a bar many screens wide is drawn only a little past each edge of the view, and an approximate or open end stays marked when the bar is cut at the edge.
+
+### Look and sound
+- **Starfield is now called Cosmos.** A vault set to Starfield opens in Cosmos, and saved and pasted looks are renamed too.
+- **Framed panels have room inside** in every theme that frames them, the default included.
+- **Desktop headings are plain.**
+- **Interface sounds**: an optional soft cue when you change tab, open a panel, or pick a pin or a card (on press, never on hover), and an optional quiet pad of chords in the key of the sound set, which rests while Obsidian is hidden. The keyboard set's key sound is a dry click.
+
+### Translation
+- **Settings can be translated.** Its texts, and the dashboard's tab, module and Tools names, read through one list of English texts (`src/i18n/en.ts`); Obsidian's language picks a translation, and anything untranslated stays English. French has its first words; see GitHub issue 1 to help.
+
 ### Fixes
 - **Max age works with any value.** A person with a `max-age` and no death date is now drawn as a fading bar up to birth plus that many years (or today, if sooner). Before, the max age only decided whether someone was still alive today, so a person born long ago showed as a dot unless the max age reached the present.
 
