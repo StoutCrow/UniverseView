@@ -24,7 +24,7 @@ Your notes stay plain Markdown: UniverseView only reads properties (frontmatter,
 
 ## New in 3.0
 
-**A look you can build.** Every theme now brings its own buttons, tabs, panel edges, icon weight and heading style (Parchment: outlined buttons, folder tabs, ornate corner brackets and a flourish under its title; Starfield: glowing buttons and capitals; Scholar: ruled buttons and small-caps headings). Settings â†’ Look â†’ Surface & motion shows each style as a live card, so you can swap any of them, add a font pair, and copy the whole look to another vault.
+**A look you can build.** Every theme now brings its own buttons, tabs, panel edges, icon weight and heading style (Parchment: outlined buttons, folder tabs, ornate corner brackets and a flourish under its title; Cosmos: glowing buttons and capitals; Scholar: ruled buttons and small-caps headings). Settings â†’ Look â†’ Surface & motion shows each style as a live card, so you can swap any of them, add a font pair, and copy the whole look to another vault.
 
 **Lighter maps.** *Simplify* is tried on first, with the old outline dashed and nothing saved until you press Apply, and it can run on every area at once. *Simplify as I draw* thins what Fill, Brush and Expand make. *Grow* has a live preview. *Roughen borders* now draws a shared border as one line, so it never overlaps a neighbour.
 
@@ -254,14 +254,14 @@ The **Board** (Ctrl+Alt+B) is a dashboard of modules you arrange yourself: timel
 
 ## Themes and appearance
 
-Settings â†’ UniverseView â†’ **Appearance**, or the action *Switch theme*. Themes restyle only UniverseView's views, boards, embeds, hover cards and dialogs; the rest of Obsidian keeps your theme. Each has a light and a dark variant (Starfield is always dark).
+Settings â†’ UniverseView â†’ **Appearance**, or the action *Switch theme*. Themes restyle only UniverseView's views, boards, embeds, hover cards and dialogs; the rest of Obsidian keeps your theme. Each has a light and a dark variant (Cosmos is always dark).
 
 | Theme | Made for |
 |---|---|
 | **Obsidian** | Any vault: follows your theme and accent |
 | **Parchment** | Fantasy worldbuilding and campaigns: aged paper, ink, wax red, engraved headings |
 | **Archive** | Genealogy and family history: archival cream, photo-album portraits |
-| **Starfield** | Science fiction: deep-space navy, neon glow, a star field behind every view |
+| **Cosmos** | Science fiction: deep-space navy, neon glow, a star field behind every view |
 | **Scholar** | History and research: crisp paper white, navy and burgundy, fine rules |
 | **Atelier** | Novels and story planning: frosted glass, soft gradients, pastels |
 
