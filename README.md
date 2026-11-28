@@ -14,7 +14,7 @@ Your notes stay plain Markdown: UniverseView only reads properties (frontmatter,
 
 **Objects, creatures and languages.** A crown or a sword has a **journey** through the hands and places that held it, traced on the map and drawn on the timeline; a creature is listed where it is found; a language is a kind of society with its speakers.
 
-**One creator behind every + button.** The Quick creator in the inspector opens from every plus, already filled in with what the button knew. Type a line (`creature: Red Dragon, found in Wales`) or fill the form; people have a number (II, 3rd) and nicknames, and the inspector's edit form has them too. The full window stays one click away.
+**The New note window behind every + button.** Since 5.0, every plus opens the New note window, already filled in with what the button knew. The **Quick creator** turns one typed line into a note (`creature: Red Dragon, found in Wales`): open it from the inspector's **+** or with Ctrl+Alt+Q. People have a number (II, 3rd) and nicknames there and in the inspector's edit form.
 
 **Relationships in one view.** Connections, Family tree and Organisation share one view with a mode switch. Partners and former partners are one list, and worked-out ties (heirs, siblings) are dashed with a tick to keep them in the note.
 

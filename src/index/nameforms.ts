@@ -129,7 +129,16 @@ export function otherKindOf(text: string, current: string): { key: string; form:
 	return undefined;
 }
 
-const TITLES = /^(king|queen|lord|lady|sir|dame|saint|st\.?|captain|prince|princess|duke|duchess|count|countess|baron|baroness|emperor|empress|pope|archbishop|bishop|dr\.?|doctor|professor|prof\.?|general|admiral|commander|president|mr\.?|mrs\.?|ms\.?)\s+(.+)$/i;
+/** The kind of society a name is written as ("Kingdom of England" is a realm, "Order of the Garter" an organisation), if any. */
+export function societyKindOf(name: string): string | undefined {
+	for (const [key, target] of Object.entries(FORM_TARGET)) {
+		if (target.type === "culture" && target.kind && matchForm(NAME_FORMS[key], name)) return target.kind;
+	}
+	return undefined;
+}
+
+const TITLE_WORDS = String.raw`king|queen|lord|lady|sir|dame|saint|st\.?|captain|prince|princess|duke|duchess|count|countess|baron|baroness|emperor|empress|pope|archbishop|bishop|dr\.?|doctor|professor|prof\.?|general|admiral|commander|president|mr\.?|mrs\.?|ms\.?`;
+const TITLES = new RegExp(String.raw`^(${TITLE_WORDS})\s+(.+)$`, "i");
 
 /** A person's name written with a title ("King Henry I"): the title and the name after it. */
 export function titleSplit(text: string): { title: string; rest: string } | undefined {
@@ -149,10 +158,16 @@ export interface PersonName {
 
 const NUMERAL = /^(?:[IVXLC]+|\d+(?:st|nd|rd|th)?)$/i;
 
+/** A title written after the name: "Henry VII, King of England" gives "Henry VII" and King. */
+const TITLE_AFTER = new RegExp(String.raw`^(.+?),\s*(${TITLE_WORDS})\s+of\s+\S.*$`, "i");
+
 /** Takes a person's name apart: title, name, regnal number and epithet ("King Henry I the Bold" gives King, Henry, I, the Bold). */
 export function splitPerson(text: string): PersonName {
-	const t = titleSplit(text);
+	const after = TITLE_AFTER.exec(text.trim());
+	const t = after ? { title: after[2], rest: after[1] } : titleSplit(text);
 	let rest = (t?.rest ?? text).trim();
+	// A ruler's "of England" after the regnal number is where they ruled, not part of the name: Henry VII of England.
+	rest = rest.replace(/^(.+\s(?:[IVXLC]+|\d+(?:st|nd|rd|th)?))\s+of\s+\S.*$/i, "$1");
 	let epithet: string | undefined;
 	const e = /\s+(the\s+\S.*|of\s+\S.*|jr\.?|sr\.?)$/i.exec(rest);
 	if (e) {
