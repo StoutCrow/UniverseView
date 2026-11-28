@@ -760,6 +760,9 @@ Promise.all([
 			// And hold the last frame at the end until the last note has been read.
 			const last = clipNotes(x).at(-1);
 			if (last) x.len = Math.max(x.len, last.at + say(`${last.label}. ${last.text}`, 3, 11) + 0.6);
+			// A re-recorded clip can run shorter or longer than the take a voice-over was read to; `pad` holds the
+			// last frame (or trims it) by that much so every later caption keeps its recorded time.
+			if (x.s.pad) x.len += x.s.pad;
 		}
 		x.start = at; at += x.len;
 	}
