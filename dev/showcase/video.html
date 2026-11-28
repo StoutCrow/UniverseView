@@ -67,8 +67,12 @@ for (const p of PARTS) {
 		add(scene);
 	}
 }
+// A closing card (TOUR.closing) leads into the end card, so the video doesn't stop on its last feature.
+if (TOUR.closing) { const c = TOUR.closing; add({ kind: "card", closing: true, title: c.title, bullets: c.bullets, len: say(c.bullets.join(" "), 8, 26) + 3, say: `${c.title}. ${c.bullets.join(" ")}` }); }
 const OUTRO = `UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.`;
-add({ kind: "outro", len: say(OUTRO, 9, 14) + 1, say: OUTRO });
+// The end card holds a little after it is read, then fades out slowly (END_FADE).
+const END_FADE = 2;
+add({ kind: "outro", len: say(OUTRO, 9, 14) + 1 + END_FADE, say: OUTRO });
 let TOTAL = at;
 
 /**
@@ -265,15 +269,80 @@ function outro(t) {
 	ctx.globalAlpha = 1; ctx.textAlign = "left";
 }
 
-/** Where the camera looks (in screenshot pixels) and how far in, for a point with its caption beside it. */
-function focus(p) {
+/** Where the camera looks (in screenshot pixels) and how far in, for a point with its caption on `side` of it. */
+function focus(p, side = p.side ?? (p.x < 820 ? "right" : "left")) {
 	const half = 720 / ZOOM, halfY = 450 / ZOOM;
-	const right = p.x < 820;
-	let cx = p.x + (right ? 1 : -1) * 0.2 * (1440 / ZOOM);
-	cx = Math.min(Math.max(cx, half), 1440 - half);
-	const cy = Math.min(Math.max(p.y, halfY), 900 - halfY);
+	const dx = side === "right" ? 1 : side === "left" ? -1 : 0, dy = side === "below" ? 1 : side === "above" ? -1 : 0;
+	const cx = Math.min(Math.max(p.x + dx * 0.2 * (1440 / ZOOM), half), 1440 - half);
+	const cy = Math.min(Math.max(p.y + dy * 0.18 * (900 / ZOOM), halfY), 900 - halfY);
 	return { cx, cy, s: ZOOM };
 }
+
+// ---- Where cards go: the place that hides the least of the picture ------------------------------------
+// Each picture gets a map of how busy it is (edges: text, lines, icons), and a card goes where it covers the least.
+const BUSY = new Map();
+function busyMap(img) {
+	if (BUSY.has(img.src)) return BUSY.get(img.src);
+	// Coarse on purpose: a dotted or ruled background blurs away, while text and cards still show as detail.
+	const w = 120, h = 75, c = Object.assign(document.createElement("canvas"), { width: w, height: h });
+	const g = c.getContext("2d", { willReadFrequently: true });
+	g.drawImage(img, 0, 0, w, h);
+	const d = g.getImageData(0, 0, w, h).data, L = new Float32Array(w * h), e = new Float32Array(w * h);
+	for (let i = 0; i < w * h; i++) L[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+	for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) { const i = y * w + x; e[i] = Math.abs(L[i + 1] - L[i]) + Math.abs(L[i + w] - L[i]); }
+	const m = { w, h, e };
+	BUSY.set(img.src, m);
+	return m;
+}
+/** How much a box on screen hides of a picture seen through `cam`. */
+function hidden(img, cam, b) {
+	if (!img?.naturalWidth) return 0;
+	const m = busyMap(img), sx = m.w / 1440, sy = m.h / 900;
+	const a = toShot(cam, b.x, b.y), z = toShot(cam, b.x + b.w, b.y + b.h);
+	let s = 0;
+	for (let y = Math.max(0, Math.floor(a.y * sy)); y < Math.min(m.h, Math.ceil(z.y * sy)); y++)
+		for (let x = Math.max(0, Math.floor(a.x * sx)); x < Math.min(m.w, Math.ceil(z.x * sx)); x++) s += m.e[y * m.w + x];
+	return s;
+}
+const toShot = (cam, x, y) => ({ x: cam.cx + (x - V.x - V.w / 2) / (K * cam.s), y: cam.cy + (y - V.y - V.h / 2) / (K * cam.s) });
+
+const CAP_W = 560, CAP_PAD = 30;
+function captionHeight(p) {
+	return CAP_PAD * 2 + lines(p.label, CAP_W - 2 * CAP_PAD, 34, 650).length * 42 + 10 + lines(p.text, CAP_W - 2 * CAP_PAD, 27, 400).length * 37;
+}
+/** A caption's box beside its pin at q, or null when that side has no room in the frame. */
+function captionBox(side, q, h) {
+	const minX = V.x + 20, maxX = V.x + V.w - 20, minY = V.y + 20, maxY = V.y + V.h - 20;
+	let x, y;
+	if (side === "right" || side === "left") {
+		x = side === "right" ? q.x + 56 : q.x - 56 - CAP_W;
+		y = Math.min(Math.max(q.y - h / 2, minY), maxY - h);
+	} else {
+		x = Math.min(Math.max(q.x - CAP_W / 2, minX), maxX - CAP_W);
+		y = side === "below" ? q.y + 56 : q.y - 56 - h;
+	}
+	return x < minX || x + CAP_W > maxX || y < minY || y + h > maxY ? null : { x, y, w: CAP_W, h };
+}
+/** The side of its pin a caption goes on: beside it if that hides little, else above or below. */
+function captionSide(p, img) {
+	const h = captionHeight(p);
+	let best = null, bestCost = Infinity;
+	for (const side of ["right", "left", "below", "above"]) {
+		const cam = focus(p, side), b = captionBox(side, toScreen(cam, p), h);
+		if (!b) continue;
+		const cost = hidden(img, cam, b) * (side === "right" || side === "left" ? 1 : 1.25);
+		if (cost < bestCost) { best = side; bestCost = cost; }
+	}
+	return best ?? (p.x < 820 ? "right" : "left");
+}
+/** Bottom-left or bottom-right: the corner of the wide picture where a card of this size hides least. */
+function quietCorner(imgs, w, h, cam = WIDE) {
+	const box = (left) => ({ x: left ? V.x + 48 : V.x + V.w - w - 48, y: V.y + V.h - h - 48, w, h });
+	const cost = (left) => imgs.reduce((s, img) => s + hidden(img, cam, box(left)), 0);
+	return cost(false) < cost(true) * 0.85 ? "right" : "left";
+}
+const openHeight = (s) => 70 + 56 + lines(s.line, 720, 28, 400).length * 38 + 40;
+const noteHeight = (n) => CAP_PAD * 2 + lines(n.label, 600 - 2 * CAP_PAD, 34, 650).length * 42 + 10 + lines(n.text, 600 - 2 * CAP_PAD, 27, 400).length * 37;
 const WIDE = { cx: 720, cy: 450, s: 1 };
 // Zoom changes by the same ratio each moment (not the same amount), so it never seems to speed up as it gets close.
 const mix = (a, b, k) => ({ cx: a.cx + (b.cx - a.cx) * k, cy: a.cy + (b.cy - a.cy) * k, s: a.s * Math.pow(b.s / a.s, k) });
@@ -289,11 +358,11 @@ function picture(img, cam) {
 	ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; round(V.x, V.y, V.w, V.h, 14); ctx.stroke();
 }
 
-function openCard(s, a) {
+function openCard(s, a, corner = "left") {
 	if (a <= 0) return;
 	const rows = lines(s.line, 720, 28, 400);
 	const h = 70 + 56 + rows.length * 38 + 40;
-	const x = V.x + 48, y = V.y + V.h - h - 48;
+	const x = corner === "right" ? V.x + V.w - 800 - 48 : V.x + 48, y = V.y + V.h - h - 48;
 	card(x, y, 800, h, a);
 	text([s.kicker], x + 40, y + 56, 24, 30, ACCENT, 600, a);
 	text([s.title], x + 40, y + 112, 48, 56, INK, 650, a);
@@ -311,7 +380,7 @@ function scene(part, t) {
 	if (steps.length && t >= end) { cam = mix(focus(steps.at(-1).p), WIDE, ease((t - end) / MOVE)); cur = -1; }
 	header(s);
 	picture(image(`raw/${s.shot}.png`), cam);
-	openCard(s, Math.min(out(t / 0.5), steps.length ? 1 - out((t - part.open + 0.3) / 0.5) : 1));
+	openCard(s, Math.min(out(t / 0.5), steps.length ? 1 - out((t - part.open + 0.3) / 0.5) : 1), part.corner);
 	steps.forEach((st, i) => {
 		if (t < st.start + MOVE * 0.6) return;
 		const q = toScreen(cam, st.p);
@@ -334,20 +403,23 @@ function scene(part, t) {
 function caption(st, q, t) {
 	const a = Math.min(out(t / 0.4), 1 - out((t - st.hold + 0.25) / 0.3));
 	if (a <= 0) return;
-	const width = 560, pad = 30;
+	const width = CAP_W, pad = CAP_PAD;
 	const head = lines(st.p.label, width - 2 * pad, 34, 650);
 	const body = lines(st.p.text, width - 2 * pad, 27, 400);
-	const h = pad * 2 + head.length * 42 + 10 + body.length * 37;
-	const right = q.x + 60 + width < V.x + V.w - 20;
-	const x = right ? q.x + 56 : q.x - 56 - width;
-	const y = Math.min(Math.max(q.y - h / 2, V.y + 20), V.y + V.h - h - 20);
-	const nudge = (1 - out(t / 0.4)) * (right ? -16 : 16);
-	ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = ACCENT; ctx.lineWidth = 2;
-	ctx.beginPath(); ctx.moveTo(q.x + (right ? 24 : -24), q.y); ctx.lineTo(x + nudge + (right ? 0 : width), Math.min(Math.max(q.y, y + 24), y + h - 24)); ctx.stroke();
-	ctx.restore();
-	card(x + nudge, y, width, h, a);
-	const after = text(head, x + nudge + pad, y + pad + 32, 34, 42, INK, 650, a);
-	text(body, x + nudge + pad, after + 18, 27, 37, MUTED, 400, a);
+	const h = captionHeight(st.p);
+	// Its chosen side, or whichever side has room while the camera is still moving.
+	const side = st.p.side ?? (q.x + 60 + width < V.x + V.w - 20 ? "right" : "left");
+	const b = captionBox(side, q, h) ?? captionBox(q.x + 60 + width < V.x + V.w - 20 ? "right" : "left", q, h) ?? { x: q.x + 56, y: q.y - h / 2 };
+	const across = side === "right" || side === "left";
+	const slide = (1 - out(t / 0.4)) * 16 * (side === "right" || side === "below" ? -1 : 1);
+	const x = b.x + (across ? slide : 0), y = b.y + (across ? 0 : slide);
+	ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = ACCENT; ctx.lineWidth = 2; ctx.beginPath();
+	if (across) { ctx.moveTo(q.x + (side === "right" ? 24 : -24), q.y); ctx.lineTo(x + (side === "right" ? 0 : width), Math.min(Math.max(q.y, y + 24), y + h - 24)); }
+	else { ctx.moveTo(q.x, q.y + (side === "below" ? 24 : -24)); ctx.lineTo(Math.min(Math.max(q.x, x + 24), x + width - 24), side === "below" ? y : y + h); }
+	ctx.stroke(); ctx.restore();
+	card(x, y, width, h, a);
+	const after = text(head, x + pad, y + pad + 32, 34, 42, INK, 650, a);
+	text(body, x + pad, after + 18, 27, 37, MUTED, 400, a);
 }
 
 function clip(part, t) {
@@ -357,8 +429,8 @@ function clip(part, t) {
 	// A "Live" mark, so it's clear this part is the plugin moving, not a still.
 	ctx.fillStyle = "#e5484d"; ctx.beginPath(); ctx.arc(442, 45, 7, 0, Math.PI * 2); ctx.fill();
 	text(["LIVE"], 456, 52, 20, 24, "#e5484d", 700, 1);
-	openCard(s, Math.min(out(t / 0.5), 1 - out((t - part.open + 0.3) / 0.5)));
-	// The current note, bottom right.
+	openCard(s, Math.min(out(t / 0.5), 1 - out((t - part.open + 0.3) / 0.5)), part.corner);
+	// The current note, in the bottom corner where it hides least of what the clip shows while it is up.
 	const notes = clipNotes(part);
 	const ni = notes.findLastIndex((n) => t >= n.at);
 	if (ni < 0) return;
@@ -366,8 +438,8 @@ function clip(part, t) {
 	const a = Math.min(out((t - n.at) / 0.4), 1 - out((t - next + 0.3) / 0.3));
 	const width = 600, pad = 30;
 	const head = lines(n.label, width - 2 * pad, 34, 650), body = lines(n.text, width - 2 * pad, 27, 400);
-	const h = pad * 2 + head.length * 42 + 10 + body.length * 37;
-	const x = V.x + V.w - width - 40, y = V.y + V.h - h - 40;
+	const h = noteHeight(n);
+	const x = part.noteCorners?.[ni] === "left" ? V.x + 40 : V.x + V.w - width - 40, y = V.y + V.h - h - 40;
 	card(x, y, width, h, a);
 	const after = text(head, x + pad, y + pad + 32, 34, 42, INK, 650, a);
 	text(body, x + pad, after + 18, 27, 37, MUTED, 400, a);
@@ -402,7 +474,7 @@ function frame(t) {
 		const d = Math.min(...TIMELINE.slice(1).map((x) => Math.abs(t - x.start)));
 		if (d < FADE) { ctx.globalAlpha = 1 - d / FADE; ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 	}
-	if (t > TOTAL - 0.6) { ctx.globalAlpha = clamp01((t - (TOTAL - 0.6)) / 0.6); ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+	if (t > TOTAL - END_FADE) { ctx.globalAlpha = ease((t - (TOTAL - END_FADE)) / END_FADE); ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }
 
 // ---- Sound effects ---------------------------------------------------------------------------------
@@ -486,14 +558,15 @@ window.renderSound = async (section) => {
 	window.soundBase64 = await wavOf(fx, 0.35);
 	// The pad: the plugin's own synth chords, with the same chords played on recorded strings and piano over them.
 	const pad = new OfflineAudioContext(1, frames, rate);
-	UVSound.schedulePad(UVSound.makeBus(pad), 0, len, s.set, 1);
+	const music = musicOf(section);
+	UVSound.schedulePad(UVSound.makeBus(pad), 0, len, s.set, 1, music.prog);
 	const synth = (await pad.startRendering()).getChannelData(0);
 	const rms = (x) => { let a = 0; for (let i = 0; i < x.length; i++) a += x[i] * x[i]; return Math.sqrt(a / x.length) || 1; };
 	let top = 0.0001;
 	for (let i = 0; i < synth.length; i++) top = Math.max(top, Math.abs(synth[i]));
 	// As loud as the synth pad alone used to be (levelled to peak at 0.07), whatever is added to it.
 	const loud = (rms(synth) * 0.07) / top;
-	const played = await sampledPad(frames, rate, len, s.set);
+	const played = await sampledPad(frames, rate, len, s.set, music);
 	if (played) {
 		// The synth sits under the instruments at half their level (-6 dB).
 		const a = 0.5 / rms(synth), b = 1 / rms(played), sum = new Float32Array(frames);
@@ -510,7 +583,21 @@ window.renderSound = async (section) => {
 
 // ---- Recorded instruments for the pad (CC0: VCSL and VSCO 2 CE; `node dev/showcase/samples.mjs` fetches them into samples/).
 // Without them the pad is the synth alone. The string sections are named an octave below where they sound (measured).
-const SAMPLE_OFFSET = { violins: 12, cellos: 12 };
+const SAMPLE_OFFSET = { violins: 12, cellos: 12, vibes: 12, "cello-spic": 12 };
+
+// Each section has its own chords (root offset and triad, in its sound set's key) and its own lead over the strings,
+// so a fifteen-minute tour never loops the same four bars. The intro and the end share the first, home, one.
+const MAJ = [0, 4, 7], MIN = [0, 3, 7];
+const MUSIC = [
+	{ prog: [[0, MAJ], [7, MAJ], [9, MIN], [5, MAJ]], lead: "piano" }, // I V vi IV
+	{ prog: [[9, MIN], [5, MAJ], [0, MAJ], [7, MAJ]], lead: "vibes" }, // vi IV I V
+	{ prog: [[0, MAJ], [9, MIN], [5, MAJ], [7, MAJ]], lead: "pulse" }, // I vi IV V
+	{ prog: [[5, MAJ], [0, MAJ], [7, MAJ], [9, MIN]], lead: "vibes" }, // IV I V vi
+	{ prog: [[0, MAJ], [4, MIN], [5, MAJ], [7, MAJ]], lead: "piano" }, // I iii IV V
+	{ prog: [[9, MIN], [7, MAJ], [5, MAJ], [7, MAJ]], lead: "pulse" }, // vi V IV V
+	{ prog: [[5, MAJ], [7, MAJ], [4, MIN], [9, MIN]], lead: "vibes" }, // IV V iii vi
+];
+const musicOf = (section) => (section === 0 || section === SECTIONS.length - 1 ? MUSIC[0] : MUSIC[(section - 1) % (MUSIC.length - 1) + 1]);
 let SAMPLES = null;
 async function loadSamples(ac) {
 	if (SAMPLES) return SAMPLES;
@@ -518,7 +605,7 @@ async function loadSamples(ac) {
 	if (!index) return (SAMPLES = {});
 	const noteOf = (k) => { const m = /^([A-G])(#?)(\d)$/.exec(k); return m ? 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) : null; };
 	const lib = {};
-	for (const inst of ["violins", "cellos", "piano"]) {
+	for (const inst of ["violins", "cellos", "piano", "vibes", "cello-spic"]) {
 		lib[inst] = await Promise.all((index[inst] ?? []).map(async (s) => ({
 			midi: noteOf(s.key) + (SAMPLE_OFFSET[inst] ?? 0),
 			buf: await ac.decodeAudioData(await (await fetch("samples/" + s.file.split("/").map(encodeURIComponent).join("/"))).arrayBuffer()),
@@ -527,8 +614,8 @@ async function loadSamples(ac) {
 	return (SAMPLES = lib);
 }
 
-/** The pad's chords (PROGRESSION, PAD_BAR seconds each, in the set's key) on strings and piano, as raw samples, or null without the library. */
-async function sampledPad(frames, rate, len, set) {
+/** The section's chords (PAD_BAR seconds each, in the set's key) on strings and piano with its lead, as raw samples, or null without the library. */
+async function sampledPad(frames, rate, len, set, music = MUSIC[0]) {
 	const ac = new OfflineAudioContext(1, frames, rate);
 	const lib = await loadSamples(ac);
 	if (!lib.violins?.length || !lib.cellos?.length || !lib.piano?.length) return null;
@@ -555,13 +642,19 @@ async function sampledPad(frames, rate, len, set) {
 	};
 	const root = UVSound.PAD_ROOT[set] ?? UVSound.PAD_ROOT.keyboard, bar = UVSound.PAD_BAR;
 	for (let i = 0; i * bar < len; i++) {
-		const t = i * bar, [offset, triad] = UVSound.PROGRESSION[i % UVSound.PROGRESSION.length];
+		const t = i * bar, [offset, triad] = music.prog[i % music.prog.length];
 		const bass = root + offset > 57 ? root + offset - 12 : root + offset;
-		const chord = triad.map((x) => { const m = root + offset + x; return m < 60 ? m + 12 : m; });
+		const chord = triad.map((x) => { const m = root + offset + x; return m < 60 ? m + 12 : m; }).sort((a, b) => a - b);
 		// Strings hold the chord, overlapping the next one as the synth chords do; a soft piano marks each change.
 		chord.forEach((m) => play("violins", t, m, 0.35, 1.4, bar - 1.4, 2.2));
 		play("cellos", t, bass, 0.5, 1.2, bar - 1.2, 2.2);
 		[bass - 12, ...chord].forEach((m, k) => play("piano", t + 0.03 * k, m, k ? 0.13 : 0.18, 0.01, 2.5, 3, 0.5));
+		// The section's lead, quiet and slow, so it sits under a voice. The first and last bars stay plain.
+		if (i === 0 || (i + 1) * bar > len - 1.5) continue;
+		const tones = [...chord, chord[0] + 12];
+		if (music.lead === "piano" && lib.piano.length) [0, 1, 2, 3, 2, 1, 2, 1].forEach((k, j) => play("piano", t + j, tones[k], j % 2 ? 0.07 : 0.09, 0.01, 0.9, 1.2, 0.45));
+		if (music.lead === "vibes" && lib.vibes?.length) [0, 2, 1, 3].forEach((k, j) => play("vibes", t + j * 2, tones[k], 0.12, 0.01, 1.6, 1.6, 0.5));
+		if (music.lead === "pulse" && lib["cello-spic"]?.length) for (let j = 0; j < 8; j++) play("cello-spic", t + j, bass + (j % 2 ? 12 : 0), j % 4 ? 0.09 : 0.12, 0.01, 0.35, 0.3, 0.25);
 	}
 	return (await ac.startRendering()).getChannelData(0);
 }
@@ -570,7 +663,8 @@ async function sampledPad(frames, rate, len, set) {
 function sections() {
 	const out = [];
 	for (const x of TIMELINE) {
-		const name = x.kind === "intro" ? "intro" : x.kind === "outro" ? "end" : x.kind === "chapter" ? x.title : null;
+		// The closing card starts the end section; the end card then joins it.
+		const name = x.kind === "intro" ? "intro" : x.closing || (x.kind === "outro" && out.at(-1)?.name !== "end") ? "end" : x.kind === "chapter" ? x.title : null;
 		if (name || !out.length || out.at(-1).name === "intro") out.push({ name: name ?? "main", set: setOf(x.theme ?? TOUR.theme), start: x.start, end: x.start + x.len });
 		else out.at(-1).end = x.start + x.len;
 	}
@@ -624,7 +718,7 @@ Promise.all([
 			p.duration = (await loadClip(p.clip)).duration;
 		}
 	}),
-]).then(() => {
+]).then(async () => {
 	at = 0;
 	for (const x of TIMELINE) {
 		if (x.kind === "clip") {
@@ -639,6 +733,24 @@ Promise.all([
 		x.start = at; at += x.len;
 	}
 	TOTAL = at;
+	// Where each card goes, from the pictures themselves: every caption, opening card and clip note takes the place that hides the least.
+	for (const x of TIMELINE) {
+		if (x.kind !== "scene") continue;
+		const img = image(`raw/${x.s.shot}.png`);
+		for (const st of x.steps) st.p.side = captionSide(st.p, img);
+		x.corner = quietCorner([img], 800, openHeight(x.s));
+	}
+	await Promise.all(TIMELINE.filter((x) => x.kind === "clip").map(async (x) => {
+		const c = CLIPS.get(x.s.clip);
+		const frameAt = async (t) => { const img = image(`raw/clips/${x.s.clip}/${c.frames[clipIndex(c, Math.max(0, t))].f}`); await img.decode().catch(() => {}); return img; };
+		x.corner = quietCorner([await frameAt(0)], 800, openHeight(x.s));
+		const notes = clipNotes(x);
+		// A note looks at the clip all the while it is up (a hover card may open after it appears).
+		x.noteCorners = await Promise.all(notes.map(async (n, i) => {
+			const from = n.at - 0.3 - x.hold, to = (notes[i + 1]?.at ?? x.len) - 0.3 - x.hold;
+			return quietCorner(await Promise.all([0, 0.33, 0.66, 1].map((k) => frameAt(from + (to - from) * k))), 600, noteHeight(n));
+		}));
+	}));
 	window.TOTAL = TOTAL;
 	window.SUBTITLES = subtitles();
 	window.SECTIONS = sections();

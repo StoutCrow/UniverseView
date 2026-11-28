@@ -490,6 +490,11 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 	const c = parseQuickAdd("Order of the Grey, founded SE 50, led by Aldric Vane", ctx);
 	eq([c.type, c.date, c.leaders], ["culture", "SE 50", ["Aldric Vane"]], "quick add: group");
 	eq(parseQuickAdd("Something odd, blorp", ctx).unknown, ["blorp"], "quick add: unknown parts reported");
+	{
+		const w = parseQuickAdd("creature: Wyvern, found in Wales", ctx);
+		eq([w.type, w.places, w.unknown], ["creature", ["Wales"], []], "quick add: found in is where a creature lives");
+		eq(parseQuickAdd("object: Crown, kept at Thornwood", ctx).places, ["Thornwood"], "quick add: kept at is where an object is");
+	}
 }
 
 // ---- Journeys ----
