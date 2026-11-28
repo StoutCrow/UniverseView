@@ -112,7 +112,7 @@ function actions() {
 	return a;
 }
 
-for (const clip of CLIPS.filter((x) => !only || x.name.includes(only))) {
+for (const clip of CLIPS.filter((x) => !only || (only.startsWith("=") ? only.slice(1).split(",").includes(x.name) : x.name.includes(only)))) {
 	await c.send("Page.navigate", { url: HARNESS });
 	await sleep(400);
 	await c.evaluate(`localStorage.clear(); location.reload(); 1`).catch(() => {});
@@ -124,9 +124,11 @@ for (const clip of CLIPS.filter((x) => !only || x.name.includes(only))) {
 	await sleep(500);
 	await c.evaluate(prelude(clip));
 	await c.evaluate(POINTER);
+	// UV_PROBE=1 logs, for each animation frame, what the family tree and its panel look like, and prints the changes (to find flicker).
+	if (process.env.UV_PROBE) await c.evaluate(`(() => { window.__log = []; window.__mut = {}; new MutationObserver((rs) => { for (const m of rs) { const k = m.type + " " + (m.target.className?.baseVal ?? m.target.className ?? m.target.nodeName) + (m.attributeName ? " [" + m.attributeName + "]" : "") + (m.addedNodes.length ? " +" + [...m.addedNodes].map((n) => n.className ?? n.nodeName).join(",").slice(0, 40) : ""); window.__mut[k] = (window.__mut[k] ?? 0) + 1; } }).observe(document.querySelector("#main"), { childList: true, subtree: true, attributes: true }); const vis = (s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility()); const t0 = performance.now(); (function loop() { const g = vis("#main svg").map((s) => s.querySelector("g[transform]")).find((g) => g && g.querySelector(".universeview-family-cards, .universeview-family-edges")); window.__log.push(((performance.now() - t0) / 1000).toFixed(2) + " " + (g?.getAttribute("transform") ?? "").replace(/(\\.\\d)\\d+/g, "$1") + " svg=" + (() => { const s = g?.ownerSVGElement; if (!s) return ""; const r = s.getBoundingClientRect(), p = s.parentElement.getBoundingClientRect(); return Math.round(r.width) + "x" + Math.round(r.height) + " parent=" + s.parentElement.className.split(" ").slice(0, 2).join(".") + ":" + Math.round(p.width) + "x" + Math.round(p.height) + " scrollH=" + s.parentElement.scrollHeight; })() + " panel=" + vis(".uv-options select").length + " cards=" + vis("#main .universeview-card").length + " at=" + (document.querySelector("#uv-pointer")?.style.transform ?? "")); requestAnimationFrame(loop); })(); })()`);
 	await sleep(clip.settle ?? 1200);
 
-	const dir = new URL(`./raw/clips/${clip.name}/`, import.meta.url);
+	const dir = new URL(`./raw/clips/${process.env.UV_THEME ? process.env.UV_THEME + "--" : ""}${clip.name}/`, import.meta.url);
 	rmSync(dir, { recursive: true, force: true });
 	mkdirSync(dir, { recursive: true });
 	const frames = [];
@@ -147,6 +149,7 @@ for (const clip of CLIPS.filter((x) => !only || x.name.includes(only))) {
 	await sleep(clip.tail ?? 1200);
 	await c.send("Page.stopScreencast");
 	c.off("Page.screencastFrame");
+	if (process.env.UV_PROBE) { console.log(await c.evaluate("Object.entries(window.__mut).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, n]) => n + \"x \" + k).join(\"\\n\")")); const log = await c.evaluate("window.__log"); let last = ""; for (const l of log) { const k = l.slice(l.indexOf(" ") + 1).replace(/ at=.*/, ""); if (k !== last) console.log(l); last = k; } }
 	const duration = (Date.now() - start) / 1000;
 	frames.sort((a, b) => a.t - b.t); // screencast frames can arrive slightly out of order
 	writeFileSync(new URL("frames.json", dir), JSON.stringify({ duration, events, frames }));
