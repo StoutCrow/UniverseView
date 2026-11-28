@@ -6,6 +6,7 @@ import type { UniverseViewSettings } from "../settings";
 import { followPath, moveTarget } from "../index/moves";
 import { kindLabel } from "../index/reader";
 import { TYPE_ICONS, TYPE_LABELS, addSubmenu, clickNotice, copyLink, el, icon, openEntity, showEntityMenu, typeColorVar, warningItem } from "../render/common";
+import type { OptionEntry } from "../render/optionsmenu";
 import { changeNoteIcon, fileIconBox, tintRow } from "./icons";
 import { relativeMenu } from "./AddRelatives";
 import { ConfirmPrompt, TextPrompt } from "./TextPrompt";
@@ -62,36 +63,26 @@ function otherIcon(ext: string): string {
 export const TREE_OPTIONS_CHANGED = "universeview:tree-options";
 
 /** How the file trees look, one click from either tree. */
-export function treeOptionsMenu(plugin: UniverseViewPlugin, evt: MouseEvent, shown?: { state: TreeState; redraw: () => void }) {
-	const o = treeOptions(plugin);
+/** How the tree looks, as entries for the Library's Options panel. */
+export function treeOptionEntries(plugin: UniverseViewPlugin, state: TreeState, redraw: () => void): OptionEntry[] {
 	const set = (change: Partial<TreeOptions>) => {
-		plugin.settings.fileTree = { ...o, ...change };
+		plugin.settings.fileTree = { ...treeOptions(plugin), ...change };
 		void plugin.saveSettings();
 		plugin.app.workspace.trigger(TREE_OPTIONS_CHANGED);
 	};
-	const menu = new Menu();
-	if (shown) {
-		const { state, redraw } = shown;
-		menu.addItem((i) => i.setTitle("Show notes UniverseView doesn't use").setChecked(!state.onlyNotes).onClick(() => {
-			state.onlyNotes = !state.onlyNotes;
-			redraw();
-		}));
-		menu.addItem((i) => i.setTitle("Show other files (.base, .canvas, images, pdfs)").setChecked(o.others).onClick(() => set({ others: !o.others })));
-		menu.addSeparator();
-	}
-	const styles: [TreeOptions["colors"], string][] = [["both", "Colour names and bars"], ["text", "Colour names only"], ["bar", "Colour bars only"], ["none", "No colours"]];
-	for (const [colors, title] of styles) menu.addItem((i) => i.setTitle(title).setChecked(o.colors === colors).onClick(() => set({ colors })));
-	menu.addSeparator();
-	const flags: [keyof TreeOptions, string, boolean][] = [
-		["folderNotes", "Show folder notes as their folder", o.folderNotes],
-		["kinds", "Show kinds (county, fort…)", o.kinds],
-		["counts", "Show counts on folders", o.counts],
-		["compact", "Compact rows", o.compact],
+	const o = () => treeOptions(plugin);
+	const flag = (key: "others" | "folderNotes" | "kinds" | "counts" | "compact", label: string): OptionEntry => ({ type: "toggle", label, get: () => o()[key], set: (v) => set({ [key]: v }) });
+	return [
+		{ type: "heading", label: "Tree" },
+		{ type: "toggle", label: "Show notes UniverseView doesn't use", get: () => !state.onlyNotes, set: (v) => { state.onlyNotes = !v; redraw(); } },
+		flag("others", "Show other files (.base, .canvas, images, pdfs)"),
+		flag("folderNotes", "Show folder notes as their folder"),
+		flag("kinds", "Show kinds (county, fort…)"),
+		flag("counts", "Show counts on folders"),
+		flag("compact", "Compact rows"),
+		{ type: "choice", label: "Colours", options: [["both", "Names and bars"], ["text", "Names only"], ["bar", "Bars only"], ["none", "None"]], get: () => o().colors, set: (v) => set({ colors: v as TreeOptions["colors"] }) },
+		{ type: "action", label: "Colour strength by tier…", icon: "palette", run: () => plugin.openSettings("appearance") },
 	];
-	for (const [key, title, on] of flags) menu.addItem((i) => i.setTitle(title).setChecked(on).onClick(() => set({ [key]: !on })));
-	menu.addSeparator();
-	menu.addItem((i) => i.setTitle("Colour strength by tier…").setIcon("palette").onClick(() => plugin.openSettings("appearance")));
-	menu.showAtMouseEvent(evt);
 }
 
 export function plural(word: string, n: number): string {

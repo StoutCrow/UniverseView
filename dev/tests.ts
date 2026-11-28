@@ -1,7 +1,7 @@
 import { societySpec } from "../src/index/societies";
 import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
-import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
+import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { creatorFieldsFor } from "../src/import/quickadd";
 import { journeyOf, whereAt } from "../src/index/journey";
 import { findColourAreas } from "../src/render/colours";
@@ -61,7 +61,7 @@ import { inRing, ringArea, splitRing } from "../src/index/geometry";
 /* Unit tests for the pure parts (dates, calendars, GEDCOM). Run with `npm test`. */
 import { CalendarRegistry, CustomCalendar, civilFromDays, daysFromCivil, holidaysOn, moonPhase, phaseName, seasonOf, yearTicks } from "../src/dates/calendars";
 import { formatDate, parseDate, parseSpan } from "../src/dates/parser";
-import { PACKS, checkPack, setLocale, t } from "../src/i18n";
+import { PACKS, checkPack, hubText, setLocale, t } from "../src/i18n";
 import { findKinship, guessType } from "../src/detect/classify";
 import { convertGedcomDate, parseGedcom } from "../src/import/gedcom";
 import { normalizeType, readCategory, readIcon, readLayer, readPair, readPinSize, readPoints, typeFromTag, writePoints } from "../src/index/reader";
@@ -221,6 +221,7 @@ eq(t("common.cancel"), "Cancel", "no translation: English");
 setLocale(undefined);
 eq(checkPack(PACKS.fr), [], "French keys and {names} match English");
 eq(checkPack({ "common.open": "Ouvrir" }), ["common.open: {names} differ from English"], "a lost {name} is caught");
+eq([hubText("chronicle-map", "x"), hubText("chronicle-houses", "Houses"), hubText("tools-ask", "", ".desc")], ["Map", "Houses", "Questions about your world."], "dashboard names: by id, without the old prefix; no key keeps the given name");
 
 // Type detection
 const note = (p: string, body = "", props: Record<string, unknown> = {}) => ({ path: p, name: p.split("/").pop()!.replace(/\.md$/, ""), props, tags: [], body });
@@ -495,6 +496,13 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 		const w = parseQuickAdd("creature: Wyvern, found in Wales", ctx);
 		eq([w.type, w.places, w.unknown], ["creature", ["Wales"], []], "quick add: found in is where a creature lives");
 		eq(parseQuickAdd("object: Crown, kept at Thornwood", ctx).places, ["Thornwood"], "quick add: kept at is where an object is");
+	}
+	{
+		// The showcase and trailer type this exact line; its reading must not change.
+		const tudor: Record<string, EntityType> = { "Henry VIII": "person", "House of Tudor": "culture" };
+		const tctx = { find: (n: string) => (tudor[n] ? { name: n, type: tudor[n] } : undefined), isDate: (s: string) => !!parseDate(s, v) };
+		const f = parseQuickAdd("Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor", tctx);
+		eq([f.type, f.name, f.date, f.parents, f.cultures, f.unknown], ["person", "Henry Fitzroy", "1519", ["Henry VIII"], ["House of Tudor"], []], "quick add: the showcase's line");
 	}
 }
 
@@ -2061,6 +2069,9 @@ eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), cr
 // Name forms: dressed names are read back, titles shorten to a full name with the house's surname.
 eq([matchForm(NAME_FORMS.realm, "Kingdom of England"), matchForm(NAME_FORMS.house, "House Whitmore"), matchForm(NAME_FORMS.nationality, "The Whitmore people"), matchForm(NAME_FORMS.realm, "England"), matchForm(NAME_FORMS.group, "The Whitmore")], [{ form: "Kingdom of {name}", base: "England" }, { form: "House {name}", base: "Whitmore" }, { form: "The {name} people", base: "Whitmore" }, undefined, undefined], "name forms: a typed name is split into form and plain name");
 eq([otherKindOf("Kingdom of England", "person")?.key, otherKindOf("Kingdom of England", "realm"), otherKindOf("Henry", "person")], ["realm", undefined, undefined], "name forms: a name that reads as another kind");
+eq([otherKindOf("Order of the Garter", "group")?.key, otherKindOf("Church of England", "group")?.key], ["organisation", "faith"], "name forms: an order is an organisation, a church a faith");
+eq(["House Tudor", "Kingdom of England", "Church of England", "Order of the Garter", "Tudor Dynasty", "Henry"].map(societyKindOf), ["house", "realm", "faith", "organisation", "house", undefined], "name forms: a society's kind from its name");
+eq([personFull(splitPerson("Henry VII of England"), "Tudor"), personFull(splitPerson("Henry VII, King of England"), "Tudor"), personFull(splitPerson("Richard, Duke of York"), "Plantagenet"), splitPerson("Henry VII, King of England").title], ["Henry VII Tudor", "Henry VII Tudor", "Richard Plantagenet", "King"], "name forms: titles after the name come off");
 eq([titleSplit("King Henry I"), titleSplit("Henry I"), withSurname("Henry I", houseSurname("House Whitmore")), withSurname("Henry I Whitmore", "Whitmore"), withSurname("Henry I", undefined)], [{ title: "King", rest: "Henry I" }, undefined, "Henry I Whitmore", "Henry I Whitmore", "Henry I"], "name forms: a title shortens to a full name with the house's surname");
 eq([personFull(splitPerson("King Henry I the Bold"), "Whitmore"), personFull(splitPerson("Henry the Bold of Whitmore"), "Whitmore"), personFull(splitPerson("Queen Mary"), "Tudor"), personFull(splitPerson("John Smith Jr."), "Smith"), splitPerson("Henry II").numeral, splitPerson("Ivan Ivanov").numeral], ["Henry I Whitmore the Bold", "Henry the Bold of Whitmore", "Mary Tudor", "John Smith Jr.", "II", undefined], "name forms: suffixes stay at the end, the surname goes before them");
 eq([parseCustomForm("Free City of …"), parseCustomForm("… of the North"), parseCustomForm("Free City of {name}"), parseCustomForm("Free City"), parseCustomForm("… …"), parseCustomForm("…")], ["Free City of {name}", "{name} of the North", "Free City of {name}", undefined, undefined, undefined], "name forms: a custom form needs words around one placeholder");

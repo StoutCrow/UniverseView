@@ -4,6 +4,7 @@ import { chainOf, holdingsOf, tierLabel } from "../index/realms";
 import { occupationsByLand } from "../index/wars";
 import { GROUP_KINDS, groupKind, isHouse } from "../render/houses";
 import { bindHover, el, entityColor, helpTip, icon, iconButton, resourceUrl, showEntityMenu, TYPE_ICONS } from "../render/common";
+import { optionsButton } from "../render/optionsmenu";
 import { EntityPickerModal } from "../ui/suggest";
 import { moveInto } from "../ui/mapsync";
 import { entityPanel } from "../ui/EntityPanel";
@@ -110,11 +111,13 @@ export class RealmsView extends UniverseViewBase {
 				s.search = v;
 				this.renderList();
 			});
+			optionsButton(left, () => [
+				{ type: "action", label: "Open as a chart (realm tree, dynasties or organisations)", icon: "network", run: () => void this.plugin.openOrgChart(s.selected) },
+				{ type: "action", label: "Open the lineage over time", icon: "git-branch", run: () => void this.plugin.openLineage(s.selected) },
+				{ type: "action", label: "Show on the map", icon: "map", run: () => void this.plugin.openMap(s.selected) },
+			]);
 			this.spacer();
 			const right = this.group();
-			iconButton(right, "network", "As a chart (realm tree, dynasties or organisations)", () => void this.plugin.openOrgChart(s.selected));
-			iconButton(right, "git-branch", "Culture lineage over time", () => void this.plugin.openLineage(s.selected));
-			iconButton(right, "map", "Show on the map", () => void this.plugin.openMap(s.selected));
 			iconButton(right, "plus", s.tab === "realms" ? "New realm or title" : s.tab === "houses" ? "New house" : "New culture", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: s.tab === "realms" ? "realm" : s.tab === "houses" ? "house" : undefined, scope: s.folder || undefined }), "mod-cta-icon");
 		});
 	}

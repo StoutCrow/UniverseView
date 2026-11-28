@@ -21,6 +21,16 @@ export function t(key: TextKey, vars?: Record<string, string | number>): string 
 	return vars ? text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole)) : text;
 }
 
+/** The text for a key built at run time (a module's id), or `fallback` when English has no such key. */
+export function tIf(key: string, fallback: string, vars?: Record<string, string | number>): string {
+	return key in en ? t(key as TextKey, vars) : fallback;
+}
+
+/** A dashboard tab's or module's name, or its description, in Obsidian's language. */
+export function hubText(id: string, fallback: string, part: "" | ".desc" = ""): string {
+	return tIf(`hub.${id.replace(/^chronicle-/, "")}${part}`, fallback);
+}
+
 /** Problems in a translation: keys English doesn't have, and {names} that don't match the English. */
 export function checkPack(translation: Pack): string[] {
 	const problems: string[] = [];
