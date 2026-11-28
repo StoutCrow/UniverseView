@@ -10,10 +10,19 @@ window.TOUR = {
 	theme: "notebook",
 	// Which numbered points each still shows in the video (the pictures show them all).
 	videoPoints: {
-		"quick-creator": [3, 4], "new-note": [1, 2, 3], "timeline": [0, 3], "lineage": [0, 1], "calendar": [2],
-		"family-tree": [1, 3], "inspector": [2, 4], "connections": [0], "map": [0, 1], "library": [2, 3],
-		"table": [1], "view-options": [0, 3], "card-styles": [0], "map-options": [0, 3], "modules": [0, 2],
+		"quick-creator": [3, 4], "new-note": [1, 2, 3], "timeline": [2, 3], "lineage": [0, 1], "calendar": [2],
+		"family-tree": [1, 3], "inspector": [2, 4], "connections": [0], "map": [0, 1], "library": [0, 3],
+		"table": [1], "view-options": [0, 3], "card-styles": [1, 2], "map-options": [0, 3], "modules": [0, 2],
 		"themes": [0], "build-a-look": [0, 3], "cosmos": [], "calendars": [1, 3], "kinds-of-place": [2, 3], "embeds": [0, 1],
+	},
+	// The card that leads into the end card: a few lines to sum up.
+	closing: {
+		title: "Your world, in one place",
+		bullets: [
+			"Timelines, family trees, maps and more, drawn from the notes you already write.",
+			"Your notes stay plain Markdown, in your own vault.",
+			"Use only the parts you need, and give it your world's look.",
+		],
 	},
 	scenes: [
 		{ chapter: "Find your way", theme: "notebook" },
