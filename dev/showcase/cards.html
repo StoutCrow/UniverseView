@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- UniverseView's cards, in the trailer's end-card look (cream, the mark, the name): `node dev/showcase/cards.mjs`.
+     ?card=hero (README top, GitHub social preview), release (the 5.0 release), trailer and tour (YouTube
+     thumbnails), square (posts). Pictures are the themed stills in raw/ (themed.mjs), cropped to what they show. -->
+<html>
+<head>
+<meta charset="utf-8">
+<script src="logo.js"></script>
+<style>
+	html, body { margin: 0; }
+	body { overflow: hidden; position: relative; background: #f1eee7; color: #15130f; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+	.words { position: absolute; display: flex; flex-direction: column; justify-content: center; }
+	.mark { color: #7b5cf6; }
+	h1 { font-weight: 800; letter-spacing: -0.02em; line-height: 1; margin: 0; }
+	h1 em { font-style: normal; color: #7b5cf6; }
+	.line { margin: 0; line-height: 1.3; }
+	.small { color: #5b5750; margin: 0; }
+	.small b, .accent { color: #7b5cf6; font-weight: 600; }
+	ul { list-style: none; padding: 0; margin: 0; }
+	li { padding-left: 1.1em; position: relative; line-height: 1.3; }
+	li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.42em; height: 0.42em; border-radius: 50%; background: #7b5cf6; }
+	.pill { display: inline-block; background: #15130f; color: #f1eee7; border-radius: 999px; font-weight: 700; }
+	/* Each picture cropped to what it shows: object-view-box insets are in the 2880 x 1800 still's pixels. */
+	.shot { position: absolute; object-fit: cover; border-radius: 10px; border: 1px solid rgba(21, 19, 15, 0.16); box-shadow: 0 8px 24px rgba(21, 19, 15, 0.12); }
+	.c-family { object-view-box: inset(640px 58px 400px 475px); }
+	.c-map { object-view-box: inset(300px 700px 420px 800px); }
+	.c-time { object-view-box: inset(380px 620px 300px 640px); }
+	.c-new { object-view-box: inset(100px 862px 800px 862px); }
+	.c-whole { object-position: left top; }
+</style>
+</head>
+<body>
+<script>
+const CROP = {
+	family: ["woodcut/family", "c-family"], map: ["watercolor/map", "c-map"], time: ["typewriter/timeline", "c-time"], new: ["desktop/new-note", "c-new"],
+	// Whole pictures in four different themes, for the tour: it shows all of it, looks included.
+	overview: ["notebook/overview", "c-whole"], library: ["neon/library", "c-whole"], tree: ["woodcut/family", "c-whole"], mapopts: ["glass/opt-map", "c-whole"],
+};
+const SIZE = { hero: [1280, 640], release: [1280, 640], trailer: [1280, 720], tour: [1280, 720], square: [1080, 1080] };
+const card = new URLSearchParams(location.search).get("card") || "hero";
+const [W, H] = SIZE[card];
+Object.assign(document.body.style, { width: `${W}px`, height: `${H}px` });
+const add = (html) => document.body.insertAdjacentHTML("beforeend", html);
+const mark = (px) => `<svg class="mark" viewBox="0 0 100 100" style="width:${px}px;height:${px}px">${LOGO_SVG}</svg>`;
+const shot = (name, x, y, w, h) => add(`<img class="shot ${CROP[name][1]}" src="raw/${CROP[name][0]}.png" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">`);
+const words = (x, y, w, h, inner) => add(`<div class="words" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${inner}</div>`);
+// The three views side by side: the tree wide on top, the map and the timeline below.
+const trio = (x, y, w, h) => {
+	const gap = 20, top = Math.round(h * 0.47), half = (w - gap) / 2;
+	shot("family", x, y, w, top);
+	shot("map", x, y + top + gap, half, h - top - gap);
+	shot("time", x + half + gap, y + top + gap, half, h - top - gap);
+};
+
+if (card === "hero") {
+	words(72, 0, 470, H, `${mark(84)}<h1 style="font-size:74px;margin:18px 0 22px">UniverseView</h1>
+		<p class="line" style="font-size:27px;margin-bottom:26px">Timelines, family trees and maps, drawn from your Obsidian notes.</p>
+		<p class="small" style="font-size:18px">Worldbuilding · history · genealogy · <b>free</b></p>`);
+	trio(610, 96, 610, 448);
+}
+if (card === "release") {
+	words(72, 0, 560, H, `<div style="display:flex;align-items:center;gap:16px">${mark(60)}<span style="font-size:26px;font-weight:700">UniverseView</span></div>
+		<h1 style="font-size:120px;margin:22px 0 28px">Version <em>5.0</em></h1>
+		<ul style="font-size:25px;display:grid;gap:12px">
+			<li>Every + opens the New note window</li>
+			<li>One Options button on every view</li>
+			<li>Steadier timelines, faster to load</li>
+		</ul>`);
+	shot("new", 680, 112, 540, 416);
+}
+if (card === "trailer") {
+	words(72, 0, 620, H, `${mark(96)}<h1 style="font-size:104px;margin:26px 0 24px">Your world,<br>at a glance.</h1>
+		<p class="line" style="font-size:30px">UniverseView <span class="accent">5.0</span> for Obsidian</p>`);
+	trio(720, 110, 500, 500);
+}
+if (card === "tour") {
+	words(72, 0, 620, H, `<span class="pill" style="font-size:24px;padding:8px 20px;align-self:flex-start">15-minute tour</span>
+		<h1 style="font-size:100px;margin:28px 0 24px">Everything<br>it does.</h1>
+		<div style="display:flex;align-items:center;gap:14px">${mark(48)}<span style="font-size:30px">UniverseView <span class="accent">5.0</span> for Obsidian</span></div>`);
+	const [x, y, w, h, gap] = [700, 110, 520, 500, 16], cw = (w - gap) / 2, ch = (h - gap) / 2;
+	["overview", "library", "tree", "mapopts"].forEach((n, i) => shot(n, x + (i % 2) * (cw + gap), y + Math.floor(i / 2) * (ch + gap), cw, ch));
+}
+if (card === "square") {
+	words(80, 70, 920, 330, `<div style="display:flex;align-items:center;gap:22px">${mark(88)}<h1 style="font-size:92px">UniverseView <em>5.0</em></h1></div>
+		<p class="line" style="font-size:36px;margin-top:26px">Timelines, family trees and maps, drawn from your Obsidian notes.</p>`);
+	trio(80, 430, 920, 570);
+}
+</script>
+</body>
+</html>
