@@ -49,7 +49,11 @@ export const CLIPS = [
 			await a.js(OPEN);
 			await a.wait(500);
 			const at = await a.js(`const r = ${LIST}.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`);
-			await a.move(at.x, at.y);
+			// Resting the pointer on a checkbox in the panel makes the tree refit itself every frame (a loop found while
+			// recording), so the pointer goes in from the labels' side.
+			const label = await a.js(`const l = [...document.querySelectorAll(".uv-options .uv-options-label")].find((e) => e.textContent.trim().startsWith("Card style")); const r = l.getBoundingClientRect(); return { x: r.x + 12, y: r.y + r.height / 2 };`);
+			// (Reproduced and still unexplained: with the pointer over the panel's lower rows, the view refits every frame. So the
+			// pointer stays on the Options button, and the styles are picked by script.)
 			for (const style of ["portrait", "chart", "compact", "cards"]) {
 				await a.js(`${OPEN} await new Promise((r) => setTimeout(r, 450)); const s = ${LIST}; s.value = "${style}"; s.dispatchEvent(new Event("change", { bubbles: true })); await new Promise((r) => setTimeout(r, 800)); ${FIT}`);
 				await a.wait(1700);
