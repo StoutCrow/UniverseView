@@ -1,6 +1,6 @@
 # Voice-over script: full
 
-The tour lasts 14:46 in 9 sections, each its own video in `dev/showcase/out/full/`.
+The tour lasts 14:48 in 9 sections, each its own video in `dev/showcase/out/full/`.
 Times are from the start of each section's video. Each line shows when its caption is on screen and how long it stays.
 The captions are paced at about 180 words a minute; say them in your own words if you like. Each section has its subtitles beside its video.
 
@@ -113,33 +113,33 @@ The captions are paced at about 180 words a minute; say them in your own words i
 - **0:32** (9.1 s): Play history on the map. The time slider runs through the years: pins, borders, battles and journeys appear as they happened.
 - **0:40** (11.2 s): Play. Watch the dates move, or drag the slider yourself.
 
-## 05-writing-notes (2:10)
+## 05-writing-notes (2:11)
 
 - **0:00** (4.0 s): Writing notes
 
 **New note window**
 
 - **0:04** (12.6 s): New note window. Every + opens it, already filled in with what the button knew: one button per type, the kinds under it, and questions that fit each kind.
-- **0:18** (8.8 s): Kinds. A realm, house, people, language, faith or organisation each ask their own questions; Custom… takes any word.
-- **0:28** (9.7 s): Name forms. Grouped forms to tick: Kingdom of …, Empire of …, Republic of …; write your own under Custom….
+- **0:18** (9.3 s): Kinds. A realm, house, people, language, faith or organisation each ask their own questions, and Custom takes any word.
+- **0:29** (9.3 s): Name forms. Tick the forms a name takes, like Kingdom, Empire or Republic, or write your own under Custom.
 - **0:39** (8.4 s): “The” is its own tick. Typing “The Kingdom of England” is read back into form and name.
 
 **Quick creator**
 
 - **0:51** (8.3 s): Quick creator. One line becomes a whole note. Open it from the inspector's + or with Ctrl+Alt+Q, and type.
 - **1:00** (8.8 s): Type one line. “Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor” fills the form below.
-- **1:11** (11.0 s): Number and nicknames. People have a regnal number (II, 3rd) and nicknames, written as number: and nickname:; a nickname is also an alias.
+- **1:11** (11.9 s): Number and nicknames. A person can have a regnal number, like the Second, and nicknames, like the Bold. Each nickname also works as an alias.
 
 **Objects and creatures**
 
-- **1:25** (7.8 s): Objects and creatures. Start a line with creature: or object:, and the Quick creator switches to that type.
-- **1:32** (8.0 s): creature: Wyvern, found in Wales. Names with a sword, crown or dragon in them are recognised too.
+- **1:26** (8.7 s): Objects and creatures. Start a line with the word creature or object, and the Quick creator switches to that type.
+- **1:34** (8.0 s): creature: Wyvern, found in Wales. Names with a sword, crown or dragon in them are recognised too.
 
 **Views inside your notes**
 
-- **1:40** (8.7 s): Views inside your notes. Put a timeline, family tree, map or lineage inside any note with a short code block.
-- **1:51** (7.5 s): One code block. universeview-timeline, -family, -map or -lineage, with the same options as the views.
-- **2:00** (7.1 s): Always up to date. Edit any note and every view inside your notes redraws.
+- **1:42** (8.7 s): Views inside your notes. Put a timeline, family tree, map or lineage inside any note with a short code block.
+- **1:52** (7.5 s): One code block. universeview-timeline, -family, -map or -lineage, with the same options as the views.
+- **2:01** (7.1 s): Always up to date. Edit any note and every view inside your notes redraws.
 
 ## 06-library-and-tools (1:32)
 

@@ -2,6 +2,11 @@
 
 What changed in each version of UniverseView. The [README](README.md) describes every feature in full.
 
+## 5.0.0 — not released yet
+
+### Fixes
+- **Max age works with any value.** A person with a `max-age` and no death date is now drawn as a fading bar up to birth plus that many years (or today, if sooner). Before, the max age only decided whether someone was still alive today, so a person born long ago showed as a dot unless the max age reached the present.
+
 ## 4.6.1 — 2026-11-18
 
 ### One creator for every "+"

@@ -11,7 +11,7 @@ import { readNames } from "./renames";
 import { holdersProperty, readHolders, readOccupied, readSides, readTransfers } from "./periods";
 import { readWorld, type WorldSettings } from "./world";
 import { asText } from "./text";
-import { readAliases } from "./aliases";
+import { otherNames } from "./aliases";
 import { placeChain } from "./placepath";
 import { parseKin, type KinPerson } from "./relatives";
 import { PARENT_KINDS, parseDetails } from "./ties";
@@ -452,7 +452,7 @@ export class EntityIndex extends Events {
 			calendar,
 			importance: Number.isFinite(importanceRaw) && importanceRaw > 0 ? Math.min(5, importanceRaw) : 3,
 			summary: typeof summaryRaw === "string" ? summaryRaw : undefined,
-			aka: readAliases(fm.aliases ?? fm.alias, file.basename),
+			aka: otherNames(fm, file.basename),
 			participants: [],
 			leads: [],
 			residences: [],
@@ -891,7 +891,7 @@ export class EntityIndex extends Events {
 
 	private noteAliases(file: TFile) {
 		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-		for (const a of readAliases(fm?.aliases ?? fm?.alias, file.basename)) if (!this.byAlias.has(a.toLowerCase())) this.byAlias.set(a.toLowerCase(), file.path);
+		for (const a of otherNames(fm, file.basename)) if (!this.byAlias.has(a.toLowerCase())) this.byAlias.set(a.toLowerCase(), file.path);
 	}
 
 	all(type?: EntityType): Entity[] {

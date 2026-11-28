@@ -139,6 +139,7 @@ body.uv-ink .universeview-dash-row.is-opening .universeview-dash-row-icon {
 body.uv-ink .uv-seen:not(#uv-strong):not(#uv-strong):not(#uv-strong) { animation: none; border-right: 0; }
 
 /* ---- The timeline redraws on every pan and zoom: nothing in it enters again after the first draw ---- */
+body.uv-ink .uv-lin.is-settled .universeview-lineage-item:not(#uv-strong):not(#uv-strong) { animation: none; }
 body.uv-ink .universeview-timeline.is-settled :is(.universeview-tl-lane-label, .universeview-tl-bar, .universeview-tl-item, .universeview-tl-dot, .universeview-tl-tick, .universeview-tl-gridline, .uv-draw, svg *):not(#uv-strong):not(#uv-strong) { animation: none; border-right: 0; }
 .universeview-timeline.is-settled :is(.universeview-tl-lane-label, .universeview-tl-bar, .universeview-tl-item, .universeview-tl-dot, svg *):not(#uv-strong) { animation: none; }
 
