@@ -7,10 +7,11 @@
 </head>
 <body>
 <canvas id="c" width="1920" height="1080"></canvas>
+<script src="out/soundvoices.js"></script>
 <script src="logo.js"></script>
 <script src="scenes.js"></script>
 <script src="tour.js"></script>
-<script>loadTour();</script>
+<script>window.THEMED = !/plain/.test(location.search); loadTour();</script>
 <script>
 // A tour as a video: video.html?tour=<id>. Stills come from raw/, live clips from raw/clips/<name>/.
 // On a still, the camera moves to one point at a time and its caption sits beside it; a live clip plays
@@ -19,18 +20,23 @@
 const W = 1920, H = 1080;
 const INK = "#1d1b22", MUTED = "#5d5966", PAPER = "#f5f4f1", LINE = "#dedbd4", ACCENT = "#7c5cff";
 const FONT = '"Segoe UI", system-ui, sans-serif';
-const ctx = document.getElementById("c").getContext("2d");
-ctx.imageSmoothingQuality = "high";
+const MAIN = document.getElementById("c").getContext("2d");
+// A second canvas for cross-fades: the drawing helpers use `ctx`, which points at it while the other part is drawn.
+const SPARE = Object.assign(document.createElement("canvas"), { width: 1920, height: 1080 }).getContext("2d");
+let ctx = MAIN;
+MAIN.imageSmoothingQuality = SPARE.imageSmoothingQuality = "high";
 const PARTS = resolveTour(TOUR);
+const FALLBACKS = []; window.FALLBACKS = FALLBACKS;
 const CREDITS = [
 	"Every frame is the real UniverseView plugin, drawn live: screenshots and screen recordings",
 	"of it running on the example vault in its browser test harness. Nothing is drawn by hand.",
 ];
 
-const WPS = 3; // words per second: about 180 a minute, a steady narration pace
+const WPS = 2.3; // words per second: about 140 a minute, an unhurried narration pace
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
 const say = (s, min, max) => Math.min(max, Math.max(min, words(s) / WPS));
-const MOVE = 0.8, FADE = 0.5, ZOOM = 1.75;
+// Camera moves are slow and gentle: no sudden starts, stops or changes of speed.
+const MOVE = 1.6, FADE = 0.6, ZOOM = 1.5;
 
 // The picture's frame on screen (16:10), below a slim header.
 const V = { x: 173, y: 84, w: 1574, h: 984 };
@@ -40,40 +46,52 @@ const K = V.w / 1440;
 const TIMELINE = [];
 let at = 0;
 const add = (part) => { part.start = at; at += part.len; TIMELINE.push(part); return part; };
-add({ kind: "intro", len: 7, say: `${TOUR.title}. ${TOUR.tagline}. Version ${TOUR.version}. Everything you'll see is the real plugin, recorded live.` });
+// Every card stays up as long as it takes to read it aloud (WPS), since the narrator reads each one.
+const INTRO = `${TOUR.title}. ${TOUR.tagline}. Version ${TOUR.version}. Everything you'll see is the real plugin, recorded live.`;
+add({ kind: "intro", len: say(INTRO, 7, 16) + 1, say: INTRO });
 for (const p of PARTS) {
-	if (p.kind === "chapter") add({ kind: "chapter", len: 3, title: p.title, say: p.title });
-	else if (p.kind === "card") add({ kind: "card", ...p, len: say(p.bullets.join(" "), 6, 20) + 2, say: `${p.title}. ${p.bullets.join(" ")}` });
-	else if (p.kind === "clip") add({ kind: "clip", s: p, len: 1, open: say(`${p.title}. ${p.line}`, 3, 5.5), say: `${p.title}. ${p.line}` });
+	if (p.kind === "chapter") add({ kind: "chapter", len: 4, title: p.title, theme: p.theme, say: p.title });
+	else if (p.kind === "card") add({ kind: "card", ...p, len: say(p.bullets.join(" "), 8, 26) + 3, say: `${p.title}. ${p.bullets.join(" ")}` });
+	else if (p.kind === "clip") add({ kind: "clip", s: p, len: 1, hold: 0, open: say(`${p.title}. ${p.line}`, 4.5, 14), say: `${p.title}. ${p.line}` });
 	else {
 		const pts = p.videoPoints.map((i) => ({ ...p.points[i], n: i + 1 }));
 		const scene = { kind: "scene", s: p, say: `${p.title}. ${p.line}`, steps: [] };
-		scene.open = say(scene.say, 3.2, 6) + (pts.length ? 0 : 1.5);
+		scene.open = say(scene.say, 4.5, 14) + (pts.length ? 0 : 2);
 		let t = scene.open;
 		for (const pt of pts) {
-			const hold = say(`${pt.label}. ${pt.text}`, 3.2, 8) + 0.5;
+			const hold = say(`${pt.label}. ${pt.text}`, 4.5, 11) + 1;
 			scene.steps.push({ p: pt, start: t, hold, say: `${pt.label}. ${pt.text}` });
 			t += MOVE + hold;
 		}
-		scene.len = t + (pts.length ? MOVE + 0.8 : 0.4);
+		scene.len = t + (pts.length ? MOVE + 1.2 : 0.6);
 		add(scene);
 	}
 }
-add({ kind: "outro", len: 9, say: `UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.` });
+const OUTRO = `UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.`;
+add({ kind: "outro", len: say(OUTRO, 9, 14) + 1, say: OUTRO });
 let TOTAL = at;
+
+/**
+ * The notes of a live clip as they are shown, in the part's time: none before the opening card has gone, and of those
+ * due by then only the last. A clip holds its first frame for `hold` seconds, so its first note meets its action.
+ */
+function clipNotes(x) {
+	const shown = x.s.notes.map((n) => ({ ...n, at: Math.max(n.at + x.hold, x.open - 0.2) }));
+	return shown.filter((n, i) => !shown[i + 1] || shown[i + 1].at > n.at);
+}
 
 function subtitles() {
 	return TIMELINE.flatMap((x) => {
 		const title = x.s?.title ?? x.title ?? x.kind;
-		if (x.kind === "scene") return [{ start: x.start, end: x.start + x.open, title, say: x.say }, ...x.steps.map((st) => ({ start: x.start + st.start, end: x.start + st.start + MOVE + st.hold, title, say: st.say }))];
-		if (x.kind === "clip") return [{ start: x.start, end: x.start + x.open, title, say: x.say }, ...x.s.notes.map((n, i, all) => ({ start: x.start + n.at, end: x.start + (all[i + 1]?.at ?? x.len), title, say: `${n.label}. ${n.text}` }))];
+		if (x.kind === "scene") return [{ start: x.start, end: x.start + x.open, title, say: x.say }, ...x.steps.map((st) => ({ start: x.start + st.start + MOVE, end: x.start + st.start + MOVE + st.hold, title, say: st.say }))];
+		if (x.kind === "clip") return [{ start: x.start, end: x.start + x.open, title, say: x.say }, ...clipNotes(x).map((n, i, all) => ({ start: x.start + n.at, end: x.start + (all[i + 1]?.at ?? x.len), title, say: `${n.label}. ${n.text}` }))];
 		return [{ start: x.start, end: x.start + x.len, title, say: x.say }];
 	});
 }
 
 // ---- Drawing helpers ------------------------------------------------------------------------------
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
-const ease = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const ease = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp01(x));
 const out = (x) => 1 - Math.pow(1 - clamp01(x), 3);
 const back = (x) => { x = clamp01(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
@@ -257,7 +275,8 @@ function focus(p) {
 	return { cx, cy, s: ZOOM };
 }
 const WIDE = { cx: 720, cy: 450, s: 1 };
-const mix = (a, b, k) => ({ cx: a.cx + (b.cx - a.cx) * k, cy: a.cy + (b.cy - a.cy) * k, s: a.s + (b.s - a.s) * k });
+// Zoom changes by the same ratio each moment (not the same amount), so it never seems to speed up as it gets close.
+const mix = (a, b, k) => ({ cx: a.cx + (b.cx - a.cx) * k, cy: a.cy + (b.cy - a.cy) * k, s: a.s * Math.pow(b.s / a.s, k) });
 const toScreen = (cam, p) => ({ x: V.x + V.w / 2 + (p.x - cam.cx) * K * cam.s, y: V.y + V.h / 2 + (p.y - cam.cy) * K * cam.s });
 
 function picture(img, cam) {
@@ -288,7 +307,7 @@ function scene(part, t) {
 	steps.forEach((st, i) => {
 		if (t >= st.start) { cur = i; cam = mix(i ? focus(steps[i - 1].p) : WIDE, focus(st.p), ease((t - st.start) / MOVE)); }
 	});
-	const end = part.len - MOVE - 0.8;
+	const end = part.len - MOVE - 1.2;
 	if (steps.length && t >= end) { cam = mix(focus(steps.at(-1).p), WIDE, ease((t - end) / MOVE)); cur = -1; }
 	header(s);
 	picture(image(`raw/${s.shot}.png`), cam);
@@ -334,16 +353,17 @@ function caption(st, q, t) {
 function clip(part, t) {
 	const s = part.s;
 	header(s);
-	picture(clipFrame(s.clip, Math.max(0, t - 0.3)), WIDE);
+	picture(clipFrame(s.clip, Math.max(0, t - 0.3 - part.hold)), WIDE);
 	// A "Live" mark, so it's clear this part is the plugin moving, not a still.
 	ctx.fillStyle = "#e5484d"; ctx.beginPath(); ctx.arc(442, 45, 7, 0, Math.PI * 2); ctx.fill();
 	text(["LIVE"], 456, 52, 20, 24, "#e5484d", 700, 1);
 	openCard(s, Math.min(out(t / 0.5), 1 - out((t - part.open + 0.3) / 0.5)));
 	// The current note, bottom right.
-	const ni = s.notes.findLastIndex((n) => t >= n.at);
-	if (ni < 0 || t < part.open - 0.2) return;
-	const n = s.notes[ni], next = s.notes[ni + 1]?.at ?? part.len;
-	const a = Math.min(out((t - Math.max(n.at, part.open - 0.2)) / 0.4), 1 - out((t - next + 0.3) / 0.3));
+	const notes = clipNotes(part);
+	const ni = notes.findLastIndex((n) => t >= n.at);
+	if (ni < 0) return;
+	const n = notes[ni], next = notes[ni + 1]?.at ?? part.len;
+	const a = Math.min(out((t - n.at) / 0.4), 1 - out((t - next + 0.3) / 0.3));
 	const width = 600, pad = 30;
 	const head = lines(n.label, width - 2 * pad, 34, 650), body = lines(n.text, width - 2 * pad, 27, 400);
 	const h = pad * 2 + head.length * 42 + 10 + body.length * 37;
@@ -353,89 +373,88 @@ function clip(part, t) {
 	text(body, x + pad, after + 18, 27, 37, MUTED, 400, a);
 }
 
-function frame(t) {
-	ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
-	const part = TIMELINE.findLast((x) => t >= x.start) ?? TIMELINE[0];
+function drawPart(part, t) {
 	const lt = t - part.start;
-	// Start loading the next clip's first frames a few seconds before it plays.
-	const next = TIMELINE[TIMELINE.indexOf(part) + 1];
-	if (next?.kind === "clip" && next.start - t < 4) clipFrame(next.s.clip, 0);
+	ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
 	if (part.kind === "intro") intro(lt);
 	else if (part.kind === "chapter") chapter(part, lt);
 	else if (part.kind === "card") bullets(part, lt);
 	else if (part.kind === "outro") outro(lt);
 	else if (part.kind === "clip") clip(part, lt);
 	else scene(part, lt);
-	const d = Math.min(...TIMELINE.slice(1).map((x) => Math.abs(t - x.start)));
-	if (d < FADE) { ctx.globalAlpha = 1 - d / FADE; ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+const shown = (x) => x?.kind === "scene" || x?.kind === "clip";
+function frame(t) {
+	const i = Math.max(0, TIMELINE.findLastIndex((x) => t >= x.start));
+	const part = TIMELINE[i], prev = TIMELINE[i - 1], next = TIMELINE[i + 1];
+	// Start loading the next clip's first frames a few seconds before it plays.
+	if (next?.kind === "clip" && next.start - t < 4) clipFrame(next.s.clip, 0);
+	drawPart(part, t);
+	// Two pictures in a row cross-fade: fading through the paper flashed white between the dark themes' scenes.
+	const other = next && next.start - t < FADE && shown(part) && shown(next) ? next : prev && t - part.start < FADE && shown(prev) && shown(part) ? prev : null;
+	if (other) {
+		const cut = other === next ? next.start : part.start;
+		const later = clamp01((t - cut + FADE) / (2 * FADE));
+		ctx = SPARE; drawPart(other, t); ctx = MAIN;
+		ctx.globalAlpha = other === next ? later : 1 - later; ctx.drawImage(SPARE.canvas, 0, 0); ctx.globalAlpha = 1;
+	} else {
+		const d = Math.min(...TIMELINE.slice(1).map((x) => Math.abs(t - x.start)));
+		if (d < FADE) { ctx.globalAlpha = 1 - d / FADE; ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+	}
 	if (t > TOTAL - 0.6) { ctx.globalAlpha = clamp01((t - (TOTAL - 0.6)) / 0.6); ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }
 
 // ---- Sound effects ---------------------------------------------------------------------------------
-// Soft cues made with Web Audio (nothing downloaded), kept quiet so the narration sits above them. They
-// come from the timeline, and from the clicks and keys a live clip logged while it was recorded.
+// The plugin's own sounds (src/ui/soundvoices.ts, bundled as UVSound by render.mjs): each chapter plays the
+// voice of its theme's sound set, over a soft pad in that set's key. Cues come from the timeline, and from the
+// clicks and keys a live clip logged while it was recorded. Kept quiet so the narration sits above them.
+const setOf = (theme) => UVSound.THEME_SOUND[theme] ?? "keyboard";
+
 function cues() {
 	const q = [];
+	let set = setOf(TOUR.theme);
 	for (const x of TIMELINE) {
-		if (x.kind === "intro") q.push({ t: x.start + 0.3, k: "logo" }, { t: x.start + 1.9, k: "chime" });
-		else if (x.kind === "chapter") q.push({ t: x.start + 0.1, k: "chapter" });
-		else if (x.kind === "card") { q.push({ t: x.start + 0.1, k: "card" }); x.bullets.forEach((_, i) => q.push({ t: x.start + 0.6 + i * 0.5, k: "tick" })); }
-		else if (x.kind === "outro") q.push({ t: x.start + 0.2, k: "end" });
+		if (x.kind === "chapter") set = setOf(x.theme ?? TOUR.theme);
+		const at = (t, k) => q.push({ t: x.start + t, k, set });
+		if (x.kind === "intro") { at(0.3, "logo"); at(1.9, "chime"); }
+		else if (x.kind === "chapter") at(0.1, "chapter");
+		else if (x.kind === "card") { at(0.1, "card"); x.bullets.forEach((_, i) => at(0.6 + i * 0.5, "tick")); }
+		else if (x.kind === "outro") at(0.2, "end");
 		else if (x.kind === "scene") {
-			q.push({ t: x.start + 0.1, k: "card" });
-			for (const st of x.steps) q.push({ t: x.start + st.start, k: "whoosh" }, { t: x.start + st.start + MOVE * 0.6, k: "pin" }, { t: x.start + st.start + MOVE, k: "tick" });
-			if (x.steps.length) q.push({ t: x.start + x.len - MOVE - 0.8, k: "whoosh" });
+			at(0.1, "card");
+			for (const st of x.steps) { at(st.start, "move"); at(st.start + MOVE * 0.6, "pin"); at(st.start + MOVE, "tick"); }
+			if (x.steps.length) at(x.len - MOVE - 1.2, "move");
 		} else if (x.kind === "clip") {
-			q.push({ t: x.start + 0.1, k: "card" });
-			for (const n of x.s.notes) if (n.at >= x.open - 0.2) q.push({ t: x.start + n.at, k: "tick" });
-			for (const e of CLIPS.get(x.s.clip).events ?? []) q.push({ t: x.start + 0.3 + e.t, k: e.k });
+			at(0.1, "card");
+			for (const n of clipNotes(x)) at(n.at, "tick");
+			for (const e of CLIPS.get(x.s.clip).events ?? []) at(0.3 + x.hold + e.t, e.k);
 		}
 	}
 	return q.sort((a, b) => a.t - b.t);
 }
 
-/** One cue into an audio context: g is its loudness, kept low on purpose. */
-function voice(ac, noise, at, k) {
-	const out = ac.destination;
-	const tone = (f0, f1, len, g, type = "sine", delay = 0) => {
+/** The few cues that belong to the video alone (the logo, a chime, the end), as plain tones. */
+function videoVoice(ac, out, at, k) {
+	const tone = (f0, f1, len, g, delay = 0) => {
 		const o = ac.createOscillator(), v = ac.createGain();
-		o.type = type; o.frequency.setValueAtTime(f0, at + delay); o.frequency.exponentialRampToValueAtTime(f1, at + delay + len);
+		o.type = "sine"; o.frequency.setValueAtTime(f0, at + delay); o.frequency.exponentialRampToValueAtTime(f1, at + delay + len);
 		v.gain.setValueAtTime(0.0001, at + delay); v.gain.exponentialRampToValueAtTime(g, at + delay + 0.01); v.gain.exponentialRampToValueAtTime(0.0001, at + delay + len);
 		o.connect(v); v.connect(out); o.start(at + delay); o.stop(at + delay + len + 0.05);
 	};
-	const hiss = (len, f0, f1, g, q = 1, type = "bandpass", delay = 0) => {
-		const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
-		s.buffer = noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, at + delay); f.frequency.exponentialRampToValueAtTime(f1, at + delay + len);
-		v.gain.setValueAtTime(0.0001, at + delay); v.gain.exponentialRampToValueAtTime(g, at + delay + len * 0.4); v.gain.exponentialRampToValueAtTime(0.0001, at + delay + len);
-		s.connect(f); f.connect(v); v.connect(out); s.start(at + delay, Math.random() * 0.5, len + 0.05);
-	};
-	if (k === "tick") tone(940, 700, 0.09, 0.07);
-	else if (k === "pin") tone(520, 780, 0.12, 0.06, "triangle");
-	else if (k === "card") { tone(523, 523, 0.22, 0.05); tone(784, 784, 0.3, 0.05, "sine", 0.09); }
-	else if (k === "whoosh") hiss(0.45, 500, 3200, 0.05, 0.8);
-	else if (k === "chapter") { [392, 523, 659].forEach((f, i) => tone(f, f, 0.9, 0.07, "sine", i * 0.12)); hiss(0.6, 400, 2400, 0.04, 0.7); }
-	else if (k === "logo") { tone(180, 760, 1.1, 0.06, "sine"); hiss(1.1, 300, 4000, 0.03, 0.6); }
-	else if (k === "chime") { [659, 988].forEach((f, i) => tone(f, f, 1.2, 0.07, "sine", i * 0.1)); }
-	else if (k === "end") { [392, 494, 587, 784].forEach((f, i) => tone(f, f, 1.8, 0.05, "sine", i * 0.09)); }
-	else if (k === "click") { hiss(0.025, 3000, 1800, 0.11, 0.9, "highpass"); tone(150, 70, 0.05, 0.07); }
-	else if (k === "key") { hiss(0.018, 2600 + Math.random() * 1400, 2200, 0.06, 0.9, "highpass"); }
+	if (k === "logo") tone(180, 760, 1.1, 0.06);
+	else if (k === "chime") [659, 988].forEach((f, i) => tone(f, f, 1.2, 0.07, i * 0.1));
+	else if (k === "end") [392, 494, 587, 784].forEach((f, i) => tone(f, f, 1.8, 0.05, i * 0.09));
 }
 
-/** The sound track of one section (an index into SECTIONS) as a 16-bit mono WAV, base64. */
-window.renderSound = async (section) => {
-	const s = SECTIONS[section], len = s.end - s.start + 0.3, rate = 44100;
-	const ac = new OfflineAudioContext(1, Math.ceil(len * rate), rate);
-	const noise = ac.createBuffer(1, rate, rate);
-	const nd = noise.getChannelData(0);
-	for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-	let n = 0;
-	for (const c of cues()) if (c.t >= s.start - 0.01 && c.t < s.end) { voice(ac, noise, Math.max(0, c.t - s.start), c.k); n++; }
-	const pcm = (await ac.startRendering()).getChannelData(0);
-	// Level every section the same: its loudest cue peaks at about -9 dB, quiet enough to sit under a voice.
-	let peak = 0.0001;
-	for (let i = 0; i < pcm.length; i++) peak = Math.max(peak, Math.abs(pcm[i]));
-	const gain = 0.35 / peak;
-	for (let i = 0; i < pcm.length; i++) pcm[i] *= gain;
+/** A rendered context as a 16-bit mono WAV, base64, levelled so its loudest sample is `peak`. */
+async function wavOf(ac, peak) {
+	return wavFrom((await ac.startRendering()).getChannelData(0), ac.sampleRate, peak);
+}
+function wavFrom(pcm, rate, peak) {
+	let top = 0.0001;
+	for (let i = 0; i < pcm.length; i++) top = Math.max(top, Math.abs(pcm[i]));
+	for (let i = 0; i < pcm.length; i++) pcm[i] *= peak / top;
 	const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
 	const str = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
 	str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -444,16 +463,115 @@ window.renderSound = async (section) => {
 	const bytes = new Uint8Array(buf);
 	let bin = "";
 	for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-	window.soundBase64 = btoa(bin);
+	return btoa(bin);
+}
+
+/**
+ * The sound of one section (an index into SECTIONS), as two WAVs the mixer joins: the effects (window.soundBase64,
+ * levelled to peak at about -9 dB) and the pad (window.padBase64, about -23 dB), each on its own so that a loud
+ * cue never changes how loud the pad is. Returns how many cues played.
+ */
+window.renderSound = async (section) => {
+	const s = SECTIONS[section], len = s.end - s.start + 0.3, rate = 44100, frames = Math.ceil(len * rate);
+	const fx = new OfflineAudioContext(1, frames, rate);
+	const bus = UVSound.makeBus(fx);
+	let n = 0;
+	for (const c of cues()) {
+		if (c.t < s.start - 0.01 || c.t >= s.end) continue;
+		const at = Math.max(0, c.t - s.start);
+		if (["logo", "chime", "end"].includes(c.k)) videoVoice(fx, fx.destination, at, c.k);
+		else UVSound.playVoice(bus, at, c.set, c.k, 1);
+		n++;
+	}
+	window.soundBase64 = await wavOf(fx, 0.35);
+	// The pad: the plugin's own synth chords, with the same chords played on recorded strings and piano over them.
+	const pad = new OfflineAudioContext(1, frames, rate);
+	UVSound.schedulePad(UVSound.makeBus(pad), 0, len, s.set, 1);
+	const synth = (await pad.startRendering()).getChannelData(0);
+	const rms = (x) => { let a = 0; for (let i = 0; i < x.length; i++) a += x[i] * x[i]; return Math.sqrt(a / x.length) || 1; };
+	let top = 0.0001;
+	for (let i = 0; i < synth.length; i++) top = Math.max(top, Math.abs(synth[i]));
+	// As loud as the synth pad alone used to be (levelled to peak at 0.07), whatever is added to it.
+	const loud = (rms(synth) * 0.07) / top;
+	const played = await sampledPad(frames, rate, len, s.set);
+	if (played) {
+		// The synth sits under the instruments at half their level (-6 dB).
+		const a = 0.5 / rms(synth), b = 1 / rms(played), sum = new Float32Array(frames);
+		for (let i = 0; i < frames; i++) sum[i] = synth[i] * a + played[i] * b;
+		const k = loud / rms(sum);
+		for (let i = 0; i < frames; i++) sum[i] *= k;
+		let peak = 0;
+		for (let i = 0; i < frames; i++) peak = Math.max(peak, Math.abs(sum[i]));
+		window.padBase64 = wavFrom(sum, rate, Math.min(peak, 0.25));
+	} else window.padBase64 = wavFrom(synth, rate, 0.07);
+	window.padInstruments = !!played;
 	return n;
 };
+
+// ---- Recorded instruments for the pad (CC0: VCSL and VSCO 2 CE; `node dev/showcase/samples.mjs` fetches them into samples/).
+// Without them the pad is the synth alone. The string sections are named an octave below where they sound (measured).
+const SAMPLE_OFFSET = { violins: 12, cellos: 12 };
+let SAMPLES = null;
+async function loadSamples(ac) {
+	if (SAMPLES) return SAMPLES;
+	const index = await fetch("samples/index.json").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+	if (!index) return (SAMPLES = {});
+	const noteOf = (k) => { const m = /^([A-G])(#?)(\d)$/.exec(k); return m ? 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) : null; };
+	const lib = {};
+	for (const inst of ["violins", "cellos", "piano"]) {
+		lib[inst] = await Promise.all((index[inst] ?? []).map(async (s) => ({
+			midi: noteOf(s.key) + (SAMPLE_OFFSET[inst] ?? 0),
+			buf: await ac.decodeAudioData(await (await fetch("samples/" + s.file.split("/").map(encodeURIComponent).join("/"))).arrayBuffer()),
+		})));
+	}
+	return (SAMPLES = lib);
+}
+
+/** The pad's chords (PROGRESSION, PAD_BAR seconds each, in the set's key) on strings and piano, as raw samples, or null without the library. */
+async function sampledPad(frames, rate, len, set) {
+	const ac = new OfflineAudioContext(1, frames, rate);
+	const lib = await loadSamples(ac);
+	if (!lib.violins?.length || !lib.cellos?.length || !lib.piano?.length) return null;
+	let seed = 7;
+	const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+	const room = ac.createConvolver(), ir = ac.createBuffer(1, rate * 2.2, rate), d = ir.getChannelData(0);
+	for (let i = 0; i < d.length; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / d.length, 4);
+	room.buffer = ir;
+	const master = ac.createGain(), wet = ac.createGain();
+	wet.gain.value = 0.25; room.connect(wet); wet.connect(master); master.connect(ac.destination);
+	// Fades in and out at the edges of the section, as the synth pad does.
+	master.gain.setValueAtTime(0.0001, 0); master.gain.exponentialRampToValueAtTime(1, 1.5);
+	master.gain.setValueAtTime(1, Math.max(1.5, len - 1.5)); master.gain.exponentialRampToValueAtTime(0.0001, len);
+	/** One note: the nearest recorded one, retuned; it swells in over `attack` and fades over `rel` after `hold`. */
+	const play = (inst, t, m, peak, attack, hold, rel, verb = 0.4) => {
+		const s = lib[inst].reduce((a, b) => (Math.abs(b.midi - m) < Math.abs(a.midi - m) ? b : a));
+		const src = ac.createBufferSource(), g = ac.createGain();
+		src.buffer = s.buf; src.playbackRate.value = Math.pow(2, (m - s.midi) / 12);
+		g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak * (0.9 + rnd() * 0.2), t + attack);
+		g.gain.setValueAtTime(peak, t + attack + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + attack + hold + rel);
+		src.connect(g); g.connect(master);
+		if (verb) { const v = ac.createGain(); v.gain.value = verb; g.connect(v); v.connect(room); }
+		src.start(t); src.stop(t + attack + hold + rel + 0.05);
+	};
+	const root = UVSound.PAD_ROOT[set] ?? UVSound.PAD_ROOT.keyboard, bar = UVSound.PAD_BAR;
+	for (let i = 0; i * bar < len; i++) {
+		const t = i * bar, [offset, triad] = UVSound.PROGRESSION[i % UVSound.PROGRESSION.length];
+		const bass = root + offset > 57 ? root + offset - 12 : root + offset;
+		const chord = triad.map((x) => { const m = root + offset + x; return m < 60 ? m + 12 : m; });
+		// Strings hold the chord, overlapping the next one as the synth chords do; a soft piano marks each change.
+		chord.forEach((m) => play("violins", t, m, 0.35, 1.4, bar - 1.4, 2.2));
+		play("cellos", t, bass, 0.5, 1.2, bar - 1.2, 2.2);
+		[bass - 12, ...chord].forEach((m, k) => play("piano", t + 0.03 * k, m, k ? 0.13 : 0.18, 0.01, 2.5, 3, 0.5));
+	}
+	return (await ac.startRendering()).getChannelData(0);
+}
 
 // ---- Sections: the intro, each chapter with its scenes, and the end card, each recorded on its own ----
 function sections() {
 	const out = [];
 	for (const x of TIMELINE) {
 		const name = x.kind === "intro" ? "intro" : x.kind === "outro" ? "end" : x.kind === "chapter" ? x.title : null;
-		if (name || !out.length || out.at(-1).name === "intro") out.push({ name: name ?? "main", start: x.start, end: x.start + x.len });
+		if (name || !out.length || out.at(-1).name === "intro") out.push({ name: name ?? "main", set: setOf(x.theme ?? TOUR.theme), start: x.start, end: x.start + x.len });
 		else out.at(-1).end = x.start + x.len;
 	}
 	return out.map((s, i) => ({ ...s, file: `${String(i).padStart(2, "0")}-${s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` }));
@@ -475,7 +593,7 @@ async function tick() {
 	const part = TIMELINE.findLast((x) => t >= x.start);
 	if (part?.kind === "clip") {
 		const c = CLIPS.get(part.s.clip);
-		const img = image(`raw/clips/${part.s.clip}/${c.frames[clipIndex(c, Math.max(0, t - part.start - 0.3))].f}`);
+		const img = image(`raw/clips/${part.s.clip}/${c.frames[clipIndex(c, Math.max(0, t - part.start - 0.3 - part.hold))].f}`);
 		if (!(img.complete && img.naturalWidth)) {
 			rec?.state === "recording" && rec.pause();
 			await img.decode().catch(() => {});
@@ -491,12 +609,33 @@ async function tick() {
 // Clip lengths come from their frames.json, so the timeline is laid out again once they are known.
 Promise.all([
 	logo.decode(),
-	...PARTS.filter((p) => p.kind === "shot").map((p) => image(`raw/${p.shot}.png`).decode()),
-	...PARTS.filter((p) => p.kind === "clip").map(async (p) => { p.duration = (await loadClip(p.clip)).duration; }),
+	// A scene not yet shot in its chapter's theme falls back to the default look, and is listed in FALLBACKS (render.mjs check).
+	...PARTS.filter((p) => p.kind === "shot").map(async (p) => {
+		try { await image(`raw/${p.shot}.png`).decode(); } catch {
+			FALLBACKS.push(p.shot);
+			p.shot = p.shot.replace(/^[^/]+\//, "");
+			await image(`raw/${p.shot}.png`).decode();
+		}
+	}),
+	...PARTS.filter((p) => p.kind === "clip").map(async (p) => {
+		try { p.duration = (await loadClip(p.clip)).duration; } catch {
+			FALLBACKS.push(p.clip);
+			p.clip = p.clip.replace(/^[^-]+--/, "");
+			p.duration = (await loadClip(p.clip)).duration;
+		}
+	}),
 ]).then(() => {
 	at = 0;
 	for (const x of TIMELINE) {
-		if (x.kind === "clip") { x.len = x.s.duration + 0.6; x.open = Math.min(x.s.duration - 0.5, x.open); }
+		if (x.kind === "clip") {
+			x.open = Math.min(x.s.duration - 0.5, x.open);
+			// Hold the first frame under the opening card for as long as the first note would otherwise land late.
+			x.hold = Math.max(0, x.open - 0.2 - (x.s.notes[0]?.at ?? Infinity));
+			x.len = x.s.duration + 0.6 + x.hold;
+			// And hold the last frame at the end until the last note has been read.
+			const last = clipNotes(x).at(-1);
+			if (last) x.len = Math.max(x.len, last.at + say(`${last.label}. ${last.text}`, 3, 11) + 0.6);
+		}
 		x.start = at; at += x.len;
 	}
 	TOTAL = at;
@@ -507,6 +646,20 @@ Promise.all([
 	frame(0);
 	if (!/record/.test(location.search)) { clock = 0; stopAt = TOTAL; last = performance.now(); tick(); }
 });
+
+/** Clip frames that would not load (render.mjs reports them): such a frame shows the clip's previous one instead. */
+window.FRAME_MISSES = [];
+/** One frame as a JPEG (base64), drawn once every clip frame it shows has loaded. render.mjs steps through these. */
+window.jpeg = async (t) => {
+	for (const x of TIMELINE) {
+		if (x.kind !== "clip" || t < x.start - FADE || t > x.start + x.len + FADE) continue;
+		const c = CLIPS.get(x.s.clip);
+		const img = image(`raw/clips/${x.s.clip}/${c.frames[clipIndex(c, Math.max(0, t - x.start - 0.3 - x.hold))].f}`);
+		if (!(img.complete && img.naturalWidth)) await img.decode().catch(() => window.FRAME_MISSES.push(`${x.s.clip} at ${t.toFixed(2)} s`));
+	}
+	frame(t);
+	return MAIN.canvas.toDataURL("image/jpeg", 0.92).slice(23);
+};
 
 /** Records one section (an index into SECTIONS), or the whole tour with no index. */
 window.record = async (section, bitrate = 2_500_000) => {

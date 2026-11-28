@@ -7,7 +7,7 @@ import { ensureBrowser, connect, sleep } from "./cdp.mjs";
 import { SHOTS } from "./shots.mjs";
 
 /** The script that sets the harness up for a shot or a clip, then runs its `js`. */
-export const prelude = (shot) => `(async () => {
+export const prelude = (shot, theme = process.env.UV_THEME) => `(async () => {
 	document.getElementById("nav").style.display = "none";
 	window.VAULT_NAME = "Tudors";
 	universeview.manifest.version = ${JSON.stringify(process.env.UV_VERSION ?? "5.0.0")};
@@ -15,6 +15,7 @@ export const prelude = (shot) => `(async () => {
 	if (${!!shot.dark}) { document.body.classList.remove("theme-light"); document.body.classList.add("theme-dark"); }
 	const pick = (name) => universeview.index.findByName(name)?.key;
 	const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+	${theme ? `universeview.settings.theme = ${JSON.stringify(theme)}; await universeview.saveSettings(); await wait(500);` : ""}
 	// A right sidebar with its own leaf, so the inspector sits beside the view as in Obsidian.
 	const side = () => {
 		const box = document.createElement("div");
@@ -33,14 +34,15 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// UV_HARNESS points at another harness, such as one built from a release tag.
 	const HARNESS = process.env.UV_HARNESS ?? "http://localhost:5178/";
 	const only = process.argv[2];
-	const out = new URL("./raw/", import.meta.url);
+	// UV_THEME shoots in that theme, into raw/<theme>/, so the default pictures are never overwritten.
+	const out = new URL(process.env.UV_THEME ? `./raw/${process.env.UV_THEME}/` : "./raw/", import.meta.url);
 	mkdirSync(out, { recursive: true });
 
 	await ensureBrowser();
 	const c = await connect();
 	await c.send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: false });
 
-	for (const shot of SHOTS.filter((s) => !only || s.name.includes(only))) {
+	for (const shot of SHOTS.filter((s) => !only || (only.startsWith("=") ? only.slice(1).split(",").includes(s.name) : s.name.includes(only)))) {
 		// A fresh page per shot, so modals, menus and themes from the last one never leak in.
 		await c.send("Page.navigate", { url: HARNESS });
 		await sleep(400);

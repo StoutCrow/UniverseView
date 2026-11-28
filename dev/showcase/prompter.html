@@ -48,7 +48,13 @@
 	const tour = q.get("tour") ?? "full";
 	const s = document.createElement("script");
 	s.src = `out/${encodeURIComponent(tour)}/script.js`;
-	s.onload = start;
+	s.onload = () => {
+			// videos.js says which recording of each section is the newest; <take>/<section>.lines.js has the lines it was timed with.
+			const vs = document.createElement("script");
+			vs.src = `out/${encodeURIComponent(tour)}/videos.js`;
+			vs.onload = vs.onerror = start;
+			document.head.append(vs);
+		};
 	s.onerror = () => (document.getElementById("now").innerHTML = `<div class="wait">No script for “${tour}”. Run: node dev/showcase/render.mjs script ${tour}</div>`);
 	document.head.append(s);
 
@@ -70,7 +76,14 @@
 		function pick(i) {
 			cur = i; shown = -2;
 			buttons.forEach((b, j) => b.setAttribute("aria-current", String(j === i)));
-			v.src = `out/${encodeURIComponent(tour)}/${PROMPT.sections[i].file}.mp4`;
+			const sec = PROMPT.sections[i], rel = window.VIDEOS?.[sec.file] ?? `${sec.file}.mp4`;
+			v.src = `out/${encodeURIComponent(tour)}/${rel}`;
+			// This recording's own lines, if it saved them; otherwise the tour's current ones.
+			sec.lines = sec.fresh ?? sec.lines;
+			const ls = document.createElement("script");
+			ls.src = `out/${encodeURIComponent(tour)}/${rel.replace(/\.mp4$/, "")}.lines.js`;
+			ls.onload = () => { const own = window.LINES?.[sec.file]; if (own) { sec.lines = own.lines; sec.duration = own.duration; shown = -2; draw(); } };
+			document.head.append(ls);
 			history.replaceState(null, "", `?tour=${encodeURIComponent(tour)}&section=${i}`);
 			draw();
 		}

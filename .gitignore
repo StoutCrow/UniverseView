@@ -22,3 +22,9 @@ example-vault/UniverseView exports/
 .DS_Store
 Thumbs.db
 *.log
+
+# Showcase screenshots (made again by dev/showcase/shoot.mjs)
+dev/showcase/raw/
+dev/showcase/out/
+# CC0 instrument samples for the trailer's music (fetched by dev/showcase/samples.mjs)
+dev/showcase/samples/
