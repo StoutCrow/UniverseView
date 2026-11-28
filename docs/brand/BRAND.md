@@ -19,6 +19,7 @@ Everything needed to show UniverseView the same way everywhere: the logo, colour
 | [logo-paper.svg](logo-paper.svg) / [logo-paper.png](logo-paper.png) | One colour, on dark grounds or photographs |
 | [lockup.png](lockup.png) / [lockup-dark.png](lockup-dark.png) | Mark and name together, for light / dark grounds |
 | [avatar.png](avatar.png) (800 px) | Profile pictures; survives a circle crop |
+| [logo-animated.gif](logo-animated.gif) / [.mp4](logo-animated.mp4), [logo-animated-dark.gif](logo-animated-dark.gif) / [.mp4](logo-animated-dark.mp4) | The moon goes once round its orbit in a 3-second loop and the star swells as it passes; for intros, loading screens and posts. The first frame is the still logo. |
 
 The mark is the star the plugin's ribbon button shows, with an orbit: one path, the same one the plugin draws (`LOGO_SVG`).
 
@@ -80,6 +81,7 @@ Contrast (WCAG 2.2; text needs 4.5:1, large text of 24 px and up 3:1):
 | File | Size | For |
 |---|---|---|
 | [../media/hero.jpg](../media/hero.jpg) | 1280 × 640 | README top, GitHub social preview (under 1 MB) |
+| [../media/hero-dark.jpg](../media/hero-dark.jpg) | 1280 × 640 | README top in dark mode (a `<picture>` switches them) |
 | [../media/5.0/release.jpg](../media/5.0/release.jpg) | 1280 × 640 | Top of the 5.0 release notes |
 | [../media/5.0/thumb-trailer.jpg](../media/5.0/thumb-trailer.jpg), [thumb-tour.jpg](../media/5.0/thumb-tour.jpg) | 1280 × 720 | YouTube thumbnails (under 2 MB) |
 | [youtube-banner.jpg](youtube-banner.jpg) | 2560 × 1440 | YouTube channel art; words inside the 1546 × 423 middle every device shows |

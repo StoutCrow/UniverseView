@@ -195,6 +195,9 @@ workspace.onLayoutReady = (cb: () => void) => cb();
 workspace.getActiveFile = () => workspace._active ?? null;
 workspace.requestSaveLayout = () => {};
 
+// ?lang=fr stands in for Obsidian's language, which the plugin reads from moment.locale().
+const lang = new URLSearchParams(location.search).get("lang");
+if (lang) (window as unknown as { moment: { locale(): string } }).moment = { locale: () => lang };
 const plugin = new UniverseViewPlugin(app, { id: "UniverseView", version: "dev" });
 (window as any).universeview = plugin;
 (window as any).tagPlan = () => tagFixes(plugin.index.all().map((e: any) => ({ path: e.key, type: e.type, tags: e.tags, facts: tagFacts(plugin, e) })), plugin.settings.typeStyle === "tag" ? plugin.settings.typeTags : {});

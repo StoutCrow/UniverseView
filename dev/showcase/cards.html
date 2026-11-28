@@ -46,12 +46,14 @@ const SIZE = {
 	"logo": [512, 512], "logo-ink": [512, 512], "logo-paper": [512, 512], "lockup": [1200, 300], "lockup-dark": [1200, 300],
 	// Banners: YouTube channel art (everything that matters inside the 1546 x 423 middle every device shows) and the X header.
 	"yt-banner": [2560, 1440], "x-header": [1500, 500], avatar: [400, 400],
+	// The animated mark (frame(t) draws each moment) on paper or on ink, and the hero for dark mode.
+	"anim": [400, 400], "anim-dark": [400, 400], "hero-dark": [1280, 640],
 };
 const card = new URLSearchParams(location.search).get("card") || "hero";
 const [W, H] = SIZE[card];
 Object.assign(document.body.style, { width: `${W}px`, height: `${H}px` });
 if (/^(logo|lockup)/.test(card)) document.body.style.background = "transparent";
-if (card === "yt-banner" || card === "lockup-dark" || card === "avatar") document.body.classList.add("dark");
+if (["yt-banner", "lockup-dark", "avatar", "anim-dark", "hero-dark"].includes(card)) document.body.classList.add("dark");
 const add = (html) => document.body.insertAdjacentHTML("beforeend", html);
 const mark = (px) => `<svg class="mark" viewBox="0 0 100 100" style="width:${px}px;height:${px}px">${LOGO_SVG}</svg>`;
 const shot = (name, x, y, w, h) => add(`<img class="shot ${CROP[name][1]}" src="raw/${CROP[name][0]}.png" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">`);
@@ -64,11 +66,42 @@ const trio = (x, y, w, h) => {
 	shot("time", x + half + gap, y + top + gap, half, h - top - gap);
 };
 
-if (card === "hero") {
+if (card.startsWith("anim")) {
+	// The mark's own parts (logo.js), with the moon moved along the orbit: one turn per LOOP seconds, faster on the
+	// near side as an orbit is, and the star swelling a little as the moon passes in front. t = 0 is the still logo.
+	add(`<svg viewBox="0 0 100 100" style="position:absolute;inset:${W * 0.12}px;color:var(--accent);overflow:visible">${LOGO_SVG}</svg>`);
+	const svgEl = document.querySelector("svg:last-of-type"), star = svgEl.querySelector("path"), moon = svgEl.querySelector("circle");
+	// A ring in the background's colour keeps the moon apart from the star as it crosses it (invisible elsewhere).
+	moon.setAttribute("stroke", card === "anim-dark" ? "#14120f" : "#f1eee6");
+	moon.setAttribute("stroke-width", "2.5");
+	moon.setAttribute("paint-order", "stroke");
+	const LOOP = 3, TILT = -30 * Math.PI / 180, RX = 47, RY = 17;
+	// Where the moon sits in the still logo (87, 23), as an angle on the orbit.
+	const dx = 37, dy = -27, lx = dx * Math.cos(-TILT) - dy * Math.sin(-TILT), ly = dx * Math.sin(-TILT) + dy * Math.cos(-TILT);
+	const start = Math.atan2(ly / RY, lx / RX);
+	window.LOOP = LOOP;
+	window.frame = (t) => {
+		const u = (t % LOOP) / LOOP;
+		const a = start + 2 * Math.PI * u + 0.35 * Math.sin(2 * Math.PI * u);
+		const x = RX * Math.cos(a), y = RY * Math.sin(a);
+		moon.setAttribute("cx", (50 + x * Math.cos(TILT) - y * Math.sin(TILT)).toFixed(2));
+		moon.setAttribute("cy", (50 + x * Math.sin(TILT) + y * Math.cos(TILT)).toFixed(2));
+		const swell = 1 + 0.06 * Math.exp(-Math.pow((u - 0.5) / 0.12, 2));
+		star.setAttribute("transform", `translate(50 50) scale(${swell.toFixed(4)}) translate(-50 -50)`);
+	};
+	window.frame(0);
+}
+if (card === "hero" || card === "hero-dark") {
 	words(72, 0, 470, H, `${mark(84)}<h1 style="font-size:74px;margin:18px 0 22px">UniverseView</h1>
 		<p class="line" style="font-size:27px;margin-bottom:26px">Timelines, family trees and maps, drawn from your Obsidian notes.</p>
 		<p class="small" style="font-size:18px">Worldbuilding · history · genealogy · <b>free</b></p>`);
 	trio(610, 96, 610, 448);
+	if (card === "hero-dark") {
+		// On ink the muted grey and the dark purple are too faint: paper at 70% and the bright accent instead.
+		document.querySelector(".small").style.color = "rgba(241, 238, 230, 0.7)";
+		document.querySelector(".small b").style.color = "var(--accent)";
+		for (const s of document.querySelectorAll(".shot")) s.style.borderColor = "rgba(241, 238, 230, 0.18)";
+	}
 }
 if (card === "release") {
 	words(72, 0, 560, H, `<div style="display:flex;align-items:center;gap:16px">${mark(60)}<span style="font-size:26px;font-weight:700">UniverseView</span></div>
