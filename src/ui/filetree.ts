@@ -72,7 +72,7 @@ export function treeOptionsMenu(plugin: UniverseViewPlugin, evt: MouseEvent, sho
 	const menu = new Menu();
 	if (shown) {
 		const { state, redraw } = shown;
-		menu.addItem((i) => i.setTitle("Show notes universeview doesn't use").setChecked(!state.onlyNotes).onClick(() => {
+		menu.addItem((i) => i.setTitle("Show notes UniverseView doesn't use").setChecked(!state.onlyNotes).onClick(() => {
 			state.onlyNotes = !state.onlyNotes;
 			redraw();
 		}));

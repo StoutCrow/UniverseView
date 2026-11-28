@@ -66,6 +66,9 @@ export const DEFAULT_TIMELINE_OPTIONS: TimelineOptions = {
 };
 
 /** Kinds of event note drawn as a band behind the timeline. */
+/** How far past each edge of the view items are drawn, in pixels; long bars stop here (see drawnSpan). */
+const SPAN_MARGIN = 400;
+
 export const ERA_KINDS = new Set(["era", "age", "epoch", "period", "reign", "dynasty", "war", "golden age", "dark age", "administration", "presidency", "regime", "decade", "century"]);
 
 
@@ -735,7 +738,7 @@ export class TimelineRenderer {
 		this.lanesEl.removeClass("is-empty");
 
 		const lanes = this.buildLanes();
-		const margin = 400;
+		const margin = SPAN_MARGIN;
 		const grouped = this.options.group !== "none";
 		for (const lane of lanes) {
 			const laneEl = el("div", { cls: "universeview-tl-lane" }, this.lanesEl);
@@ -788,6 +791,16 @@ export class TimelineRenderer {
 		this.renderCauses();
 		// Entrance animations belong to the first draw only; panning and zooming redraw everything.
 		this.root.addClass("is-settled");
+	}
+
+	/**
+	 * How much of a span bar is drawn. A bar many screens wide flickers as it pans (the browser can't
+	 * keep it in one piece), so a plain bar stops this far past each edge of the view. A nation's bar is
+	 * drawn whole, by the same code as the lineage's.
+	 */
+	private drawnSpan(p: Placed): { left: number; right: number } {
+		if (p.item.kind === "culture") return { left: p.x1, right: p.x2 };
+		return { left: Math.max(p.x1, -SPAN_MARGIN), right: Math.min(p.x2, this.width + SPAN_MARGIN) };
 	}
 
 	/** A nation is drawn by what draws it on the lineage. */
@@ -1046,21 +1059,24 @@ export class TimelineRenderer {
 			if (!p.noLabel) el("span", { cls: "universeview-tl-label", text: it.label }, node);
 		} else {
 			node.addClass("is-span");
-			node.style.left = `${p.x1}px`;
+			const nation = it.kind === "culture";
+			const { left, right } = this.drawnSpan(p);
+			if (left > p.x1) node.addClass("is-cut-start");
+			if (right < p.x2) node.addClass("is-cut-end");
+			node.style.left = `${left}px`;
 			const bar = el("span", { cls: "universeview-tl-bar" }, node);
-			bar.style.width = `${p.x2 - p.x1}px`;
+			bar.style.width = `${right - left}px`;
 				shapeBar(bar, this.shapeIn(it));
 			const marks = it.marks ?? [];
 			const levels = stackLevels(marks.map((m) => this.x(m.day)));
-			marks.forEach((m, i) => this.renderMark(node, m, p.x1, levels[i]));
-			const nation = it.kind === "culture";
+			marks.forEach((m, i) => this.renderMark(node, m, left, levels[i]));
 			if (nation) node.addClass("is-nation");
 			if (nation) this.nationBar(bar, p, at.height);
 			const label = p.noLabel || nation ? undefined : el("span", { cls: "universeview-tl-label", text: it.label }, p.labelInside ? bar : node);
 			if (p.labelInside && label) {
 				label.addClass("is-inside");
 				// Keep the label readable when the bar starts off-screen to the left.
-				if (p.x1 < 0) label.style.paddingLeft = `${Math.min(-p.x1 + 6, p.x2 - p.x1 - this.measure(it.label) - 12)}px`;
+				if (left < 0) label.style.paddingLeft = `${Math.min(-left + 6, right - left - this.measure(it.label) - 12)}px`;
 			}
 		}
 		node.addEventListener("click", (evt) => {
@@ -1123,7 +1139,7 @@ export class TimelineRenderer {
 				delta = Math.round(dx / this.pxPerDay);
 				if (resizing) {
 					const bar = node.querySelector<HTMLElement>(".universeview-tl-bar");
-					if (bar) bar.style.width = `${Math.max(4, p.x2 - p.x1 + dx)}px`;
+					if (bar) { const { left, right } = this.drawnSpan(p); bar.style.width = `${Math.max(4, right - left + dx)}px`; }
 				} else node.style.transform = `translateX(${dx}px)`;
 				const t = target();
 				show(t.start, t.end);

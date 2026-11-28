@@ -32,6 +32,7 @@ import { TagStandardModal } from "./tagstandard";
 import { NormaliseTagsModal } from "./NormaliseTags";
 import { CALENDAR_PRESETS } from "../dates/calendar-text";
 import { ConfirmPrompt } from "./TextPrompt";
+import { t as tr } from "../i18n";
 
 /** The color a CSS variable currently resolves to, for the color pickers. */
 function resolveColor(key: string): string {
@@ -269,8 +270,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		toggle("Follow borders and coasts", "Between two snapped corners the line follows the neighbour's border or the coast, all the way round inlets, instead of cutting straight across.", () => s.followEdges !== false, (v) => (s.followEdges = v));
 		toggle("Keep off other lands", "Expanding, brushing or filling, new ground stops at other territories' borders instead of covering them.", () => s.keepOffOthers !== false, (v) => (s.keepOffOthers = v));
 		new Setting(containerEl)
-			.setName("Brush size")
-			.setDesc("How wide the territory brush is on screen (pixels). [ and ] change it while brushing.")
+			.setName(tr("settings.name.brush-size"))
+			.setDesc(tr("settings.desc.how-wide-the-territory-brush"))
 			.addSlider((sl) => sl.setLimits(4, 120, 2).setValue(s.brushSize ?? 22).onChange(async (v) => {
 				s.brushSize = v;
 				await this.save(false);
@@ -279,23 +280,23 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const fillHead = new Setting(containerEl).setName("Fill").setHeading();
 		helpTip(fillHead.nameEl, "The Fill tool's starting choices. Changing them on the Fill banner changes them here too.");
 		new Setting(containerEl)
-			.setName("Fill by")
-			.setDesc("Land / sea fills everything joined to the click, whatever is drawn on it, up to the coast, rivers and other lands (like a paint bucket). Same colour fills only the clicked colour.")
+			.setName(tr("settings.name.fill-by"))
+			.setDesc(tr("settings.desc.land-sea-fills-everything-joined"))
 			.addDropdown((d) => d.addOptions({ ground: "Land / sea", colour: "Same colour" }).setValue(s.fillBy ?? "ground").onChange(async (v) => {
 				s.fillBy = v as "ground" | "colour";
 				await this.save(false);
 			}));
 		toggle("Cross rivers", "Filling land carries on over rivers to the land beyond, stopping only at the sea, lakes and other lands.", () => !!s.fillCrossRivers, (v) => (s.fillCrossRivers = v));
 		new Setting(containerEl)
-			.setName("Close gaps")
-			.setDesc("Stops a fill leaking through a faint stretch of river, a dotted border or a hairline between two lands.")
+			.setName(tr("settings.name.close-gaps"))
+			.setDesc(tr("settings.desc.stops-a-fill-leaking-through"))
 			.addDropdown((d) => d.addOptions({ "0": "No gap closing", "1": "Tiny gaps", "2": "Small gaps", "4": "Wide gaps" }).setValue(String(s.fillGaps ?? 2)).onChange(async (v) => {
 				s.fillGaps = Number(v);
 				await this.save(false);
 			}));
 		new Setting(containerEl)
-			.setName("Colour tolerance")
-			.setDesc("Filling by colour: how different a colour can be and still count as the same area.")
+			.setName(tr("settings.name.colour-tolerance"))
+			.setDesc(tr("settings.desc.filling-by-colour-how-different"))
 			.addSlider((sl) => sl.setLimits(2, 60, 1).setValue(s.fillTolerance ?? 14).onChange(async (v) => {
 				s.fillTolerance = v;
 				await this.save(false);
@@ -304,8 +305,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const shapeHead = new Setting(containerEl).setName("Shaping borders").setHeading();
 		helpTip(shapeHead.nameEl, "Simplify takes corners away for good; Roughen only changes how borders look (Settings → Maps & realms → Map look).");
 		new Setting(containerEl)
-			.setName("Simplify strength")
-			.setDesc("Simplify's starting strength: how far off the line, on screen, a corner may sit and still be taken away. Real detail such as a jagged coast stays.")
+			.setName(tr("settings.name.simplify-strength"))
+			.setDesc(tr("settings.desc.simplify-s-starting-strength-how"))
 			.addSlider((sl) => sl.setLimits(1, 15, 1).setValue(s.simplifyPx ?? 3).onChange(async (v) => {
 				s.simplifyPx = v;
 				await this.save(false);
@@ -351,7 +352,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const worldHead = new Setting(containerEl).setName("World setting").setHeading();
 		helpTip(worldHead.nameEl, "Only words and defaults change: what tiers, families and ranks are called, which kinds of place are offered, and the map look. Every property (`liege:`, `house:`, `kind: castle`) reads the same in all three, so you can switch at any time. Tier names and a map look of your own are kept.");
 		new Setting(containerEl)
-			.setName("Setting")
+			.setName(tr("settings.name.setting"))
 			.setDesc(WORLD_SETTINGS.find(([id]) => id === (s.worldSetting ?? "medieval"))?.[2] ?? "")
 			.addDropdown((d) => {
 				for (const [id, label] of WORLD_SETTINGS) d.addOption(id, label);
@@ -371,16 +372,16 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			text: "UniverseView reads a note's `type` property (event, person, culture, place, map, plus synonyms like character, faction, city). Notes without one can be recognised by tag or folder.",
 		}, containerEl);
 		new Setting(containerEl)
-			.setName("Use tags as types")
-			.setDesc("Treat tags as types: the tag scheme's (#character_person, #place_county) and older ones (#person, #character, #event, #faction, #place, #location, #map).")
+			.setName(tr("settings.name.use-tags-as-types"))
+			.setDesc(tr("settings.desc.treat-tags-as-types-the"))
 			.addToggle((t) => t.setValue(s.tagTypes).onChange(async (v) => {
 				s.tagTypes = v;
 				await this.save();
 			}));
 		new Setting(containerEl)
-			.setName("Tag prefix")
-			.setDesc("Only match nested tags, e.g. “world” matches #world/person.")
-			.addText((t) => t.setPlaceholder("None").setValue(s.tagPrefix).onChange(async (v) => {
+			.setName(tr("settings.name.tag-prefix"))
+			.setDesc(tr("settings.desc.only-match-nested-tags-e"))
+			.addText((t) => t.setPlaceholder(tr("settings.ph.none")).setValue(s.tagPrefix).onChange(async (v) => {
 				s.tagPrefix = v.trim();
 				await this.save();
 			}));
@@ -399,8 +400,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			await this.save();
 		}, { blank: () => ({ folder: "" }), addLabel: "Add a folder", empty: "None." });
 		new Setting(containerEl)
-			.setName("Read dataview inline fields")
-			.setDesc("With Dataview installed, fields like `born:: 1210` in the note body count too.")
+			.setName(tr("settings.name.read-dataview-inline-fields"))
+			.setDesc(tr("settings.desc.with-dataview-installed-fields-like"))
 			.addToggle((t) => t.setValue(s.useDataview).onChange(async (v) => {
 				s.useDataview = v;
 				await this.save();
@@ -417,8 +418,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		// ---- New notes ----------------------------------------------------------------------
 		new Setting(containerEl).setName("New notes").setHeading();
 		new Setting(containerEl)
-			.setName("Mark new notes with")
-			.setDesc("Match how this vault already marks types, so other plugins and your own queries keep working.")
+			.setName(tr("settings.name.mark-new-notes-with"))
+			.setDesc(tr("settings.desc.match-how-this-vault-already"))
 			.addDropdown((d) =>
 				d.addOptions({ property: "A type property (type: person)", tag: "Tags (#Character_Person, #Place_County)", cr_type: "Charted Roots’ cr_type" })
 					.setValue(s.typeStyle)
@@ -430,11 +431,11 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			);
 		if (s.typeStyle === "tag") {
 			new Setting(containerEl)
-				.setName("Tag scheme")
-				.setDesc("One tag for what a note is (#character_person), one per thing it belongs to, one per fact. Older tags still work; this moves them over after a review.")
-				.addButton((b) => b.setButtonText("Fix kinds and tags…").onClick(() => new NormaliseTagsModal(this.plugin, true).open()));
+				.setName(tr("settings.name.tag-scheme"))
+				.setDesc(tr("settings.desc.one-tag-for-what-a"))
+				.addButton((b) => b.setButtonText(tr("settings.btn.fix-kinds-and-tags")).onClick(() => new NormaliseTagsModal(this.plugin, true).open()));
 			// The older tags, read from notes tagged before the scheme: one row, not five.
-			const olderRow = new Setting(containerEl).setName("Older tags").setDesc("Read from notes tagged before the scheme (#character, #region); new notes don't get them.");
+			const olderRow = new Setting(containerEl).setName(tr("settings.name.older-tags")).setDesc(tr("settings.desc.read-from-notes-tagged-before"));
 			olderRow.settingEl.addClass("uv-compact-fields");
 			for (const type of ENTITY_TYPES) {
 				const wrap = el("label", { cls: "uv-mini-field" }, olderRow.controlEl);
@@ -449,7 +450,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}
 		}
 		// Where new notes go, and the template each starts from: one small table.
-		const where = new Setting(containerEl).setName("Folders and templates").setDesc("The folder each kind of note goes in, and an optional template note (templater syntax runs if templater is installed).");
+		const where = new Setting(containerEl).setName(tr("settings.name.folders-and-templates")).setDesc(tr("settings.desc.the-folder-each-kind-of"));
 		where.settingEl.addClass("uv-setting-stack");
 		const grid = el("div", { cls: "uv-newnote-grid" }, where.settingEl);
 		for (const h of ["", "Folder", "Template"]) el("span", { cls: "uv-newnote-head", text: h }, grid);
@@ -468,30 +469,30 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				await this.save(false);
 			})());
 		}		new Setting(containerEl)
-			.setName("Sidebar button for every view")
-			.setDesc("Off: only the universeview star. Takes effect after reloading Obsidian.")
+			.setName(tr("settings.name.sidebar-button-for-every-view"))
+			.setDesc(tr("settings.desc.off-only-the-universeview-star"))
 			.addToggle((t) => t.setValue(s.ribbonViews).onChange(async (v) => {
 				s.ribbonViews = v;
 				await this.save(false);
 			}));
 		new Setting(containerEl)
-			.setName("Open notes in a new tab")
-			.setDesc("When clicking items in universeview views. Ctrl/cmd-click always opens a new tab.")
+			.setName(tr("settings.name.open-notes-in-a-new"))
+			.setDesc(tr("settings.desc.when-clicking-items-in-universeview"))
 			.addToggle((t) => t.setValue(s.openInNewTab).onChange(async (v) => {
 				s.openInNewTab = v;
 				await this.save(false);
 			}));
 		const clickOptions = { dashboard: "Dashboard note", note: "Markdown note", inspector: "Inspector", "dashboard+inspector": "Dashboard note and inspector", "note+inspector": "Markdown note and inspector" };
 		new Setting(containerEl)
-			.setName("Clicking a note in the library")
-			.setDesc("What opens. The dashboard note is the page beside the tree (with the tree alone, it opens the Markdown note).")
+			.setName(tr("settings.name.clicking-a-note-in-the"))
+			.setDesc(tr("settings.desc.what-opens-the-dashboard-note"))
 			.addDropdown((d) => d.addOptions(clickOptions).setValue(s.libraryClick ?? "dashboard").onChange(async (v) => {
 				s.libraryClick = v as TreeClick;
 				await this.save(false);
 			}));
 		new Setting(containerEl)
-			.setName("Clicking a note in the files panel")
-			.setDesc("What opens. The dashboard note opens in the library tab.")
+			.setName(tr("settings.name.clicking-a-note-in-the-2"))
+			.setDesc(tr("settings.desc.what-opens-the-dashboard-note-2"))
 			.addDropdown((d) => d.addOptions(clickOptions).setValue(s.panelClick ?? "note").onChange(async (v) => {
 				s.panelClick = v as TreeClick;
 				await this.save(false);
@@ -502,8 +503,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		helpTip(fnHead.nameEl, "A folder note is a folder's own note, kept inside it under the same name: California/California.md. Clicking the folder opens it; Alt-click just folds the folder; Ctrl/Cmd-click a folder without one to make one. Right-click a note for Turn into folder note, or a folder for Create, Detach or Delete folder note.");
 		if (pluginEnabled(this.app, "folder-notes")) {
 			new Setting(containerEl)
-				.setName("The folder notes plugin is on")
-				.setDesc("Universeview does everything it does here, so its explorer behaviour stays off while that plugin is on. Turn folder notes off under community plugins to use these instead; your folder notes stay as they are.")
+				.setName(tr("settings.name.the-folder-notes-plugin-is"))
+				.setDesc(tr("settings.desc.universeview-does-everything-it-does"))
 				.settingEl.addClass("uv-setting-warn");
 		}
 		const repaint = async () => {
@@ -511,22 +512,22 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			this.plugin.repaintFileIcons?.();
 		};
 		new Setting(containerEl)
-			.setName("Folder notes in the file explorer")
-			.setDesc("Folders with a note are underlined and open it when clicked, as do the folders in the path above a note.")
+			.setName(tr("settings.name.folder-notes-in-the-file"))
+			.setDesc(tr("settings.desc.folders-with-a-note-are"))
 			.addToggle((t) => t.setValue(s.folderNotes !== false).onChange(async (v) => {
 				s.folderNotes = v;
 				await repaint();
 			}));
 		new Setting(containerEl)
-			.setName("Hide folder notes in the list")
-			.setDesc("The folder stands for its note, so the note itself isn't listed inside it.")
+			.setName(tr("settings.name.hide-folder-notes-in-the"))
+			.setDesc(tr("settings.desc.the-folder-stands-for-its"))
 			.addToggle((t) => t.setValue(s.hideFolderNotes !== false).onChange(async (v) => {
 				s.hideFolderNotes = v;
 				await repaint();
 			}));
 		new Setting(containerEl)
-			.setName("Open on click")
-			.setDesc("Off: folders only fold and unfold; open their notes from the right-click menu.")
+			.setName(tr("settings.name.open-on-click"))
+			.setDesc(tr("settings.desc.off-folders-only-fold-and"))
 			.addToggle((t) => t.setValue(s.folderNoteClick !== false).onChange(async (v) => {
 				s.folderNoteClick = v;
 				await repaint();
@@ -536,22 +537,22 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				await repaint();
 			}));
 		new Setting(containerEl)
-			.setName("Keep names in step")
-			.setDesc("Renaming a folder renames its note, and renaming the note renames its folder.")
+			.setName(tr("settings.name.keep-names-in-step"))
+			.setDesc(tr("settings.desc.renaming-a-folder-renames-its"))
 			.addToggle((t) => t.setValue(s.folderNoteSync !== false).onChange(async (v) => {
 				s.folderNoteSync = v;
 				await repaint();
 			}));
 		new Setting(containerEl)
-			.setName("Template for new folder notes")
-			.setDesc("Used by create folder note. Empty: a blank note.")
-			.addText((t) => t.setPlaceholder("Templates/Folder.md").setValue(s.folderNoteTemplate ?? "").onChange(async (v) => {
+			.setName(tr("settings.name.template-for-new-folder-notes"))
+			.setDesc(tr("settings.desc.used-by-create-folder-note"))
+			.addText((t) => t.setPlaceholder(tr("settings.ph.templates-folder-md")).setValue(s.folderNoteTemplate ?? "").onChange(async (v) => {
 				s.folderNoteTemplate = v.trim() || undefined;
 				await this.save(false);
 			}));
 		new Setting(containerEl)
-			.setName("Where new notes go")
-			.setDesc("Inside what they belong to: a person in their house's folder (james ii in house whitmore), a place in the place it lies in, a title under its realm, an event where it happened. When that note has no folder of its own, beside it, or in a new one made for it.")
+			.setName(tr("settings.name.where-new-notes-go"))
+			.setDesc(tr("settings.desc.inside-what-they-belong-to"))
 			.addDropdown((d) => d.addOptions({ parent: "Inside its folder note, else beside it", convert: "Inside it, making it a folder note", off: "In the type's folder" }).setValue(s.placeNewNotes ?? "parent").onChange(async (v) => {
 				s.placeNewNotes = v as "parent" | "convert" | "off";
 				await this.save(false);
@@ -568,19 +569,19 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		toggle("Order the file explorer by tier", "Inside each folder: plain folders, then titles from great to small, houses, groups, places, people, events, then other notes. Off: Obsidian's own order.", () => s.explorerTierSort === true, (v) => (s.explorerTierSort = v));
 		toggle("Offer to update tags on rename", "Renaming House Whitmore offers to change #House_Whitmore (and #Nation_…, #Family_…) in the notes that use it.", () => s.renameTags !== false, (v) => (s.renameTags = v));
 		new Setting(containerEl)
-			.setName("Move notes into their folder notes")
-			.setDesc("Finds notes outside the folder note they belong in (a whitmore in people/ rather than house whitmore/) and lists the moves to tick before anything moves.")
-			.addButton((b) => b.setButtonText("Review moves…").onClick(() => new TidyModal(this.plugin).open()));
+			.setName(tr("settings.name.move-notes-into-their-folder"))
+			.setDesc(tr("settings.desc.finds-notes-outside-the-folder"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.review-moves")).onClick(() => new TidyModal(this.plugin).open()));
 		new Setting(containerEl)
-			.setName("When the map moves something")
-			.setDesc("A pin dragged, or an area drawn, inside another land: link the note to that land (under: or located-in:) and move its file, or its whole folder, inside that land's folder note.")
+			.setName(tr("settings.name.when-the-map-moves-something"))
+			.setDesc(tr("settings.desc.a-pin-dragged-or-an"))
 			.addDropdown((d) => d.addOptions({ ask: "Ask each time", always: "Move it there", off: "Leave it where it is" }).setValue(s.mapMovesFiles ?? "ask").onChange(async (v) => {
 				s.mapMovesFiles = v as "ask" | "always" | "off";
 				await this.save(false);
 			}));
 		new Setting(containerEl)
-			.setName("Living and dead folders")
-			.setDesc("When a house's folder has living and dead (or alive and deceased) folders, new people go in the one that fits, and someone given a death date is offered a move to dead.")
+			.setName(tr("settings.name.living-and-dead-folders"))
+			.setDesc(tr("settings.desc.when-a-house-s-folder"))
 			.addToggle((t) => t.setValue(s.statusFolders !== false).onChange(async (v) => {
 				s.statusFolders = v;
 				await this.save(false);
@@ -589,7 +590,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		// ---- Timeline ---------------------------------------------------------------------
 		new Setting(containerEl).setName("Timeline").setHeading();
 		new Setting(containerEl)
-			.setName("Show births and deaths by default")
+			.setName(tr("settings.name.show-births-and-deaths-by"))
 			.addToggle((t) => t.setValue(s.showLifeEvents).onChange(async (v) => {
 				s.showLifeEvents = v;
 				await this.save(false);
@@ -598,15 +599,15 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		// ---- Writing and families -----------------------------------------------------------
 		new Setting(containerEl).setName("Writing and families").setHeading();
 		new Setting(containerEl)
-			.setName("Suggest family links while writing")
-			.setDesc("When a person's text mentions family (“son of [[X]]”) that isn't in their properties, a button in the status bar offers to add it. Nothing changes without a click.")
+			.setName(tr("settings.name.suggest-family-links-while-writing"))
+			.setDesc(tr("settings.desc.when-a-person-s-text"))
 			.addToggle((t) => t.setValue(s.liveSuggestions).onChange(async (v) => {
 				s.liveSuggestions = v;
 				await this.save(false);
 			}));
 		new Setting(containerEl)
-			.setName("Succession")
-			.setDesc("Who inherits first, for lines of succession. A group can set its own with `succession: male-preference` (or `absolute`, `agnatic`).")
+			.setName(tr("settings.name.succession"))
+			.setDesc(tr("settings.desc.who-inherits-first-for-lines"))
 			.addDropdown((d) => d
 				.addOptions({ absolute: "Eldest child first", "male-preference": "Sons before daughters", agnatic: "Sons only, through sons" })
 				.setValue(s.successionRule)
@@ -633,8 +634,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			el("td", { cls: "universeview-dash-muted", text: k.aliases.join(", ") }, tr);
 		}
 		new Setting(containerEl)
-			.setName("Ready-to-fill relationships on new notes")
-			.setDesc("New people and groups start with these properties, empty, so they're easy to fill in. Notes from a template keep the template's own.")
+			.setName(tr("settings.name.ready-to-fill-relationships-on"))
+			.setDesc(tr("settings.desc.new-people-and-groups-start"))
 			.addToggle((t) => t.setValue(s.presetRelations).onChange(async (v) => {
 				s.presetRelations = v;
 				await this.save(false);
@@ -655,7 +656,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			cls: "setting-item-description",
 			text: "Use the Gregorian calendar, or define your own for fictional worlds. A note uses its `calendar:` property, then the folder mapping below, then the default.",
 		}, containerEl);
-		new Setting(containerEl).setName("Default calendar").addDropdown((d) => {
+		new Setting(containerEl).setName(tr("settings.name.default-calendar")).addDropdown((d) => {
 			for (const c of this.plugin.calendars.all()) d.addOption(c.id, c.name);
 			d.setValue(s.defaultCalendar).onChange(async (v) => {
 				s.defaultCalendar = v;
@@ -670,8 +671,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			await this.save();
 		}, { blank: () => ({ folder: "", calendar: s.defaultCalendar }), addLabel: "Add a folder", empty: "None: notes use the default calendar." });
 		new Setting(containerEl)
-			.setName("Draw open spans to the current year")
-			.setDesc("Groups still standing, people still alive and spans written “1292 C.E. -” run up to the current year below, fading out with a dashed end. Off: they end at their last known date.")
+			.setName(tr("settings.name.draw-open-spans-to-the"))
+			.setDesc(tr("settings.desc.groups-still-standing-people-still"))
 			.addToggle((t) => t.setValue(s.openEndsToToday).onChange(async (v) => {
 				s.openEndsToToday = v;
 				await this.save();
@@ -696,21 +697,21 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				});
 		}
 		new Setting(containerEl)
-			.setName("World settings")
-			.setDesc("Each world (top-level folder) can have its own calendar, today's date, main map, travel speeds, succession and default relationships.")
-			.addButton((b) => b.setButtonText("Edit a world…").onClick(() => this.plugin.pickWorld("Settings for which world?", (w) => this.plugin.editWorld(w ?? ""))));
+			.setName(tr("settings.name.world-settings"))
+			.setDesc(tr("settings.desc.each-world-top-level-folder"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.edit-a-world")).onClick(() => this.plugin.pickWorld("Settings for which world?", (w) => this.plugin.editWorld(w ?? ""))));
 		const calBox = el("div", { cls: "universeview-calendars" }, containerEl);
 		s.calendars.forEach((c, i) => this.calendarEditor(calBox, c, i));
 		let preset = CALENDAR_PRESETS[0].id;
 		new Setting(containerEl)
-			.setName("Add a calendar")
-			.setDesc("Start from a shape and rename the months and days to suit your world.")
+			.setName(tr("settings.name.add-a-calendar"))
+			.setDesc(tr("settings.desc.start-from-a-shape-and"))
 			.addDropdown((d) => {
 				for (const p of CALENDAR_PRESETS) d.addOption(p.id, p.name);
 				d.setValue(preset).onChange((v) => (preset = v));
 			})
 			.addButton((b) =>
-				b.setButtonText("Add calendar").setCta().onClick(async () => {
+				b.setButtonText(tr("settings.btn.add-calendar")).setCta().onClick(async () => {
 					const p = CALENDAR_PRESETS.find((x) => x.id === preset) ?? CALENDAR_PRESETS[0];
 					s.calendars.push({ id: `calendar-${s.calendars.length + 1}`, name: "New calendar", ...p.make() });
 					await this.save();
@@ -721,25 +722,25 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		// ---- Maps -----------------------------------------------------------------------------
 		new Setting(containerEl).setName("Maps").setHeading();
 		new Setting(containerEl)
-			.setName("Tile server")
-			.setDesc("URL template for the real-world map. Image maps for fictional worlds are just notes with `type: map` and an `image`.")
+			.setName(tr("settings.name.tile-server"))
+			.setDesc(tr("settings.desc.url-template-for-the-real"))
 			.addText((t) => t.setValue(s.tileUrl).onChange(async (v) => {
 				s.tileUrl = v.trim() || DEFAULT_SETTINGS.tileUrl;
 				await this.save(false);
 			}))
-			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Reset").onClick(async () => {
+			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(tr("settings.tip.reset")).onClick(async () => {
 				s.tileUrl = DEFAULT_SETTINGS.tileUrl;
 				s.tileAttribution = DEFAULT_SETTINGS.tileAttribution;
 				await this.save(false);
 				this.update();
 			}));
-		new Setting(containerEl).setName("Tile attribution").addText((t) => t.setValue(s.tileAttribution).onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.tile-attribution")).addText((t) => t.setValue(s.tileAttribution).onChange(async (v) => {
 			s.tileAttribution = v;
 			await this.save(false);
 		}));
 		new Setting(containerEl)
-			.setName("Default view")
-			.setDesc("Latitude, longitude and zoom used when there are no places yet.")
+			.setName(tr("settings.name.default-view"))
+			.setDesc(tr("settings.desc.latitude-longitude-and-zoom-used"))
 			.addText((t) => t.setValue(`${s.defaultCenter[0]}, ${s.defaultCenter[1]}`).onChange(async (v) => {
 				const [a, b] = v.split(/[,\s]+/).map(Number);
 				if (Number.isFinite(a) && Number.isFinite(b)) {
@@ -753,8 +754,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}));
 
 		new Setting(containerEl)
-			.setName("Pin colors")
-			.setDesc("What a pin's color means by default. Each map view can switch this in its toolbar, and its legend can hide groups.")
+			.setName(tr("settings.name.pin-colors"))
+			.setDesc(tr("settings.desc.what-a-pin-s-color"))
 			.addDropdown((d) => d
 				.addOptions({ realm: "The realm it's part of", liege: "The title it's directly under", house: `The ${GROUP_KINDS.house.label.toLowerCase()} holding it`, culture: "Its group (first one listed)", category: "Kind of place (city, fort…)", type: "One color" })
 				.setValue(s.pinColorBy === "region" ? "realm" : s.pinColorBy)
@@ -763,15 +764,15 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					await this.save(false);
 				}));
 		new Setting(containerEl)
-			.setName("Hide overlapping labels")
-			.setDesc("When place names would collide, show the most important ones.")
+			.setName(tr("settings.name.hide-overlapping-labels"))
+			.setDesc(tr("settings.desc.when-place-names-would-collide"))
 			.addToggle((t) => t.setValue(s.declutterLabels).onChange(async (v) => {
 				s.declutterLabels = v;
 				await this.save(false);
 			}));
 		new Setting(containerEl)
-			.setName("Fade small areas when zoomed out")
-			.setDesc("Territories narrower than this on screen fade away as you zoom out, so the big realms stay readable; zoom in and they come back. 0 Never fades. (Turn it off per map under overlays.)")
+			.setName(tr("settings.name.fade-small-areas-when-zoomed"))
+			.setDesc(tr("settings.desc.territories-narrower-than-this-on"))
 			.addSlider((sl) => sl.setLimits(0, 160, 8).setValue(s.fadeAreaPx).onChange(async (v) => {
 				s.fadeAreaPx = v;
 				await this.save();
@@ -806,8 +807,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}, { blank: () => ({ kind: "", color: "#888888", icon: "", size: "", layer: "" }), addLabel: "Add a kind of place" });
 		}
 		new Setting(lastKinds)
-			.setName("Traits")
-			.setDesc("What is special about a place goes in tags, not in its kind: a role (#place_role_capital), a size (#place_size_small) and a status (#place_status_ruined). The roles and statuses are lists you can edit just below. A place with a role wears that role's crown, anchor or other icon on the map. The tag standard window sets them.");
+			.setName(tr("settings.name.traits"))
+			.setDesc(tr("settings.desc.what-is-special-about-a"));
 		// Roles and statuses are lists of your own: name, icon (a Lucide name or an emoji) and, for a role, its pin's colour.
 			type TraitRow = { name: string; icon: string; color: string };
 			const saveTraits = async () => {
@@ -829,13 +830,13 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				s.placeStatuses = rows.filter((r) => String(r.name ?? "").trim()).map((r) => ({ name: String(r.name).trim(), icon: String(r.icon ?? "") }));
 				await saveTraits();
 			}, { blank: () => ({ name: "", icon: "" }), addLabel: "Add a status" });
-			new Setting(containerEl).addButton((b) => b.setButtonText("Reset roles and statuses").onClick(async () => {
+			new Setting(containerEl).addButton((b) => b.setButtonText(tr("settings.btn.reset-roles-and-statuses")).onClick(async () => {
 				s.placeRoles = undefined;
 				s.placeStatuses = undefined;
 				await saveTraits();
 				this.update();
 			}));
-			new Setting(lastKinds).addButton((b) => b.setButtonText("Reset to the built-in kinds").onClick(async () => {
+			new Setting(lastKinds).addButton((b) => b.setButtonText(tr("settings.btn.reset-to-the-built-in")).onClick(async () => {
 			s.mapCategories = DEFAULT_SETTINGS.mapCategories;
 			await this.save(false);
 			this.update();
@@ -852,7 +853,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const presets = () => [...BUILT_IN_PRESETS, ...(s.mapPresets ?? [])];
 		const now = matchingPreset(s, presets());
 		let picked = now ?? presets()[0].id;
-		const presetRow = new Setting(containerEl).setName("Look preset");
+		const presetRow = new Setting(containerEl).setName(tr("settings.name.look-preset"));
 		const describe = () => {
 			const p = presets().find((x) => x.id === picked);
 			presetRow.setDesc(`${p?.desc ?? ""}${now ? "" : " (Your settings below differ from every preset; applying one replaces them.)"}`);
@@ -865,7 +866,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					describe();
 				});
 			})
-			.addButton((b) => b.setButtonText("Apply").setCta().onClick(async () => {
+			.addButton((b) => b.setButtonText(tr("settings.btn.apply")).setCta().onClick(async () => {
 				const p = presets().find((x) => x.id === picked);
 				if (!p) return;
 				applyLook(s, p.look);
@@ -875,7 +876,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				new Notice(`Map look: ${p.name}`);
 				this.update();
 			}))
-			.addExtraButton((b) => b.setIcon("trash-2").setTooltip("Delete this preset (your own only)").onClick(async () => {
+			.addExtraButton((b) => b.setIcon("trash-2").setTooltip(tr("settings.tip.delete-this-preset-your-own")).onClick(async () => {
 				const mine = s.mapPresets ?? [];
 				const i = mine.findIndex((x) => x.id === picked);
 				if (i < 0) {
@@ -889,10 +890,10 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		describe();
 		let newName = "";
 		new Setting(containerEl)
-			.setName("Save this look")
-			.setDesc("Keep the current look (everything in map look and territory styles) as a preset of your own.")
-			.addText((t) => t.setPlaceholder("Name").onChange((v) => (newName = v.trim())))
-			.addButton((b) => b.setButtonText("Save").onClick(async () => {
+			.setName(tr("settings.name.save-this-look"))
+			.setDesc(tr("settings.desc.keep-the-current-look-everything"))
+			.addText((t) => t.setPlaceholder(tr("settings.ph.name")).onChange((v) => (newName = v.trim())))
+			.addButton((b) => b.setButtonText(tr("common.save")).onClick(async () => {
 				if (!newName) {
 					new Notice("Give the look a name first.");
 					return;
@@ -907,53 +908,53 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				new Notice(`Saved the look as “${newName}”`);
 				this.update();
 			}));
-		new Setting(containerEl).setName("Name size").setDesc("Place and territory names, as a multiple of their usual size.").addSlider((sl) => sl.setLimits(0.5, 2, 0.05).setValue(s.mapLabelScale ?? 1).onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.name-size")).setDesc(tr("settings.desc.place-and-territory-names-as")).addSlider((sl) => sl.setLimits(0.5, 2, 0.05).setValue(s.mapLabelScale ?? 1).onChange(async (v) => {
 			s.mapLabelScale = v;
 			await restyle();
 		}));
-		new Setting(containerEl).setName("Lettering").setDesc("How territory names are written.").addDropdown((d) => d.addOptions({ engraved: "Engraved capitals (an old map)", plain: "Plain", italic: "Italic serif", calligraphic: "Calligraphic pen script" }).setValue(s.mapLabelStyle ?? "engraved").onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.lettering")).setDesc(tr("settings.desc.how-territory-names-are-written")).addDropdown((d) => d.addOptions({ engraved: "Engraved capitals (an old map)", plain: "Plain", italic: "Italic serif", calligraphic: "Calligraphic pen script" }).setValue(s.mapLabelStyle ?? "engraved").onChange(async (v) => {
 			s.mapLabelStyle = v as "engraved" | "plain" | "italic" | "calligraphic";
 			await restyle();
-		})).addToggle((t) => t.setTooltip("A soft halo behind names, so they read over busy pictures").setValue(s.mapLabelHalo !== false).onChange(async (v) => {
+		})).addToggle((t) => t.setTooltip(tr("settings.tip.a-soft-halo-behind-names")).setValue(s.mapLabelHalo !== false).onChange(async (v) => {
 			s.mapLabelHalo = v;
 			await restyle();
 		}));
-		new Setting(containerEl).setName("Paper").setDesc("A sheet of aged paper over the map: grain, stains and darkened edges.").addDropdown((d) => d.addOptions({ none: "None", parchment: "Parchment", vellum: "Vellum (pale)", sea: "Sea chart (grey-green)" }).setValue(s.mapPaper ?? "none").onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.paper")).setDesc(tr("settings.desc.a-sheet-of-aged-paper")).addDropdown((d) => d.addOptions({ none: "None", parchment: "Parchment", vellum: "Vellum (pale)", sea: "Sea chart (grey-green)" }).setValue(s.mapPaper ?? "none").onChange(async (v) => {
 			s.mapPaper = v === "none" ? undefined : (v as "parchment" | "vellum" | "sea");
 			await restyle();
 		}));
-		new Setting(containerEl).setName("Ruled frame").setDesc("A double ink rule round the map with flourished corners.").addToggle((t) => t.setValue(!!s.mapFrame).onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.ruled-frame")).setDesc(tr("settings.desc.a-double-ink-rule-round")).addToggle((t) => t.setValue(!!s.mapFrame).onChange(async (v) => {
 			s.mapFrame = v;
 			await restyle();
 		}));
-		new Setting(containerEl).setName("Compass rose").setDesc("A drawn compass in the corner of the map.").addToggle((t) => t.setValue(!!s.mapCompass).onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.compass-rose")).setDesc(tr("settings.desc.a-drawn-compass-in-the")).addToggle((t) => t.setValue(!!s.mapCompass).onChange(async (v) => {
 			s.mapCompass = v;
 			await restyle();
 		}));
-		new Setting(containerEl).setName("Pin size").setDesc("Every pin, as a multiple of its usual size (each place's own size still applies).").addSlider((sl) => sl.setLimits(0.5, 2, 0.05).setValue(s.mapPinScale ?? 1).onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.pin-size")).setDesc(tr("settings.desc.every-pin-as-a-multiple")).addSlider((sl) => sl.setLimits(0.5, 2, 0.05).setValue(s.mapPinScale ?? 1).onChange(async (v) => {
 			s.mapPinScale = v;
 			await restyle();
 		}));
-		new Setting(containerEl).setName("Fill strength").setDesc("How strongly every territory is filled with its colour, as a multiple of its tier's fill.").addSlider((sl) => sl.setLimits(0, 3, 0.05).setValue(s.territoryFillScale ?? 1).onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.fill-strength")).setDesc(tr("settings.desc.how-strongly-every-territory-is")).addSlider((sl) => sl.setLimits(0, 3, 0.05).setValue(s.territoryFillScale ?? 1).onChange(async (v) => {
 			s.territoryFillScale = v;
 			await restyle();
 		}));
-		new Setting(containerEl).setName("Border colour").setDesc("Each land's own colour, a darker shade of it (crisper on light maps), or dark ink like a printed map.").addDropdown((d) => d.addOptions({ own: "Its own colour", darker: "A darker shade", ink: "Ink" }).setValue(s.territoryBorder ?? "own").onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.border-colour")).setDesc(tr("settings.desc.each-land-s-own-colour")).addDropdown((d) => d.addOptions({ own: "Its own colour", darker: "A darker shade", ink: "Ink" }).setValue(s.territoryBorder ?? "own").onChange(async (v) => {
 			s.territoryBorder = v as "own" | "darker" | "ink";
 			await restyle();
 		}));
-		new Setting(containerEl).setName("Roughen borders").setDesc("Long straight borders are drawn with a hand-drawn wobble. Only the look changes: the notes keep their few corners, borders go plain while you edit them, and the wobble comes back after. Detailed edges such as traced coasts are left as they are.").addDropdown((d) => d.addOptions({ off: "Off", light: "Light", medium: "Medium", strong: "Strong" }).setValue(s.roughBorders ?? "off").onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.roughen-borders")).setDesc(tr("settings.desc.long-straight-borders-are-drawn")).addDropdown((d) => d.addOptions({ off: "Off", light: "Light", medium: "Medium", strong: "Strong" }).setValue(s.roughBorders ?? "off").onChange(async (v) => {
 			s.roughBorders = v as "off" | "light" | "medium" | "strong";
 			await this.save(true);
 		}));
-		new Setting(containerEl).setName("Realm border band").setDesc("In the strategy look, a soft band of each realm's colour just inside its border, fading inwards, like the grand strategy games. Strongest close up.").addDropdown((d) => d.addOptions({ off: "Off", soft: "Soft", strong: "Strong" }).setValue(s.realmBand ?? "soft").onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.realm-border-band")).setDesc(tr("settings.desc.in-the-strategy-look-a")).addDropdown((d) => d.addOptions({ off: "Off", soft: "Soft", strong: "Strong" }).setValue(s.realmBand ?? "soft").onChange(async (v) => {
 			s.realmBand = v as "off" | "soft" | "strong";
 			await this.save(true);
 			applyAppearance(s);
 		}));
 		new Setting(containerEl)
-			.setName("Rivers")
-			.setDesc("Rivers drawn with the route tool are water that widens from source to mouth: how wide, and the water's colour.")
+			.setName(tr("settings.name.rivers"))
+			.setDesc(tr("settings.desc.rivers-drawn-with-the-route"))
 			.addSlider((sl) => sl.setLimits(0.25, 3, 0.25).setValue(s.riverWidth ?? 1).onChange(async (v) => {
 				s.riverWidth = v;
 				await this.save(true);
@@ -963,14 +964,14 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				await this.save(false);
 				applyAppearance(s);
 			}))
-			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Reset").onClick(async () => {
+			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(tr("settings.tip.reset")).onClick(async () => {
 				s.riverWidth = undefined;
 				s.riverColor = undefined;
 				await this.save(true);
 				applyAppearance(s);
 				this.update();
 			}));
-		new Setting(containerEl).setName("Names of regions").setDesc("Show the names of geography (continents, sub-continents, regions) as well as realms.").addToggle((t) => t.setValue(s.regionLabels !== false).onChange(async (v) => {
+		new Setting(containerEl).setName(tr("settings.name.names-of-regions")).setDesc(tr("settings.desc.show-the-names-of-geography")).addToggle((t) => t.setValue(s.regionLabels !== false).onChange(async (v) => {
 			s.regionLabels = v;
 			await restyle();
 		}));
@@ -978,7 +979,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const realmHead = new Setting(containerEl).setName("Realms and tiers").setHeading();
 		helpTip(realmHead.nameEl, "Titles sit under each other from what your notes already say: a `location:` or `located-in:`, `nation:`, a tag like #Nation_United_States, or the folder note above (United States/California/California.md is under United States).\n\nThe person in `lord:`, `holder:`, `owner:` or `ruler:` holds a title, with their house. Tags and kinds such as #Realm, #Province or #Region_Small say a title's tier.");
 		new Setting(containerEl)
-			.setName("Split realms at")
+			.setName(tr("settings.name.split-realms-at"))
 			.setDesc(`On the map, a realm shows as one block until it's this many pixels across, then splits into its ${tierName(3, true).toLowerCase()} (and those into their ${tierName(4, true).toLowerCase()}). Bigger: ${tierName(2, true).toLowerCase()} appear with less zooming out. The map's Tier button can also hold one level.`)
 			.addSlider((sl) => sl.setLimits(160, 1600, 20).setValue(s.tierSplitPx).onChange(async (v) => {
 				s.tierSplitPx = v;
@@ -989,8 +990,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const same = (a: Record<string, TierName>, b: Record<string, TierName>) => [1, 2, 3, 4, 5, 6].every((t) => (a[t]?.one?.trim() || "") === (b[t]?.one?.trim() || "") && (a[t]?.many?.trim() || "") === (b[t]?.many?.trim() || ""));
 		const presetNow = TIER_NAME_PRESETS.find(([, , p]) => same(p, s.tierNames ?? {}))?.[0] ?? "own";
 		new Setting(containerEl)
-			.setName("Tier names")
-			.setDesc("What your world calls each tier of land, as in united states › california › los angeles county. A renamed tier works exactly like the built-in one: its name shows on the map, in the realm tree and in menus, tags like #place_state put a land on it, and standardised tags use it. Each tier's ruler takes its title (a kingdom's king); a realm of a kind of its own names its ruler with ruler-title and its people with demonym, in its edit form.")
+			.setName(tr("settings.name.tier-names"))
+			.setDesc(tr("settings.desc.what-your-world-calls-each"))
 			.addDropdown((d) => {
 				for (const [id, label] of TIER_NAME_PRESETS) d.addOption(id, label);
 				d.addOption("own", "Your own names");
@@ -1044,7 +1045,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 
 		// How each tier is drawn on the map.
 		const styles = el("div", { cls: "universeview-settings-rows" }, containerEl);
-		new Setting(styles).setName("Territory styles").setDesc("How each tier of land is drawn on maps. Each card shows the land whole (left) and split into its vassals (right). A land's tier comes from its kind and tags like #place_realm, #place_province or #place_size_small.").settingEl.addClass("universeview-settings-rows-head");
+		new Setting(styles).setName(tr("settings.name.territory-styles")).setDesc(tr("settings.desc.how-each-tier-of-land")).settingEl.addClass("universeview-settings-rows-head");
 		const saveStyles = debounce(async () => {
 			await this.save(false);
 			this.plugin.restyleTerritories?.();
@@ -1054,10 +1055,10 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			void saveStyles();
 		});
 		new Setting(containerEl)
-			.setName("Standardise land tags")
-			.setDesc("Go through every place and realm: ruled land (#place_province #place_size_small) or geography (#place_region #place_size_enormous), with its tier or landform and size. You see each change before it's written.")
-			.addButton((b) => b.setButtonText("Review tags…").onClick(() => new TagStandardModal(this.plugin).open()));
-		new Setting(styles).addButton((b) => b.setButtonText("Reset to the built-in styles").onClick(async () => {
+			.setName(tr("settings.name.standardise-land-tags"))
+			.setDesc(tr("settings.desc.go-through-every-place-and"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.review-tags")).onClick(() => new TagStandardModal(this.plugin).open()));
+		new Setting(styles).addButton((b) => b.setButtonText(tr("settings.btn.reset-to-the-built-in-2")).onClick(async () => {
 			s.tierStyles = undefined;
 			await this.save(false);
 			this.plugin.restyleTerritories?.();
@@ -1110,8 +1111,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				
 
 		const colors = new Setting(containerEl)
-			.setName("Colors")
-			.setDesc("Override the theme's accent and type colors. Clear one to go back to the theme's.");
+			.setName(tr("settings.name.colors"))
+			.setDesc(tr("settings.desc.override-the-theme-s-accent"));
 		colors.settingEl.addClass("universeview-color-setting");
 		const swatches: [keyof typeof s.colors, string][] = [["accent", "Accent"], ["event", "Events"], ["person", "People"], ["culture", "Cultures"], ["place", "Places"]];
 		const row = el("div", { cls: "universeview-color-row" }, colors.controlEl);
@@ -1144,8 +1145,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		
 		
 				new Setting(containerEl)
-			.setName("How much the theme does")
-			.setDesc("Views and maps: the theme styles universeview and tints its maps. Views only: maps keep their own colours. All of Obsidian: sidebars, tabs and your notes take the theme too (undo by choosing another). Plain: only the theme's colours, backdrop and fonts, with Obsidian's own buttons, tabs and surface.")
+			.setName(tr("settings.name.how-much-the-theme-does"))
+			.setDesc(tr("settings.desc.views-and-maps-the-theme"))
 			.addDropdown((d) => {
 				const now = s.themeStyles === false ? "plain" : s.themeScope === "app" ? "app" : s.themeMap === false ? "views" : "maps";
 				d.addOptions({ maps: "Views and maps", views: "Views only (maps keep their colours)", app: "All of Obsidian too", plain: "Plain (colours, backdrop and fonts only)" }).setValue(now).onChange(async (v) => {
@@ -1158,8 +1159,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				});
 			});
 		new Setting(containerEl)
-			.setName("Theme colours the maps")
-			.setDesc("On: the theme tints land, water and lettering on every map. Off: maps keep their own colours whatever the theme.")
+			.setName(tr("settings.name.theme-colours-the-maps"))
+			.setDesc(tr("settings.desc.on-the-theme-tints-land"))
 			.addToggle((t) => t.setValue(s.themeMap !== false && s.themeStyles !== false).setDisabled(s.themeStyles === false).onChange(async (v) => {
 				s.themeMap = v ? undefined : false;
 				await save();
@@ -1169,24 +1170,24 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const raw = s as unknown as Record<string, unknown>;
 		const changed = OVERRIDES.filter((k) => raw[k] !== undefined && raw[k] !== "").length + (s.radius >= 0 ? 1 : 0);
 		new Setting(containerEl)
-			.setName("Back to the theme's own")
+			.setName(tr("settings.name.back-to-the-theme-s"))
 			.setDesc(changed ? `${changed} ${changed === 1 ? "choice differs" : "choices differ"} from ${picked.name}'s own: buttons, tabs, edges, icons, headings, fonts, roundness and surface go back to what it brings.` : `Nothing differs from ${picked.name}'s own.`)
-			.addButton((b) => b.setButtonText("Reset").setDisabled(!changed).onClick(async () => {
+			.addButton((b) => b.setButtonText(tr("settings.tip.reset")).setDisabled(!changed).onClick(async () => {
 				for (const k of OVERRIDES) delete raw[k];
 				s.radius = -1;
 				await save();
 				this.update();
 			}));
 		new Setting(containerEl)
-			.setName("Share this look")
-			.setDesc("Copy the theme, colors, fonts, buttons, tabs, surface, motion and density as text, or paste a look copied from another vault.")
-			.addButton((b) => b.setButtonText("Copy look").onClick(async () => {
+			.setName(tr("settings.name.share-this-look"))
+			.setDesc(tr("settings.desc.copy-the-theme-colors-fonts"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.copy-look")).onClick(async () => {
 				const look: Record<string, unknown> = {};
 				for (const k of LOOK_KEYS) if (s[k] !== undefined) look[k] = s[k];
 				await navigator.clipboard.writeText(JSON.stringify({ universeviewLook: 1, ...look }));
 				new Notice("Look copied.");
 			}))
-			.addButton((b) => b.setButtonText("Paste look").onClick(async () => {
+			.addButton((b) => b.setButtonText(tr("settings.btn.paste-look")).onClick(async () => {
 				try {
 					const look = JSON.parse(await navigator.clipboard.readText()) as Record<string, unknown>;
 					if (look.universeviewLook !== 1) throw new Error("not a look");
@@ -1224,8 +1225,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		}));
 		if ((s.edgeStyle ?? th.edges) === "sketch") {
 			new Setting(containerEl)
-			.setName("Vary the hand-drawn edge")
-			.setDesc("Every frame is drawn with its own outline, so no two are alike. Off: they all share one.")
+			.setName(tr("settings.name.vary-the-hand-drawn-edge"))
+			.setDesc(tr("settings.desc.every-frame-is-drawn-with"))
 			.addToggle((tg) => tg.setValue(s.sketchRandom === true).onChange(async (v) => {
 				s.sketchRandom = v ? true : undefined;
 				await save();
@@ -1251,7 +1252,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		}
 		const fontField = (name: string, desc: string, get: () => string | undefined, put: (v: string) => void) =>
 			new Setting(containerEl).setName(name).setDesc(desc).addText((t) => {
-				t.setPlaceholder("Theme default").setValue(get() ?? "");
+				t.setPlaceholder(tr("settings.ph.theme-default")).setValue(get() ?? "");
 				t.inputEl.setAttribute("list", fontList);
 				t.inputEl.addEventListener("change", () => void (async () => {
 					put(t.getValue().trim());
@@ -1264,7 +1265,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		this.foldHeading(containerEl, "Roundness");
 		const themeR = themeRadius(s.theme);
 		const nowR = s.radius >= 0 ? s.radius : themeR;
-		new Setting(containerEl).setName("Corner style").setDesc(`How round cards, panels, buttons and tabs are. ${picked.name} is ${themeR}px. A preset or the slider overrides that for every theme; picking another theme puts it back to its own.`);
+		new Setting(containerEl).setName(tr("settings.name.corner-style")).setDesc(`How round cards, panels, buttons and tabs are. ${picked.name} is ${themeR}px. A preset or the slider overrides that for every theme; picking another theme puts it back to its own.`);
 		stylePicker(containerEl, {
 			choices: RADIUS_PRESETS.map((r) => ({ id: r.id, name: r.name, note: `${r.px}px` })),
 			value: s.radius < 0 ? undefined : RADIUS_PRESETS.find((r) => r.px === s.radius)?.id,
@@ -1277,13 +1278,13 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			})(),
 		});
 		new Setting(containerEl)
-			.setName("Fine tune")
-			.setDesc("Any radius from square (0) to very round (28px).")
+			.setName(tr("settings.name.fine-tune"))
+			.setDesc(tr("settings.desc.any-radius-from-square-0"))
 			.addSlider((sl) => sl.setLimits(0, 28, 1).setValue(nowR).onChange(async (v) => {
 				s.radius = v;
 				await save();
 			}))
-			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Back to the theme's own").onClick(async () => {
+			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(tr("settings.name.back-to-the-theme-s")).onClick(async () => {
 				s.radius = -1;
 				await save();
 				this.update();
@@ -1291,7 +1292,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		// The tactile style is made of parts, each its own switch; this section only shows while Tactile is on.
 		this.foldHeading(containerEl, "Surface and tactile");
 		new Setting(containerEl)
-			.setName("Use my own surface")
+			.setName(tr("settings.name.use-my-own-surface"))
 			.setDesc(`Off: ${picked.name}'s own (${picked.surface.tactile ? "tactile" : "flat"}${picked.surface.tactile && picked.surface.off?.length ? `, without ${picked.surface.off.length} of its parts` : ""}). On: the surface, parts, strength and folder colour you set here apply instead, with any theme. Your choices are kept either way.`)
 			.addToggle((tg) => tg.setValue(personalSurface(s)).onChange(async (on) => {
 				s.tactileOwn = on;
@@ -1302,8 +1303,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}));
 		if (personalSurface(s)) {
 			new Setting(containerEl)
-				.setName("Surface")
-				.setDesc("Tactile gives universeview's own tabs, buttons and panels raised keys, folder tabs and inset fields; flat is quiet and follows your Obsidian theme.")
+				.setName(tr("settings.name.surface"))
+				.setDesc(tr("settings.desc.tactile-gives-universeview-s-own"))
 				.addDropdown((d) => d.addOption("theme", "Theme's own").addOption("flat", "Flat").addOption("tactile", "Tactile").setValue(s.surfaceStyle ?? "theme").onChange(async (v) => {
 					s.surfaceStyle = v === "tactile" || v === "flat" ? v : undefined;
 					await save();
@@ -1314,8 +1315,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const offNow = () => surfaceOf(s).off;
 		const presetNow = () => TACTILE_PRESETS.find((p) => p.off.length === offNow().length && p.off.every((x) => offNow().includes(x)))?.id ?? "custom";
 		new Setting(containerEl)
-			.setName("Parts")
-			.setDesc("Start from a set, then switch single parts on or off below.")
+			.setName(tr("settings.name.parts"))
+			.setDesc(tr("settings.desc.start-from-a-set-then"))
 			.addDropdown((d) => {
 				for (const p of TACTILE_PRESETS) d.addOption(p.id, p.name);
 				d.addOption("custom", "Custom");
@@ -1338,25 +1339,25 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}));
 		}
 		new Setting(containerEl)
-			.setName("Strength")
-			.setDesc("How deep the bevels and shadows are. The theme starts at its own strength.")
+			.setName(tr("settings.name.strength"))
+			.setDesc(tr("settings.desc.how-deep-the-bevels-and"))
 			.addSlider((sl) => sl.setLimits(20, 220, 5).setValue(surfaceOf(s).strength).onChange(async (v) => {
 				s.tactileStrength = v;
 				await save();
 			}))
-			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Back to the theme's strength").onClick(async () => {
+			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(tr("settings.tip.back-to-the-theme-s")).onClick(async () => {
 				s.tactileStrength = undefined;
 				await save();
 				this.update();
 			}));
 		new Setting(containerEl)
-			.setName("Folder colour")
-			.setDesc("The colour of folders in the library and the files panel. Manila by default.")
+			.setName(tr("settings.name.folder-colour"))
+			.setDesc(tr("settings.desc.the-colour-of-folders-in"))
 			.addColorPicker((c) => c.setValue(s.tactileFolderColor || "#e6c57e").onChange(async (v) => {
 				s.tactileFolderColor = v;
 				await save();
 			}))
-			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Back to manila").onClick(async () => {
+			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(tr("settings.tip.back-to-manila")).onClick(async () => {
 				s.tactileFolderColor = "";
 				await save();
 				this.update();
@@ -1366,8 +1367,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 
 		this.foldHeading(containerEl, "Motion and density");
 		new Setting(containerEl)
-			.setName("Motion")
-			.setDesc("How quickly panels, cards, pins and the map animate. “off” also applies when your system asks for reduced motion.")
+			.setName(tr("settings.name.motion"))
+			.setDesc(tr("settings.desc.how-quickly-panels-cards-pins"))
 			.addDropdown((d) => {
 				for (const m of MOTIONS) d.addOption(m.id, `${m.name} — ${m.desc}`);
 				d.setValue(s.motion).onChange(async (v) => {
@@ -1376,16 +1377,16 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				});
 			});
 		new Setting(containerEl)
-			.setName("Density")
-			.setDesc("Spacing of toolbars, lists and cards.")
+			.setName(tr("settings.name.density"))
+			.setDesc(tr("settings.desc.spacing-of-toolbars-lists-and"))
 			.addDropdown((d) => d.addOptions({ compact: "Compact", cozy: "Cozy", roomy: "Roomy" }).setValue(s.density).onChange(async (v) => {
 				s.density = v as typeof s.density;
 				await save();
 			}));
 
 		new Setting(containerEl)
-			.setName("Animations")
-			.setDesc("Everything universeview animates: titles written or typed out, buttons outlined and coloured in, tabs and rows drawn in, cards dealt, lines and maps drawn, pins dropped, dialogs and cards opening. Turn it off on a large vault or a slow device. It is also off when motion is off or your system asks for reduced motion.")
+			.setName(tr("settings.name.animations"))
+			.setDesc(tr("settings.desc.everything-universeview-animates-titles-written"))
 			.addToggle((tg) => tg.setValue(s.inkAnimation !== false).onChange(async (v) => {
 				s.inkAnimation = v ? undefined : false;
 				await save();
@@ -1397,19 +1398,20 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		this.foldHeading(containerEl, "Sounds");
 		const sounds = this.plugin.sounds;
 		new Setting(containerEl)
-			.setName("Writing sounds")
-			.setDesc("The noise of a pencil, pen, typewriter or keyboard, made in your device (nothing is downloaded). Silent until you choose a set. “theme's own” gives each theme its own: pencil for notebook, typewriter for typewriter, retro beeps for desktop.")
+			.setName(tr("settings.name.writing-sounds"))
+			.setDesc(tr("settings.desc.the-noise-of-a-pencil"))
 			.addDropdown((d) => {
 				d.addOption("off", "Off").addOption("theme", `Theme's own (${themeSoundName(s.theme)})`);
 				for (const set of SOUND_SETS) d.addOption(set.id, `${set.name}: ${set.note}`);
 				d.setValue(s.soundSet ?? "off").onChange(async (v) => {
 					s.soundSet = v === "off" ? undefined : v;
 					await save();
+					sounds.retunePad();
 					sounds.play("key", true);
 				});
 			});
 		new Setting(containerEl)
-			.setName("Volume")
+			.setName(tr("settings.name.volume"))
 			.addSlider((sl) => sl.setLimits(0, 100, 5).setValue(s.soundVolume ?? 40).onChange(async (v) => {
 				s.soundVolume = v;
 				await save();
@@ -1423,14 +1425,29 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		sw("While I type", "A sound for each key in notes and text boxes (a bell on Enter with the typewriter).", () => s.soundTyping, (v) => (s.soundTyping = v || undefined));
 		sw("As titles are written", "A scratch as a title is written out by hand, and a tick for each letter as one is typed.", () => s.soundWriting, (v) => (s.soundWriting = v || undefined));
 		sw("When I press a button", "A tap on buttons, tabs and theme cards.", () => s.soundClicks, (v) => (s.soundClicks = v || undefined));
+		sw("Interface sounds", "A soft sound when you change tab, open a panel, or pick a pin or a card, in the voice of the sound set (or the theme's own, when writing sounds are off).", () => s.soundInterface, (v) => {
+			s.soundInterface = v || undefined;
+			if (v) sounds.cue("move", true);
+		});
+		sw("Background pad", "Slow, quiet chords behind your work, in the key of the sound set. It starts with your next click or key press, and rests while Obsidian is hidden.", () => s.soundPad, (v) => {
+			s.soundPad = v || undefined;
+			sounds.syncPad();
+		});
 		new Setting(containerEl)
-			.setName("Try it")
-			.setDesc("Type here to hear the set.")
+			.setName("Pad volume")
+			.addSlider((sl) => sl.setLimits(0, 100, 5).setValue(s.soundPadVolume ?? 30).onChange(async (v) => {
+				s.soundPadVolume = v;
+				await save();
+				sounds.syncPad();
+			}));
+		new Setting(containerEl)
+			.setName(tr("settings.name.try-it"))
+			.setDesc(tr("settings.desc.type-here-to-hear-the"))
 			.addText((tx) => {
-				tx.setPlaceholder("Type something…");
+				tx.setPlaceholder(tr("settings.ph.type-something"));
 				tx.inputEl.addEventListener("keydown", (e) => sounds.play(e.key === " " ? "space" : e.key === "Enter" ? "enter" : e.key === "Backspace" ? "back" : "key", true));
 			})
-			.addButton((b) => b.setButtonText("Write").onClick(() => {
+			.addButton((b) => b.setButtonText(tr("settings.btn.write")).onClick(() => {
 				for (let i = 0; i < 6; i++) window.setTimeout(() => sounds.play("stroke", true), i * 200);
 			}));
 		this.foldHeading(containerEl, "My themes");
@@ -1438,14 +1455,14 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const activeTheme = mine.find((t) => t.id === s.activeSaved);
 		let makerName = activeTheme?.name ?? "";
 		new Setting(containerEl)
-			.setName("Theme maker")
+			.setName(tr("settings.name.theme-maker"))
 			.setDesc(`Choose the looks you want in the sections above (buttons, tabs, edges, icons, headings, fonts, roundness, surface, motion, colours), with ${picked.name} giving the palette and backdrop. Then save them as a theme of your own: it gets a preview card under My themes on Theme & colours.`);
 		new Setting(containerEl)
-			.setName("Name")
-			.addText((t) => t.setPlaceholder("My theme").setValue(makerName).onChange((v) => (makerName = v)));
+			.setName(tr("settings.ph.name"))
+			.addText((t) => t.setPlaceholder(tr("settings.ph.my-theme")).setValue(makerName).onChange((v) => (makerName = v)));
 		new Setting(containerEl)
-			.setName("Save as a new theme")
-			.addButton((b) => b.setButtonText("Save").setCta().onClick(async () => {
+			.setName(tr("settings.name.save-as-a-new-theme"))
+			.addButton((b) => b.setButtonText(tr("common.save")).setCta().onClick(async () => {
 				const name = makerName.trim();
 				if (!name) {
 					new Notice("Give the theme a name first.");
@@ -1461,13 +1478,13 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		if (activeTheme) {
 			new Setting(containerEl)
 				.setName(`Update “${activeTheme.name}”`)
-				.setDesc("Replace its saved looks with the ones in force now.")
+				.setDesc(tr("settings.desc.replace-its-saved-looks-with"))
 				.addButton((b) => b.onClick(async () => {
 					activeTheme.look = captureLook(s);
 					await save();
 					this.update();
 					new Notice(`Updated “${activeTheme.name}”.`);
-				}).setButtonText("Update"));
+				}).setButtonText(tr("settings.btn.update")));
 		}
 		// Views: sizes in the timeline and family tree (what the Style Settings plugin used to offer).
 		const viewsHead = new Setting(containerEl).setName("Views").setHeading();
@@ -1480,7 +1497,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					put(v === dflt ? undefined : v);
 					await save();
 				}))
-				.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Reset").onClick(async () => {
+				.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(tr("settings.tip.reset")).onClick(async () => {
 					put(undefined);
 					await save();
 					this.update();
@@ -1488,10 +1505,10 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		size("Timeline row height", "Height of each row of events (pixels).", 20, 48, 1, 28, () => s.tlRowHeight, (v) => (s.tlRowHeight = v));
 		size("Timeline label size", "Size of the text on events (pixels).", 10, 18, 1, 12, () => s.tlFontSize, (v) => (s.tlFontSize = v));
 		size("Family tree card width", "Width of each person's card (pixels).", 130, 280, 5, 180, () => s.cardWidth, (v) => (s.cardWidth = v));
-		size("Family tree card height", "Height of each person's card (pixels).", 48, 100, 2, 64, () => s.cardHeight, (v) => (s.cardHeight = v));
+		size("Family tree card height", "Height of each person's card (pixels).", 48, 100, 2, 72, () => s.cardHeight, (v) => (s.cardHeight = v));
 		new Setting(containerEl)
-			.setName("Tint cards by gender")
-			.setDesc("Family tree cards take a light tint for men and women.")
+			.setName(tr("settings.name.tint-cards-by-gender"))
+			.setDesc(tr("settings.desc.family-tree-cards-take-a"))
 			.addToggle((t) => t.setValue(!!s.genderTint).onChange(async (v) => {
 				s.genderTint = v;
 				await save();
@@ -1503,14 +1520,14 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					put(v);
 					await save();
 				}))
-				.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Use the theme's").onClick(async () => {
+				.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(tr("settings.tip.use-the-theme-s")).onClick(async () => {
 					put(undefined);
 					await save();
 					this.update();
 				}));
 		new Setting(containerEl)
-			.setName("Relationship names on family tree cards")
-			.setDesc("What each card says the person is to the one at the centre. Short turns long names into plain ones: “husband of a great-uncle” becomes “distant in-law”, “second cousin once removed” becomes “distant cousin”.")
+			.setName(tr("settings.name.relationship-names-on-family-tree"))
+			.setDesc(tr("settings.desc.what-each-card-says-the"))
 			.addDropdown((d) => d
 				.addOptions({ exact: "Exact (husband of a great-uncle)", short: "Short (distant in-law)" })
 				.setValue(s.kinNames ?? "exact")
@@ -1524,16 +1541,16 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		// About: the version, and every version's changes.
 		new Setting(containerEl).setName("About").setHeading();
 		new Setting(containerEl)
-			.setName("Show what's new after an update")
-			.setDesc("Once, after universeview updates: what changed since the version you had.")
+			.setName(tr("settings.name.show-what-s-new-after"))
+			.setDesc(tr("settings.desc.once-after-universeview-updates-what"))
 			.addToggle((t) => t.setValue(s.showWhatsNew !== false).onChange(async (v) => {
 				s.showWhatsNew = v;
 				await save();
 			}));
 		new Setting(containerEl)
-			.setName("Tour")
-			.setDesc("A short walk through what universeview does, where you can try on the themes and surface styles.")
-			.addButton((b) => b.setButtonText("Take the tour").onClick(() => new TourModal(this.plugin).open()));
+			.setName(tr("settings.name.tour"))
+			.setDesc(tr("settings.desc.a-short-walk-through-what"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.take-the-tour")).onClick(() => new TourModal(this.plugin).open()));
 		// Every version, newest first, right here (there is nothing else on this page to click through to).
 		const historyHead = el("h4", { cls: "uv-history-head", text: `Version ${buildLabel(this.plugin.manifest.version).long}: what changed in every version` }, containerEl);
 		const history = el("div", { cls: "uv-whatsnew-list" }, containerEl);
@@ -1559,22 +1576,22 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}
 		};
 		new Setting(containerEl)
-			.setName("Identity strip")
-			.setDesc("At the top: its picture, name and other names, what it is, its dates with an age or length, where it's filed, and a button for each view it's in.")
+			.setName(tr("settings.name.identity-strip"))
+			.setDesc(tr("settings.desc.at-the-top-its-picture"))
 			.addToggle((t) => t.setValue(s.inspectorHeader !== false).onChange(async (v) => {
 				s.inspectorHeader = v;
 				await save();
 				redrawInspector();
 			}));
 		new Setting(containerEl)
-			.setName("Opens on")
-			.setDesc("The tab a note opens on when the inspector starts.")
+			.setName(tr("settings.name.opens-on"))
+			.setDesc(tr("settings.desc.the-tab-a-note-opens"))
 			.addDropdown((d) => d.addOptions({ about: "About", edit: "Edit", timeline: "Timeline", map: "Map", links: "Links", note: "Note" }).setValue(s.inspectorDefaultTab ?? "about").onChange(async (v) => {
 				s.inspectorDefaultTab = v;
 				await save();
 			}));
 		const tabNames: [string, string][] = [["timeline", "Timeline"], ["map", "Map"], ["links", "Links"], ["note", "Note"]];
-		const tabsSetting = new Setting(containerEl).setName("Tabs").setDesc("Which tabs to show (about and edit are always there).");
+		const tabsSetting = new Setting(containerEl).setName(tr("settings.name.tabs")).setDesc(tr("settings.desc.which-tabs-to-show-about"));
 		for (const [id, label] of tabNames) {
 			tabsSetting.addToggle((t) => {
 				t.setTooltip(label).setValue(!(s.inspectorHiddenTabs ?? []).includes(id)).onChange(async (v) => {
@@ -1590,19 +1607,19 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			});
 		}
 		new Setting(containerEl)
-			.setName("Spacing")
+			.setName(tr("settings.name.spacing"))
 			.addDropdown((d) => d.addOptions({ comfortable: "Comfortable", compact: "Compact" }).setValue(s.inspectorDensity ?? "comfortable").onChange(async (v) => {
 				s.inspectorDensity = v as "comfortable" | "compact";
 				await save();
 			}))
-			.addExtraButton((b) => b.setIcon("unfold-vertical").setTooltip("Unfold every folded section").onClick(async () => {
+			.addExtraButton((b) => b.setIcon("unfold-vertical").setTooltip(tr("settings.tip.unfold-every-folded-section")).onClick(async () => {
 				s.inspectorCollapsed = [];
 				await save();
 				redrawInspector();
 				new Notice("Every inspector section is open again.");
 			}));
 		const parts: [string, string][] = [["owner", "Held by"], ["map", "Map outline"], ["facts", "Facts"], ["excerpt", "Opening text"], ["tags", "Tags"], ["actions", "Buttons"]];
-		const partsSetting = new Setting(containerEl).setName("Hover card parts").setDesc("What hover cards show, besides the name.");
+		const partsSetting = new Setting(containerEl).setName(tr("settings.name.hover-card-parts")).setDesc(tr("settings.desc.what-hover-cards-show-besides"));
 		for (const [id, label] of parts) {
 			partsSetting.addToggle((t) => {
 				t.setTooltip(label).setValue(!(s.hoverHide ?? []).includes(id)).onChange(async (v) => {
@@ -1620,8 +1637,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const iconsHead = new Setting(containerEl).setName("Icons").setHeading();
 		helpTip(iconsHead.nameEl, "Each note shows its type's icon (a pin for a place) and, beside it, what it is more exactly: its own `icon:` (Change icon… on its right-click menu), its kind's icon (Kinds of place, under Maps & realms), or its kind of group's.\n\nIcons are Lucide names (lucide.dev) or an emoji. Leave a field empty for the built-in icon.");
 		new Setting(containerEl)
-			.setName("Icons in the file explorer and search")
-			.setDesc("Beside each universeview note, its type and kind, like a pin and a castle for a fort.")
+			.setName(tr("settings.name.icons-in-the-file-explorer"))
+			.setDesc(tr("settings.desc.beside-each-universeview-note-its"))
 			.addToggle((t) => t.setValue(s.fileIcons !== false).onChange(async (v) => {
 				s.fileIcons = v;
 				await save();
@@ -1629,8 +1646,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}));
 		// File explorer colours: by realm, softer for smaller tiers.
 		new Setting(containerEl)
-			.setName("Colour the file explorer by realm")
-			.setDesc("Each title takes its realm's colour (or the nearest one above it with a colour of its own), bright for great titles and softer for their vassals: a duchy in strong red, its counties in a muted red. Houses use their colour, people their house's. Folders with a folder note follow it.")
+			.setName(tr("settings.name.colour-the-file-explorer-by"))
+			.setDesc(tr("settings.desc.each-title-takes-its-realm"))
 			.addToggle((t) => t.setValue(s.fileColors !== false).onChange(async (v) => {
 				s.fileColors = v;
 				await save();
@@ -1653,23 +1670,23 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					this.plugin.repaintFileIcons?.();
 				}));
 		}
-		new Setting(strengthBox).setDesc("Colour strength per tier: 100 is the realm's full colour, 0 the plain file colour.").addButton((b) => b.setButtonText("Reset strengths").onClick(async () => {
+		new Setting(strengthBox).setDesc(tr("settings.desc.colour-strength-per-tier-100")).addButton((b) => b.setButtonText(tr("settings.btn.reset-strengths")).onClick(async () => {
 			s.fileStrength = undefined;
 			await save();
 			this.plugin.repaintFileIcons?.();
 			this.update();
 		}));
 		new Setting(containerEl)
-			.setName("Note in the status bar")
-			.setDesc("The open note's icons, what it is and where it sits (“fort · los angeles county › california”) at the bottom of the window; click it for the inspector.")
+			.setName(tr("settings.name.note-in-the-status-bar"))
+			.setDesc(tr("settings.desc.the-open-note-s-icons"))
 			.addToggle((t) => t.setValue(s.statusBar !== false).onChange(async (v) => {
 				s.statusBar = v;
 				await save();
 				this.plugin.refreshStatus?.();
 			}));
 		new Setting(containerEl)
-			.setName("Style tags in notes")
-			.setDesc("Universeview's tags (#character_person, #place_realm, #place_size_small, #group_nation_united_states…) as pills in their type's or realm's colour, in reading view and while editing.")
+			.setName(tr("settings.name.style-tags-in-notes"))
+			.setDesc(tr("settings.desc.universeview-s-tags-character-person"))
 			.addToggle((t) => t.setValue(s.styleTags !== false).onChange(async (v) => {
 				s.styleTags = v;
 				await save();
@@ -1699,32 +1716,32 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		for (const [kind, k] of Object.entries(GROUP_KINDS)) iconField(`Group: ${k.label.toLowerCase()}`, s.groupIcons?.[kind], DEFAULT_GROUP_ICONS[kind as keyof typeof DEFAULT_GROUP_ICONS], (v) => (s.groupIcons = { ...(s.groupIcons ?? {}), [kind]: v }));
 
 		new Setting(containerEl)
-			.setName("Suggested shortcuts")
-			.setDesc("Ctrl/Cmd+Alt with a letter for the views and tools (T timeline, M map, Q quick creator, I inspector, Z undo…). Off by default so they never clash with yours; you can also set any shortcut in Obsidian's Hotkeys settings. Applies after Obsidian restarts.")
+			.setName(tr("settings.name.suggested-shortcuts"))
+			.setDesc(tr("settings.desc.ctrl-cmd-alt-with-a"))
 			.addToggle((t) => t.setValue(!!s.suggestedHotkeys).onChange(async (v) => {
 				s.suggestedHotkeys = v;
 				await this.save(false);
-				new Notice("Restart Obsidian (or turn universeview off and on) to apply the shortcuts.");
+				new Notice("Restart Obsidian (or turn UniverseView off and on) to apply the shortcuts.");
 			}));
 
 		new Setting(containerEl).setName("Hover cards").setHeading();
 		new Setting(containerEl)
-			.setName("Show hover cards")
-			.setDesc("Rest the pointer on anything in a universeview view for a summary: dates and age, family, where it is, what happened there and the note's opening lines. Hold ctrl/cmd for Obsidian's page preview instead.")
+			.setName(tr("settings.name.show-hover-cards"))
+			.setDesc(tr("settings.desc.rest-the-pointer-on-anything"))
 			.addToggle((t) => t.setValue(s.hoverCards).onChange(async (v) => {
 				s.hoverCards = v;
 				await save();
 			}));
 		new Setting(containerEl)
-			.setName("In notes")
-			.setDesc("Also show cards for links to universeview notes while you read and write.")
+			.setName(tr("settings.name.in-notes"))
+			.setDesc(tr("settings.desc.also-show-cards-for-links"))
 			.addDropdown((d) => d.addOptions({ off: "Never", alt: "While holding Alt", always: "Always" }).setValue(s.hoverInNotes).onChange(async (v) => {
 				s.hoverInNotes = v as typeof s.hoverInNotes;
 				await save();
 			}));
 		new Setting(containerEl)
-			.setName("Delay")
-			.setDesc("How long to rest on an item before its card opens (milliseconds). Hold alt to open one at once.")
+			.setName(tr("settings.name.delay"))
+			.setDesc(tr("settings.desc.how-long-to-rest-on"))
 			.addSlider((sl) => sl.setLimits(0, 2000, 50).setValue(s.hoverDelay).onChange(async (v) => {
 				s.hoverDelay = v;
 				await save();
@@ -1738,8 +1755,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		slider("Card width", "How wide hover cards are (pixels).", 240, 520, 10, () => s.hoverCardWidth ?? 340, (v) => (s.hoverCardWidth = v));
 		slider("Timer ring size", "How big the ring by the pointer is (pixels).", 10, 36, 1, () => s.hoverRingSize ?? 18, (v) => (s.hoverRingSize = v));
 		new Setting(containerEl)
-			.setName("Switch straight to the next card")
-			.setDesc("While a card is open, moving onto another item opens its card at once instead of waiting again.")
+			.setName(tr("settings.name.switch-straight-to-the-next"))
+			.setDesc(tr("settings.desc.while-a-card-is-open"))
 			.addToggle((t) => t.setValue(!!s.hoverSwapFast).onChange(async (v) => {
 				s.hoverSwapFast = v;
 				await save();
@@ -1748,15 +1765,15 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		slider("Help tips: fade", "How long a ? tip takes to fade in (milliseconds).", 0, 800, 20, () => s.helpFadeMs ?? 220, (v) => (s.helpFadeMs = v));
 		slider("Map: tier fade", `How long realms take to fade into their ${tierName(3, true).toLowerCase()} and back as you zoom (milliseconds).`, 0, 1200, 50, () => s.tierFadeMs ?? 300, (v) => (s.tierFadeMs = v));
 		slider("Map: name fade", "How long place and territory names take to fade in and out as room appears (milliseconds).", 0, 800, 25, () => s.labelFadeMs ?? 150, (v) => (s.labelFadeMs = v));		new Setting(containerEl)
-			.setName("Show a timer ring")
-			.setDesc("A small ring by the pointer fills up while a card is on its way, so you can move off or right-click before it opens.")
+			.setName(tr("settings.name.show-a-timer-ring"))
+			.setDesc(tr("settings.desc.a-small-ring-by-the"))
 			.addToggle((t) => t.setValue(s.hoverRing !== false).onChange(async (v) => {
 				s.hoverRing = v;
 				await save();
 			}));
 		new Setting(containerEl)
-			.setName("Close after")
-			.setDesc("How long a card stays once the pointer leaves it (milliseconds), so you can move onto it. Drag a card by its handle (or any empty part) to keep it open where you drop it; keys while one is open: P pin, i inspect, e edit, o open the note, esc close.")
+			.setName(tr("settings.name.close-after"))
+			.setDesc(tr("settings.desc.how-long-a-card-stays"))
 			.addSlider((sl) => sl.setLimits(0, 1500, 50).setValue(s.hoverHideDelay ?? 180).onChange(async (v) => {
 				s.hoverHideDelay = v;
 				await save();
@@ -1787,7 +1804,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			preview.setText("Check the months.");
 		}
 		new Setting(card)
-			.addButton((b) => b.setButtonText("Edit").setCta().onClick(() => {
+			.addButton((b) => b.setButtonText(tr("settings.btn.edit")).setCta().onClick(() => {
 				try {
 					// Edited right here on the page: a window opened over Settings can end up behind it.
 					card.empty();
@@ -1800,12 +1817,12 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					new Notice(`Couldn't open the calendar editor: ${err instanceof Error ? err.message : String(err)}`);
 				}
 			}))
-			.addButton((b) => b.setButtonText("Duplicate").onClick(async () => {
+			.addButton((b) => b.setButtonText(tr("settings.btn.duplicate")).onClick(async () => {
 				s.calendars.push({ ...structuredClone(c), id: `${c.id}-copy`, name: `${c.name} (copy)` });
 				await this.save();
 				this.update();
 			}))
-			.addExtraButton((b) => b.setIcon("trash-2").setTooltip("Delete calendar").onClick(() => {
+			.addExtraButton((b) => b.setIcon("trash-2").setTooltip(tr("settings.tip.delete-calendar")).onClick(() => {
 				new ConfirmPrompt(this.plugin, `Delete the calendar “${c.name}”?`, "Notes using it fall back to the default.", "Delete", () => {
 					s.calendars.splice(index, 1);
 					void this.save().then(() => this.update());

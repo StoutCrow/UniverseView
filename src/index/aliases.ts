@@ -19,6 +19,12 @@ export function readAliases(value: unknown, name = ""): string[] {
 	return out;
 }
 
+/** Every other name in a note's properties: `aliases:` (or `alias:`) and `nickname:`, so a nickname finds the note too. */
+export function otherNames(fm: Record<string, unknown> | undefined, name = ""): string[] {
+	const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []);
+	return readAliases([...list(fm?.aliases ?? fm?.alias), ...list(fm?.nickname ?? fm?.nicknames)], name);
+}
+
 const SMALL_WORDS = new Set(["of", "the", "and", "de", "la", "le", "von", "van"]);
 const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 const words = (s: string) => plain(s).split(" ").filter(Boolean);

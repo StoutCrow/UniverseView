@@ -143,7 +143,7 @@ export class TimelineView extends UniverseViewBase {
 			];
 			// Some are on unless turned off (unset counts as on), the rest off unless turned on.
 			const isOn = ([k, , , , onByDefault]: Layer) => (onByDefault ? o[k] !== false : !!o[k]);
-			const show = el("button", { cls: "universeview-chip universeview-overlay-btn", attr: { "aria-haspopup": "menu", title: "Choose what's on the timeline" } }, chips);
+			const show = el("button", { cls: "universeview-chip universeview-overlay-btn uv-has-count", attr: { "aria-haspopup": "menu", title: "Choose what's on the timeline" } }, chips);
 			icon(el("span", { cls: "universeview-chip-icon" }, show), "layers");
 			el("span", { text: "Show" }, show);
 			const count = el("span", { cls: "universeview-chip-count" }, show);

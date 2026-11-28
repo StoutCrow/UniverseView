@@ -10,7 +10,7 @@ window.SCENES = [
 			{ x: 878, y: 229, label: "New object, New creature", text: "Objects and creatures join the overview's New buttons and the command list." },
 			{ x: 1410, y: 152, label: "Pick a kind or let it guess", text: "Auto reads the line; or choose event, person, realm, house, faith, language, object, creature." },
 			{ x: 1010, y: 248, label: "Type one line", text: "“Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor” fills the form below." },
-			{ x: 1112, y: 568, label: "Number and nicknames", text: "People have a regnal number (II, 3rd) and nicknames, written as number: and nickname:; a nickname is also an alias." },
+			{ x: 1112, y: 568, label: "Number and nicknames", text: "A person can have a regnal number, like the Second, and nicknames, like the Bold. Each nickname also works as an alias." },
 			{ x: 1112, y: 625, label: "Linked as you type", text: "Parents and houses become links to the notes you already have." },
 		],
 		// Desktop's fields start further left: the two pins move into the gap before them.
@@ -22,8 +22,8 @@ window.SCENES = [
 		line: "One button per type, the kinds under it, and questions that suit the kind you picked.",
 		points: [
 			{ x: 438, y: 143, label: "Types", text: "Event, person, place, society, object, creature and map." },
-			{ x: 440, y: 198, label: "Kinds", text: "A realm, house, people, language, faith or organisation each ask their own questions; Custom… takes any word." },
-			{ x: 440, y: 343, label: "Name forms", text: "Grouped forms to tick: Kingdom of …, Empire of …, Republic of …; write your own under Custom…." },
+			{ x: 440, y: 198, label: "Kinds", text: "A realm, house, people, language, faith or organisation each ask their own questions, and Custom takes any word." },
+			{ x: 440, y: 343, label: "Name forms", text: "Tick the forms a name takes, like Kingdom, Empire or Republic, or write your own under Custom." },
 			{ x: 440, y: 461, label: "“The” is its own tick", text: "Typing “The Kingdom of England” is read back into form and name." },
 			{ x: 440, y: 494, label: "Plain name kept", text: "The bare name stays an alias, so a link to England still finds the Kingdom of England." },
 			{ x: 560, y: 519, label: "Explained as you go", text: "“?” notes, hints and links into the right settings page across the window." },
@@ -305,7 +305,7 @@ window.CLIP_SCENES = [
 		{ at: 6, label: "Type naturally", text: "Name, year, parents and house, read as you type." },
 		{ at: 14, label: "Nicknames", text: "New in 4.6.1, with Number; a nickname is also an alias." },
 	] },
-	{ clip: "v461-creature", kicker: "New in 4.6.1", title: "Objects and creatures", line: "Start a line with creature: or object:, and the Quick creator switches to that type.", notes: [
+	{ clip: "v461-creature", kicker: "New in 4.6.1", title: "Objects and creatures", line: "Start a line with the word creature or object, and the Quick creator switches to that type.", notes: [
 		{ at: 2.5, label: "creature: Wyvern, found in Wales", text: "Names with a sword, crown or dragon in them are recognised too." },
 	] },
 	{ clip: "v461-name-forms", kicker: "New in 4.6.1", title: "Name forms you can tick", line: "Pick Realm, type the name, then tick a form; “The” is its own tick, and Custom… takes your own.", notes: [

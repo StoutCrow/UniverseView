@@ -379,6 +379,12 @@ export interface UniverseViewSettings {
 	soundWriting?: boolean;
 	/** A sound when you press a button. */
 	soundClicks?: boolean;
+	/** A soft cue when you change tab, open a panel, or pick a pin or a card. */
+	soundInterface?: boolean;
+	/** A quiet pad of slow chords behind everything, in the key of the sound set. */
+	soundPad?: boolean;
+	/** How loud the pad is, 0 to 100 (30 when unset). */
+	soundPadVolume?: number;
 	/** "app": the theme also colours Obsidian itself (sidebars, tabs, notes). Unset: only UniverseView's own views. */
 	themeScope?: "app";
 	/** Looks you saved from the theme settings: a name and the picks that make the look. */

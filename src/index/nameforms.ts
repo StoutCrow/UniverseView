@@ -48,7 +48,7 @@ export const NAME_GROUPS: Record<string, FormGroup[]> = {
 export const NAME_FORMS: Record<string, string[]> = Object.fromEntries(Object.entries(NAME_GROUPS).map(([k, groups]) => [k, groups.flatMap((g) => g.forms)]));
 
 /** The kinds of society, which can take a "The" in front of the whole name (The Kingdom of England, The Whitmores). */
-const THE_KINDS = new Set(["realm", "house", "nationality", "language", "faith", "organisation", "group"]);
+const THE_KINDS = new Set(["realm", "nationality", "faith", "organisation"]);
 export const takesThe = (key: string) => THE_KINDS.has(key);
 
 /** What a form puts before and after the name ("Kingdom of {name}" is "Kingdom of " and ""). */
