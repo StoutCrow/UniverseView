@@ -127,9 +127,9 @@ export const THEMES: ThemeInfo[] = [
 		swatches: ["#fbf9f4", "#f1ece1", "#2b2924", "#2f6b57", "#356f9c", "#2f6b57", "#8a5a2b", "#a2493b"],
 	},
 	{
-		id: "starfield",
+		id: "cosmos",
 		buttons: "glow", tabs: "glow", edges: "chamfer", icons: "bold", headings: "capitals", surface: { tactile: false },
-		name: "Starfield",
+		name: "Cosmos",
 		forWhat: "Science fiction & space opera",
 		description: "Deep-space navy with glowing neon lines, a star field behind every view and technical type.",
 		swatches: ["#060a14", "#0c1426", "#d7e3ff", "#38d1ff", "#38d1ff", "#73f7b4", "#c48bff", "#ffb547"],
@@ -232,7 +232,8 @@ export const THEMES: ThemeInfo[] = [
 	},
 	{
 		id: "desktop",
-		buttons: "pixel", tabs: "folder", edges: "pixel", icons: "regular", headings: "ruled", surface: { tactile: false },
+		// Plain headings: a rule under each title inside a framed window read as a link.
+		buttons: "pixel", tabs: "folder", edges: "pixel", icons: "regular", headings: "plain", surface: { tactile: false },
 		name: "Desktop",
 		forWhat: "Retro computing & game worlds",
 		description: "A 1-bit, 1980s windowed desktop: black on white, a dithered backdrop, striped title bars and pixel buttons. Inverted in dark mode.",
@@ -273,11 +274,11 @@ const BODY_VARS = [
 
 /** Each theme's own corner radius in px (the same numbers as `--universeview-theme-radius` in the theme CSS). */
 export const THEME_RADIUS: Partial<Record<ThemeId, number>> = {
-	archive: 12, starfield: 3, scholar: 2, atelier: 16, manuscript: 3, notebook: 6, journal: 5, neon: 2, typewriter: 0, woodcut: 0, watercolor: 14, glass: 20, neumorph: 20, brutalist: 0, desktop: 0, synth: 4,
+	archive: 12, cosmos: 3, scholar: 2, atelier: 16, manuscript: 3, notebook: 6, journal: 5, neon: 2, typewriter: 0, woodcut: 0, watercolor: 14, glass: 20, neumorph: 20, brutalist: 0, desktop: 0, synth: 4,
 };
 export const THEME_FONTS: Partial<Record<ThemeId, string>> = {
 	archive: `"Libre Baskerville", "Baskerville", Georgia, "Times New Roman", serif`,
-	starfield: `"Orbitron", "Eurostile", "Bank Gothic", "Rajdhani", "Segoe UI", sans-serif`,
+	cosmos: `"Orbitron", "Eurostile", "Bank Gothic", "Rajdhani", "Segoe UI", sans-serif`,
 	scholar: `"Iowan Old Style", "Charter", "Sitka Text", Georgia, serif`,
 	atelier: `"Inter", "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif`,
 	manuscript: `"UnifrakturCook", "Old English Text MT", "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif`,
@@ -299,7 +300,7 @@ export const THEME_GROUPS: { name: string; ids: ThemeId[] }[] = [
 	{ name: "Plain", ids: ["obsidian"] },
 	{ name: "Paper & ink", ids: ["archive", "scholar", "manuscript", "notebook", "journal", "typewriter", "woodcut", "watercolor"] },
 	{ name: "Modern interfaces", ids: ["atelier", "glass", "neumorph", "brutalist"] },
-	{ name: "Dark & electric", ids: ["starfield", "neon", "synth"] },
+	{ name: "Dark & electric", ids: ["cosmos", "neon", "synth"] },
 	{ name: "Retro", ids: ["desktop"] },
 ];
 /** How each theme marks the chosen item: a background, an optional text colour and an optional edge or glow. Shown on the cards and used in the lists. */
@@ -316,7 +317,7 @@ export const THEME_SELECT: Partial<Record<ThemeId, { bg: string; fg?: string; sh
 	glass: { bg: "rgba(255, 255, 255, 0.16)", sh: "inset 0 0 0 1px rgba(255, 255, 255, 0.4)" },
 	neumorph: { bg: "var(--background-primary)", sh: "inset 3px 3px 6px var(--neu-d, rgba(0, 0, 0, 0.2)), inset -3px -3px 6px var(--neu-l, rgba(255, 255, 255, 0.6))" },
 	brutalist: { bg: "#ff4d79", fg: "#111111", sh: "3px 3px 0 #111111" },
-	starfield: { bg: "rgba(56, 209, 255, 0.16)", sh: "inset 0 0 0 1px #38d1ff, 0 0 10px rgba(56, 209, 255, 0.4)" },
+	cosmos: { bg: "rgba(56, 209, 255, 0.16)", sh: "inset 0 0 0 1px #38d1ff, 0 0 10px rgba(56, 209, 255, 0.4)" },
 	neon: { bg: "rgba(255, 63, 180, 0.18)", sh: "inset 0 0 0 1px #ff3fb4, 0 0 12px rgba(255, 63, 180, 0.5)" },
 	synth: { bg: "rgba(255, 176, 32, 0.2)", fg: "#ffb020", sh: "inset 0 0 0 1px #ffb020, 0 0 8px rgba(255, 176, 32, 0.45)" },
 	desktop: { bg: "var(--text-normal)", fg: "var(--background-primary)" },
@@ -356,6 +357,12 @@ export function personalSurface(s: UniverseViewSettings): boolean {
 	return s.tactileOwn ?? (s.surfaceStyle !== undefined || s.tactileOff !== undefined || s.tactileStrength !== undefined);
 }
 
+/** Themes that were renamed: the old id a vault's settings or a copied look may still carry, and the theme it is now.
+ *  (Starfield became Cosmos in 5.0, so its name no longer echoes a game's.) */
+export const RENAMED_THEMES: Record<string, ThemeId> = { starfield: "cosmos" };
+/** A theme id as it is today: a renamed theme's old id becomes its new one; anything else comes back as it was. */
+export const currentThemeId = <T>(id: T): T | ThemeId => (typeof id === "string" && RENAMED_THEMES[id]) || id;
+
 /** The settings a copied or saved look carries. */
 export const LOOK_KEYS = ["theme", "colors", "fontUi", "fontDisplay", "fontMap", "themeStyles", "buttonStyle", "tabStyle", "edgeStyle", "fontStyle", "iconStyle", "headingStyle", "sketchRandom", "surfaceStyle", "tactileOff", "tactileOwn", "tactileStrength", "themeMap", "themeScope", "inkAnimation", "motion", "density", "radius"] as const;
 
@@ -370,6 +377,7 @@ export function captureLook(s: UniverseViewSettings): Record<string, unknown> {
 /** Puts a look on the settings: what it names is set, and the optional picks it leaves out are cleared. */
 export function applyThemeLook(s: UniverseViewSettings, look: Record<string, unknown>) {
 	const all = s as unknown as Record<string, unknown>;
+	if ("theme" in look) look = { ...look, theme: currentThemeId(look.theme) };
 	for (const k of LOOK_KEYS) {
 		if (k in look) all[k] = JSON.parse(JSON.stringify(look[k]));
 		else if (k === "radius") s.radius = -1;
@@ -381,7 +389,7 @@ export function applyThemeLook(s: UniverseViewSettings, look: Record<string, unk
 /** A saved theme's card: the theme it starts from, and the picks that override that theme's own looks. */
 export function savedLooks(t: SavedTheme): { base: ThemeInfo; buttons?: ButtonStyle; tabs?: TabStyle; edges?: EdgeStyle; icons?: IconStyle; headings?: HeadingStyle; radius?: number } {
 	const l = t.look;
-	const base = THEMES.find((x) => x.id === l.theme) ?? THEMES[0];
+	const base = THEMES.find((x) => x.id === currentThemeId(l.theme)) ?? THEMES[0];
 	return { base, buttons: l.buttonStyle as ButtonStyle | undefined, tabs: l.tabStyle as TabStyle | undefined, edges: l.edgeStyle as EdgeStyle | undefined, icons: l.iconStyle as IconStyle | undefined, headings: l.headingStyle as HeadingStyle | undefined, radius: typeof l.radius === "number" && l.radius >= 0 ? l.radius : undefined };
 }
 /** The surface in force: your own choice where you made one, else the theme's. `strength` is a percentage. */

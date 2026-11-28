@@ -73,7 +73,7 @@ import type { SavedView } from "./settings";
 import { buildGedcom } from "./import/gedcom-export";
 import { dropEmptyProperties } from "./import/quickadd";
 import { HoverCards } from "./ui/HoverCard";
-import { THEMES, applyAppearance, clearAppearance } from "./appearance";
+import { THEMES, applyAppearance, clearAppearance, currentThemeId } from "./appearance";
 import { suggestWorldSetting } from "./ui/worldsettingui";
 import { kindTag, parseTag, tidyKinds } from "./index/tagscheme";
 import { baseFor } from "./index/bases";
@@ -394,6 +394,9 @@ export default class UniverseViewPlugin extends Plugin {
 			currentDates: { ...(data.currentDates ?? {}) },
 		};
 		if (!THEMES.some((t) => t.id === this.settings.theme)) this.settings.theme = "obsidian";
+		// A renamed theme (Starfield is now Cosmos) keeps its users: the old id, here and in saved themes, becomes the new one.
+		this.settings.theme = currentThemeId(this.settings.theme);
+		for (const t of this.settings.savedThemes ?? []) if (t.look && "theme" in t.look) t.look.theme = currentThemeId(t.look.theme);
 		// 0.12.8: hover cards take a little longer (with a ring showing them coming); 350 ms was the old default.
 		if (!data.hoverRingIntro) {
 			if (data.hoverDelay === undefined || data.hoverDelay === 350) this.settings.hoverDelay = 600;

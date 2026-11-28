@@ -152,8 +152,8 @@ body.universeview-theme-brutalist .mod-root .workspace-leaf-content .view-conten
 	border: 6px solid var(--text-normal);
 	box-shadow: inset -10px -10px 0 var(--universeview-accent);
 }
-/* ---- Starfield: HUD corner brackets and a faint scan line ---- */
-body.universeview-theme-starfield .mod-root .workspace-leaf-content .view-content.universeview-view::after, .uv-tc-frame[data-uvt="starfield"]::after {
+/* ---- Cosmos: HUD corner brackets and a faint scan line ---- */
+body.universeview-theme-cosmos .mod-root .workspace-leaf-content .view-content.universeview-view::after, .uv-tc-frame[data-uvt="cosmos"]::after {
 	content: "";
 	inset: 0;
 	background:
@@ -266,6 +266,13 @@ body:not(.universeview-theme-obsidian) .universeview-dash-row.is-selected:not(#u
 	color: var(--uv-select-fg, inherit);
 	box-shadow: var(--uv-select-sh, none);
 }
+
+/* Every edge that draws a whole frame round a panel (Desktop, Neon, Brutal…): room inside it, so dots, rows and headings never
+   touch the line. Brackets also take room top and bottom, where their corners are drawn, so no text runs under a corner. */
+body[class*="uv-edge-"]:not(.uv-edge-ledger, .uv-edge-glass, .uv-edge-neu, .uv-edge-round):not(#uv-strong) :is(.universeview-ov-panel, .universeview-dash-card):not(.uv-pv *) {
+	padding-inline: 12px;
+}
+body.uv-edge-bracket:not(#uv-strong) :is(.universeview-ov-panel, .universeview-dash-card):not(.uv-pv *) { padding-block: 16px; }
 
 /* Rounded themes (Glass, Soft, Soft round): panels get room inside their corners, so rows and tiles never poke past a 20px curve. */
 body:is(.uv-edge-glass, .uv-edge-neu, .uv-edge-round):not(#uv-strong) :is(.universeview-ov-panel, .universeview-dash-card):not(.uv-pv *) {
