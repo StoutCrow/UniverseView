@@ -557,7 +557,7 @@ export class ExplorerView extends UniverseViewBase {
 		const typeBox = el("label", { cls: "uv-identity-field" }, what);
 		el("span", { cls: "uv-identity-label", text: "Type" }, typeBox);
 		const typeSel = el("select", { cls: "dropdown", attr: { "aria-label": "Type" } }, typeBox);
-		typeSel.createEl("option", { value: "", text: "Not a universeview note" });
+		typeSel.createEl("option", { value: "", text: "Not a UniverseView note" });
 		for (const t of ENTITY_TYPES) typeSel.createEl("option", { value: t, text: TYPE_LABELS[t] });
 		typeSel.value = e?.type ?? "";
 		typeSel.addEventListener("change", () => void this.plugin.editFrontmatter(file, (f) => this.plugin.setTypeMark(f, (typeSel.value || null) as EntityType | null), "Change type"));

@@ -16,6 +16,7 @@ import { CalendarRegistry, daysFromCivil } from "./dates/calendars";
 import { formatDate, formatDay, parseDate } from "./dates/parser";
 import { EntityIndex } from "./index/EntityIndex";
 import { deduceTies } from "./index/deduce";
+import { openEnd } from "./index/openend";
 import { presetKinds, relKind } from "./index/relkinds";
 import { knownTo } from "./index/knowledge";
 import { setPlaceTraits } from "./index/placekinds";
@@ -327,7 +328,7 @@ export default class UniverseViewPlugin extends Plugin {
 				told = onDisk;
 				const frag = createFragment();
 				frag.createSpan({ text: `UniverseView ${onDisk} has arrived (${running} is running). ` });
-				const btn = frag.createEl("button", { text: "Reload universeview", cls: "mod-cta" });
+				const btn = frag.createEl("button", { text: "Reload UniverseView", cls: "mod-cta" });
 				const notice = new Notice(frag, 0);
 				btn.addEventListener("click", () => {
 					notice.hide();
@@ -550,22 +551,10 @@ export default class UniverseViewPlugin extends Plugin {
 		new CauseChainModal(this, key).open();
 	}
 
-	/**
-	 * Where a span with no end stops being drawn: the current date, for things still going (written
-	 * open, a group with no end, a person born within a long lifetime of it). Undefined: draw as before.
-	 */
+	/** Where a span with no end stops being drawn (`openEnd` in src/index/openend.ts). Undefined: draw as before. */
 	openEndOf(e: Entity): number | undefined {
 		if (e.end || !e.start) return undefined;
-		const today = this.todayFor(e.folder, e.calendar);
-		// "1888 [": lived at least to then; drawn on to a lifetime past birth (or today, if sooner), fading.
-		if (e.endAtLeast !== undefined) {
-			const to = Math.max(e.endAtLeast, e.start.start + (e.maxAge ?? 110) * 365.25);
-			return today === undefined ? to : Math.max(Math.min(to, today), e.endAtLeast);
-		}
-		if (!this.settings.openEndsToToday) return undefined;
-		if (today === undefined || today <= e.start.start) return undefined;
-		const still = e.openEnd || e.type === "culture" || (e.type === "person" && today - e.start.start < (e.maxAge ?? 110) * 365.25) || (e.type === "place" && !!e.start);
-		return still ? today : undefined;
+		return openEnd(e, this.todayFor(e.folder, e.calendar), this.settings.openEndsToToday);
 	}
 
 	/** Sets today in a world: on its world note when it has one, otherwise in the settings. */
@@ -940,7 +929,7 @@ export default class UniverseViewPlugin extends Plugin {
 		const v = view ?? this.app.workspace.getActiveViewOfType(ItemView);
 		const type = v?.getViewType();
 		if (!v || !type?.startsWith("chronicle-")) {
-			new Notice("Open a universeview view first.");
+			new Notice("Open a UniverseView view first.");
 			return;
 		}
 		const state = v.getState();
@@ -988,7 +977,7 @@ export default class UniverseViewPlugin extends Plugin {
 			}
 		}
 		if (!this.settings.savedViews.length) {
-			new Notice("No saved views yet. Use the bookmark button in a universeview view's toolbar.");
+			new Notice("No saved views yet. Use the bookmark button in a UniverseView view's toolbar.");
 			return;
 		}
 		const m = new ViewsModal(this);
@@ -1109,14 +1098,12 @@ export default class UniverseViewPlugin extends Plugin {
 
 	// ---- Notes ---------------------------------------------------------------------------------------
 
-	/** Every "+" leads to the Quick creator in the inspector; only what it has no field for (a spot on a map, another calendar) uses the full window. */
+	/** Every "+" opens the detailed New note window; the Quick creator (inspector) has its own command and key. */
 	createEntityPrompt(prefill: CreatePrefill = {}) {
 		if (prefill.scope === undefined) prefill.scope = this.inferScope(prefill);
-		if (prefill.type === "map" || prefill.map || prefill.position || prefill.calendar) return this.openFullCreator(prefill);
-		void this.inspect().then(() => (this.app.workspace.getLeavesOfType(VIEW_INSPECTOR)[0]?.view as InspectorView | undefined)?.startCreating(prefill.scope, prefill));
+		this.openFullCreator(prefill);
 	}
 
-	/** The full window, for everything the Quick creator leaves out. */
 	openFullCreator(prefill: CreatePrefill = {}) {
 		new CreateEntityModal(this, prefill).open();
 	}

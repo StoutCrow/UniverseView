@@ -241,12 +241,15 @@ export class InspectorView extends ItemView {
 			this.app.workspace.requestSaveLayout();
 			this.render();
 		});
-		const add = el("button", { cls: "clickable-icon" + (this.creator ? " is-active" : ""), attr: { "aria-label": "Quick creator: make a new note here" } }, find);
+		const add = el("button", { cls: "clickable-icon" + (this.creator ? " is-active" : ""), attr: { "aria-label": "New note: the detailed window (Quick creator: Ctrl+Alt+Q)" } }, find);
 		icon(add, "plus");
 		add.addEventListener("click", () => {
-			if (!this.creator) return this.startCreating(this.plugin.index.defaultScope(this.key));
-			this.creator = undefined;
-			this.render();
+			if (this.creator) {
+				this.creator = undefined;
+				this.render();
+				return;
+			}
+			this.plugin.createEntityPrompt({ scope: this.plugin.index.defaultScope(this.key) });
 		});
 		if (this.creator) {
 			this.contentEl.removeClass("has-id");

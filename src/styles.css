@@ -15,7 +15,7 @@ body {
 	--universeview-tl-row-height: 28px;
 	--universeview-tl-font-size: 12px;
 	--universeview-card-width: 180px;
-	--universeview-card-height: 64px;
+	--universeview-card-height: 72px;
 	--universeview-radius: var(--universeview-user-radius, var(--universeview-theme-radius, 6px));
 	/* Radius scale: small (tags, inputs inside rows), medium (buttons, chips, rows), large (cards, sheets). They follow the Radius setting. */
 	--uv-r-sm: calc(var(--universeview-radius) * 0.65);
@@ -433,7 +433,7 @@ body {
 	color: var(--text-accent);
 }
 .universeview-tl-lane-name.is-link:hover {
-	text-decoration-line: underline;
+	background-image: linear-gradient(currentcolor, currentcolor); background-position: 0 100%; background-size: 100% 1px; background-repeat: no-repeat;
 }
 .universeview-tl-lane-count {
 	color: var(--text-faint);
@@ -498,8 +498,12 @@ body {
 .universeview-tl-item.is-span.is-approx .universeview-tl-bar {
 	border-style: dashed;
 	border-left-style: solid;
-	background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--item-color) 22%, var(--background-primary)) 18%, color-mix(in srgb, var(--item-color) 22%, var(--background-primary)) 82%, transparent);
+	background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--item-color) 22%, var(--background-primary)) var(--uv-fade-in, 18%), color-mix(in srgb, var(--item-color) 22%, var(--background-primary)) var(--uv-fade-out, 82%), transparent);
 }
+/* A long bar is drawn only a little past the view (drawnSpan in timeline.ts): its cut end is off screen
+   and is not the real end, so nothing fades there. */
+.universeview-tl-item.is-cut-start { --uv-fade-in: 0%; }
+.universeview-tl-item.is-cut-end { --uv-fade-out: 100%; }
 .universeview-tl-item.kind-person .universeview-tl-bar {
 	border-radius: 999px;
 	border-left-width: 1px;

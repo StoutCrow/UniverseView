@@ -196,6 +196,14 @@ interface WaterMask {
 }
 
 /** Distance in pixels from a point to the segment a-b. */
+/** Starts Leaflet on a box. Leaflet makes an unpositioned box (a detached one counts) relative with an inline style, which beats the
+ *  stylesheet's absolute; dropping it afterwards lets the class position the box. */
+function leafletMap(el: HTMLElement, options: L.MapOptions): L.Map {
+	const map = L.map(el, options);
+	el.style.removeProperty("position");
+	return map;
+}
+
 function segmentDistance(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
 	const dx = bx - ax;
 	const dy = by - ay;
@@ -320,8 +328,6 @@ export class MapRenderer {
 	) {
 		this.root = el("div", { cls: "universeview-map" + (embedded ? " is-embedded" : "") }, container);
 		this.mapEl = el("div", { cls: "universeview-map-canvas" }, this.root);
-		// Leaflet makes its box position: relative unless it is already positioned (it may not be in the page yet).
-		this.mapEl.setCssStyles({ position: "absolute" });
 		this.resizeObs = new ResizeObserver(() => {
 			if (!this.map) return;
 			this.map.invalidateSize();
@@ -633,7 +639,7 @@ export class MapRenderer {
 		const s = this.plugin.settings;
 		const zoomAnimation = motionMs(s, 1) > 0;
 		if (base === WORLD_MAP) {
-			const map = L.map(this.mapEl, { zoomControl: true, worldCopyJump: true, attributionControl: true, scrollWheelZoom: !this.embedded, zoomAnimation, fadeAnimation: zoomAnimation });
+			const map = leafletMap(this.mapEl, { zoomControl: true, worldCopyJump: true, attributionControl: true, scrollWheelZoom: !this.embedded, zoomAnimation, fadeAnimation: zoomAnimation });
 			L.tileLayer(s.tileUrl, { attribution: s.tileAttribution, maxZoom: s.tileMaxZoom }).addTo(map);
 			map.setView(s.defaultCenter, s.defaultZoom);
 			this.setup(map);
@@ -651,7 +657,7 @@ export class MapRenderer {
 			this.stage = "showing the phone copy (the picture itself isn't on this device)";
 			[this.imageWidth, this.imageHeight] = noted;
 			const bounds: L.LatLngBoundsExpression = [[0, 0], [noted[1], noted[0]]];
-			const map = L.map(this.mapEl, { crs: L.CRS.Simple, minZoom: -5, maxZoom: 4, zoomSnap: 0.25, zoomDelta: 0.5, wheelDebounceTime: 90, wheelPxPerZoomLevel: 90, attributionControl: false, scrollWheelZoom: !this.embedded, maxBounds: L.latLngBounds(bounds).pad(0.5), zoomAnimation, fadeAnimation: zoomAnimation });
+			const map = leafletMap(this.mapEl, { crs: L.CRS.Simple, minZoom: -5, maxZoom: 4, zoomSnap: 0.25, zoomDelta: 0.5, wheelDebounceTime: 90, wheelPxPerZoomLevel: 90, attributionControl: false, scrollWheelZoom: !this.embedded, maxBounds: L.latLngBounds(bounds).pad(0.5), zoomAnimation, fadeAnimation: zoomAnimation });
 			this.imageLayer = L.imageOverlay(this.plugin.app.vault.getResourcePath(copyOnly), bounds, { className: "universeview-map-image" }).addTo(map);
 			this.currentImage = undefined;
 			this.shownImage = copyOnly.path;
@@ -687,7 +693,7 @@ export class MapRenderer {
 		[this.imageWidth, this.imageHeight] = size;
 		if (!recorded) this.checkImageSize(mapEntity, size);
 		const bounds: L.LatLngBoundsExpression = [[0, 0], [size[1], size[0]]];
-		const map = L.map(this.mapEl, {
+		const map = leafletMap(this.mapEl, {
 			crs: L.CRS.Simple,
 			minZoom: -5,
 			maxZoom: 4,
@@ -1330,7 +1336,9 @@ export class MapRenderer {
 				for (const [k, v] of Object.entries({ id, patternUnits: "userSpaceOnUse", width: "14", height: "14", patternTransform: "rotate(45)" })) pattern.setAttribute(k, v);
 				const line = createSvg("line");
 				for (const [k, v] of Object.entries({ x1: "0", y1: "0", x2: "0", y2: "14" })) line.setAttribute(k, v);
-				line.setCssStyles({ stroke: entityColor(this.plugin, by), strokeWidth: "7", strokeOpacity: "0.6" });
+				line.setAttribute("stroke", entityColor(this.plugin, by));
+				line.setAttribute("stroke-width", "7");
+				line.setAttribute("stroke-opacity", "0.6");
 				pattern.appendChild(line);
 				svgEl.querySelector("#uv-terr-defs")?.appendChild(pattern);
 			}

@@ -552,8 +552,7 @@ function spanBar(p: UniverseViewPlugin, root: HTMLElement, e: Entity) {
 	el("span", { cls: "universeview-ep-span-len", text: len }, row);
 	el("span", { text: e.end ? formatDate(e.end, cal) : today !== undefined ? "today" : "" }, row);
 	const bar = el("div", { cls: "universeview-ep-span-bar" + (!e.end && today !== undefined ? " is-open" : "") }, box);
-	const fill = el("div", { cls: "universeview-ep-span-fill" }, bar);
-	fill.setCssStyles({ width: "100%" });
+	el("div", { cls: "universeview-ep-span-fill" }, bar);
 	const width = Math.max(1, end - start);
 	for (const x of p.index.events(e.key)) {
 		const d = x.start?.start;
