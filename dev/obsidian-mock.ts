@@ -524,6 +524,9 @@ class ValueComponent<V> {
 		this.cb = cb;
 		return this;
 	}
+	setDisabled(_d: boolean) {
+		return this;
+	}
 }
 class TextComponent extends ValueComponent<string> {
 	inputEl: HTMLInputElement;

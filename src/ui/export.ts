@@ -185,7 +185,8 @@ async function snapshot(app: App, target: HTMLElement): Promise<{ svg: string; w
 	const h = Math.ceil(r.height);
 	const clone = target.cloneNode(true) as HTMLElement;
 	inlineStyles(target, clone);
-	clone.setCssStyles({ margin: "0", position: "relative", inset: "auto" });
+	// The picture is rendered outside the page, so no stylesheet reaches it: these have to be inline.
+	for (const [prop, value] of [["margin", "0"], ["position", "relative"], ["inset", "auto"]]) clone.style.setProperty(prop, value);
 	clone.style.width = `${w}px`;
 	clone.style.height = `${h}px`;
 	clone.style.background = bg;
@@ -402,9 +403,9 @@ export async function printView(app: App, target: HTMLElement, name: string) {
 		win.document.body.appendChild(holder);
 		// The print window is a page of its own (not Obsidian's): its few styles go in its own stylesheet.
 		// Made here and moved in with the picture.
-		const style = createEl("style");
-		style.textContent = "@page { margin: 12mm; } body { margin: 0; } svg { display: block; max-width: 100%; }";
-		win.document.head.appendChild(style);
+		const sheet = new (win as unknown as typeof globalThis).CSSStyleSheet();
+		sheet.replaceSync("@page { margin: 12mm; } body { margin: 0; } svg { display: block; max-width: 100%; }");
+		win.document.adoptedStyleSheets = [sheet];
 		window.setTimeout(() => win.print(), 300);
 	} catch (err) {
 		new Notice(`Couldn't open the print view: ${(err as Error).message ?? err}`);

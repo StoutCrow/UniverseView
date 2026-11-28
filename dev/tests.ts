@@ -10,6 +10,7 @@ import { endedTieLabel, fitTie, formatDetails, parseDetails, splitDetails, split
 import { ROW_ORDER, fitsRow, readMembers, rebuildMembers, rowOfKind, rowOfProperty, splitMembers, type GroupRow } from "../src/index/membership";
 import { REL_KINDS, REL_GROUP_ORDER, relGroup, relKind } from "../src/index/relkinds";
 import { deduceTies } from "../src/index/deduce";
+import { openEnd } from "../src/index/openend";
 import { holderTitle, rankTitle, styleFor, titleFor } from "../src/index/titles";
 import { realmWords, rulerWord } from "../src/index/realmwords";
 import { withFactTag } from "../src/index/tagscheme";
@@ -48,7 +49,7 @@ import { historyOf } from "../src/render/history";
 import { causePath, packRows, rowLayout, stackLevels } from "../src/render/timelinerows";
 import { factsFromPath, standardTag, standardTagsFor, tagFixes } from "../src/index/tagrules";
 import { dropEmptyProperties, parseQuickAdd, quickAddFrontmatter, withFields } from "../src/import/quickadd";
-import { aliasCandidate, readAliases } from "../src/index/aliases";
+import { aliasCandidate, otherNames, readAliases } from "../src/index/aliases";
 import { weldBorders } from "../src/index/weld";
 import { eventsOfGroup, groupChain, membersWithin } from "../src/index/grouppath";
 import { addKinChildren, addKinPartner, addLinks, forgetKin, kinLines, parseKin, parseNames } from "../src/index/relatives";
@@ -1815,6 +1816,20 @@ eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), cr
 	const stops = journeyOf({ get: (k: string) => (k === "will" ? will : undefined) }, crown);
 	eq([stops.map((s) => s.place.key), whereAt(stops, 1070)?.place.key, whereAt(stops, 1100)?.place.key], [["rouen", "london", "abbey"], "london", "abbey"], "objects: a journey follows the holder's homes, then where it was kept");
 }
+{
+	// Open ends, in years (a day is 1/365.25 of one): born 1605, today 2026.
+	const Y = 365.25;
+	const born = 1605 * Y;
+	const today = 2026 * Y;
+	const pe = (more: Partial<Entity> = {}) => ({ type: "person", start: { start: born, end: born }, ...more }) as unknown as Entity;
+	const years = (d: number | undefined) => (d === undefined ? undefined : Math.round(d / Y));
+	eq([50, 420, 421, 422, 750].map((m) => years(openEnd(pe({ maxAge: m }), today, true))), [1655, 2025, 2026, 2026, 2026], "open ends: max age draws the life to birth plus that, or today, for any value");
+	eq([years(openEnd(pe({ maxAge: 50 }), undefined, true)), years(openEnd(pe({ maxAge: 50 }), today, false))], [1655, 1655], "open ends: max age works with no today and with open ends to today off");
+	eq(years(openEnd(pe({ maxAge: 50 }), 1600 * Y, true)), undefined, "open ends: max age draws nothing for someone born after today");
+	eq(openEnd(pe({ maxAge: 50, end: { start: born, end: born } } as Partial<Entity>), today, true), undefined, "open ends: a written death wins over max age");
+	eq([years(openEnd(pe(), today, true)), years(openEnd(pe({ start: { start: 1950 * Y, end: 1950 * Y } } as Partial<Entity>), today, true))], [undefined, 2026], "open ends: with no max age, only someone born within 110 years is still alive");
+	eq(years(openEnd(pe({ endAtLeast: 1700 * Y }), today, true)), 1715, "open ends: '1700 [' draws on to a 110-year lifetime");
+}
 	eq(relKind("predecessor")?.key, "predecessors", "relationships: predecessor is its own kind");
 	eq(relKind("successor")?.inverse, "predecessors", "relationships: successors and predecessors are each other's inverse");
 	eq(relKind("nemesis")?.key, "nemeses", "relationships: nemesis is a symmetric rivalry");
@@ -1983,6 +1998,7 @@ eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), cr
 	// ---- Other names (index/aliases.ts) and the creator's new fields ----
 	{
 		eq(readAliases(["USA", " America ", "united states", "", "USA", 7], "United States"), ["USA", "America", "7"], "aliases: trimmed, no repeats, not the note's own name");
+		eq(otherNames({ aliases: ["Henry VIII"], nickname: ["Bluff King Hal", "henry viii"] }, "Henry"), ["Henry VIII", "Bluff King Hal"], "aliases: a nickname is another name for the note");
 		eq([readAliases("USA, America", "x"), readAliases(undefined), readAliases("[[Rome]]")], [["USA", "America"], [], ["Rome"]], "aliases: a comma text, nothing, a link");
 		const notes = [{ name: "United States of America" }, { name: "Oklahoma County" }, { name: "Oklahoma City" }, { name: "Tulsa" }, { name: "England Mountains" }];
 		eq([aliasCandidate("USA", notes)?.name, aliasCandidate("Oklahoma", notes)?.name, aliasCandidate("Oklahma County", notes)?.name, aliasCandidate("Tulsa", notes), aliasCandidate("Zzz", notes)], ["United States of America", undefined, "Oklahoma County", undefined, undefined], "alias sweep: initials, near spelling; never a guess between two");
@@ -2048,7 +2064,7 @@ eq([otherKindOf("Kingdom of England", "person")?.key, otherKindOf("Kingdom of En
 eq([titleSplit("King Henry I"), titleSplit("Henry I"), withSurname("Henry I", houseSurname("House Whitmore")), withSurname("Henry I Whitmore", "Whitmore"), withSurname("Henry I", undefined)], [{ title: "King", rest: "Henry I" }, undefined, "Henry I Whitmore", "Henry I Whitmore", "Henry I"], "name forms: a title shortens to a full name with the house's surname");
 eq([personFull(splitPerson("King Henry I the Bold"), "Whitmore"), personFull(splitPerson("Henry the Bold of Whitmore"), "Whitmore"), personFull(splitPerson("Queen Mary"), "Tudor"), personFull(splitPerson("John Smith Jr."), "Smith"), splitPerson("Henry II").numeral, splitPerson("Ivan Ivanov").numeral], ["Henry I Whitmore the Bold", "Henry the Bold of Whitmore", "Mary Tudor", "John Smith Jr.", "II", undefined], "name forms: suffixes stay at the end, the surname goes before them");
 eq([parseCustomForm("Free City of …"), parseCustomForm("… of the North"), parseCustomForm("Free City of {name}"), parseCustomForm("Free City"), parseCustomForm("… …"), parseCustomForm("…")], ["Free City of {name}", "{name} of the North", "Free City of {name}", undefined, undefined, undefined], "name forms: a custom form needs words around one placeholder");
-eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.object.length > 0, Object.values(NAME_GROUPS).every((g) => g.length > 0), NAME_FORMS.nationality.includes("The {name}")], [true, true, false, true, true, false], "name forms: societies take a The of their own; groups hold no bare The");
+eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.object.length > 0, Object.values(NAME_GROUPS).every((g) => g.length > 0), NAME_FORMS.nationality.includes("The {name}")], [true, false, false, true, true, false], "name forms: realms take a The of their own, languages do not; groups hold no bare The");
 {
 	const both = addForm(addForm([], "King {name}"), "{name} the Great");
 	eq([applyForms(both, "Henry"), addForm(both, "Lord {name}"), addForm(["Kingdom of {name}"], "{name} Dynasty"), applyForms(["Kingdom of {name}", "{name} Dynasty"], "England"), addForm(["The {name} Empire"], "Kingdom of {name}")], ["King Henry the Great", ["{name} the Great", "Lord {name}"], ["Kingdom of {name}", "{name} Dynasty"], "Kingdom of England Dynasty", ["Kingdom of {name}"]], "name forms: a prefix and a suffix go together, two prefixes do not");

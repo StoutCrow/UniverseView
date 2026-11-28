@@ -547,10 +547,12 @@ export class CreateEntityModal extends Modal {
 		}
 		// Societies can also take a "The" in front of the whole name, whatever form is ticked.
 		const mine = this.customForms(key);
+		// Only offered where it's needed: a kind that takes one, once a form such as "Kingdom of …" is ticked.
+		const showThe = takesThe(key) && (this.forms.length > 0 || this.withThe);
 		const section = el("div", { cls: "universeview-name-forms-group" }, box);
-		if (takesThe(key) || mine.length || many) el("div", { cls: "universeview-name-forms-label", text: "Yours" }, section);
+		if (showThe || mine.length || many) el("div", { cls: "universeview-name-forms-label", text: "Yours" }, section);
 		const row = el("div", { cls: "universeview-name-forms-row" }, section);
-		if (takesThe(key)) {
+		if (showThe) {
 			const dressed = this.forms.some((x) => /^the\s/i.test(x));
 			const the = el("button", { cls: "universeview-sub-btn" + (this.withThe || dressed ? " is-active" : ""), text: "The …", attr: { "aria-pressed": String(this.withThe || dressed), "aria-label": dressed ? "This form already starts with The" : "Put The in front of the whole name" } }, row);
 			if (dressed) the.setAttr("disabled", "true");
@@ -957,6 +959,8 @@ export class CreateEntityModal extends Modal {
 			text("summary", "Summary", "One line about it, shown on cards and in the inspector.");
 			if (type === "person") {
 				text("occupation", "Occupation", "What they do or did.");
+				text("number", "Number", "A regnal number or generation.", "II, 3rd");
+				text("nicknames", "Nicknames", "Names others use, separated by commas. A link written with one finds this note.", "The Bold, Red");
 				this.listField("birthPlace", "Born at", ["place"], keep("birthPlace"), true);
 				this.listField("deathPlace", "Died at", ["place"], keep("deathPlace"), true);
 				this.listField("children", "Children", ["person"], keep("children"));
@@ -980,7 +984,7 @@ export class CreateEntityModal extends Modal {
 			this.fieldsEl = outer;
 		}
 		// Open when asked for before, or when something in it is already filled in.
-		box.open = this.moreOpen || ["aliases", "summary", "occupation", "population", "terrain", "image"].some((k) => !!this.extra[k]?.trim()) || ["birthPlace", "deathPlace", "children", "war", "causes", "effects"].some((k) => (this.lists[k]?.values.length ?? 0) > 0);
+		box.open = this.moreOpen || ["aliases", "summary", "occupation", "number", "nicknames", "population", "terrain", "image"].some((k) => !!this.extra[k]?.trim()) || ["birthPlace", "deathPlace", "children", "war", "causes", "effects"].some((k) => (this.lists[k]?.values.length ?? 0) > 0);
 	}
 
 	private async submit() {
@@ -1059,7 +1063,8 @@ export class CreateEntityModal extends Modal {
 				if (this.extra.image) fm[f("image")] = `[[${this.extra.image.replace(/^\[\[|\]\]$/g, "")}]]`;
 				break;
 		}
-		const aka = readAliases(this.extra.aliases ?? "", name);
+		const nicks = this.type === "person" ? (this.extra.nicknames ?? "").split(",").map((s) => s.trim()).filter(Boolean) : [];
+		const aka = readAliases([this.extra.aliases ?? "", ...nicks].filter(Boolean).join(", "), name);
 		// The bare name stays findable when a form dressed it ("England" for "Kingdom of England").
 		const bare = clean(this.name.trim());
 		if ((this.forms.length || this.withThe) && this.alsoBare && bare && bare !== name && !aka.includes(bare)) aka.push(bare);
@@ -1069,6 +1074,8 @@ export class CreateEntityModal extends Modal {
 		setIf(f("summary"), x("summary"));
 		if (this.type === "person") {
 			setIf("occupation", x("occupation"));
+			setIf("number", x("number"));
+			setIf("nickname", nicks);
 			setIf(f("birthPlace"), links("birthPlace")[0]);
 			setIf(f("deathPlace"), links("deathPlace")[0]);
 			setIf(f("children"), links("children"));

@@ -114,7 +114,7 @@ export class NetworkView extends UniverseViewBase {
 				}
 				// Which kinds of link are drawn, in one menu.
 				const hidden = new Set(o.hiddenLinks ?? []);
-				const linksBtn = el("button", { cls: "universeview-chip universeview-overlay-btn", attr: { "aria-haspopup": "menu", title: "Which kinds of link to draw" } }, chips);
+				const linksBtn = el("button", { cls: "universeview-chip universeview-overlay-btn uv-has-count", attr: { "aria-haspopup": "menu", title: "Which kinds of link to draw" } }, chips);
 				icon(el("span", { cls: "universeview-chip-icon" }, linksBtn), "spline");
 				el("span", { text: "Links" }, linksBtn);
 				el("span", { cls: "universeview-chip-count", text: `${LINK_GROUPS.length - hidden.size}/${LINK_GROUPS.length}` }, linksBtn);
