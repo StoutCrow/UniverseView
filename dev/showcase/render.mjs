@@ -103,13 +103,14 @@ if (process.argv[2] === "video") {
 		await sleep(500);
 		await until(`window.videoState === "ready"`);
 		const out = join(dir, s.file + ".mp4");
-		const frames = Math.round((s.end - s.start) * 30);
+		// Sections start and end on the tour's own frame grid, so their sound (cut the same way in renderSound) meets exactly at the joins.
+		const first = Math.round(s.start * 30), frames = Math.round(s.end * 30) - first;
 		console.log(`rendering ${s.file} (${(s.end - s.start).toFixed(1)} s, ${frames} frames)`);
 		const ff = spawn(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", "30", "-i", "pipe:0",
 			"-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
 		const done = new Promise((ok) => ff.on("close", ok));
 		for (let f = 0; f < frames; f++) {
-			const jpg = Buffer.from(await c.evaluate(`jpeg(${(s.start + f / 30).toFixed(4)})`), "base64");
+			const jpg = Buffer.from(await c.evaluate(`jpeg(${((first + f) / 30).toFixed(4)})`), "base64");
 			if (!ff.stdin.write(jpg)) await new Promise((ok) => ff.stdin.once("drain", ok));
 		}
 		ff.stdin.end();
@@ -310,10 +311,15 @@ if (process.argv[2] === "join") {
 	await sleep(500);
 	await until(`window.videoState === "ready"`);
 	// --narrated joins each section's narrated cut where there is one (and its plain cut where there is not).
-	const files = (await c.evaluate(`window.SECTIONS`)).map((s) => (process.argv.includes("--narrated") && latest(s.file, ".narrated.mp4")) || latest(s.file));
+	const sections = await c.evaluate(`window.SECTIONS`);
+	const files = sections.map((s) => (process.argv.includes("--narrated") && latest(s.file, ".narrated.mp4")) || latest(s.file));
 	if (files.includes(null)) throw new Error("A section has no recording yet: " + files.map((f, i) => (f ? "" : i)).join(" "));
 	const sound = files.every((f) => probe(f).audio);
-	const filter = files.map((_, i) => `[${i}:v:0]` + (sound ? `[${i}:a:0]` : "")).join("") + `concat=n=${files.length}:v=1:a=${sound ? 1 : 0}[v]` + (sound ? "[a]" : "");
+	// Each section's sound is cut (or padded) to exactly its frames, at 1470 samples a frame (44.1 kHz, 30 fps):
+	// the music runs on across sections, so the joins meet sample for sample instead of a few milliseconds apart.
+	const samples = (s) => (Math.round(s.end * 30) - Math.round(s.start * 30)) * 1470;
+	const audio = sound ? files.map((_, i) => `[${i}:a:0]aresample=44100,apad=whole_len=${samples(sections[i])},atrim=end_sample=${samples(sections[i])},asetpts=PTS-STARTPTS[a${i}];`).join("") : "";
+	const filter = audio + files.map((_, i) => `[${i}:v:0]` + (sound ? `[a${i}]` : "")).join("") + `concat=n=${files.length}:v=1:a=${sound ? 1 : 0}[v]` + (sound ? "[a]" : "");
 	const out = join(takeDir, `universeview-${TOUR}${process.argv.includes("--narrated") ? "-narrated" : ""}.mp4`);
 	mkdirSync(takeDir, { recursive: true });
 	const r = spawnSync(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", ...files.flatMap((f) => ["-i", f]), "-filter_complex", filter, "-map", "[v]", ...(sound ? ["-map", "[a]"] : []), "-r", "30", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", ...(sound ? ["-c:a", "aac"] : []), out], { encoding: "utf8" });
