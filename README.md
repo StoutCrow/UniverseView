@@ -1,6 +1,9 @@
 # UniverseView for Obsidian
 
-![UniverseView: timelines, family trees and maps, drawn from your Obsidian notes](docs/media/hero.jpg)
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.jpg">
+<img src="docs/media/hero.jpg" alt="UniverseView: timelines, family trees and maps, drawn from your Obsidian notes">
+</picture>
 
 
 > Full disclosure, **this was completely made with AI**. I 'dictated' it, but know jack about coding. It was coded completely by Claude, using different models: Opus 5.5, and Sonnet 5.5 advised by Opus.
