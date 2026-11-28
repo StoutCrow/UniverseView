@@ -1,4 +1,6 @@
 import { societySpec } from "../src/index/societies";
+import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
+import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { creatorFieldsFor } from "../src/import/quickadd";
 import { journeyOf, whereAt } from "../src/index/journey";
@@ -2048,3 +2050,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
+{
+	// A renamed theme: an old id (in settings, a saved theme or a pasted look) becomes the new one; others are untouched.
+	eq([currentThemeId("starfield"), currentThemeId("cosmos"), currentThemeId("neon"), currentThemeId(undefined)], ["cosmos", "cosmos", "neon", undefined], "themes: Starfield's old id becomes Cosmos");
+	const s = { theme: "obsidian" } as unknown as UniverseViewSettings;
+	applyThemeLook(s, { theme: "starfield" });
+	eq(s.theme, "cosmos", "themes: a look copied from an older vault still finds the renamed theme");
+	eq(savedLooks({ id: "x", name: "Mine", look: { theme: "starfield" } }).base.id, "cosmos", "themes: a saved theme built on Starfield starts from Cosmos");
+}

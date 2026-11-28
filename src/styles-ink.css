@@ -44,13 +44,13 @@ body.uv-ink:is(.universeview-theme-notebook, .universeview-theme-watercolor, .un
 }
 
 /* ---- Titles typed out, with a caret that blinks a few times and goes ---- */
-body.uv-ink:is(.universeview-theme-typewriter, .universeview-theme-desktop, .universeview-theme-neon, .universeview-theme-starfield, .universeview-theme-synth, .universeview-theme-brutalist) :is(.universeview-ov-title, .universeview-ov-panel-head h3, .universeview-module-title, .uv-id-name, .universeview-ov-tile-title, .universeview-tl-lane-label, .universeview-insp-section-head span:last-child, .universeview-ep-section-head span:last-child):not(.uv-pv *) {
+body.uv-ink:is(.universeview-theme-typewriter, .universeview-theme-desktop, .universeview-theme-neon, .universeview-theme-cosmos, .universeview-theme-synth, .universeview-theme-brutalist) :is(.universeview-ov-title, .universeview-ov-panel-head h3, .universeview-module-title, .uv-id-name, .universeview-ov-tile-title, .universeview-tl-lane-label, .universeview-insp-section-head span:last-child, .universeview-ep-section-head span:last-child):not(.uv-pv *) {
 	width: fit-content;
 	max-width: 100%;
 	border-right: 3px solid currentcolor;
 	animation: uv-write 1.3s steps(22, end) backwards, uv-caret 0.5s steps(1) 0s 4, uv-caret-gone 0.01s 2s forwards;
 }
-body.uv-ink:is(.universeview-theme-typewriter, .universeview-theme-desktop, .universeview-theme-neon, .universeview-theme-starfield, .universeview-theme-synth, .universeview-theme-brutalist) :is(.universeview-ov-panel-head h3, .universeview-module-title, .universeview-insp-section-head span:last-child, .universeview-ep-section-head span:last-child):not(.uv-pv *) {
+body.uv-ink:is(.universeview-theme-typewriter, .universeview-theme-desktop, .universeview-theme-neon, .universeview-theme-cosmos, .universeview-theme-synth, .universeview-theme-brutalist) :is(.universeview-ov-panel-head h3, .universeview-module-title, .universeview-insp-section-head span:last-child, .universeview-ep-section-head span:last-child):not(.uv-pv *) {
 	animation-duration: 0.9s, 0.5s, 0.01s;
 	animation-delay: 0.3s, 0.3s, 2.3s;
 }
@@ -157,7 +157,7 @@ body.uv-ink :is(.universeview-chip, .universeview-icon-btn, .universeview-ov-act
 body.uv-ink:is(.universeview-theme-notebook, .universeview-theme-watercolor, .universeview-theme-manuscript, .universeview-theme-journal, .universeview-theme-atelier, .universeview-theme-woodcut, .universeview-theme-archive, .universeview-theme-scholar) :is(.uv-hub-tab.is-active, .universeview-insp-tab.is-active, .uv-subtab.is-on):not(.uv-pv *) {
 	animation: uv-tab-in 0.22s ease-out backwards;
 }
-body.uv-ink:is(.universeview-theme-typewriter, .universeview-theme-desktop, .universeview-theme-neon, .universeview-theme-starfield, .universeview-theme-synth, .universeview-theme-brutalist) :is(.uv-hub-tab.is-active, .universeview-insp-tab.is-active, .uv-subtab.is-on):not(.uv-pv *) {
+body.uv-ink:is(.universeview-theme-typewriter, .universeview-theme-desktop, .universeview-theme-neon, .universeview-theme-cosmos, .universeview-theme-synth, .universeview-theme-brutalist) :is(.uv-hub-tab.is-active, .universeview-insp-tab.is-active, .uv-subtab.is-on):not(.uv-pv *) {
 	animation: uv-tab-in 0.22s ease-out backwards;
 }
 body.uv-ink.universeview-theme-glass :is(.uv-hub-tab.is-active, .universeview-insp-tab.is-active, .uv-subtab.is-on):not(.uv-pv *) { animation: uv-tab-fade 0.22s ease-out backwards; }
@@ -225,7 +225,7 @@ body.uv-ink:is(.universeview-theme-notebook, .universeview-theme-journal, .unive
 	animation: uv-page 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 body.uv-ink.universeview-theme-typewriter .modal.universeview-scope { animation: uv-feed 0.5s steps(6, end) backwards; }
-body.uv-ink:is(.universeview-theme-desktop, .universeview-theme-brutalist, .universeview-theme-synth, .universeview-theme-starfield) .modal.universeview-scope { animation: uv-window 0.3s steps(4, end) backwards; }
+body.uv-ink:is(.universeview-theme-desktop, .universeview-theme-brutalist, .universeview-theme-synth, .universeview-theme-cosmos) .modal.universeview-scope { animation: uv-window 0.3s steps(4, end) backwards; }
 body.uv-ink:is(.universeview-theme-glass, .universeview-theme-neumorph, .universeview-theme-neon) .modal.universeview-scope { animation: uv-blur-in 0.4s ease-out backwards; }
 
 /* ---- Everything else that appears comes in too (opacity, blur and the separate scale and translate properties,
