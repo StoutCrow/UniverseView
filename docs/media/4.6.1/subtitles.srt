@@ -1,0 +1,83 @@
+1
+00:00:00,000 --> 00:00:07,000
+What's new in UniverseView 4.6.1. One creator for every +, objects and creatures, name forms and five named steps of importance. Version 4.6.1. Everything you'll see is the real plugin, recorded live.
+
+2
+00:00:07,000 --> 00:00:12,500
+One line, a whole note. Click New person, type one line, and the Quick creator fills in the form.
+
+3
+00:00:09,500 --> 00:00:13,000
+Every + opens the Quick creator. Already filled in with what the button knew.
+
+4
+00:00:13,000 --> 00:00:21,000
+Type naturally. Name, year, parents and house, read as you type.
+
+5
+00:00:21,000 --> 00:00:26,848
+Nicknames. New in 4.6.1, with Number; a nickname is also an alias.
+
+6
+00:00:26,848 --> 00:00:32,848
+One creator behind every +. Every plus button opens the Quick creator, already filled in with what the button knew.
+
+7
+00:00:32,848 --> 00:00:39,481
+New object, New creature. Objects and creatures join the overview's New buttons and the command list.
+
+8
+00:00:39,481 --> 00:00:48,448
+Number and nicknames. People have a regnal number (II, 3rd) and nicknames, written as number: and nickname:; a nickname is also an alias.
+
+9
+00:00:50,048 --> 00:00:55,548
+Objects and creatures. Start a line with creature: or object:, and the Quick creator switches to that type.
+
+10
+00:00:52,548 --> 00:00:59,797
+creature: Wyvern, found in Wales. Names with a sword, crown or dragon in them are recognised too.
+
+11
+00:00:59,797 --> 00:01:05,297
+Name forms you can tick. Pick Realm, type the name, then tick a form; “The” is its own tick, and Custom… takes your own.
+
+12
+00:01:02,297 --> 00:01:06,797
+Type the plain name. England.
+
+13
+00:01:06,797 --> 00:01:09,797
+Kingdom of …. Forms are grouped by what they do.
+
+14
+00:01:09,797 --> 00:01:12,797
+The …. The Kingdom of England; the plain name stays an alias.
+
+15
+00:01:12,797 --> 00:01:18,435
+Custom…. Write your own form, kept for next time.
+
+16
+00:01:18,435 --> 00:01:24,435
+A New note window that fits each kind. One button per type, the kinds under it, and questions that suit the kind you picked.
+
+17
+00:01:24,435 --> 00:01:31,735
+Kinds. A realm, house, people, language, faith or organisation each ask their own questions; Custom… takes any word.
+
+18
+00:01:31,735 --> 00:01:39,702
+Name forms. Grouped forms to tick: Kingdom of …, Empire of …, Republic of …; write your own under Custom….
+
+19
+00:01:39,702 --> 00:01:46,668
+“The” is its own tick. Typing “The Kingdom of England” is read back into form and name.
+
+20
+00:01:48,268 --> 00:02:05,602
+Also in 4.6.1. Importance is five named steps: Footnote, Minor, Normal, Major and Key event. More titles are read from typed names: Dr., Professor, General, President. Scrolling or zooming the timeline no longer replays its animations. A code of conduct, contributing guide, security policy and issue forms on GitHub.
+
+21
+00:02:05,602 --> 00:02:14,602
+UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.

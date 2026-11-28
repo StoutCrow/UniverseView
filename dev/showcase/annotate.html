@@ -36,7 +36,7 @@
 <script src="logo.js"></script>
 <script src="scenes.js"></script>
 <script src="tour.js"></script>
-<script>loadTour();</script>
+<script>window.THEMED = !/plain/.test(location.search); loadTour();</script>
 <script>
 	// ?tour=<id>&n=<index among the tour's stills>; sets data-ready "1" when drawn, "end" past the last.
 	const s = window.SHOT = resolveTour(TOUR).filter((x) => x.kind === "shot")[+new URLSearchParams(location.search).get("n")];
@@ -63,7 +63,8 @@
 		pin.style.top = p.y * k + "px";
 		document.getElementById("frame").append(pin);
 	});
-	img.decode().then(() => (document.body.dataset.ready = "1"));
+	// A scene not yet shot in its theme shows in the default look.
+	img.decode().catch(() => { img.src = "raw/" + s.shot.replace(/^[^/]+\//, "") + ".png"; return img.decode(); }).then(() => (document.body.dataset.ready = "1"));
 	}
 </script>
 </body>

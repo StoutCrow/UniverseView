@@ -13,6 +13,8 @@ window.SCENES = [
 			{ x: 1112, y: 568, label: "Number and nicknames", text: "People have a regnal number (II, 3rd) and nicknames, written as number: and nickname:; a nickname is also an alias." },
 			{ x: 1112, y: 625, label: "Linked as you type", text: "Parents and houses become links to the notes you already have." },
 		],
+		// Desktop's fields start further left: the two pins move into the gap before them.
+		themePoints: { desktop: { 4: { x: 1100 }, 5: { x: 1100 } } },
 	},
 	{
 		shot: "new-note", file: "02-new-note", kicker: "New in 4.6, refined in 4.6.1",
@@ -38,6 +40,8 @@ window.SCENES = [
 			{ x: 1296, y: 846, label: "Societies as bars", text: "Each bar carries its history as marks: battles, events, heirs, renamings." },
 			{ x: 1303, y: 123, label: "Zoom, fit, new", text: "The same toolbar on every view; double-click empty space for an event on that date." },
 		],
+		// Typewriter's toolbar sits higher, so the three pins on it move up with it (checked by eye).
+		themePoints: { typewriter: { 0: { y: 72 }, 1: { y: 72 }, 4: { y: 72 } } },
 	},
 	{
 		shot: "lineage", file: "04-lineage", kicker: "Time",
@@ -49,6 +53,8 @@ window.SCENES = [
 			{ x: 1240, y: 150, label: "Not dated yet", text: "Groups without dates are listed, not lost." },
 			{ x: 650, y: 877, label: "Filter by kind", text: "Houses, faiths, languages, other societies." },
 		],
+		// Typewriter's wider filter buttons ran under the pin: it moves past the last one.
+		themePoints: { typewriter: { 3: { x: 868 } } },
 	},
 	{
 		shot: "calendar", file: "05-calendar", kicker: "Time",
@@ -61,9 +67,11 @@ window.SCENES = [
 			{ x: 965, y: 518, label: "Events and anniversaries", text: "Battle of Bosworth Field, 22 August 1485." },
 			{ x: 1345, y: 179, label: "The day", text: "What happened, and a new event on that day in one click." },
 		],
+		// Typewriter's wider type: the Season chip, the moon and the day's date ran under their pins.
+		themePoints: { typewriter: { 1: { x: 580 }, 2: { x: 1120 }, 4: { x: 1372 } } },
 	},
 	{
-		shot: "theme-manuscript", file: "06-family-tree", kicker: "People",
+		shot: "family", plainShot: "theme-manuscript", file: "06-family-tree", kicker: "People",
 		title: "Family tree",
 		line: "Ancestors above, descendants below, every partner beside, named by the tie between them.",
 		points: [
@@ -85,6 +93,8 @@ window.SCENES = [
 			{ x: 1130, y: 344, label: "“?” on every section", text: "Explanations where you need them." },
 			{ x: 1290, y: 492, label: "Ties, worked out", text: "Partners in order with how each ended; siblings and children inferred, never typed twice." },
 		],
+		// Woodcut's serif name is wider: the pin moves off its last letter.
+		themePoints: { woodcut: { 0: { x: 1215 } } },
 	},
 	{
 		shot: "network", file: "08-connections", kicker: "People",
@@ -119,6 +129,8 @@ window.SCENES = [
 			{ x: 840, y: 226, label: "Data checks", text: "Dates, families and links checked, with one-click fixes." },
 			{ x: 730, y: 572, label: "How complete", text: "What is still missing, and where." },
 		],
+		// Neon lays the Library out differently: each pin moves beside its panel (all checked by eye).
+		themePoints: { neon: { 0: { x: 1345 }, 1: { x: 330, y: 395 }, 2: { x: 731, y: 215 }, 3: { x: 731, y: 525 } } },
 	},
 	{
 		shot: "table", file: "11-table", kicker: "Library",
@@ -130,6 +142,7 @@ window.SCENES = [
 			{ x: 1080, y: 143, label: "Read from your notes", text: "Societies, parents and partners come from the links already in each note." },
 			{ x: 1305, y: 90, label: "Columns", text: "Choose which properties to show." },
 		],
+		themePoints: { neon: { 1: { x: 445 }, 2: { x: 1058 } } },
 	},
 	{
 		chapter: "Make it yours", shot: "opt-timeline", file: "12-view-options", kicker: "Make it yours",
@@ -153,6 +166,8 @@ window.SCENES = [
 			{ x: 930, y: 329, label: "Relationships on cards", text: "Labels such as Father, Sister or Former wife above each card." },
 			{ x: 930, y: 401, label: "How are two people related?", text: "Names the relationship between any two people and shows the path." },
 		],
+		// Glass's Options panel sits further left, so its labels ran under the pins.
+		themePoints: { glass: { 0: { x: 918 }, 1: { x: 918 }, 2: { x: 918 }, 3: { x: 934 } } },
 	},
 	{
 		shot: "opt-map", file: "14-map-options", kicker: "Make it yours",
@@ -164,6 +179,7 @@ window.SCENES = [
 			{ x: 962, y: 264, label: "Colours", text: "Pins by realm, realms in their own colours, tiers by zoom." },
 			{ x: 962, y: 367, label: "Show on the map", text: "Places, names, territories, tiers, routes, campaigns, and an event heat map." },
 		],
+		themePoints: { glass: { 0: { x: 948 }, 1: { x: 948 }, 2: { x: 948 }, 3: { x: 948 } } },
 	},
 	{
 		shot: "set-modules", file: "15-modules", kicker: "Make it yours",
@@ -190,19 +206,19 @@ window.SCENES = [
 		title: "Build your own look",
 		line: "Mix any theme's buttons, tabs, edges, icons, headings, fonts, roundness, motion and sounds.",
 		points: [
-			{ x: 402, y: 108, label: "Buttons", text: "Quiet, outlined, filled, pill, stamp, glow, ruled, bracket, glass, pixel and more." },
+			{ x: 404, y: 100, label: "Buttons", text: "Quiet, outlined, filled, pill, stamp, glow, ruled, bracket, glass, pixel and more." },
 			{ x: 1152, y: 155, label: "Live previews", text: "Every choice is drawn as it will look, before you pick it." },
-			{ x: 385, y: 566, label: "Tabs", text: "Underline, folder tab, segmented, block, pills, arrow-ended tags…" },
+			{ x: 385, y: 557, label: "Tabs", text: "Underline, folder tab, segmented, block, pills, arrow-ended tags…" },
 			{ x: 395, y: 893, label: "And more below", text: "Edges, icons, headings, fonts, roundness, surface, motion and sounds; then copy the whole look into another vault." },
 		],
 	},
 	{
-		shot: "theme-starfield", file: "18-starfield", kicker: "Make it yours",
+		shot: "theme-cosmos", file: "18-cosmos", kicker: "Make it yours",
 		title: "Themes, animations and sounds",
-		line: "Starfield shown. Animations and synthesised sounds are a switch each, and motion follows your system.",
+		line: "Cosmos shown. Every view follows Obsidian's light or dark mode; animations and sounds are a switch each.",
 		points: [
 			{ x: 475, y: 23, label: "Its own type and tabs", text: "Each theme brings buttons, tabs, edges, icons and headings." },
-			{ x: 792, y: 443, label: "Glow and star field", text: "Light and dark variants; Starfield is always dark." },
+			{ x: 792, y: 443, label: "Glow and star field", text: "Light and dark variants; Cosmos is always dark." },
 		],
 	},
 	{
@@ -226,6 +242,7 @@ window.SCENES = [
 			{ x: 300, y: 582, label: "Kinds of place", text: "City, town, village…: a colour, icon, pin size and layer for each kind." },
 			{ x: 500, y: 871, label: "Add your own", text: "Add any kind of place your world needs." },
 		],
+		themePoints: { glass: { 3: { x: 520 } } },
 	},
 	// ---- More of the plugin (no numbered points: the caption carries them) ----
 	{ shot: "overview", file: "overview", kicker: "Home", title: "Your world at a glance", line: "Key events, houses, people and places, recent edits, and a New button for every kind of note.", points: [] },
@@ -235,40 +252,54 @@ window.SCENES = [
 	{ shot: "tools", file: "tools", kicker: "Tools", title: "Tools", line: "Write, ask, check, tidy and share: name and story ideas, lines of succession, data checks, tag clean-up, website, world book and GEDCOM export.", points: [] },
 	{ shot: "check-data", file: "check-data", kicker: "Tools", title: "Data checks that fix", line: "Links to notes that don't exist yet, dates that disagree, people in two places at once, each with a one-click fix.", points: [] },
 	{ shot: "files-panel", file: "files-panel", kicker: "Library", title: "Files panel", line: "The Library's tree in Obsidian's sidebar, with counts and colours by type, realm and tier.", points: [] },
+	{ shot: "today", file: "today", kicker: "Home", title: "Today in your world", line: "Pick a day as your world's today, and see who rules, what just happened and what's coming.", points: [] },
+	{
+		shot: "embeds", file: "embeds", kicker: "Writing notes", title: "Views inside your notes",
+		line: "Put a timeline, family tree, map or lineage inside any note with a short code block.",
+		points: [
+			{ x: 500, y: 112, label: "One code block", text: "universeview-timeline, -family, -map or -lineage, with the same options as the views." },
+			{ x: 500, y: 458, label: "Always up to date", text: "Edit any note and every view inside your notes redraws." },
+		],
+	},
 	{ shot: "dark", file: "dark-mode", kicker: "Make it yours", title: "Light and dark", line: "Every view follows Obsidian's light or dark mode.", points: [] },
 ];
 
 // Live clips: recorded from the running plugin by record.mjs (frames in raw/clips/<clip>/).
-// `notes` appear at `at` seconds into the clip and stay until the next one.
+// `notes` appear at `at` seconds into the clip and stay until the next one. Time them against the clip the video
+// plays (the themed one, raw/clips/<theme>--<clip>/, whose clicks come 0.3 to 2 s later than the default's): the
+// video holds a clip's first frame under its opening card until the first note is due, so set that one to the
+// moment its action starts.
 window.CLIP_SCENES = [
 	{ clip: "tour-tabs", kicker: "Find your way", title: "One dashboard", line: "Every view lives behind big tabs down the side, in one Obsidian tab.", notes: [
-		{ at: 3, label: "Big tabs", text: "Home, People, Societies, Places, Time, Library, Tools and Settings." },
-		{ at: 12, label: "Small tabs", text: "Each big tab holds its views along the top; any view can also open in its own tab." },
+		{ at: 3.1, label: "Big tabs", text: "Home, People, Societies, Places, Time, Library, Tools and Settings." },
+		{ at: 13, label: "Small tabs", text: "Each big tab holds its views along the top; any view can also open in its own tab." },
 	] },
 	{ clip: "timeline-zoom", kicker: "Time", title: "Zoom through time", line: "The wheel zooms from centuries to days; drag to pan; switch to Lineage keeping the same years.", notes: [
-		{ at: 1, label: "Scroll to zoom", text: "Rows stay where they are however far you zoom." },
-		{ at: 7, label: "Drag to pan", text: "Move along the years." },
-		{ at: 11.5, label: "Events and Lineage", text: "One switch between the two modes." },
+		{ at: 0.5, label: "Scroll to zoom", text: "Rows stay where they are however far you zoom." },
+		{ at: 5.5, label: "Drag to pan", text: "Move along the years." },
+		{ at: 11, label: "Events and Lineage", text: "One switch between the two modes." },
 	] },
 	{ clip: "calendar", kicker: "Time", title: "Go to a date", line: "Type any date in any calendar, and the calendar jumps there.", notes: [
-		{ at: 4.5, label: "22 August 1485", text: "The Battle of Bosworth Field, with that day's moon." },
+		{ at: 4, label: "22 August 1485", text: "The Battle of Bosworth Field, with that day's moon." },
 	] },
+	// The clip's pointer steers clear of some Options rows on purpose: while it rests on them the family tree refits
+	// every frame (a plugin bug, not fixed here), which films as flicker.
 	{ clip: "family-styles", kicker: "People", title: "Card styles, live", line: "Cards, Portrait, Chart and Compact: the tree redraws in each style as you pick it.", notes: [
-		{ at: 2, label: "Options", text: "Every view keeps its drawing choices in one Options panel." },
-		{ at: 6, label: "One click, a new layout", text: "The tree resizes to fit each card style." },
+		{ at: 4.5, label: "Options", text: "All its drawing choices in one panel." },
+		{ at: 8, label: "One click, a new layout", text: "The tree resizes to fit each card style." },
 	] },
 	{ clip: "connections", kicker: "People", title: "A living graph", line: "Notes settle into place, and stay where you drag them. Hover any of them for its card.", notes: [
-		{ at: 1, label: "Settling", text: "People, societies, places and events find their places." },
-		{ at: 5, label: "Drag and hover", text: "Drag a note to move it; its hover card shows family, dates and places." },
+		// The themed take starts already settled, so there is no "Settling" note: the first one meets the hover.
+		{ at: 6.5, label: "Drag and hover", text: "Drag a note to move it; its hover card shows family, dates and places." },
 	] },
 	{ clip: "how-related", kicker: "People", title: "How are they related?", line: "Pick any two people and UniverseView names the relationship and shows the path.", notes: [
-		{ at: 9.5, label: "Arthur Tudor is Elizabeth I's uncle", text: "Through Henry VII and Henry VIII." },
+		{ at: 12.8, label: "Arthur Tudor is Elizabeth I's uncle", text: "Through Henry VII and Henry VIII." },
 	] },
 	{ clip: "map-play", kicker: "Places", title: "Play history on the map", line: "The time slider runs through the years: pins, borders, battles and journeys appear as they happened.", notes: [
-		{ at: 2, label: "Play", text: "Watch the dates move, or drag the slider yourself." },
+		{ at: 3, label: "Play", text: "Watch the dates move, or drag the slider yourself." },
 	] },
 	{ clip: "themes", kicker: "Make it yours", title: "Switch themes, live", line: "Each theme restyles UniverseView at once, with its own type, buttons, tabs and edges.", notes: [
-		{ at: 2, label: "Manuscript, Journal, Typewriter, Scholar", text: "Click a card and the whole plugin changes with it." },
+		{ at: 3.5, label: "Manuscript, Journal, Typewriter, Scholar", text: "Click a card and the whole plugin changes with it." },
 	] },
 	{ clip: "v461-quick-creator", kicker: "New in 4.6.1", title: "One line, a whole note", line: "Click New person, type one line, and the Quick creator fills in the form.", notes: [
 		{ at: 2.5, label: "Every + opens the Quick creator", text: "Already filled in with what the button knew." },

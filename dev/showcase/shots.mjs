@@ -21,8 +21,10 @@ export const SHOTS = [
 	{ name: "lineage", js: hub("chronicle-lineage") },
 	{ name: "family", js: hub("chronicle-family", FAMILY("Henry VIII")) },
 	{ name: "network", js: hub("chronicle-network"), wait: 3000 },
-	{ name: "orgchart", js: hub("chronicle-orgchart") },
-	{ name: "realms", js: hub("chronicle-realms") },
+	// Grouped by house, so the chart shows people in their houses rather than places inside places.
+	{ name: "orgchart", js: `${hub("chronicle-orgchart")} { const s = [...document.querySelectorAll("#main select")].find((x) => [...x.options].some((o) => /^Houses?$/.test(o.text.trim()))); if (s) { s.value = [...s.options].find((o) => /^Houses?$/.test(o.text.trim())).value; s.dispatchEvent(new Event("change", { bubbles: true })); } await wait(1200); }` },
+	// England picked, so the detail side is filled in.
+	{ name: "realms", js: `${hub("chronicle-realms")} [...document.querySelectorAll("#main *")].find((e) => !e.children.length && e.textContent.trim() === "England")?.click(); await wait(1000);` },
 	{ name: "map", js: hub("chronicle-map", { options: { trace: "Tudors/Objects/Bosworth Crown.md" } }), wait: 4000 },
 	{ name: "calendar", js: `${hub("chronicle-calendar")} { const g = document.querySelector("#main input[placeholder^='Go to']"); g.value = "22 August 1485"; g.dispatchEvent(new Event("input", { bubbles: true })); g.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); g.dispatchEvent(new Event("change", { bubbles: true })); await wait(600); }` },
 	{ name: "table", js: hub("chronicle-table") },
@@ -32,7 +34,7 @@ export const SHOTS = [
 	{ name: "quick-person", js: `side(); ${hub("chronicle-family", FAMILY("Henry VIII"))} universeview.createEntityPrompt({ type: "person", parents: ["Henry VIII"] }); await wait(800);` },
 	{ name: "new-note", js: `${hub("chronicle-overview")} universeview.openFullCreator({ type: "culture" }); await wait(800); [...document.querySelectorAll(".modal button")].find((b) => b.textContent.trim() === "Realm")?.click(); await wait(300); { const n = document.querySelector(".modal input[placeholder='Note title']"); n.value = "The Kingdom of England"; n.dispatchEvent(new Event("input", { bubbles: true })); n.dispatchEvent(new Event("blur")); n.dispatchEvent(new Event("change", { bubbles: true })); await wait(500); }` },
 	{ name: "theme-manuscript", js: `${theme("manuscript")} ${hub("chronicle-family", FAMILY("Henry VIII"))}` },
-	{ name: "theme-starfield", js: `${theme("starfield")} ${hub("chronicle-timeline", TUDOR_YEARS)}` },
+	{ name: "theme-cosmos", js: `${theme("cosmos")} ${hub("chronicle-timeline", TUDOR_YEARS)}` },
 	{ name: "settings-look", js: `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go?.("set-look"); await wait(800);` },
 	// Settings and customisation.
 	{ name: "set-theme", js: `${settings("set-look", "appearance")} ${scrollTo("Appearance")}` },
@@ -46,7 +48,8 @@ export const SHOTS = [
 	{ name: "opt-family", js: `${hub("chronicle-family", FAMILY("Henry VIII", { style: "portrait" }))} ${OPTIONS}` },
 	{ name: "opt-map", js: `${hub("chronicle-map")} ${OPTIONS}`, wait: 4000 },
 	// The rest of the plugin, for the full tour.
-	{ name: "today", js: hub("chronicle-today") },
+	// The world's "today" set to 1 June 1536 (as "Make this today" in the calendar does), so the page has a ruler, news and what's coming.
+	{ name: "today", js: `${hub("chronicle-calendar")} { const g = document.querySelector("#main input[placeholder^='Go to']"); g.value = "1 June 1536"; g.dispatchEvent(new Event("input", { bubbles: true })); g.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); g.dispatchEvent(new Event("change", { bubbles: true })); await wait(600); [...document.querySelectorAll("#main button")].find((b) => b.textContent.trim() === "Make this today")?.click(); await wait(800); } ${hub("chronicle-today")}` },
 	{ name: "board", js: hub("chronicle-dashboard"), wait: 3000 },
 	{ name: "stats", js: `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go("home", "stats"); await wait(1200);` },
 	{ name: "houses", js: hub("chronicle-houses") },

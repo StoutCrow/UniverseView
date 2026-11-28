@@ -5,7 +5,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-export const PORT = 9333;
+export const PORT = +(process.env.UV_CDP_PORT || 9333); // another port starts a browser of its own
 
 /** The newest Edge (or Chrome) found on this PC. */
 export function browserPath() {
@@ -27,7 +27,7 @@ export function browserPath() {
 /** Starts a headless browser if none is listening on PORT yet. */
 export async function ensureBrowser({ width = 1600, height = 1000, scale = 2 } = {}) {
 	if (await targets().catch(() => null)) return;
-	const profile = join(tmpdir(), "uv-showcase-profile");
+	const profile = join(tmpdir(), PORT === 9333 ? "uv-showcase-profile" : `uv-showcase-profile-${PORT}`);
 	spawn(browserPath(), [
 		"--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
 		`--window-size=${width},${height}`, `--force-device-scale-factor=${scale}`,
