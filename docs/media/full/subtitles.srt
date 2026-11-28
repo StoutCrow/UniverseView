@@ -39,345 +39,349 @@ Time
 Timeline. Every dated event, lifespan and society, from millennia down to days.
 
 11
-00:01:31,312 --> 00:01:38,834
-Events and Lineage. Two modes of one view; switching keeps the same years and zoom.
+00:01:31,312 --> 00:01:36,812
+Lifespans. Dashed edges mark dates that are uncertain or open.
 
 12
-00:01:40,434 --> 00:01:47,521
+00:01:38,412 --> 00:01:45,499
 Societies as bars. Each bar carries its history as marks: battles, events, heirs, renamings.
 
 13
-00:01:50,321 --> 00:01:59,017
-Zoom through time. The wheel zooms from centuries to days; drag to pan; switch to Lineage keeping the same years.
+00:01:48,299 --> 00:01:53,082
+Zoom through time. From centuries down to days and back, live.
 
 14
-00:01:58,817 --> 00:02:03,817
+00:01:52,882 --> 00:01:57,882
 Scroll to zoom. Rows stay where they are however far you zoom.
 
 15
-00:02:03,817 --> 00:02:09,317
+00:01:57,882 --> 00:02:03,382
 Drag to pan. Move along the years.
 
 16
-00:02:09,317 --> 00:02:13,830
-Events and Lineage. One switch between the two modes.
+00:02:03,382 --> 00:02:08,330
+Into Lineage. The same years, now as lines of descent.
 
 17
-00:02:13,830 --> 00:02:20,786
+00:02:08,330 --> 00:02:15,286
 Lineage of societies. Houses, faiths and realms from founding to fall, with their lines of descent.
 
 18
-00:02:22,386 --> 00:02:29,473
+00:02:16,886 --> 00:02:23,973
 Lines of descent. Branches drawn from the moment a house or realm split off.
 
 19
-00:02:31,073 --> 00:02:37,291
-Today. Groups still standing run to the current year and fade out.
+00:02:25,573 --> 00:02:32,660
+Still standing. Groups that still exist run to the current year and fade out.
 
 20
-00:02:40,091 --> 00:02:44,873
+00:02:35,460 --> 00:02:40,243
 Calendar. Your world's calendar: months, weeks, years, moons, seasons and festivals.
 
 21
-00:02:46,473 --> 00:02:51,973
+00:02:41,843 --> 00:02:47,343
 Moon phases. Each moon's phase on every day.
 
 22
-00:02:54,773 --> 00:03:01,295
+00:02:50,143 --> 00:02:56,665
 Go to a date. Type any date in any calendar, and the calendar jumps there.
 
 23
-00:03:01,095 --> 00:03:06,912
+00:02:56,465 --> 00:03:02,282
 22 August 1485. The Battle of Bosworth Field, with that day's moon.
 
 24
-00:03:06,912 --> 00:03:10,912
+00:03:02,282 --> 00:03:06,282
 People and societies
 
 25
-00:03:10,912 --> 00:03:17,434
+00:03:06,282 --> 00:03:12,804
 Family tree. Ancestors above, descendants below, every partner beside, named by the tie between them.
 
 26
-00:03:19,034 --> 00:03:27,425
+00:03:14,404 --> 00:03:22,795
 Add relatives by name. Grow the tree by typing names; relatives without notes show as ghost cards.
 
 27
-00:03:29,025 --> 00:03:36,112
+00:03:24,395 --> 00:03:31,482
 Partner kinds. Wife, former wife (annulled), partner: read from the tie in the note.
 
 28
-00:03:38,912 --> 00:03:47,608
+00:03:34,282 --> 00:03:42,978
 Inspector. One side panel for the note you are on, in any view: read it, edit it, follow its links.
 
 29
-00:03:49,208 --> 00:03:55,860
+00:03:44,578 --> 00:03:51,230
 A life at a glance. Their span with their events marked along it.
 
 30
-00:03:57,460 --> 00:04:05,852
+00:03:52,830 --> 00:04:01,221
 Ties, worked out. Partners in order with how each ended; siblings and children inferred, never typed twice.
 
 31
-00:04:08,652 --> 00:04:14,739
+00:04:04,021 --> 00:04:10,108
 Connections. A live graph of people, societies, places and events, with a time slider.
 
 32
-00:04:16,339 --> 00:04:22,991
+00:04:11,708 --> 00:04:18,360
 Time slider. Play history forward and see who was alive and allied when.
 
 33
-00:04:25,791 --> 00:04:34,486
-A living graph. Notes settle into place, and stay where you drag them. Hover any of them for its card.
+00:04:21,160 --> 00:04:26,812
+A living graph. Notes settle into place, and stay where you put them.
 
 34
-00:04:34,286 --> 00:04:42,590
+00:04:27,660 --> 00:04:35,964
 Drag and hover. Drag a note to move it; its hover card shows family, dates and places.
 
 35
-00:04:42,590 --> 00:04:49,982
+00:04:35,964 --> 00:04:43,356
 How are they related?. Pick any two people and UniverseView names the relationship and shows the path.
 
 36
-00:04:55,390 --> 00:05:01,208
+00:04:48,764 --> 00:04:54,582
 Arthur Tudor is Elizabeth I's uncle. Through Henry VII and Henry VIII.
 
 37
-00:05:01,208 --> 00:05:09,729
+00:04:54,582 --> 00:05:03,103
 Houses over time. Houses and dynasties as bands across the generations, with who belonged when.
 
 38
-00:05:10,329 --> 00:05:14,329
+00:05:03,703 --> 00:05:07,703
 Places
 
 39
-00:05:14,329 --> 00:05:21,721
+00:05:07,703 --> 00:05:15,095
 Map. The real world or your own image maps, with territories, journeys, wars and a time slider.
 
 40
-00:05:23,321 --> 00:05:30,843
+00:05:16,695 --> 00:05:24,216
 An object's journey. The Bosworth Crown traced through the hands and places that held it.
 
 41
-00:05:32,443 --> 00:05:39,529
+00:05:25,816 --> 00:05:32,903
 Battles. Crossed swords in the winner's colour, joined in order as their war's campaign.
 
 42
-00:05:42,329 --> 00:05:51,460
+00:05:35,703 --> 00:05:44,834
 Play history on the map. The time slider runs through the years: pins, borders, battles and journeys appear as they happened.
 
 43
-00:05:51,260 --> 00:06:02,435
+00:05:44,634 --> 00:05:55,809
 Play. Watch the dates move, or drag the slider yourself.
 
 44
-00:06:02,435 --> 00:06:06,435
+00:05:55,809 --> 00:05:59,809
 Writing notes
 
 45
-00:06:06,435 --> 00:06:19,044
+00:05:59,809 --> 00:06:12,418
 New note window. Every + opens it, already filled in with what the button knew: one button per type, the kinds under it, and questions that fit each kind.
 
 46
-00:06:20,644 --> 00:06:29,470
+00:06:14,018 --> 00:06:22,844
 Kinds. A realm, house, people, language, faith or organisation each ask their own questions; Custom… takes any word.
 
 47
-00:06:31,070 --> 00:06:40,765
+00:06:24,444 --> 00:06:34,139
 Name forms. Grouped forms to tick: Kingdom of …, Empire of …, Republic of …; write your own under Custom….
 
 48
-00:06:42,365 --> 00:06:50,757
+00:06:35,739 --> 00:06:44,131
 “The” is its own tick. Typing “The Kingdom of England” is read back into form and name.
 
 49
-00:06:53,557 --> 00:07:01,818
+00:06:46,931 --> 00:06:55,191
 Quick creator. One line becomes a whole note. Open it from the inspector's + or with Ctrl+Alt+Q, and type.
 
 50
-00:07:03,418 --> 00:07:12,244
+00:06:56,791 --> 00:07:05,618
 Type one line. “Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor” fills the form below.
 
 51
-00:07:13,844 --> 00:07:24,844
+00:07:07,218 --> 00:07:18,218
 Number and nicknames. People have a regnal number (II, 3rd) and nicknames, written as number: and nickname:; a nickname is also an alias.
 
 52
-00:07:27,644 --> 00:07:35,470
+00:07:21,018 --> 00:07:28,844
 Objects and creatures. Start a line with creature: or object:, and the Quick creator switches to that type.
 
 53
-00:07:35,270 --> 00:07:43,261
+00:07:28,644 --> 00:07:36,635
 creature: Wyvern, found in Wales. Names with a sword, crown or dragon in them are recognised too.
 
 54
-00:07:43,261 --> 00:07:51,957
+00:07:36,635 --> 00:07:45,331
 Views inside your notes. Put a timeline, family tree, map or lineage inside any note with a short code block.
 
 55
-00:07:53,557 --> 00:08:01,078
+00:07:46,931 --> 00:07:54,452
 One code block. universeview-timeline, -family, -map or -lineage, with the same options as the views.
 
 56
-00:08:02,678 --> 00:08:09,765
+00:07:56,052 --> 00:08:03,139
 Always up to date. Edit any note and every view inside your notes redraws.
 
 57
-00:08:12,565 --> 00:08:16,565
+00:08:05,939 --> 00:08:09,939
 Library and tools
 
 58
-00:08:16,565 --> 00:08:22,652
+00:08:09,939 --> 00:08:16,026
 Library. Every folder and note, with counts, checks and details you edit in place.
 
 59
-00:08:24,252 --> 00:08:29,752
-Data checks. Dates, families and links checked, with one-click fixes.
+00:08:17,626 --> 00:08:24,278
+The world in numbers. Counts for every type and kind, and problems found.
 
 60
-00:08:31,352 --> 00:08:36,852
+00:08:25,878 --> 00:08:31,378
 How complete. What is still missing, and where.
 
 61
-00:08:39,652 --> 00:08:44,870
+00:08:34,178 --> 00:08:39,396
 Table. Any kind of note as a spreadsheet you edit in place.
 
 62
-00:08:46,470 --> 00:08:55,731
+00:08:40,996 --> 00:08:50,257
 Click a cell to change it. The change is written back to the note's properties, and can be undone.
 
 63
-00:08:58,531 --> 00:09:07,922
+00:08:53,057 --> 00:09:02,448
 Files panel. The Library's tree in Obsidian's sidebar, with counts and colours by type, realm and tier.
 
 64
-00:09:08,522 --> 00:09:17,044
+00:09:03,048 --> 00:09:11,570
 Statistics. People alive over time, the balance of groups, lifespans and the most common names.
 
 65
-00:09:17,644 --> 00:09:30,078
+00:09:12,170 --> 00:09:24,604
 Tools. Write, ask, check, tidy and share: name and story ideas, lines of succession, data checks, tag clean-up, website, world book and GEDCOM export.
 
 66
-00:09:30,678 --> 00:09:43,548
+00:09:25,204 --> 00:09:38,074
 Data checks that fix. Links to notes that don't exist yet, dates that disagree, people in two places at once, each with a one-click fix.
 
 67
-00:09:44,148 --> 00:09:48,148
+00:09:38,674 --> 00:09:42,674
 Make it yours
 
 68
-00:09:48,148 --> 00:09:56,844
+00:09:42,674 --> 00:09:51,370
 Every view has its Options. One Options button per view, built for that view, with a “?” on every choice.
 
 69
-00:09:58,444 --> 00:10:05,965
+00:09:52,970 --> 00:10:00,491
 The Options button. How the view is drawn lives here, so the toolbar stays short.
 
 70
-00:10:07,565 --> 00:10:15,957
+00:10:02,091 --> 00:10:10,483
 History as one person knew it. Fog of war: show only what one character could have known.
 
 71
-00:10:18,757 --> 00:10:24,844
+00:10:13,283 --> 00:10:19,370
 Card styles and lines. The family tree's own Options: shown here with Portrait cards.
 
 72
-00:10:26,444 --> 00:10:33,531
-Card style. Cards, Compact, Portrait or Chart: the layout resizes to fit the style.
+00:10:20,970 --> 00:10:26,470
+Lines. Rounded, square or curved lines between parents and children.
 
 73
-00:10:36,331 --> 00:10:44,157
-Card styles, live. Cards, Portrait, Chart and Compact: the tree redraws in each style as you pick it.
+00:10:28,070 --> 00:10:35,157
+Relationships on cards. Labels such as Father, Sister or Former wife above each card.
 
 74
-00:10:43,957 --> 00:10:47,457
-Options. All its drawing choices in one panel.
+00:10:37,957 --> 00:10:42,739
+Card styles, live. Pick a style and watch the tree redraw.
 
 75
-00:10:47,457 --> 00:10:59,071
+00:10:45,957 --> 00:10:57,571
 One click, a new layout. The tree resizes to fit each card style.
 
 76
-00:10:59,071 --> 00:11:04,723
+00:10:57,571 --> 00:11:03,223
 Map modes and layers. Choose what the map colours and what it shows.
 
 77
-00:11:06,323 --> 00:11:15,149
+00:11:04,823 --> 00:11:13,649
 Map mode. Colour the lands by realm, title, ruling house, culture or faith, or show the bare terrain.
 
 78
-00:11:16,749 --> 00:11:24,271
+00:11:15,249 --> 00:11:22,771
 Show on the map. Places, names, territories, tiers, routes, campaigns, and an event heat map.
 
 79
-00:11:27,071 --> 00:11:33,158
+00:11:25,571 --> 00:11:31,658
 Only what you use. Switch off any part of UniverseView. Your notes aren't touched.
 
 80
-00:11:34,758 --> 00:11:42,279
+00:11:33,258 --> 00:11:40,779
 Modules. A module you switch off leaves the dashboard, the ribbon and the actions list.
 
 81
-00:11:43,879 --> 00:11:51,401
+00:11:42,379 --> 00:11:49,901
 Back to the defaults. Reset the tab order, every view's options, or every page's cards.
 
 82
-00:11:54,201 --> 00:12:00,288
-Ten themes. Each theme is shown as a live card. Click one to switch.
+00:11:52,701 --> 00:11:59,658
+Ten themes. Ten themes, each shown as a live card, from plain to paper and ink.
 
 83
-00:12:01,888 --> 00:12:10,279
+00:12:01,258 --> 00:12:09,649
 Restyles only UniverseView. Its views, boards, embeds and cards change; the rest of Obsidian keeps your theme.
 
 84
-00:12:13,079 --> 00:12:20,471
-Switch themes, live. Each theme restyles UniverseView at once, with its own type, buttons, tabs and edges.
+00:12:12,449 --> 00:12:17,666
+Switch themes, live. Each brings its own type, buttons, tabs and edges.
 
 85
-00:12:20,271 --> 00:12:44,640
-Manuscript, Journal, Typewriter, Scholar. Click a card and the whole plugin changes with it.
+00:12:17,466 --> 00:12:41,835
+Manuscript, Journal, Typewriter, Scholar. Four of the ten, one click each.
 
 86
-00:12:44,640 --> 00:12:52,031
-Build your own look. Mix any theme's buttons, tabs, edges, icons, headings, fonts, roundness, motion and sounds.
+00:12:41,835 --> 00:12:49,661
+Build your own look. Mix and match the parts of any theme into a look of your own.
 
 87
-00:12:53,631 --> 00:13:00,283
+00:12:51,261 --> 00:12:57,914
 Buttons. Quiet, outlined, filled, pill, stamp, glow, ruled, bracket, glass, pixel and more.
 
 88
-00:13:01,883 --> 00:13:11,579
+00:12:59,514 --> 00:13:09,209
 And more below. Edges, icons, headings, fonts, roundness, surface, motion and sounds; then copy the whole look into another vault.
 
 89
-00:13:14,379 --> 00:13:25,509
+00:13:12,009 --> 00:13:23,140
 Themes, animations and sounds. Cosmos shown. Every view follows Obsidian's light or dark mode; animations and sounds are a switch each.
 
 90
-00:13:26,109 --> 00:13:31,327
+00:13:23,740 --> 00:13:28,957
 Your own calendars. The Gregorian calendar, or any calendar your world uses.
 
 91
-00:13:32,927 --> 00:13:38,709
+00:13:30,557 --> 00:13:36,340
 Calendar by folder. Give each world or era its own calendar.
 
 92
-00:13:40,309 --> 00:13:48,701
+00:13:37,940 --> 00:13:46,331
 Add a calendar. Start from a shape, then rename the months and days to suit your world.
 
 93
-00:13:51,501 --> 00:13:58,892
+00:13:49,131 --> 00:13:56,522
 Maps and kinds of place. Your own map tiles, and a look for every kind of place.
 
 94
-00:14:00,492 --> 00:14:08,448
+00:13:58,122 --> 00:14:06,079
 Kinds of place. City, town, village…: a colour, icon, pin size and layer for each kind.
 
 95
-00:14:10,048 --> 00:14:15,831
+00:14:07,679 --> 00:14:13,461
 Add your own. Add any kind of place your world needs.
 
 96
-00:14:18,631 --> 00:14:29,196
+00:14:16,261 --> 00:14:34,044
+Your world, in one place. Timelines, family trees, maps and more, drawn from the notes you already write. Your notes stay plain Markdown, in your own vault. Use only the parts you need, and give it your world's look.
+
+97
+00:14:34,044 --> 00:14:46,609
 UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.

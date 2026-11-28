@@ -49,7 +49,7 @@ window.SCENES = [
 		line: "Houses, faiths and realms from founding to fall, with their lines of descent.",
 		points: [
 			{ x: 590, y: 238, label: "Lines of descent", text: "Branches drawn from the moment a house or realm split off." },
-			{ x: 1320, y: 193, label: "Today", text: "Groups still standing run to the current year and fade out." },
+			{ x: 1320, y: 193, label: "Still standing", text: "Groups that still exist run to the current year and fade out." },
 			{ x: 1240, y: 150, label: "Not dated yet", text: "Groups without dates are listed, not lost." },
 			{ x: 650, y: 877, label: "Filter by kind", text: "Houses, faiths, languages, other societies." },
 		],
@@ -194,7 +194,7 @@ window.SCENES = [
 	{
 		shot: "set-theme", file: "16-themes", kicker: "Make it yours",
 		title: "Ten themes",
-		line: "Each theme is shown as a live card. Click one to switch.",
+		line: "Ten themes, each shown as a live card, from plain to paper and ink.",
 		points: [
 			{ x: 968, y: 106, label: "Restyles only UniverseView", text: "Its views, boards, embeds and cards change; the rest of Obsidian keeps your theme." },
 			{ x: 500, y: 313, label: "Plain", text: "Obsidian: follows your Obsidian theme and accent, light or dark." },
@@ -204,7 +204,7 @@ window.SCENES = [
 	{
 		shot: "set-buttons", file: "17-build-a-look", kicker: "Make it yours",
 		title: "Build your own look",
-		line: "Mix any theme's buttons, tabs, edges, icons, headings, fonts, roundness, motion and sounds.",
+		line: "Mix and match the parts of any theme into a look of your own.",
 		points: [
 			{ x: 404, y: 100, label: "Buttons", text: "Quiet, outlined, filled, pill, stamp, glow, ruled, bracket, glass, pixel and more." },
 			{ x: 1152, y: 155, label: "Live previews", text: "Every choice is drawn as it will look, before you pick it." },
@@ -274,21 +274,20 @@ window.CLIP_SCENES = [
 		{ at: 3.1, label: "Big tabs", text: "Home, People, Societies, Places, Time, Library, Tools and Settings." },
 		{ at: 13, label: "Small tabs", text: "Each big tab holds its views along the top; any view can also open in its own tab." },
 	] },
-	{ clip: "timeline-zoom", kicker: "Time", title: "Zoom through time", line: "The wheel zooms from centuries to days; drag to pan; switch to Lineage keeping the same years.", notes: [
+	{ clip: "timeline-zoom", kicker: "Time", title: "Zoom through time", line: "From centuries down to days and back, live.", notes: [
 		{ at: 0.5, label: "Scroll to zoom", text: "Rows stay where they are however far you zoom." },
 		{ at: 5.5, label: "Drag to pan", text: "Move along the years." },
-		{ at: 11, label: "Events and Lineage", text: "One switch between the two modes." },
+		{ at: 11, label: "Into Lineage", text: "The same years, now as lines of descent." },
 	] },
 	{ clip: "calendar", kicker: "Time", title: "Go to a date", line: "Type any date in any calendar, and the calendar jumps there.", notes: [
 		{ at: 4, label: "22 August 1485", text: "The Battle of Bosworth Field, with that day's moon." },
 	] },
 	// The clip's pointer steers clear of some Options rows on purpose: while it rests on them the family tree refits
 	// every frame (a plugin bug, not fixed here), which films as flicker.
-	{ clip: "family-styles", kicker: "People", title: "Card styles, live", line: "Cards, Portrait, Chart and Compact: the tree redraws in each style as you pick it.", notes: [
-		{ at: 4.5, label: "Options", text: "All its drawing choices in one panel." },
+	{ clip: "family-styles", kicker: "People", title: "Card styles, live", line: "Pick a style and watch the tree redraw.", notes: [
 		{ at: 8, label: "One click, a new layout", text: "The tree resizes to fit each card style." },
 	] },
-	{ clip: "connections", kicker: "People", title: "A living graph", line: "Notes settle into place, and stay where you drag them. Hover any of them for its card.", notes: [
+	{ clip: "connections", kicker: "People", title: "A living graph", line: "Notes settle into place, and stay where you put them.", notes: [
 		// The themed take starts already settled, so there is no "Settling" note: the first one meets the hover.
 		{ at: 6.5, label: "Drag and hover", text: "Drag a note to move it; its hover card shows family, dates and places." },
 	] },
@@ -298,8 +297,8 @@ window.CLIP_SCENES = [
 	{ clip: "map-play", kicker: "Places", title: "Play history on the map", line: "The time slider runs through the years: pins, borders, battles and journeys appear as they happened.", notes: [
 		{ at: 3, label: "Play", text: "Watch the dates move, or drag the slider yourself." },
 	] },
-	{ clip: "themes", kicker: "Make it yours", title: "Switch themes, live", line: "Each theme restyles UniverseView at once, with its own type, buttons, tabs and edges.", notes: [
-		{ at: 3.5, label: "Manuscript, Journal, Typewriter, Scholar", text: "Click a card and the whole plugin changes with it." },
+	{ clip: "themes", kicker: "Make it yours", title: "Switch themes, live", line: "Each brings its own type, buttons, tabs and edges.", notes: [
+		{ at: 3.5, label: "Manuscript, Journal, Typewriter, Scholar", text: "Four of the ten, one click each." },
 	] },
 	{ clip: "v461-quick-creator", kicker: "New in 4.6.1", title: "One line, a whole note", line: "Click New person, type one line, and the Quick creator fills in the form.", notes: [
 		{ at: 2.5, label: "Every + opens the Quick creator", text: "Already filled in with what the button knew." },

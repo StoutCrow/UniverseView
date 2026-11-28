@@ -168,8 +168,8 @@ export const PAD_BAR = 8;
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
 /** One chord: a low root and its triad, as slow sines and triangles that swell in and fade out, overlapping the next. */
-function padBar(b: Bus, out: AudioNode, at: number, root: number, bar: number, len = PAD_BAR) {
-	const [offset, triad] = PROGRESSION[bar % PROGRESSION.length];
+function padBar(b: Bus, out: AudioNode, at: number, root: number, bar: number, len = PAD_BAR, prog = PROGRESSION) {
+	const [offset, triad] = prog[bar % prog.length];
 	const notes = [root + offset - 12, ...triad.map((s) => root + offset + s)];
 	const lp = b.ctx.createBiquadFilter();
 	lp.type = "lowpass"; lp.frequency.value = 900; lp.Q.value = 0.3;
@@ -189,8 +189,8 @@ function padBar(b: Bus, out: AudioNode, at: number, root: number, bar: number, l
 	});
 }
 
-/** A whole pad from `at` for `dur` seconds, for a video: it fades in and out over 1.5 s at the edges. */
-export function schedulePad(b: Bus, at: number, dur: number, set: string, level: number) {
+/** A whole pad from `at` for `dur` seconds, for a video: it fades in and out over 1.5 s at the edges. `prog` swaps the chords (a video varies them by section). */
+export function schedulePad(b: Bus, at: number, dur: number, set: string, level: number, prog = PROGRESSION) {
 	const root = PAD_ROOT[set] ?? PAD_ROOT.keyboard;
 	const master = b.ctx.createGain();
 	master.gain.setValueAtTime(0.0001, at);
@@ -198,7 +198,7 @@ export function schedulePad(b: Bus, at: number, dur: number, set: string, level:
 	master.gain.setValueAtTime(level, Math.max(at + 1.5, at + dur - 1.5));
 	master.gain.exponentialRampToValueAtTime(0.0001, at + dur);
 	master.connect(b.out);
-	for (let i = 0; at + i * PAD_BAR < at + dur; i++) padBar(b, master, at + i * PAD_BAR, root, i);
+	for (let i = 0; at + i * PAD_BAR < at + dur; i++) padBar(b, master, at + i * PAD_BAR, root, i, PAD_BAR, prog);
 }
 
 /** The pad for a person using the plugin: it plays until stopped, scheduling each chord just ahead. */
