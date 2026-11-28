@@ -4,6 +4,7 @@ import type { EntityType } from "../types";
 import { formatDate } from "../dates/parser";
 import { EVENT_KINDS } from "../index/eventkinds";
 import { namesOf } from "../index/aliases";
+import { societyKindOf } from "../index/nameforms";
 import { creatorFieldsFor, parseQuickAdd, quickAddFrontmatter, withFields, type CreatorField, type QuickAdd } from "../import/quickadd";
 import { factsFromPath, standardTag, standardTagsFor, type TagSample } from "../index/tagrules";
 import { factTag, kindTag, parseTag, tidyKinds } from "../index/tagscheme";
@@ -114,7 +115,8 @@ export class QuickCreator {
 		// A row's own type, changed in the batch, wins.
 		const own = useRow ? this.rowType.get(line) : undefined;
 		if (own) q.type = own;
-		const kind = c?.[4] ?? (q.type === "culture" && /^house\b/i.test(q.name) ? "house" : undefined);
+		// The name's form says the kind when none was chosen: House Tudor, Kingdom of England, Church of England.
+		const kind = c?.[4] ?? (q.type === "culture" ? societyKindOf(q.name) : undefined);
 		return { q, kind };
 	}
 

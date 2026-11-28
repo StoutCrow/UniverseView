@@ -3,6 +3,7 @@ import type { Entity, EntityType } from "../types";
 import { buildFieldAliases, type FieldName } from "../settings";
 import { dropdown, el, entityColor, icon, iconButton, openEntity, showEntityMenu, TYPE_LABELS } from "../render/common";
 import { TextPrompt } from "../ui/TextPrompt";
+import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { UniverseViewBase } from "./base";
 import { asText } from "../index/text";
 
@@ -174,17 +175,24 @@ export class TableView extends UniverseViewBase {
 				s.search = v || undefined;
 				this.draw();
 			});
-			this.spacer();
-			const right = this.group();
-			iconButton(right, "columns-3", "Add a column for another property", () =>
-				new TextPrompt(this.plugin, "Property name (e.g. motto, religion, rank)", "", (name) => {
-					const n = name.trim();
-					if (!n || s.extra.includes(n)) return;
-					s.extra.push(n);
+			optionsButton(left, () => [
+				{ type: "action", label: "Add a column for another property…", icon: "columns-3", run: () =>
+					new TextPrompt(this.plugin, "Property name (e.g. motto, religion, rank)", "", (name) => {
+						const n = name.trim();
+						if (!n || s.extra.includes(n)) return;
+						s.extra.push(n);
+						this.save();
+						this.draw();
+					}).open() },
+				...(s.extra.length ? [{ type: "heading", label: "Added columns" } as OptionEntry] : []),
+				...s.extra.map((p): OptionEntry => ({ type: "toggle", label: p, get: () => s.extra.includes(p), set: (on) => {
+					s.extra = on ? [...s.extra, p] : s.extra.filter((x) => x !== p);
 					this.save();
 					this.draw();
-				}).open(),
-			);
+				} })),
+			]);
+			this.spacer();
+			const right = this.group();
 			iconButton(right, "plus", `New ${(TYPE_LABELS[s.type] ?? s.type).toLowerCase()}`, () => this.plugin.createEntityPrompt({ type: s.type, scope: s.folder || undefined }), "mod-cta-icon");
 		});
 	}
