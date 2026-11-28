@@ -28,6 +28,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### Translation
 - **Settings can be translated.** Its texts, and the dashboard's tab, module and Tools names, read through one list of English texts (`src/i18n/en.ts`); Obsidian's language picks a translation, and anything untranslated stays English. French has its first words; see GitHub issue 1 to help.
 
+### Faster to load
+- **The plugin's files are minified**: `main.js` is about 40% smaller (2.7 MB to 1.6 MB) and `styles.css` about 17% smaller, so Obsidian reads and starts UniverseView faster, on phones most of all. Nothing looks or works differently.
+
 ### Fixes
 - **Max age works with any value.** A person with a `max-age` and no death date is now drawn as a fading bar up to birth plus that many years (or today, if sooner). Before, the max age only decided whether someone was still alive today, so a person born long ago showed as a dot unless the max age reached the present.
 
