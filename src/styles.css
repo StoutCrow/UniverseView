@@ -1862,6 +1862,29 @@ button.universeview-ov-tile:focus-visible .universeview-ov-tile-title {
 @media (max-width: 640px) {
 	.is-mobile .universeview-cal.has-side .universeview-cal-side { display: none; }
 }
+/* Fingers: every control is at least 44px to tap. Small inline marks (the ? help) get a bigger hit area
+   without growing. */
+body.is-mobile .universeview-scope :is(.universeview-chip, .universeview-segment, .clickable-icon, button.universeview-cal-nav, .uv-hub-tab, .uv-lin-chip, .universeview-ov-action, .universeview-dash-stat, .universeview-table-sort, button.mod-cta, .leaflet-control-zoom a) { min-height: 44px; min-width: 44px; }
+/* Rows, fields and lists: 44px tall. Links inside running text stay as they are. */
+body.is-mobile .universeview-scope :is(select.dropdown, input[type="text"], input[type="search"], input:not([type]), .universeview-dash-row, .universeview-dash-rel, .universeview-cal-label, .universeview-cal-goto, .universeview-legend-row, .uv-today-row, button.uv-hub-section, .uv-lin-undated-head) { min-height: 44px; }
+body.is-mobile .leaflet-control-zoom a { display: flex; align-items: center; justify-content: center; }
+/* The calendar fills its pane: its last week sits above Obsidian's floating bar, as do the overview's last lines. */
+body.is-mobile .universeview-cal { box-sizing: border-box; padding-bottom: var(--uv-bottom-inset, 0px); }
+body.is-mobile .universeview-overview { padding-bottom: calc(var(--uv-bottom-inset, 0px) + 16px); }
+body.is-mobile .universeview-scope .universeview-help { position: relative; }
+body.is-mobile .universeview-scope .universeview-help::after { content: ""; position: absolute; inset: -14px; }
+/* The map's tool cluster stays on the one sideways-scrolling row (it wrapped into four rows on phones). */
+body.is-mobile .universeview-toolbar .uv-map-tools:not(#uv-strong) { flex-shrink: 0; flex-wrap: nowrap; }
+body.is-mobile .uv-lin-legend { bottom: calc(var(--uv-bottom-inset, 0px) + 10px); }
+
+/* ---- Dark mode ---- */
+/* Obsidian's faint grey is about 2.9:1 on its dark page, and most themes' dark faint is under 4.5:1: too
+   faint for the counts, dates and labels that use it. In dark mode, inside UniverseView's surfaces, faint
+   is muted text a little towards the page (about 5-6:1), so it keeps each theme's tint. Light mode keeps
+   the themes' own. */
+body.theme-dark .universeview-scope:not(#uv-strong) { --text-faint: color-mix(in srgb, var(--text-muted) 85%, var(--background-primary)); }
+/* Note counts take their type's colour, lifted towards the text so a blue or purple count stays readable. */
+body.theme-dark .universeview-dash-count { color: color-mix(in srgb, var(--dot-color) 60%, var(--text-normal)); }
 /* The report shown when a map doesn't appear. */
 .uv-map-report { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 950; padding: 12px; border-radius: var(--uv-r-lg); background: var(--background-primary); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-l); font-size: var(--font-ui-smaller); }
 .uv-map-report-title { font-weight: 600; font-size: var(--font-ui-small); margin-bottom: 6px; }
