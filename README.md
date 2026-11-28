@@ -1,5 +1,7 @@
 # UniverseView for Obsidian
 
+![UniverseView: timelines, family trees and maps, drawn from your Obsidian notes](docs/media/hero.jpg)
+
 
 > Full disclosure, **this was completely made with AI**. I 'dictated' it, but know jack about coding. It was coded completely by Claude, using different models: Opus 5.5, and Sonnet 5.5 advised by Opus.
 > According to the AI, this plugin has over 550 unit tests and was exercised in a browser test harness. However it has not been reviewed line by line by a human developer. Back up your vault, and use Undo freely: every change UniverseView makes to your notes can be undone (the clock button on any view lists them all).
@@ -7,6 +9,21 @@
 Turn ordinary notes into **timelines, family trees, maps, calendars, organisation charts and more**, for history, genealogy, worldbuilding, fiction and tabletop campaigns. It handles fictional calendars and hand-drawn maps.
 
 Your notes stay plain Markdown: UniverseView only reads properties (frontmatter, and Dataview inline fields if you use Dataview), and writes back only when you edit through it.
+
+<p>
+<img src="docs/media/full/04-timeline.jpg" width="32%" alt="Timeline: lifespans, events and societies as bars">
+<img src="docs/media/full/07-family-tree.jpg" width="32%" alt="Family tree: ancestors, descendants and partners">
+<img src="docs/media/full/11-map.jpg" width="32%" alt="Map: places, journeys, battles and a time slider">
+</p>
+
+**Every feature, with pictures:** the [showcase](docs/SHOWCASE.md).
+
+### Try it in two minutes
+
+1. Install it [with BRAT or by hand](#installing).
+2. The dashboard opens by itself (later: the UniverseView mark, a star with an orbit, in the left ribbon).
+3. On Home, pick **Add a sample world**: the Tudors, with a family tree, a map and a timeline to click through.
+4. Press **+** on any view to add a note of your own. **Undo** takes back anything UniverseView changed.
 
 ## New in 4.6
 
