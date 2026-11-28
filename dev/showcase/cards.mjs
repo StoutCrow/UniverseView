@@ -1,13 +1,39 @@
 // Renders cards.html into pictures: node dev/showcase/cards.mjs [card…]   (no names: all of them)
 // Cards (JPEG at 2x) go to docs/media/; logo files (transparent PNG, plus SVG) and banners to docs/brand/.
 // UV_CDP_PORT gives it a browser of its own beside another render.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+/** Steps frame(t) through one loop at 30 fps, then makes a GIF (two-pass palette, 400 px) and an MP4 of it. */
+async function animate(c, name, file) {
+	const FPS = 30, loop = await c.evaluate("window.LOOP");
+	const dir = mkdtempSync(join(tmpdir(), "uv-anim-"));
+	for (let i = 0; i < loop * FPS; i++) {
+		await c.evaluate(`window.frame(${i / FPS}); 1`);
+		const shot = await c.send("Page.captureScreenshot", { format: "png" });
+		writeFileSync(join(dir, `${String(i).padStart(4, "0")}.png`), Buffer.from(shot.data, "base64"));
+	}
+	const ff = process.env.FFMPEG || "ffmpeg", input = ["-framerate", String(FPS), "-i", join(dir, "%04d.png")];
+	const out = fileURLToPath(new URL(`../../docs/${file}`, import.meta.url));
+	const pal = join(dir, "pal.png"), vf = "scale=400:-1:flags=lanczos";
+	execFileSync(ff, ["-y", "-loglevel", "error", ...input, "-vf", `${vf},palettegen=reserve_transparent=0`, pal]);
+	execFileSync(ff, ["-y", "-loglevel", "error", ...input, "-i", pal, "-lavfi", `${vf} [x]; [x][1:v] paletteuse=dither=none`, "-loop", "0", `${out}.gif`]);
+	execFileSync(ff, ["-y", "-loglevel", "error", ...input, "-vf", "scale=800:-2", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", "-movflags", "+faststart", `${out}.mp4`]);
+	rmSync(dir, { recursive: true, force: true });
+	console.log(`saved docs/${file}.gif and .mp4 (${name}, ${loop} s loop)`);
+}
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ensureBrowser, connect, sleep } from "./cdp.mjs";
 
 // name: [file under docs/, width, height, { png, scale }]
 const CARDS = {
 	hero: ["media/hero.jpg", 1280, 640], // README top and GitHub social preview (kept under 1 MB)
+	"hero-dark": ["media/hero-dark.jpg", 1280, 640], // the README shows it in dark mode (<picture>)
+	// Animated: a loop of frames, made into a GIF and an MP4 (ffmpeg on the PATH, or FFMPEG).
+	"anim": ["brand/logo-animated", 400, 400, { anim: true }],
+	"anim-dark": ["brand/logo-animated-dark", 400, 400, { anim: true }],
 	release: ["media/5.0/release.jpg", 1280, 640],
 	trailer: ["media/5.0/thumb-trailer.jpg", 1280, 720], // YouTube thumbnails
 	tour: ["media/5.0/thumb-tour.jpg", 1280, 720],
@@ -41,6 +67,10 @@ for (const name of wanted) {
 	await c.send("Page.navigate", { url: `${page}?card=${name}` });
 	await sleep(500);
 	await c.evaluate(`Promise.all([...document.images].map((i) => i.decode())).then(() => document.fonts.ready).then(() => 1)`);
+	if (opt.anim) {
+		await animate(c, name, file);
+		continue;
+	}
 	const shot = await c.send("Page.captureScreenshot", opt.png ? { format: "png" } : { format: "jpeg", quality: 86 });
 	const out = new URL(`../../docs/${file}`, import.meta.url);
 	mkdirSync(new URL(".", out), { recursive: true });
