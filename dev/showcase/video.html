@@ -523,10 +523,11 @@ function videoVoice(ac, out, at, k) {
 async function wavOf(ac, peak) {
 	return wavFrom((await ac.startRendering()).getChannelData(0), ac.sampleRate, peak);
 }
+/** PCM as a WAV, levelled so its loudest sample is `peak` (0 keeps the level as it is). */
 function wavFrom(pcm, rate, peak) {
 	let top = 0.0001;
 	for (let i = 0; i < pcm.length; i++) top = Math.max(top, Math.abs(pcm[i]));
-	for (let i = 0; i < pcm.length; i++) pcm[i] *= peak / top;
+	if (peak) for (let i = 0; i < pcm.length; i++) pcm[i] *= peak / top;
 	const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
 	const str = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
 	str(0, "RIFF"); v.setUint32(4, 36 + pcm.length * 2, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -556,30 +557,33 @@ window.renderSound = async (section) => {
 		n++;
 	}
 	window.soundBase64 = await wavOf(fx, 0.35);
-	// The pad: the plugin's own synth chords, with the same chords played on recorded strings and piano over them.
-	const pad = new OfflineAudioContext(1, frames, rate);
-	const music = musicOf(section);
-	UVSound.schedulePad(UVSound.makeBus(pad), 0, len, s.set, 1, music.prog);
-	const synth = (await pad.startRendering()).getChannelData(0);
-	const rms = (x) => { let a = 0; for (let i = 0; i < x.length; i++) a += x[i] * x[i]; return Math.sqrt(a / x.length) || 1; };
-	let top = 0.0001;
-	for (let i = 0; i < synth.length; i++) top = Math.max(top, Math.abs(synth[i]));
-	// As loud as the synth pad alone used to be (levelled to peak at 0.07), whatever is added to it.
-	const loud = (rms(synth) * 0.07) / top;
-	const played = await sampledPad(frames, rate, len, s.set, music);
-	if (played) {
-		// The synth sits under the instruments at half their level (-6 dB).
-		const a = 0.5 / rms(synth), b = 1 / rms(played), sum = new Float32Array(frames);
-		for (let i = 0; i < frames; i++) sum[i] = synth[i] * a + played[i] * b;
-		const k = loud / rms(sum);
-		for (let i = 0; i < frames; i++) sum[i] *= k;
-		let peak = 0;
-		for (let i = 0; i < frames; i++) peak = Math.max(peak, Math.abs(sum[i]));
-		window.padBase64 = wavFrom(sum, rate, Math.min(peak, 0.25));
-	} else window.padBase64 = wavFrom(synth, rate, 0.07);
+	// The pad: this section's stretch of the one score for the whole tour, mixed with gains that are the same for every
+	// section (worked out from the first minute), so the joins neither break nor jump in level.
+	const g = await scoreGains(rate);
+	// Cut on the tour's frame grid, as render.mjs draws the frames, so neighbouring sections meet sample for sample.
+	const from = Math.round(s.start * 30) / 30;
+	const { synth, played } = await scoreWindow(from, from + len, rate);
+	const sum = new Float32Array(synth.length);
+	for (let i = 0; i < sum.length; i++) sum[i] = (synth[i] * g.a + (played ? played[i] * g.b : 0)) * g.k;
+	window.padBase64 = wavFrom(sum, rate, 0); // 0: keep the level as it is
 	window.padInstruments = !!played;
 	return n;
 };
+
+/** Fixed mix gains: from the first minute of the score, the synth 6 dB under the instruments, and the whole as loud as the plugin's synth pad alone (levelled to peak at 0.07). */
+let GAINS = null;
+async function scoreGains(rate) {
+	if (GAINS) return GAINS;
+	const { synth, played } = await scoreWindow(0, Math.min(60, TOTAL), rate);
+	const rms = (x) => { let a = 0; for (let i = 0; i < x.length; i++) a += x[i] * x[i]; return Math.sqrt(a / x.length) || 1; };
+	let top = 0.0001;
+	for (let i = 0; i < synth.length; i++) top = Math.max(top, Math.abs(synth[i]));
+	const loud = (rms(synth) * 0.07) / top;
+	const a = played ? 0.5 / rms(synth) : 0.07 / top, b = played ? 1 / rms(played) : 0;
+	const sum = new Float32Array(synth.length);
+	for (let i = 0; i < sum.length; i++) sum[i] = synth[i] * a + (played ? played[i] * b : 0);
+	return (GAINS = { a, b, k: played ? loud / rms(sum) : 1 });
+}
 
 // ---- Recorded instruments for the pad (CC0: VCSL and VSCO 2 CE; `node dev/showcase/samples.mjs` fetches them into samples/).
 // Without them the pad is the synth alone. The string sections are named an octave below where they sound (measured).
@@ -614,11 +618,40 @@ async function loadSamples(ac) {
 	return (SAMPLES = lib);
 }
 
-/** The section's chords (PAD_BAR seconds each, in the set's key) on strings and piano with its lead, as raw samples, or null without the library. */
-async function sampledPad(frames, rate, len, set, music = MUSIC[0]) {
+// ---- The score: one piece of music for the whole tour, so a section's music is cut from it, never faded in and out.
+// Chords sit on one grid of PAD_BAR-second bars from the start of the tour; each bar takes the chords, key and lead
+// of the section it starts in, so a new section changes chords on the next bar, without a break.
+function barPlan(k) {
+	const T = k * UVSound.PAD_BAR;
+	const sec = Math.max(0, SECTIONS.findLastIndex((s) => s.start <= T + 0.01));
+	const music = musicOf(sec), root = UVSound.PAD_ROOT[SECTIONS[sec].set] ?? UVSound.PAD_ROOT.keyboard;
+	return { T, music, root, chord: music.prog[k % music.prog.length] };
+}
+/** The whole tour's level: it fades in at the very start and out over the end card's fade. */
+const scoreLevel = (T) => Math.min(clamp01(T / 1.5), 1 - ease((T - (TOTAL - END_FADE)) / END_FADE));
+
+/** The score from tour time `from` to `to`: the synth chords and the recorded instruments, each raw (null without the samples). */
+async function scoreWindow(from, to, rate) {
+	// Starts on a bar line at least 12 s early: bars that started before `from` still ring into it.
+	const bar = UVSound.PAD_BAR, ws = Math.max(0, Math.floor((from - 12) / bar) * bar), frames = Math.ceil((to - ws) * rate);
+	const bars = [];
+	for (let k = Math.floor(ws / bar); k * bar < to; k++) bars.push(k);
+	const sy = new OfflineAudioContext(1, frames, rate), bus = UVSound.makeBus(sy), master = sy.createGain();
+	master.connect(bus.out);
+	for (const k of bars) { const p = barPlan(k); UVSound.padBar(bus, master, p.T - ws, p.root, 0, bar, [p.chord]); }
+	const cut = (x) => x.slice(Math.round((from - ws) * rate), Math.round((from - ws) * rate) + Math.ceil((to - from) * rate));
+	const synth = cut((await sy.startRendering()).getChannelData(0));
+	const played = await instruments(bars, ws, frames, rate);
+	const level = (x) => { for (let i = 0; i < x.length; i++) x[i] *= scoreLevel(from + i / rate); return x; };
+	return { synth: level(synth), played: played && level(cut(played)) };
+}
+
+/** The bars' chords on recorded strings and piano, with each section's lead, as raw samples from `ws`; null without the library. */
+async function instruments(bars, ws, frames, rate) {
 	const ac = new OfflineAudioContext(1, frames, rate);
 	const lib = await loadSamples(ac);
 	if (!lib.violins?.length || !lib.cellos?.length || !lib.piano?.length) return null;
+	// Every bar has its own seed, so a bar sounds the same whichever section's window renders it.
 	let seed = 7;
 	const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 	const room = ac.createConvolver(), ir = ac.createBuffer(1, rate * 2.2, rate), d = ir.getChannelData(0);
@@ -626,9 +659,6 @@ async function sampledPad(frames, rate, len, set, music = MUSIC[0]) {
 	room.buffer = ir;
 	const master = ac.createGain(), wet = ac.createGain();
 	wet.gain.value = 0.25; room.connect(wet); wet.connect(master); master.connect(ac.destination);
-	// Fades in and out at the edges of the section, as the synth pad does.
-	master.gain.setValueAtTime(0.0001, 0); master.gain.exponentialRampToValueAtTime(1, 1.5);
-	master.gain.setValueAtTime(1, Math.max(1.5, len - 1.5)); master.gain.exponentialRampToValueAtTime(0.0001, len);
 	/** One note: the nearest recorded one, retuned; it swells in over `attack` and fades over `rel` after `hold`. */
 	const play = (inst, t, m, peak, attack, hold, rel, verb = 0.4) => {
 		const s = lib[inst].reduce((a, b) => (Math.abs(b.midi - m) < Math.abs(a.midi - m) ? b : a));
@@ -640,17 +670,18 @@ async function sampledPad(frames, rate, len, set, music = MUSIC[0]) {
 		if (verb) { const v = ac.createGain(); v.gain.value = verb; g.connect(v); v.connect(room); }
 		src.start(t); src.stop(t + attack + hold + rel + 0.05);
 	};
-	const root = UVSound.PAD_ROOT[set] ?? UVSound.PAD_ROOT.keyboard, bar = UVSound.PAD_BAR;
-	for (let i = 0; i * bar < len; i++) {
-		const t = i * bar, [offset, triad] = music.prog[i % music.prog.length];
+	const bar = UVSound.PAD_BAR, last = Math.floor((TOTAL - 1.5) / bar) - 1;
+	for (const i of bars) {
+		seed = 7 + i * 7919;
+		const { T, music, root, chord: [offset, triad] } = barPlan(i), t = T - ws;
 		const bass = root + offset > 57 ? root + offset - 12 : root + offset;
 		const chord = triad.map((x) => { const m = root + offset + x; return m < 60 ? m + 12 : m; }).sort((a, b) => a - b);
 		// Strings hold the chord, overlapping the next one as the synth chords do; a soft piano marks each change.
 		chord.forEach((m) => play("violins", t, m, 0.35, 1.4, bar - 1.4, 2.2));
 		play("cellos", t, bass, 0.5, 1.2, bar - 1.2, 2.2);
 		[bass - 12, ...chord].forEach((m, k) => play("piano", t + 0.03 * k, m, k ? 0.13 : 0.18, 0.01, 2.5, 3, 0.5));
-		// The section's lead, quiet and slow, so it sits under a voice. The first and last bars stay plain.
-		if (i === 0 || (i + 1) * bar > len - 1.5) continue;
+		// The section's lead, quiet and slow, so it sits under a voice. The tour's first and last bars stay plain.
+		if (i === 0 || i >= last) continue;
 		const tones = [...chord, chord[0] + 12];
 		if (music.lead === "piano" && lib.piano.length) [0, 1, 2, 3, 2, 1, 2, 1].forEach((k, j) => play("piano", t + j, tones[k], j % 2 ? 0.07 : 0.09, 0.01, 0.9, 1.2, 0.45));
 		if (music.lead === "vibes" && lib.vibes?.length) [0, 2, 1, 3].forEach((k, j) => play("vibes", t + j * 2, tones[k], 0.12, 0.01, 1.6, 1.6, 0.5));
