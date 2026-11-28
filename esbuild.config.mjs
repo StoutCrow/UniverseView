@@ -39,7 +39,10 @@ function buildStyles() {
 	const end = own.indexOf("*/", start) + 2;
 	const settings = start >= 0 ? own.slice(start, end) : "";
 	const rest = start >= 0 ? own.slice(0, start) + own.slice(end) : own;
-	fs.writeFileSync("styles.css", `${settings}\n\n/* ---- Leaflet ---- */\n${leaflet}\n\n/* ---- UniverseView ---- */\n${rest}`);
+	const body = `/* ---- Leaflet ---- */\n${leaflet}\n\n/* ---- UniverseView ---- */\n${rest}`;
+	// A release's stylesheet is minified too (Obsidian parses all of it at start-up); the @settings comment stays first, untouched.
+	const css = prod ? esbuild.transformSync(body, { loader: "css", minify: true }).code : body;
+	fs.writeFileSync("styles.css", `${settings}\n\n${css}`);
 }
 
 const stylesPlugin = {
@@ -74,6 +77,9 @@ const context = await esbuild.context({
 	target: ["es2020", "safari15", "ios15"],
 	logLevel: "info",
 	sourcemap: prod ? false : "inline",
+	// A release is minified: about half the size, so Obsidian reads and starts it faster (phones most of all). The
+	// readable source is on GitHub, and `npm run dev` builds an unminified copy with a source map.
+	minify: prod,
 	treeShaking: true,
 	outfile: "main.js",
 	// The version this code is, fixed when it's built: Obsidian may refresh the plugin's manifest from
