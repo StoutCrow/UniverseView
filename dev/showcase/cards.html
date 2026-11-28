@@ -7,21 +7,25 @@
 <meta charset="utf-8">
 <script src="logo.js"></script>
 <style>
+	/* The brand's tokens, the same as the trailer's (docs/brand/BRAND.md). --accent passes 3:1 for the mark and
+	   large text only; small accent words use --accent-text (5.6:1 on paper). */
+	:root { --ink: #14120f; --paper: #f1eee6; --accent: #7c5cff; --accent-text: #5b3fe0; --muted: #6b665c; }
 	html, body { margin: 0; }
-	body { overflow: hidden; position: relative; background: #f1eee7; color: #15130f; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+	body { overflow: hidden; position: relative; background: var(--paper); color: var(--ink); font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+	body.dark { background: var(--ink); color: var(--paper); }
 	.words { position: absolute; display: flex; flex-direction: column; justify-content: center; }
-	.mark { color: #7b5cf6; }
+	.mark { color: var(--accent); }
 	h1 { font-weight: 800; letter-spacing: -0.02em; line-height: 1; margin: 0; }
-	h1 em { font-style: normal; color: #7b5cf6; }
+	h1 em, .accent { font-style: normal; color: var(--accent); }
 	.line { margin: 0; line-height: 1.3; }
-	.small { color: #5b5750; margin: 0; }
-	.small b, .accent { color: #7b5cf6; font-weight: 600; }
+	.small { color: var(--muted); margin: 0; }
+	.small b { color: var(--accent-text); font-weight: 600; }
 	ul { list-style: none; padding: 0; margin: 0; }
 	li { padding-left: 1.1em; position: relative; line-height: 1.3; }
-	li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.42em; height: 0.42em; border-radius: 50%; background: #7b5cf6; }
-	.pill { display: inline-block; background: #15130f; color: #f1eee7; border-radius: 999px; font-weight: 700; }
+	li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 0.42em; height: 0.42em; border-radius: 50%; background: var(--accent); }
+	.pill { display: inline-block; background: var(--ink); color: var(--paper); border-radius: 999px; font-weight: 700; }
 	/* Each picture cropped to what it shows: object-view-box insets are in the 2880 x 1800 still's pixels. */
-	.shot { position: absolute; object-fit: cover; border-radius: 10px; border: 1px solid rgba(21, 19, 15, 0.16); box-shadow: 0 8px 24px rgba(21, 19, 15, 0.12); }
+	.shot { position: absolute; object-fit: cover; border-radius: 10px; border: 1px solid rgba(20, 18, 15, 0.16); box-shadow: 0 8px 24px rgba(20, 18, 15, 0.12); }
 	.c-family { object-view-box: inset(640px 58px 400px 475px); }
 	.c-map { object-view-box: inset(300px 700px 420px 800px); }
 	.c-time { object-view-box: inset(380px 620px 300px 640px); }
@@ -36,10 +40,18 @@ const CROP = {
 	// Whole pictures in four different themes, for the tour: it shows all of it, looks included.
 	overview: ["notebook/overview", "c-whole"], library: ["neon/library", "c-whole"], tree: ["woodcut/family", "c-whole"], mapopts: ["glass/opt-map", "c-whole"],
 };
-const SIZE = { hero: [1280, 640], release: [1280, 640], trailer: [1280, 720], tour: [1280, 720], square: [1080, 1080] };
+const SIZE = {
+	hero: [1280, 640], release: [1280, 640], trailer: [1280, 720], tour: [1280, 720], square: [1080, 1080],
+	// Logo files (transparent): the mark alone in three colours, and the mark with the name, for light and dark grounds.
+	"logo": [512, 512], "logo-ink": [512, 512], "logo-paper": [512, 512], "lockup": [1200, 300], "lockup-dark": [1200, 300],
+	// Banners: YouTube channel art (everything that matters inside the 1546 x 423 middle every device shows) and the X header.
+	"yt-banner": [2560, 1440], "x-header": [1500, 500], avatar: [400, 400],
+};
 const card = new URLSearchParams(location.search).get("card") || "hero";
 const [W, H] = SIZE[card];
 Object.assign(document.body.style, { width: `${W}px`, height: `${H}px` });
+if (/^(logo|lockup)/.test(card)) document.body.style.background = "transparent";
+if (card === "yt-banner" || card === "lockup-dark" || card === "avatar") document.body.classList.add("dark");
 const add = (html) => document.body.insertAdjacentHTML("beforeend", html);
 const mark = (px) => `<svg class="mark" viewBox="0 0 100 100" style="width:${px}px;height:${px}px">${LOGO_SVG}</svg>`;
 const shot = (name, x, y, w, h) => add(`<img class="shot ${CROP[name][1]}" src="raw/${CROP[name][0]}.png" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">`);
@@ -79,6 +91,27 @@ if (card === "tour") {
 		<div style="display:flex;align-items:center;gap:14px">${mark(48)}<span style="font-size:30px">UniverseView <span class="accent">5.0</span> for Obsidian</span></div>`);
 	const [x, y, w, h, gap] = [700, 110, 520, 500, 16], cw = (w - gap) / 2, ch = (h - gap) / 2;
 	["overview", "library", "tree", "mapopts"].forEach((n, i) => shot(n, x + (i % 2) * (cw + gap), y + Math.floor(i / 2) * (ch + gap), cw, ch));
+}
+if (card.startsWith("logo")) {
+	// Clear space: the mark sits inside a 10% margin on every side.
+	const colour = { "logo": "var(--accent)", "logo-ink": "var(--ink)", "logo-paper": "var(--paper)" }[card];
+	add(`<svg viewBox="0 0 100 100" style="position:absolute;inset:${W * 0.1}px;color:${colour}">${LOGO_SVG}</svg>`);
+}
+// Profile picture: the mark on ink, kept inside the middle 64% so a circle crop never cuts it.
+if (card === "avatar") add(`<svg class="mark" viewBox="0 0 100 100" style="position:absolute;inset:${W * 0.18}px">${LOGO_SVG}</svg>`);
+if (card.startsWith("lockup")) {
+	add(`<div style="position:absolute;inset:0;display:flex;align-items:center;gap:40px;padding:0 60px">${mark(200)}<h1 style="font-size:150px">UniverseView</h1></div>`);
+}
+if (card === "yt-banner") {
+	// The safe area: 1546 x 423, centred.
+	add(`<div style="position:absolute;left:${(W - 1546) / 2}px;top:${(H - 423) / 2}px;width:1546px;height:423px;display:flex;align-items:center;gap:56px">
+		${mark(260)}<div><h1 style="font-size:150px">UniverseView</h1><p class="line" style="font-size:52px;margin-top:22px;color:var(--paper)">Your notes, drawn as a world. <span class="accent">For Obsidian.</span></p></div></div>`);
+}
+if (card === "x-header") {
+	// X covers the lower left with the profile picture (about x < 400, y > 300 here): nothing goes there.
+	words(430, 0, 540, H, `<h1 style="font-size:62px">UniverseView <em>5.0</em></h1>
+		<p class="line" style="font-size:27px;margin-top:16px">Timelines, family trees and maps, drawn from your Obsidian notes.</p>`);
+	trio(1000, 50, 460, 400);
 }
 if (card === "square") {
 	words(80, 70, 920, 330, `<div style="display:flex;align-items:center;gap:22px">${mark(88)}<h1 style="font-size:92px">UniverseView <em>5.0</em></h1></div>

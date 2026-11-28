@@ -16,6 +16,8 @@ Your notes stay plain Markdown: UniverseView only reads properties (frontmatter,
 <img src="docs/media/full/11-map.jpg" width="32%" alt="Map: places, journeys, battles and a time slider">
 </p>
 
+![Scroll to zoom from centuries to years, drag along the timeline, then switch to Lineage](docs/media/demo-timeline.gif)
+
 **Every feature, with pictures:** the [showcase](docs/SHOWCASE.md).
 
 ### Try it in two minutes
@@ -530,6 +532,9 @@ Two features are modelled on other community plugins, and they deserve the credi
 - **Iconic** by [Holo](https://github.com/gfxholo) ([obsidian-iconic](https://github.com/gfxholo/iconic)): icons on notes in the file explorer and search, and an icon picker for any note.
 
 UniverseView's code for these was written separately rather than copied, but the concepts and the way they work are theirs. If you want only those features, use their plugins: they do them more fully.
+
+Writing about UniverseView? The logo, colours, pictures and ready-made descriptions are in the [brand kit](docs/brand/BRAND.md).
+
 ## Existing vaults: no rewriting needed
 
 UniverseView reads the formats you may already use:
