@@ -2048,8 +2048,6 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const both = addForm(addForm([], "King {name}"), "{name} the Great");
 	eq([applyForms(both, "Henry"), addForm(both, "Lord {name}"), addForm(["Kingdom of {name}"], "{name} Dynasty"), applyForms(["Kingdom of {name}", "{name} Dynasty"], "England"), addForm(["The {name} Empire"], "Kingdom of {name}")], ["King Henry the Great", ["{name} the Great", "Lord {name}"], ["Kingdom of {name}", "{name} Dynasty"], "Kingdom of England Dynasty", ["Kingdom of {name}"]], "name forms: a prefix and a suffix go together, two prefixes do not");
 }
-console.log(`${passed} passed, ${failed} failed`);
-if (failed) process.exit(1);
 {
 	// A renamed theme: an old id (in settings, a saved theme or a pasted look) becomes the new one; others are untouched.
 	eq([currentThemeId("starfield"), currentThemeId("cosmos"), currentThemeId("neon"), currentThemeId(undefined)], ["cosmos", "cosmos", "neon", undefined], "themes: Starfield's old id becomes Cosmos");
@@ -2058,3 +2056,5 @@ if (failed) process.exit(1);
 	eq(s.theme, "cosmos", "themes: a look copied from an older vault still finds the renamed theme");
 	eq(savedLooks({ id: "x", name: "Mine", look: { theme: "starfield" } }).base.id, "cosmos", "themes: a saved theme built on Starfield starts from Cosmos");
 }
+console.log(`${passed} passed, ${failed} failed`);
+if (failed) process.exit(1);
