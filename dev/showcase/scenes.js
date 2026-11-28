@@ -270,7 +270,7 @@ window.SCENES = [
 // video holds a clip's first frame under its opening card until the first note is due, so set that one to the
 // moment its action starts.
 window.CLIP_SCENES = [
-	{ clip: "tour-tabs", kicker: "Find your way", title: "One dashboard", line: "Every view lives behind big tabs down the side, in one Obsidian tab.", notes: [
+	{ clip: "tour-tabs", pad: 3.347, kicker: "Find your way", title: "One dashboard", line: "Every view lives behind big tabs down the side, in one Obsidian tab.", notes: [
 		{ at: 3.1, label: "Big tabs", text: "Home, People, Societies, Places, Time, Library, Tools and Settings." },
 		{ at: 13, label: "Small tabs", text: "Each big tab holds its views along the top; any view can also open in its own tab." },
 	] },
@@ -284,14 +284,14 @@ window.CLIP_SCENES = [
 	] },
 	// The clip's pointer steers clear of some Options rows. The refit-every-frame it avoided came from the harness
 	// (an `[aria-label]:hover { position: relative }` rule in dev/harness.html, removed for 5.0), not the plugin.
-	{ clip: "family-styles", kicker: "People", title: "Card styles, live", line: "Pick a style and watch the tree redraw.", notes: [
+	{ clip: "family-styles", pad: 0.462, kicker: "People", title: "Card styles, live", line: "Pick a style and watch the tree redraw.", notes: [
 		{ at: 8, label: "One click, a new layout", text: "The tree resizes to fit each card style." },
 	] },
-	{ clip: "connections", kicker: "People", title: "A living graph", line: "Notes settle into place, and stay where you put them.", notes: [
+	{ clip: "connections", pad: 0.312, kicker: "People", title: "A living graph", line: "Notes settle into place, and stay where you put them.", notes: [
 		// The themed take starts already settled, so there is no "Settling" note: the first one meets the hover.
 		{ at: 6.5, label: "Drag and hover", text: "Drag a note to move it; its hover card shows family, dates and places." },
 	] },
-	{ clip: "how-related", kicker: "People", title: "How are they related?", line: "Pick any two people and UniverseView names the relationship and shows the path.", notes: [
+	{ clip: "how-related", pad: -0.018, kicker: "People", title: "How are they related?", line: "Pick any two people and UniverseView names the relationship and shows the path.", notes: [
 		{ at: 12.8, label: "Arthur Tudor is Elizabeth I's uncle", text: "Through Henry VII and Henry VIII." },
 	] },
 	{ clip: "map-play", kicker: "Places", title: "Play history on the map", line: "The time slider runs through the years: pins, borders, battles and journeys appear as they happened.", notes: [
@@ -305,7 +305,7 @@ window.CLIP_SCENES = [
 		{ at: 6, label: "Type naturally", text: "Name, year, parents and house, read as you type." },
 		{ at: 14, label: "Nicknames", text: "New in 4.6.1, with Number; a nickname is also an alias." },
 	] },
-	{ clip: "v461-creature", kicker: "New in 4.6.1", title: "Objects and creatures", line: "Start a line with the word creature or object, and the Quick creator switches to that type.", notes: [
+	{ clip: "v461-creature", pad: 0.161, kicker: "New in 4.6.1", title: "Objects and creatures", line: "Start a line with the word creature or object, and the Quick creator switches to that type.", notes: [
 		{ at: 2.5, label: "creature: Wyvern, found in Wales", text: "Names with a sword, crown or dragon in them are recognised too." },
 	] },
 	{ clip: "v461-name-forms", kicker: "New in 4.6.1", title: "Name forms you can tick", line: "Pick Realm, type the name, then tick a form; “The” is its own tick, and Custom… takes your own.", notes: [
