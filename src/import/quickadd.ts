@@ -136,6 +136,9 @@ export function parseQuickAdd(text: string, ctx: QuickAddContext): QuickAdd {
 				if (known?.type === "place") out.places.push(known.name);
 				else out.cultures.push(known?.name ?? n);
 			}
+		} else if ((m = p.match(/^(?:found|seen|lives?|living|dwells?|dwelling|kept|held|stored|hidden)\s+(?:in|at|on|near)\s+(.+)$/i))) {
+			// "found in Wales" (a creature), "kept at the Tower" (an object): where it is.
+			out.places.push(...names(m[1]).map((n) => ctx.find(n)?.name ?? n));
 		} else if ((m = p.match(/^(?:at|in|near|on|outside|inside|within)\s+(.+)$/i))) {
 			if (ctx.isDate(m[1])) out.date ??= m[1].trim();
 			else out.places.push(...names(m[1]).map((n) => ctx.find(n)?.name ?? n));
