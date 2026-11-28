@@ -403,7 +403,7 @@ export async function printView(app: App, target: HTMLElement, name: string) {
 		win.document.body.appendChild(holder);
 		// The print window is a page of its own (not Obsidian's): its few styles go in its own stylesheet.
 		// Made here and moved in with the picture.
-		const sheet = new (win as unknown as typeof globalThis).CSSStyleSheet();
+		const sheet = new (win as unknown as typeof window).CSSStyleSheet();
 		sheet.replaceSync("@page { margin: 12mm; } body { margin: 0; } svg { display: block; max-width: 100%; }");
 		win.document.adoptedStyleSheets = [sheet];
 		window.setTimeout(() => win.print(), 300);
