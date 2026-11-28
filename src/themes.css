@@ -80,8 +80,8 @@ body.universeview-theme-archive .universeview-hc-thumb {
 	box-shadow: 0 0 0 3px var(--background-primary), 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
-/* ---- Starfield: science fiction (always dark) ---- */
-body.universeview-theme-starfield {
+/* ---- Cosmos: science fiction (always dark) ---- */
+body.universeview-theme-cosmos {
 	--uv-t-folder: #38d1ff;
 	--universeview-theme-accent: #38d1ff;
 	--universeview-theme-event: #38d1ff;
@@ -89,7 +89,7 @@ body.universeview-theme-starfield {
 	--universeview-theme-culture: #c48bff;
 	--universeview-theme-place: #ffb547;
 }
-body.universeview-theme-starfield .universeview-scope, body.universeview-theme-starfield.uv-scope-app {
+body.universeview-theme-cosmos .universeview-scope, body.universeview-theme-cosmos.uv-scope-app {
 	--background-primary: #060a14;
 	--background-primary-alt: #0a1020;
 	--background-secondary: #0c1426;
@@ -114,7 +114,7 @@ body.universeview-theme-starfield .universeview-scope, body.universeview-theme-s
 	color: var(--text-normal);
 	font-family: var(--font-interface);
 }
-body.universeview-theme-starfield .universeview-view-body::before {
+body.universeview-theme-cosmos .universeview-view-body::before {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -126,37 +126,37 @@ body.universeview-theme-starfield .universeview-view-body::before {
 		radial-gradient(1px 1px at 260px 40px, #fff, transparent), radial-gradient(1px 1px at 180px 260px, #e0e8ff, transparent);
 	background-size: 300px 300px;
 }
-body.universeview-theme-starfield .universeview-ov-title,
-body.universeview-theme-starfield .universeview-module-title,
-body.universeview-theme-starfield .universeview-ov-tile-title,
-body.universeview-theme-starfield .universeview-hc-eyebrow,
-body.universeview-theme-starfield .universeview-ov-panel-head h3 {
+body.universeview-theme-cosmos .universeview-ov-title,
+body.universeview-theme-cosmos .universeview-module-title,
+body.universeview-theme-cosmos .universeview-ov-tile-title,
+body.universeview-theme-cosmos .universeview-hc-eyebrow,
+body.universeview-theme-cosmos .universeview-ov-panel-head h3 {
 	text-transform: uppercase;
 	letter-spacing: 0.12em;
 }
-body.universeview-theme-starfield .universeview-tl-dot {
+body.universeview-theme-cosmos .universeview-tl-dot {
 	box-shadow: 0 0 0 1px var(--item-color), 0 0 10px var(--item-color);
 }
-body.universeview-theme-starfield .universeview-pin-dot {
+body.universeview-theme-cosmos .universeview-pin-dot {
 	box-shadow: 0 0 0 1px var(--pin-color), 0 0 12px var(--pin-color);
 }
-body.universeview-theme-starfield .universeview-tl-bar {
+body.universeview-theme-cosmos .universeview-tl-bar {
 	box-shadow: 0 0 12px color-mix(in srgb, var(--item-color) 35%, transparent);
 }
-body.universeview-theme-starfield .universeview-card,
-body.universeview-theme-starfield .universeview-module,
-body.universeview-theme-starfield .universeview-ov-panel,
-body.universeview-theme-starfield button.universeview-ov-tile {
+body.universeview-theme-cosmos .universeview-card,
+body.universeview-theme-cosmos .universeview-module,
+body.universeview-theme-cosmos .universeview-ov-panel,
+body.universeview-theme-cosmos button.universeview-ov-tile {
 	background: linear-gradient(180deg, rgba(20, 34, 64, 0.6), rgba(8, 14, 28, 0.75));
 }
-body.universeview-theme-starfield .universeview-card:hover,
-body.universeview-theme-starfield .universeview-module:hover {
+body.universeview-theme-cosmos .universeview-card:hover,
+body.universeview-theme-cosmos .universeview-module:hover {
 	box-shadow: var(--universeview-shadow-lift);
 }
-body.universeview-theme-starfield:not(.uv-map-plain) .universeview-map .leaflet-tile-pane {
+body.universeview-theme-cosmos:not(.uv-map-plain) .universeview-map .leaflet-tile-pane {
 	filter: invert(1) hue-rotate(185deg) brightness(0.85) contrast(1.1) saturate(0.6);
 }
-body.universeview-theme-starfield .universeview-net-link {
+body.universeview-theme-cosmos .universeview-net-link {
 	stroke-opacity: 0.6;
 }
 

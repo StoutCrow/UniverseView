@@ -418,7 +418,7 @@ export type FontStyle = "book" | "chancery" | "blackletter" | "humanist" | "mode
 export type IconStyle = "hairline" | "light" | "regular" | "bold" | "heavy";
 export type HeadingStyle = "plain" | "ruled" | "flourish" | "smallcaps" | "capitals" | "boxed" | "brackets" | "wavy";
 export type TactilePart = "keys" | "toolbar" | "fields" | "tabs" | "panels" | "headings" | "icons" | "folders";
-export type ThemeId ="obsidian" | "archive" | "starfield" | "scholar" | "atelier" | "manuscript" | "notebook" | "journal" | "neon" | "typewriter" | "woodcut" | "watercolor" | "glass" | "neumorph" | "brutalist" | "desktop" | "synth";
+export type ThemeId ="obsidian" | "archive" | "cosmos" | "scholar" | "atelier" | "manuscript" | "notebook" | "journal" | "neon" | "typewriter" | "woodcut" | "watercolor" | "glass" | "neumorph" | "brutalist" | "desktop" | "synth";
 export type MotionId = "off" | "snappy" | "smooth" | "relaxed" | "bouncy";
 /** What pin and legend colours mean: the realm on top, the direct liege, the holder's house, a group, the kind of place, or one colour ("region" is the old name for "realm"). */
 export type PinColorBy = "realm" | "liege" | "house" | "culture" | "category" | "region" | "type";
