@@ -168,7 +168,7 @@ export const PAD_BAR = 8;
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
 /** One chord: a low root and its triad, as slow sines and triangles that swell in and fade out, overlapping the next. */
-function padBar(b: Bus, out: AudioNode, at: number, root: number, bar: number, len = PAD_BAR, prog = PROGRESSION) {
+export function padBar(b: Bus, out: AudioNode, at: number, root: number, bar: number, len = PAD_BAR, prog = PROGRESSION) {
 	const [offset, triad] = prog[bar % prog.length];
 	const notes = [root + offset - 12, ...triad.map((s) => root + offset + s)];
 	const lp = b.ctx.createBiquadFilter();
