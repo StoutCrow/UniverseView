@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- The README's hero and GitHub's social preview (1280 x 640): `node dev/showcase/hero.mjs`. Pictures come from
+     the themed stills in raw/ (themed.mjs), in the trailer's end-card look: cream, the mark, the name. -->
+<html>
+<head>
+<meta charset="utf-8">
+<script src="logo.js"></script>
+<style>
+	html, body { margin: 0; }
+	body { width: 1280px; height: 640px; overflow: hidden; position: relative; background: #f1eee7; color: #15130f; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
+	.words { position: absolute; left: 72px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; }
+	.mark { width: 84px; height: 84px; color: #7b5cf6; margin-bottom: 18px; }
+	h1 { font-size: 74px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; margin: 0 0 22px; }
+	.line { font-size: 27px; line-height: 1.35; margin: 0 0 26px; }
+	.small { font-size: 18px; color: #5b5750; margin: 0; }
+	.small b { color: #7b5cf6; font-weight: 600; }
+	/* Each picture cropped to what it shows (object-view-box insets are in the 2880 x 1800 still's pixels), so no app chrome repeats. */
+	.shot { position: absolute; object-fit: cover; border-radius: 10px; border: 1px solid rgba(21, 19, 15, 0.16); box-shadow: 0 8px 24px rgba(21, 19, 15, 0.12); }
+	.family { left: 610px; top: 96px; width: 610px; height: 210px; object-view-box: inset(640px 58px 400px 475px); }
+	.map { left: 610px; top: 326px; width: 295px; height: 218px; object-view-box: inset(300px 700px 420px 800px); }
+	.time { left: 925px; top: 326px; width: 295px; height: 218px; object-view-box: inset(380px 620px 300px 640px); }
+</style>
+</head>
+<body>
+	<div class="words">
+		<svg class="mark" viewBox="0 0 100 100" id="mark"></svg>
+		<h1>UniverseView</h1>
+		<p class="line">Timelines, family trees and maps, drawn from your Obsidian notes.</p>
+		<p class="small">Worldbuilding · history · genealogy · <b>free</b></p>
+	</div>
+	<img class="shot family" src="raw/woodcut/family.png">
+	<img class="shot map" src="raw/watercolor/map.png">
+	<img class="shot time" src="raw/typewriter/timeline.png">
+	<script>document.getElementById("mark").innerHTML = LOGO_SVG;</script>
+</body>
+</html>
