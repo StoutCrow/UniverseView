@@ -25,6 +25,16 @@ Your notes stay plain Markdown: UniverseView only reads properties (frontmatter,
 3. On Home, pick **Add a sample world**: the Tudors, with a family tree, a map and a timeline to click through.
 4. Press **+** on any view to add a note of your own. **Undo** takes back anything UniverseView changed.
 
+## New in 5.0
+
+**Every + opens the New note window**, filled in with what the button knew, and it reads names the way you write them: *Kingdom of England* is a realm, *Henry VII, King of England* offers *Henry VII Tudor*. The **Quick creator** (the inspector's **+**, or Ctrl+Alt+Q) knows the same forms.
+
+**One Options button on every view**, the Library, Table and Realms included, with a **?** on each choice saying what it does.
+
+**Steadier timelines**: long bars stay put while you pan, and a life known only to have lasted *at least* to a year fades out instead of stopping.
+
+**Cosmos** (once Starfield), framed panels with room inside, optional interface sounds, and a smaller, faster-loading plugin. The full list is in the [changelog](CHANGELOG.md).
+
 ## New in 4.6
 
 **A New note window that fits each kind.** One button per type with its kinds under it: a realm, house, people, language, faith or organisation each ask their own questions. Tick name forms (*Kingdom of ...*, *House ...*, *The ... people*, *Dr. ...*), or type a name already dressed and it is read back. *King Henry I the Bold* offers *Henry I Whitmore the Bold* from the house you chose, and a form you write yourself is kept under Custom.
