@@ -113,6 +113,36 @@ export abstract class UniverseViewBase extends ItemView {
 			menu.addItem((i) => i.setTitle("Shortcuts…").setIcon("keyboard").onClick(() => new ShortcutsModal(this.plugin).open()));
 			menu.showAtMouseEvent(evt);
 		});
+		this.watchToolbarLines();
+	}
+
+	private toolbarWatch?: ResizeObserver;
+	private toolbarWidth = 0;
+
+	/**
+	 * A group of buttons wears a line on its left to set it apart from the group before. Where the toolbar
+	 * wraps, a group starting a new line would keep that line with nothing before it: such groups are
+	 * marked `is-line-start` (and drop it), again whenever the toolbar's width changes.
+	 */
+	private watchToolbarLines() {
+		const mark = () => {
+			for (const g of Array.from(this.toolbar.querySelectorAll<HTMLElement>(".universeview-toolbar-group"))) g.removeClass("is-line-start");
+			for (const g of Array.from(this.toolbar.querySelectorAll<HTMLElement>(".universeview-toolbar-group"))) {
+				const prev = g.previousElementSibling as HTMLElement | null;
+				if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 4) g.addClass("is-line-start");
+			}
+		};
+		mark();
+		if (this.toolbarWatch) return;
+		// Only a change of width can move groups between lines (marking changes the height, not the width).
+		this.toolbarWatch = new ResizeObserver(() => {
+			const w = this.toolbar.clientWidth;
+			if (w === this.toolbarWidth) return;
+			this.toolbarWidth = w;
+			mark();
+		});
+		this.toolbarWatch.observe(this.toolbar);
+		this.register(() => this.toolbarWatch?.disconnect());
 	}
 
 	/** Which settings tab belongs to this view (maps → Maps & realms, timelines → Time…). */
