@@ -503,6 +503,8 @@ export class MapView extends UniverseViewBase {
 				["coast", "waves", "Find coasts and save them as areas or lines", () => void this.renderer?.startCoast()],
 				["trace", "spline", "Trace roads and rivers as routes", () => void this.renderer?.startTraceLines()],
 				["borders", "land-plot", "Borders from seats: share the land between groups", () => void this.renderer?.startBorders()],
+				making && [undefined, "palette", "Land cover from the map's colours", () => void this.renderer?.importCover()],
+				making && ["symbols", "scan-eye", "Find all like this: symbols to markers or land cover", () => void this.renderer?.startSymbols()],
 			]);
 			// One click to use the last tool again (the menus above stay for choosing another).
 			this.repeatBtn = labelled(tools, "rotate-cw", "Again", "Repeat the last tool", false);

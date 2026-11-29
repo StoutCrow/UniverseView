@@ -326,6 +326,8 @@ export interface UniverseViewSettings {
 	fillGaps?: number;
 	/** Fill by colour: how different a colour may be (2–60). */
 	fillTolerance?: number;
+	/** Map making's Find all like this: how alike a symbol must be (50 loose … 95 near-copies). */
+	symbolMatch?: number;
 	/** Simplify's starting strength (screen pixels a corner may sit off the line). */
 	simplifyPx?: number;
 	/** How far (screen pixels) a corner may sit off the line and be dropped while making borders (fill, brush, expand); 0 keeps every corner. */

@@ -17,7 +17,7 @@ export const hex = (rgb: [number, number, number]) => "#" + rgb.map((n) => Math.
  * are left out, as are colours covering too little to be a realm. Each colour is then traced into
  * outlines, scaled up to the full picture.
  */
-export function findColourAreas(img: Raster, scale: number, opts: { minShare?: number; tolerance?: number; max?: number } = {}): ColourArea[] {
+export function findColourAreas(img: Raster, scale: number, opts: { minShare?: number; tolerance?: number; max?: number; keepGreys?: boolean } = {}): ColourArea[] {
 	const { width: w, height: h, data } = img;
 	const minShare = opts.minShare ?? 0.004;
 	const tol = opts.tolerance ?? 34;
@@ -35,7 +35,8 @@ export function findColourAreas(img: Raster, scale: number, opts: { minShare?: n
 			const hi = Math.max(r, g, b);
 			const lo = Math.min(r, g, b);
 			// Paper, ink and grey borders aren't realms.
-			if (hi - lo < 28 || hi < 40 || lo > 235) continue;
+			// (Land cover keeps greys and white: mountains and ice. Ink and shadow are left out either way.)
+			if (hi < 40 || (!opts.keepGreys && (hi - lo < 28 || lo > 235))) continue;
 			const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
 			const c = counts.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
 			c.n++;

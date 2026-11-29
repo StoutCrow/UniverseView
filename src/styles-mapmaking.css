@@ -53,3 +53,10 @@
 .universeview-legend-row.is-static { display: flex; align-items: center; gap: 8px; padding: 2px 6px; }
 .universeview-legend-swatch.is-land, .universeview-legend-swatch.is-cover { border-radius: 3px; }
 .universeview-legend-swatch.is-cover { opacity: 0.8; }
+
+/* Find all like this: each find ringed (green), a left-out one dashed red. */
+.uv-match { stroke: #1d7a3a; fill: #1d7a3a; fill-opacity: 0.15; cursor: pointer; }
+.uv-match.is-off { stroke: #b03a2e; stroke-dasharray: 3 3; fill-opacity: 0; }
+.universeview-fill-control.is-hidden, .universeview-banner-toggle.is-hidden { display: none; }
+/* Land cover from colours: closeness and softening above the list. */
+.uv-cimport-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }

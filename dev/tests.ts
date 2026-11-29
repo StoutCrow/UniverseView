@@ -24,6 +24,7 @@ import { CHARGE_NAMES, chargeText } from "../src/armoria/charges/index";
 import { inflateRaw } from "../src/armoria/inflate";
 import { applyStroke, coverSummary, labelHeight, labelLine, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers } from "../src/index/mapmaking";
 import { ringArea } from "../src/index/geometry";
+import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
 import * as fs from "fs";
 import * as zlib from "zlib";
 import * as crypto from "crypto";
@@ -2237,6 +2238,42 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(readMarkers([...writeMarkers([{ kind: "ruin", at: [10, 20], name: "Old Keep", note: "[[Old Keep]]" }]), { kind: "volcano", at: "1,1" }, { kind: "mine" }]), [{ kind: "ruin", at: [10, 20], name: "Old Keep", note: "[[Old Keep]]" }, { kind: "other", at: [1, 1] }], "map making: markers read back; unknown kinds are other; no place, no marker");
 	eq([markerLink("[[Old Keep|the keep]]"), markerLink("Old Keep"), markerLink("")], ["Old Keep", "Old Keep", undefined], "map making: a marker's note link");
 	eq(coverSummary(cover).map((x) => x.kind.id), ["forest", "desert"], "map making: the legend lists kinds present, in their order");
+}
+{
+	// Reading the picture: colours to land cover kinds, a fill through texture, and "find all like this".
+	const W = 120;
+	const H = 80;
+	const img = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4) };
+	const put = (x: number, y: number, [r, g, b]: number[]) => img.data.set([r, g, b, 255], (y * W + x) * 4);
+	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) put(x, y, x < 60 ? [60, 130, 60] : [220, 190, 120]);
+	// A textured forest: every other pixel lighter.
+	for (let y = 0; y < H; y++) for (let x = 0; x < 60; x++) if ((x + y) % 2) put(x, y, [90, 160, 80]);
+	// Five mountain stamps (an inverted V, 9 wide) on the desert, and one cross that is not a mountain.
+	const stamp = (cx: number, cy: number) => {
+		for (let i = 0; i <= 4; i++) {
+			put(cx - 4 + i, cy + 4 - i * 2, [40, 30, 20]);
+			put(cx - 4 + i, cy + 3 - i * 2, [40, 30, 20]);
+			put(cx + 4 - i, cy + 4 - i * 2, [40, 30, 20]);
+			put(cx + 4 - i, cy + 3 - i * 2, [40, 30, 20]);
+		}
+	};
+	const peaks: [number, number][] = [[70, 15], [90, 20], [108, 14], [75, 50], [100, 60]];
+	for (const [x, y] of peaks) stamp(x, y);
+	for (let i = -4; i <= 4; i++) {
+		put(85 + i, 40, [40, 30, 20]);
+		put(85, 40 + i, [40, 30, 20]);
+	}
+	const found = matchTemplate(img, { x: 64, y: 8, w: 13, h: 13 }, 0.75);
+	const near = (m: { at: [number, number] }, p: [number, number]) => Math.hypot(m.at[0] - p[0], m.at[1] - p[1]) <= 2;
+	eq([found.length, peaks.every((p) => found.some((m) => near(m, p))), found.some((m) => near(m, [85, 40]))], [5, true, false], "image reading: find all like this finds the five peaks and not the cross");
+	eq(matchTemplate(img, { x: 64, y: 30, w: 10, h: 10 }, 0.6), [], "image reading: a plain patch matches nothing");
+	const rough = fillFrom(img, [10, 10], { tolerance: 8, seal: 0 });
+	const soft = fillFrom(blurRaster(img, 2), [10, 10], { tolerance: 8, seal: 0 });
+	const count = (m: Uint8Array) => m.reduce((s, v) => s + v, 0);
+	eq([count(rough) < W * H * 0.4, count(soft) > W * H * 0.45 && count(soft) < W * H * 0.55], [true, true], "image reading: a soft copy lets a fill cover a textured forest, and stop at its edge");
+	eq([guessCover([60, 130, 60]), guessCover([220, 190, 120]), guessCover([140, 130, 120]), guessCover([240, 245, 248]), guessCover([90, 140, 210]), guessCover([30, 80, 40])], ["forest", "desert", "mountains", "ice", undefined, "jungle"], "image reading: flat colours guess their land cover");
+	const greys = findColourAreas({ width: 40, height: 20, data: Uint8ClampedArray.from(Array.from({ length: 800 }, (_, p) => (p % 40 < 20 ? [140, 130, 120, 255] : [60, 130, 60, 255])).flat()) }, 1, { keepGreys: true });
+	eq(greys.length, 2, "image reading: colour areas for land cover keep grey mountains");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
