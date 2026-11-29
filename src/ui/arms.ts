@@ -12,21 +12,33 @@ import { charges, chargeSets } from "../armoria/chargedata";
 import { chargeCredit, isCharge, normalizeCoa, renderCoa } from "../armoria/render";
 import { generate, sizeFor } from "../armoria/generate";
 
-/** The module's id: switched off, no shield is drawn anywhere. */
+/** The modules' ids: switched off, no shield (or flag) is drawn anywhere. */
 export const ARMS_MODULE = "arms";
+export const FLAGS_MODULE = "flags";
 
-/** What is drawn for a society's arms: its design, or a picture of them. */
+/** A coat of arms, or a flag: the same Armoria design, on a shield or on a flag's shape. */
+export type EmblemKind = "arms" | "flag";
+
+/** Where each kind keeps its design. */
+export const FLAG_KEY = "flag-coa";
+const keyOf = (kind: EmblemKind) => (kind === "flag" ? FLAG_KEY : ARMORIA_KEYS.coa);
+
+/** The shapes a flag can take (Armoria's banner set), the first being a new flag's. */
+export const FLAG_SHAPES = ["flag", "banner", "gonfalon", "pennon", "pennant", "guidon", "dovetail"];
+
+/** What is drawn for a society's arms or flag: its design, or a picture of it. */
 export interface ShownArms {
+	kind?: EmblemKind;
 	coa?: Coa;
 	imageUrl?: string;
 	/** `arms-image:` as written, when a picture is set. */
 	image?: string;
 }
 
-/** A society's design: `arms-coa:`, else the older simple properties (field, division, charge) as one. */
-export function coaOf(p: UniverseViewPlugin, e: Entity): Coa | null {
-	const own = normalizeCoa(e.props[ARMORIA_KEYS.coa]);
-	if (own) return own;
+/** A society's design: `arms-coa:` (or `flag-coa:`); for arms, else the older simple properties as one. */
+export function coaOf(p: UniverseViewPlugin, e: Entity, kind: EmblemKind = "arms"): Coa | null {
+	const own = normalizeCoa(e.props[keyOf(kind)]);
+	if (own || kind === "flag") return own;
 	const simple = readArms(e.props, e.color ?? cultureColor(p, e.key));
 	return simple ? normalizeCoa(toCoa(simple)) : null;
 }
@@ -38,10 +50,31 @@ export function armsOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArms 
 	if (image) {
 		const file = p.app.metadataCache.getFirstLinkpathDest(image, e.path);
 		const imageUrl = /^https?:\/\//.test(image) ? image : file ? resourceUrl(p, file.path) : undefined;
-		if (imageUrl) return { image, imageUrl, coa: coaOf(p, e) ?? undefined };
+		if (imageUrl) return { kind: "arms", image, imageUrl, coa: coaOf(p, e) ?? undefined };
 	}
 	const coa = coaOf(p, e);
-	return coa ? { coa } : null;
+	return coa ? { kind: "arms", coa } : null;
+}
+
+/** Whether a note may have a flag: a realm (a society of that kind, or a land ruled as one in the realm tree). */
+export function flies(p: UniverseViewPlugin, e: Entity): boolean {
+	if (e.props[FLAG_KEY]) return true;
+	if (e.type === "culture") return groupKind(p, e) === "realm";
+	return e.type === "place" && p.realms().nodes.get(e.key)?.nature === "realm";
+}
+
+/** A realm's flag, when it has one and the Flags module is on. */
+export function flagOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArms | null {
+	if (!e || (e.type !== "culture" && e.type !== "place") || !p.moduleOn(FLAGS_MODULE)) return null;
+	const coa = coaOf(p, e, "flag");
+	return coa ? { kind: "flag", coa } : null;
+}
+
+/** What stands for a society in small: a realm's flag before its arms, anyone else's arms before a flag. */
+export function emblemOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArms | null {
+	if (e?.type === "place") return flagOf(p, e);
+	if (!e || e.type !== "culture") return null;
+	return groupKind(p, e) === "realm" ? flagOf(p, e) ?? armsOf(p, e) : armsOf(p, e) ?? flagOf(p, e);
 }
 
 /** Each design drawn once, as a picture (which keeps its ids and styles to itself). */
@@ -66,15 +99,21 @@ export function drawArms(parent: Element, a: ShownArms, box: { x?: number; y?: n
 	return root;
 }
 
-/** Writes a society's design (undoable), dropping the older simple properties. `null` removes the arms. */
-export async function saveArms(p: UniverseViewPlugin, e: Entity, coa: Coa | null) {
+/** Writes a society's design (undoable); arms drop the older simple properties. `null` removes it. */
+export async function saveArms(p: UniverseViewPlugin, e: Entity, coa: Coa | null, kind: EmblemKind = "arms") {
 	const file = p.app.vault.getAbstractFileByPath(e.path);
 	if (!(file instanceof TFile)) return;
+	const what = kind === "flag" ? "flag" : "coat of arms";
 	await p.editFrontmatter(file, (f) => {
+		if (kind === "flag") {
+			if (coa) f[FLAG_KEY] = JSON.stringify(coa);
+			else delete f[FLAG_KEY];
+			return;
+		}
 		for (const k of Object.values(ARMS_KEYS)) delete f[k];
 		if (coa) f[ARMORIA_KEYS.coa] = JSON.stringify(coa);
 		else for (const k of Object.keys(f)) if (/^arms[-_]/i.test(k)) delete f[k];
-	}, coa ? `Coat of arms for ${e.name}` : `Remove ${e.name}'s coat of arms`);
+	}, coa ? `${what.charAt(0).toUpperCase() + what.slice(1)} for ${e.name}` : `Remove ${e.name}'s ${what}`);
 }
 
 /** Runs `fn` once the index has read the next change (a save that has just been written). */
@@ -159,6 +198,8 @@ export function creditLine(charge: string): string {
 /** What the editor works on: a design, saved by `save` (a note's, or a new note's draft). */
 export interface ArmsTarget {
 	name: string;
+	/** A flag keeps to flag shapes; arms (the default) may take any shield. */
+	kind?: EmblemKind;
 	coa: Coa | null;
 	/** A picture shown instead of the design, and the ways to change it (only for a note that exists). */
 	imageUrl?: string;
@@ -257,12 +298,12 @@ export class ArmsModal extends Modal {
 
 	constructor(private plugin: UniverseViewPlugin, private target: ArmsTarget) {
 		super(plugin.app);
-		this.coa = clone(target.coa ?? { t1: "azure", shield: "heater" });
+		this.coa = clone(target.coa ?? { t1: "azure", shield: target.kind === "flag" ? FLAG_SHAPES[0] : "heater" });
 	}
 
 	onOpen() {
 		const { target } = this;
-		this.titleEl.setText(`Coat of arms: ${target.name}`);
+		this.titleEl.setText(`${target.kind === "flag" ? "Flag" : "Coat of arms"}: ${target.name}`);
 		this.modalEl.addClass("universeview-scope", "uv-arms-modal");
 		if (target.imageUrl) {
 			const pic = new Setting(this.contentEl).setName("A picture is shown").setDesc("This note's arms are a picture (arms-image), drawn instead of the design below.");
@@ -274,7 +315,7 @@ export class ArmsModal extends Modal {
 		const left = el("div", { cls: "uv-arms-stage" }, wrap);
 		this.preview = el("img", { cls: "uv-arms-big", attr: { alt: "" } }, left);
 		const tools = el("div", { cls: "uv-arms-tools" }, left);
-		iconButton(tools, "dices", "Random arms", () => this.change(() => {
+		iconButton(tools, "dices", target.kind === "flag" ? "Random flag" : "Random arms", () => this.change(() => {
 			const { seed: _seed, ...made } = generate();
 			this.coa = { ...made, shield: this.coa.shield };
 		}));
@@ -283,7 +324,7 @@ export class ArmsModal extends Modal {
 		this.parts = el("div", { cls: "uv-arms-parts" }, wrap);
 		this.credits = el("div", { cls: "uv-arms-credits" }, this.contentEl);
 		const foot = new Setting(this.contentEl);
-		if (target.coa) foot.addButton((b) => b.setButtonText("Remove arms").setDestructive().onClick(() => void Promise.resolve(target.save(null)).then(() => this.close())));
+		if (target.coa) foot.addButton((b) => b.setButtonText(target.kind === "flag" ? "Remove flag" : "Remove arms").setDestructive().onClick(() => void Promise.resolve(target.save(null)).then(() => this.close())));
 		foot.addButton((b) => b.setButtonText("Save").setCta().onClick(() => void Promise.resolve(target.save(normalizeCoa(this.coa))).then(() => this.close())));
 		this.draw();
 	}
@@ -325,8 +366,8 @@ export class ArmsModal extends Modal {
 			return s;
 		};
 
-		const general = section("Shield");
-		selectEl(row(general, "Shape"), Object.keys(shields.data).filter((s) => s !== "no").map((s): [string, string] => [s, nameLabel(s)]), coa.shield ?? "heater", (v) => this.change(() => (coa.shield = v)));
+		const general = section(this.target.kind === "flag" ? "Flag" : "Shield");
+		selectEl(row(general, "Shape"), (this.target.kind === "flag" ? FLAG_SHAPES : Object.keys(shields.data).filter((s) => s !== "no")).map((s): [string, string] => [s, nameLabel(s)]), coa.shield ?? "heater", (v) => this.change(() => (coa.shield = v)));
 		tinctureControl(row(general, "Field"), coa.t1, (v) => this.change(() => (coa.t1 = v)));
 
 		const div = section("Division");
@@ -393,8 +434,20 @@ export class ArmsModal extends Modal {
 	}
 }
 
-/** Opens the editor on a society's arms; `onSaved` runs once the index has read the change. */
-export function editArms(p: UniverseViewPlugin, e: Entity, onSaved?: () => void) {
+/** Opens the editor on a society's arms or flag; `onSaved` runs once the index has read the change. */
+export function editArms(p: UniverseViewPlugin, e: Entity, onSaved?: () => void, kind: EmblemKind = "arms") {
+	if (kind === "flag") {
+		new ArmsModal(p, {
+			name: e.name,
+			kind,
+			coa: coaOf(p, e, "flag"),
+			save: async (coa) => {
+				afterIndexed(p, onSaved);
+				await saveArms(p, e, coa, "flag");
+			},
+		}).open();
+		return;
+	}
 	const shown = armsOf(p, e);
 	const modal: ArmsModal = new ArmsModal(p, {
 		name: e.name,
@@ -438,5 +491,31 @@ export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 		el("span", { cls: "uv-arms-card-name", text: h.name }, card);
 		if (!a) el("span", { cls: "uv-arms-card-hint", text: "No arms yet" }, card);
 		card.addEventListener("click", () => editArms(p, h, () => host.isConnected && renderArmsGallery(p, host)));
+	}
+}
+
+/** The Flags module's page: every realm's flag (and any society with one), the ones still without. A click edits them. */
+export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
+	host.empty();
+	// Societies that are realms, the top lands of the realm tree, and anything that already has a flag.
+	const tree = p.realms();
+	const tops = [...tree.nodes.values()].filter((n) => n.depth === 0 && n.nature === "realm").map((n) => p.index.get(n.key));
+	const realms = [...new Set([...p.index.all("culture").filter((c) => flies(p, c)), ...tops, ...p.index.all("place").filter((x) => x.props[FLAG_KEY])])]
+		.filter((x): x is Entity => !!x)
+		.sort((a, b) => a.name.localeCompare(b.name));
+	if (!realms.length) {
+		emptyState(host, "flag", "No realms yet", "Realms (and any society with a flag) show their flags here.");
+		return;
+	}
+	const grid = el("div", { cls: "uv-arms-gallery" }, host);
+	for (const r of realms) {
+		const card = el("button", { cls: "uv-arms-card", attr: { title: `Edit the flag of ${r.name}` } }, grid);
+		const f = flagOf(p, r);
+		const pic = el("div", { cls: "uv-arms-card-pic" + (f ? "" : " is-empty") }, card);
+		if (f) drawArms(pic, f, { width: 72, height: 72 });
+		else svg("path", { d: shields.data.flag.path, class: "uv-arms-blank" }, svg("svg", { viewBox: "0 0 200 200", width: 72, height: 72 }, pic));
+		el("span", { cls: "uv-arms-card-name", text: r.name }, card);
+		if (!f) el("span", { cls: "uv-arms-card-hint", text: "No flag yet" }, card);
+		card.addEventListener("click", () => editArms(p, r, () => host.isConnected && renderFlagsGallery(p, host), "flag"));
 	}
 }

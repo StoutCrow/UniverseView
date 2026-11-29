@@ -109,6 +109,8 @@ export interface UniverseViewSettings {
 	hubRibbon?: boolean;
 	/** Modules switched off in the dashboard. */
 	modulesOff: string[];
+	/** Optional modules this vault has met (each is switched off the first time; see OPTIONAL_MODULES). */
+	modulesSeen?: string[];
 	/** The portrait app the Portraits page opens (PortraitBuilder or any other), desktop only. */
 	portraitApp?: string;
 	/** The vault folder the portrait app saves into; new pictures there wait on the Portraits page. */
@@ -496,6 +498,12 @@ station = #00a8b5, satellite`;
 
 /** The Kinds list every vault starts with: one catalogue (index/placekinds.ts) the pickers, tags and map all read. */
 export const DEFAULT_MAP_CATEGORIES = defaultKindsText();
+
+/**
+ * Optional modules: switched off until their user turns them on (Settings or the dashboard's module list).
+ * Add a module here when it should start off; a vault that already met it keeps its choice.
+ */
+export const OPTIONAL_MODULES = ["arms", "flags", "portraits", "languages"];
 
 export const DEFAULT_SETTINGS: UniverseViewSettings = {
 	folderTypes: "",

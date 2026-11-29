@@ -5,7 +5,8 @@ import type UniverseViewPlugin from "../main";
 import { el, icon } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { dragToReorder } from "../ui/cardlayout";
-import { ARMS_MODULE, renderArmsGallery } from "../ui/arms";
+import { ARMS_MODULE, FLAGS_MODULE, renderArmsGallery, renderFlagsGallery } from "../ui/arms";
+import { LANGUAGES_MODULE, renderLanguages } from "../ui/languages";
 import { PORTRAITS_MODULE, renderPortraits } from "../ui/portraits";
 import { renderWorldStats } from "../render/stats";
 import type { UniverseViewBase } from "./base";
@@ -115,6 +116,8 @@ export const HUB_SECTIONS: HubSection[] = [
 			{ id: VIEW_ORG, name: "Organisation", icon: "network", desc: "Who leads and serves, over time.", view: (l, p) => new OrgChartView(l, p), modeOf: VIEW_NETWORK },
 			{ id: VIEW_HOUSES, get name() { return GROUP_KINDS.house.plural; }, get icon() { return GROUP_KINDS.house.icon; }, get desc() { return `${GROUP_KINDS.house.plural} as bands over the generations.`; }, view: (l, p) => new HousesView(l, p) },
 			{ id: ARMS_MODULE, name: "Coats of arms", icon: "shield", desc: "Each house's shield, drawn from its properties, on cards, bars and the inspector.", draw: (host, hub) => renderArmsGallery(hub.owner, host) },
+			{ id: FLAGS_MODULE, name: "Flags", icon: "flag", desc: "Each realm's flag, designed like its arms, on its bars, cards and the inspector.", draw: (host, hub) => renderFlagsGallery(hub.owner, host) },
+			{ id: LANGUAGES_MODULE, name: "Languages", icon: "languages", desc: "How each language sounds (an invented one, or like Elven, Nordic…) and names in it.", draw: (host, hub) => renderLanguages(hub.owner, host) },
 		],
 	},
 	{

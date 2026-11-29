@@ -17,6 +17,17 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Its own module**: switched off in the dashboard, no shield is drawn anywhere.
 - **Credits and licences**: the code is Armoria's (MIT). Each charge picture keeps its own licence (CC0, CC BY, CC BY-SA, CC BY-NC-SA, Free Art License), credited in the editor and listed in `docs/armoria-charges.md`; many detailed ones (from WappenWiki) are for non-commercial use only. Left out: Armoria's Middle-earth shields, the charges under the GNU FDL, one with no licence, and inscriptions (they need web fonts).
 
+### Flags
+- **A flag for every realm** (*Societies › Flags*): designed in the same editor as coats of arms, on a flag's shape (flag, banner, gonfalon, pennon, pennant, guidon, dovetail), and kept in `flag-coa`. Realms that are societies and the top lands of the realm tree (a place like England) both fly one.
+- A realm's flag stands for it on its timeline bar, its hover card and the inspector (its coat of arms if it has no flag); houses keep showing their arms. The edit form and the New note window (for a realm) have a *Flag* row.
+
+### Languages
+- **How each language sounds** (*Societies › Languages*): give a language (or any society) a style, either an invented language of its own (its own sounds, syllables and spelling, from Martin O'Leary's naming-language) or names that sound like one of the Fantasy Map Generator's 43 name lists (Elven, Dwarven, Draconic, Nordic, Celtic, Arabic, Japanese…). Kept as `naming:` (and `naming-seed:`).
+- **Name ideas speaks it**: a *Sounds like* choice, which also follows the society you pick (or the language it belongs to).
+
+### Optional modules start off
+- Coats of arms, Flags, Portraits and Languages are switched off until you turn them on (the dashboard's *Settings › Modules*). A vault meets each once: after that it keeps your choice. Vaults that had coats of arms on will find them off once, after this update.
+
 ### Portraits
 - **A Portraits page** (*People › Portraits*): everyone with their portrait, and the pictures in your portraits folder that aren't anyone's yet. Click a new picture to give it to someone, or a person to choose theirs; it is written as `image:` (or the property the note already uses).
 - **Your portrait app beside it**: on the desktop, *Open portrait app* starts the program you name in the page's Options (PortraitBuilder, for example). Save portraits into the vault's *Portraits* folder (also set in Options) and they appear on the page, ready to give out.

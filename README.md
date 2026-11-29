@@ -47,6 +47,23 @@ Give any house (or other society) a coat of arms, drawn with [Armoria](https://g
 - **Switching them off**: turn the *Coats of arms* module off on the dashboard and no shield is drawn anywhere.
 - **Licences**: the charge pictures keep their own licences, shown under each design and listed in [docs/armoria-charges.md](docs/armoria-charges.md). Many detailed ones (from WappenWiki) are for non-commercial use only: fine for your own world, not for a book you sell.
 
+### Flags
+
+Turn on the *Flags* module, then open *Societies › Flags*: every realm (a society of that kind, or a land at the top of the realm tree) with its flag. Click one to design it in the same editor as coats of arms, on a flag's shape (flag, banner, gonfalon, pennon, pennant, guidon or dovetail). The flag is kept in `flag-coa` and shows on the realm's timeline bar, hover card and inspector. The edit form's *Appearance* group and the New note window (for a realm) have a *Flag* row too.
+
+### Languages
+
+Turn on the *Languages* module, then open *Societies › Languages*: every language note, with a button to choose how it sounds.
+
+- **An invented language**: its own sounds, syllables and spelling (from Martin O'Leary's naming-language). *New sounds* rolls another.
+- **Sounds like…**: names learned from one of the Fantasy Map Generator's 43 name lists: real-world ones (Celtic, Nordic, Arabic, Japanese, Nahuatl…) and fantasy ones (Elven, Dark Elven, Dwarven, Orc, Draconic…).
+
+Each language shows people's and places' names in it; click one to copy it. In *Tools › Name ideas*, *Sounds like* picks a language's sounds, and picking a society uses its own style, or that of the language it belongs to. The style is kept as `naming: Elven`, or `naming: invented` with `naming-seed:`.
+
+### Optional modules
+
+Coats of arms, Flags, Portraits and Languages start switched off. Turn them on in the dashboard's *Settings › Modules*; each stays as you set it.
+
 ### Story planner on the timeline
 
 Give events (or scene notes) `chapter: 3`, or a link to the chapter note: `chapter: [[Chapter 3]]` (any note works, numbered by its own `chapter:` or the number in its name; roman numerals too). Then, in the timeline's **Options**:
@@ -567,6 +584,8 @@ Two features are modelled on other community plugins, and they deserve the credi
 UniverseView's code for these was written separately rather than copied, but the concepts and the way they work are theirs. If you want only those features, use their plugins: they do them more fully.
 
 The coats of arms are different: their drawing, data and generator are **ported from [Armoria](https://github.com/Azgaar/Armoria) by Azgaar** (MIT), with its charge pictures under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/armoria-charges.md](docs/armoria-charges.md). Armoria itself, a full heraldry editor, is at [azgaar.github.io/Armoria](https://azgaar.github.io/Armoria/).
+
+The Languages module's name lists and their name generator come from **[Azgaar's Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator)** (MIT; real-world lists by Azgaar, fantasy lists by Dopu, more by Avengium), and its invented languages from **[naming-language](https://github.com/mewo2/naming-language) by Martin O'Leary** (MIT).
 
 Writing about UniverseView? The logo, colours, pictures and ready-made descriptions are in the [brand kit](docs/brand/BRAND.md).
 

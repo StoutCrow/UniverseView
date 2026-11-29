@@ -708,6 +708,49 @@ button.universeview-ov-tile {
 	gap: var(--size-4-2);
 }
 
+/* ==== Languages ============================================================================== */
+
+.uv-languages {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-3);
+	padding: var(--size-4-4);
+}
+.uv-language-card {
+	padding: var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--uv-r-md);
+	background: var(--background-primary);
+}
+.uv-language-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+}
+.uv-language-name {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	margin-right: auto;
+}
+.uv-language-style {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	height: auto;
+	box-shadow: none;
+}
+.uv-language-label {
+	margin-top: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+.uv-language-hint {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+
 /* ==== Portraits ============================================================================== */
 
 .uv-portraits {
