@@ -15,6 +15,8 @@ import * as trace from "../src/render/trace";
 import * as relations from "../src/ui/relations";
 import * as website from "../src/ui/website";
 import { saveArmsPicture } from "../src/ui/armoria";
+import { renderCoa } from "../src/armoria/render";
+import { generate } from "../src/armoria/generate";
 
 declare const VAULT_FILES: Record<string, string>;
 declare const PLUGIN_DATA: unknown;
@@ -226,6 +228,7 @@ const plugin = new UniverseViewPlugin(app, { id: "UniverseView", version: "dev" 
 (window as any).universeViewWebsite = website;
 (window as any).app = app;
 (window as any).saveArmsPicture = saveArmsPicture;
+(window as any).armoria = { renderCoa, generate };
 (window as any).universeViewExport = { viewToSvg };
 
 // ---- Shell ----------------------------------------------------------------------------------------

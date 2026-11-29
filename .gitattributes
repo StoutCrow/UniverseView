@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.jpg binary
+# Armoria's charge pictures, kept byte for byte as published (each carries its own licence)
+src/armoria/charges/*.svg -text
