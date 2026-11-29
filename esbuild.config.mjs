@@ -1,4 +1,5 @@
 import esbuild from "esbuild";
+import { armoriaPack } from "./dev/armoria-pack.mjs";
 import process from "process";
 import fs from "fs";
 import { builtinModules } from "node:module";
@@ -55,7 +56,6 @@ const stylesPlugin = {
 const context = await esbuild.context({
 	entryPoints: ["src/main.ts"],
 	bundle: true,
-	loader: { ".svg": "text" },
 	external: [
 		"obsidian",
 		"electron",
@@ -92,7 +92,7 @@ const context = await esbuild.context({
 		UV_BUILD_VERSION: JSON.stringify(JSON.parse(fs.readFileSync("manifest.json", "utf8")).version),
 		UV_CHANGELOG: JSON.stringify(fs.readFileSync("CHANGELOG.md", "utf8")),
 	},
-	plugins: [stylesPlugin],
+	plugins: [stylesPlugin, armoriaPack],
 });
 
 if (prod) {

@@ -17,6 +17,11 @@ import { withFactTag } from "../src/index/tagscheme";
 import { baseFor, baseMap, baseRoot } from "../src/index/bases";
 import { chargeCredit, isTincture, normalizeCoa, renderCoa } from "../src/armoria/render";
 import { generate } from "../src/armoria/generate";
+import { CHARGE_NAMES, chargeText } from "../src/armoria/charges/index";
+import { inflateRaw } from "../src/armoria/inflate";
+import * as fs from "fs";
+import * as zlib from "zlib";
+import * as crypto from "crypto";
 import { chapterDateClashes, chapterLookup, chapterOf, numberIn, ownChapter, shortChapter, storyChapters, type ChapterNote } from "../src/index/chapters";
 import { CHARGES, TINCTURES, contrastOf, isLight, nearestTincture, readArms, tincture, toCoa } from "../src/render/heraldry";
 import { PLACE_KINDS, PLACE_ROLES, PLACE_STATUSES, STATUS_ICONS, defaultKindsText, setPlaceTraits, groupOfKind, knownKindsText, normaliseKind, resolvePlace, styleKeyOf, usualSize } from "../src/index/placekinds";
@@ -2182,6 +2187,12 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 		if (!out || refs.some((r) => !ids.has(r))) broken++;
 	}
 	eq([changed, broken], [0, 0], "armoria: 400 random arms read back unchanged and draw with every reference defined");
+	// The packed pictures come back byte for byte, and our inflater agrees with zlib's own (each file, then a mix).
+	const dir = "src/armoria/charges/";
+	const onDisk = fs.readdirSync(dir).filter((f) => f.endsWith(".svg"));
+	eq([onDisk.length, CHARGE_NAMES.size, onDisk.every((f) => chargeText(f.slice(0, -4)) === fs.readFileSync(dir + f, "utf8")), chargeText("nope")], [342, 342, true, undefined], "armoria: each packed charge unpacks to exactly its file");
+	const samples = [Buffer.alloc(0), Buffer.from("a"), Buffer.from("abc".repeat(5000)), crypto.randomBytes(70000), fs.readFileSync(dir + "lionRampant.svg")];
+	eq(samples.map((b, i) => [1, 6, 9].every((level) => Buffer.from(inflateRaw(zlib.deflateRawSync(b, { level: i === 3 ? 0 : level }))).equals(b))), [true, true, true, true, true], "armoria: inflate matches zlib (empty, tiny, repeated, stored, a real picture)");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -1,5 +1,6 @@
 // Builds dev/out/harness.js (plugin + Obsidian mock + example vault) and serves it.
 import esbuild from "esbuild";
+import { armoriaPack } from "./armoria-pack.mjs";
 import fs from "fs";
 import path from "path";
 import http from "http";
@@ -29,7 +30,7 @@ await esbuild.build({
 	absWorkingDir: process.cwd(),
 	entryPoints: ["dev/harness.ts"],
 	bundle: true,
-	loader: { ".svg": "text" },
+	plugins: [armoriaPack],
 	format: "iife",
 	target: "es2020",
 	outfile: "dev/out/harness.js",
