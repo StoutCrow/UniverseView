@@ -1,9 +1,10 @@
 import esbuild from "esbuild";
+import { armoriaPack } from "./armoria-pack.mjs";
 
 await esbuild.build({
 	entryPoints: ["dev/tests.ts"],
 	bundle: true,
-	loader: { ".svg": "text" },
+	plugins: [armoriaPack],
 	platform: "node",
 	format: "cjs",
 	target: "node18",
@@ -15,7 +16,7 @@ await esbuild.build({
 await esbuild.build({
 	entryPoints: ["dev/scan.ts"],
 	bundle: true,
-	loader: { ".svg": "text" },
+	plugins: [armoriaPack],
 	platform: "node",
 	format: "cjs",
 	target: "node18",

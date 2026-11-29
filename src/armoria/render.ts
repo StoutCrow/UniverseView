@@ -10,7 +10,7 @@ import type { Charge, Coa, Divided, Ordinary, Outside } from "./types";
 import { DEFAULT_COLORS, divisions, lines, patterns } from "./data";
 import { ordinaries } from "./ordinaries";
 import { shields } from "./shields";
-import { CHARGE_FILES } from "./charges/index";
+import { CHARGE_NAMES, chargeText } from "./charges/index";
 
 export const DEFAULT_SHIELD = "heater";
 const SIZE_MODS: Record<string, number> = { small: 0.8, smaller: 0.5, smallest: 0.25, big: 1.6, bigger: 2 };
@@ -32,7 +32,7 @@ const OUTSIDE = ["above", "below", "around"] as const;
 /** A charge Armoria can draw: a bundled picture, or an inescutcheon in a known shield's shape. */
 export function isCharge(name: unknown): name is string {
 	if (typeof name !== "string") return false;
-	if (has(CHARGE_FILES, name)) return true;
+	if (CHARGE_NAMES.has(name)) return true;
 	if (name === "inescutcheon") return true;
 	if (!name.startsWith("inescutcheon")) return false;
 	const s = name.charAt(12).toLowerCase() + name.slice(13);
@@ -185,7 +185,7 @@ function chargeDef(name: string, shield: string): string {
 		const s = name.length > 12 ? name.charAt(12).toLowerCase() + name.slice(13) : shield;
 		return `<g id="${chargeId(name, shield)}"><path transform="translate(67 67) scale(.33)" d="${shields.data[s].path}"/></g>`;
 	}
-	const text = CHARGE_FILES[name];
+	const text = chargeText(name) ?? "";
 	const a = text.indexOf("<g");
 	const b = text.lastIndexOf("</g>");
 	return a < 0 || b < a ? "" : text.slice(a, b + 4);
@@ -196,7 +196,7 @@ const patternId = (t: string) => t.replace(/#/g, "");
 
 /** Who drew a charge, where it comes from and under which licence, from its file. */
 export function chargeCredit(name: string): { author?: string; source?: string; license?: string } {
-	const text = CHARGE_FILES[name];
+	const text = chargeText(name);
 	if (!text) return { author: "Azgaar", license: "https://creativecommons.org/publicdomain/zero/1.0" };
 	const meta = /<metadata\b([^>]*)>/.exec(text)?.[1] ?? "";
 	const attr = (k: string) => new RegExp(`\\b${k}="([^"]*)"`).exec(meta)?.[1];
