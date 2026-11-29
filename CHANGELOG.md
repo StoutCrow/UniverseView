@@ -59,6 +59,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ### Realm ranking
 - **A ranking panel on the map**, under the zoom buttons: the top realms on that map ranked by **Land** (their share of the painted map, in km² on hover when the map has a scale), **People living** (population), **Places** or **Notables** (people tied to them), each with its flag or arms (or colour) and a bar for its share. It follows the time slider; click a realm to go there. *Options › Realm ranking* shows or hides it; it collapses to its title.
+- **Ranking over time**: as the date changes (or the time slider plays), realms slide up and down to their new places and their bars grow and shrink. Each row has a small line of its share across the world's history, with a dot at the date on show, so a realm's rise and fall reads at a glance.
 
 ### Cultures and faiths on the map
 - **A key**: in the *Cultures* and *Faiths* map modes the map key lists each culture or faith with its colour and how many lands it holds.

@@ -79,7 +79,7 @@ Turn on the *Map making* module, open one of your image maps, and draw what a ge
 
 **Create**: every tool that makes or changes the map is in one panel of picture tiles under the map's *Create* button (lands, land cover, names, markers, routes, notes, and reading the picture). **Flags on the map** (an option) flies each realm's flag, or arms, above its name.
 
-**Realm ranking**: a panel under the zoom buttons ranks the top realms on the map by land, people living there, places or notables, with their flags and a bar for each one's share; it follows the time slider, and a click goes to the realm (*Options › Realm ranking*).
+**Realm ranking**: a panel under the zoom buttons ranks the top realms on the map by land, people living there, places or notables, with their flags and a bar for each one's share; it follows the time slider (realms slide to their new places as the date changes, and each has a small line of its share over the whole history), and a click goes to the realm (*Options › Realm ranking*).
 
 In the *Cultures* and *Faiths* map modes, the map key now lists each culture or faith with its colour, and a dashed line runs round each one's lands where it meets another.
 

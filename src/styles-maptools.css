@@ -130,7 +130,7 @@ body:not(.uv-tools-hud) .has-painter .universeview-map-banner.has-actions:not(#u
 body.uv-tools-hud .is-tool .universeview-legend { display: none; }
 
 /* ---- Realm ranking (MapRenderer.drawRanking): top realms by land, people living there, places or notables ---- */
-.uv-ranking { width: 220px; padding: 6px; border-radius: var(--uv-r-lg); background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); font-size: var(--font-ui-small); }
+.uv-ranking { width: 260px; padding: 6px; border-radius: var(--uv-r-lg); background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); font-size: var(--font-ui-small); }
 button.uv-ranking-head { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 24px; padding: 0 4px; background: none; box-shadow: none; border: none; color: inherit; font-weight: var(--font-semibold); }
 .uv-ranking-chev { display: flex; transition: transform var(--universeview-med) var(--universeview-ease); }
 .uv-ranking-chev svg { width: 14px; height: 14px; }
@@ -141,23 +141,30 @@ button.uv-ranking-head { display: flex; align-items: center; justify-content: sp
 button.uv-ranking-measure { height: 22px; padding: 0 7px; font-size: var(--font-ui-smaller); box-shadow: none; background: transparent; border: 1px solid var(--background-modifier-border); color: var(--text-muted); }
 button.uv-ranking-measure.is-on { color: var(--text-normal); border-color: var(--interactive-accent); }
 .uv-ranking-list { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; }
-.uv-ranking-row { display: grid; grid-template-columns: 16px 16px minmax(0, 1fr) auto; grid-template-rows: auto 2px; align-items: center; column-gap: 6px; padding: 3px 4px; }
+.uv-ranking-row { display: grid; grid-template-columns: 16px 16px minmax(0, 1fr) 44px auto; grid-template-rows: auto 2px; align-items: center; column-gap: 6px; padding: 3px 4px; background: inherit; }
 .uv-ranking-place { color: var(--text-faint); font-variant-numeric: tabular-nums; text-align: right; }
 .uv-ranking-mark { width: 16px; height: 16px; border-radius: 3px; background: var(--mark, transparent); }
 .uv-ranking-mark svg { display: block; }
 button.uv-ranking-name { display: block; text-align: left; justify-content: flex-start; height: auto; padding: 0; background: none; box-shadow: none; border: none; color: inherit; font-size: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 button.uv-ranking-name:hover { text-decoration: underline; }
 .uv-ranking-value { font-variant-numeric: tabular-nums; color: var(--text-muted); }
-.uv-ranking-bar { grid-column: 3 / 5; height: 2px; border-radius: 1px; background: linear-gradient(to right, var(--interactive-accent) var(--share), var(--background-modifier-border) var(--share)); }
+.uv-ranking-bar { grid-column: 3 / 6; height: 2px; border-radius: 1px; background: var(--background-modifier-border); overflow: hidden; }
+.uv-ranking-fill { display: block; height: 100%; width: var(--share, 0%); background: var(--interactive-accent); transition: width var(--universeview-med, 300ms) var(--universeview-ease, ease-out); }
+.uv-ranking-spark { display: flex; height: 14px; }
+.uv-ranking-line { fill: none; stroke: var(--text-muted); stroke-width: 1.2; stroke-linejoin: round; }
+.uv-ranking-dot { fill: var(--interactive-accent); }
 body.uv-tools-hud .uv-ranking { background: var(--uv-hud-bg); color: var(--uv-hud-text); border-color: var(--uv-hud-line); box-shadow: var(--shadow-l); }
 body.uv-tools-hud .uv-ranking-head { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); }
 body.uv-tools-hud .uv-ranking-place,
 body.uv-tools-hud .uv-ranking-value { color: var(--uv-hud-muted); }
 body.uv-tools-hud button.uv-ranking-measure { border-color: var(--uv-hud-line); color: var(--uv-hud-muted); }
 body.uv-tools-hud button.uv-ranking-measure.is-on { color: var(--uv-hud-text); border-color: var(--uv-hud-accent); }
-body.uv-tools-hud .uv-ranking-bar { background: linear-gradient(to right, var(--uv-hud-accent) var(--share), var(--uv-hud-line) var(--share)); }
+body.uv-tools-hud .uv-ranking-bar { background: var(--uv-hud-line); }
+body.uv-tools-hud .uv-ranking-fill,
+body.uv-tools-hud .uv-ranking-dot { background: var(--uv-hud-accent); fill: var(--uv-hud-accent); }
+body.uv-tools-hud .uv-ranking-line { stroke: var(--uv-hud-muted); }
 body.uv-tools-hud .is-tool .uv-ranking { display: none; }
-@media (max-width: 600px) { .uv-ranking { width: 180px; } }
+@media (max-width: 600px) { .uv-ranking { width: 200px; } .uv-ranking-spark { display: none; } .uv-ranking-row { grid-template-columns: 16px 16px minmax(0, 1fr) 0 auto; } }
 
 /* A toolbar group that wraps to the start of a line has nothing before it to be set apart from (views/base.ts marks it). */
 .universeview-toolbar .universeview-toolbar-group.is-line-start:not(#uv-strong),

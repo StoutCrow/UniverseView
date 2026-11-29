@@ -25,7 +25,7 @@ import { inflateRaw } from "../src/armoria/inflate";
 import { landAt, renameInState, applyStroke, coverSummary, labelHeight, labelLine, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers } from "../src/index/mapmaking";
 import { ringArea } from "../src/index/geometry";
 import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
-import { rankRealms } from "../src/index/realmstats";
+import { rankRealms, sampleDays, sparkPath } from "../src/index/realmstats";
 import { chargeAt, emblemFileName, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import * as fs from "fs";
 import * as zlib from "zlib";
@@ -2307,6 +2307,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(rankRealms(rows, "area").map((r) => [r.key, Math.round(r.share * 100)]), [["A.md", 60], ["B.md", 20], ["C.md", 20]], "ranking: by land, with shares, ties by name");
 	eq(rankRealms(rows, "population").map((r) => [r.key, r.value, Math.round(r.share * 100)]), [["C.md", 15000, 75], ["B.md", 5000, 25], ["A.md", undefined, 0]], "ranking: by population; no figure, last");
 	eq(rankRealms([{ key: "X.md", stats: s(10, undefined, 2500) }], "area")[0].value, 2500, "ranking: land in km² when the map has a scale");
+	eq([sampleDays([1, 2, 3], 5), sampleDays([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 3), sampleDays([], 4)], [[1, 2, 3], [0, 50, 100], []], "ranking over time: days sampled evenly, ends kept");
+	eq([sparkPath([0, 5, 10], 10, 20, 11), sparkPath([3], 10, 20, 11), sparkPath([1, 2], 0, 20, 11)], ["M0.0,10.5L10.0,5.5L20.0,0.5", "", ""], "ranking over time: a share's line, bottom to top");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

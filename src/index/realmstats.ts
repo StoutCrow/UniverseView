@@ -106,3 +106,18 @@ export function rankRealms<T extends { key: string; stats: RealmStats }>(rows: T
 		.map((r) => ({ ...r, share: total && r.value ? r.value / total : 0 }))
 		.sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.key.localeCompare(b.key));
 }
+
+/** Up to `n` days spread evenly over the world's changes (`bounds`, sorted), first and last kept: when a realm's history is sampled. */
+export function sampleDays(bounds: number[], n: number): number[] {
+	if (bounds.length <= n) return [...bounds];
+	const out: number[] = [];
+	for (let i = 0; i < n; i++) out.push(bounds[Math.round((i * (bounds.length - 1)) / (n - 1))]);
+	return [...new Set(out)];
+}
+
+/** A small line of values (0 at the bottom, `max` at the top) as an SVG path `w` × `h`; empty for fewer than two. */
+export function sparkPath(values: number[], max: number, w: number, h: number): string {
+	if (values.length < 2 || max <= 0) return "";
+	const step = w / (values.length - 1);
+	return values.map((v, i) => `${i ? "L" : "M"}${(i * step).toFixed(1)},${(h - (Math.max(0, v) / max) * (h - 1) - 0.5).toFixed(1)}`).join("");
+}

@@ -19,7 +19,7 @@ import { styleKeyOf } from "../index/placekinds";
 import { formatDate, formatSpan } from "../dates/parser";
 import { activeAt } from "../index/EntityIndex";
 import { motionMs } from "../appearance";
-import { bindHover, clickNotice, cultureColor, el, emptyState, entityColor, glyph, hashColor, helpTip, icon, openEntity, ownershipLines, resourceUrl, showEntityMenu, typeColorVar, warningItem } from "./common";
+import { bindHover, clickNotice, cultureColor, svg, el, emptyState, entityColor, glyph, hashColor, helpTip, icon, openEntity, ownershipLines, resourceUrl, showEntityMenu, typeColorVar, warningItem } from "./common";
 import { fillFrom, nearestSet, Pt, Raster, rasterize, simplifyOpen, simplifyRing, snapPoint, snapRing, traceOutlines } from "./fill";
 import { days, kmPerUnit, parseScale, planJourney, ROUTE_SPEED, SPEED_KM, TERRAIN_SLOW, terrainFactor, type RouteLine, type XY } from "./travel";
 import { totalPopulation } from "../index/tidy";
@@ -43,7 +43,8 @@ import { nameAt } from "../index/renames";
 import { ColourImportModal, findColourAreas } from "./colourimport";
 import { areaDatesSheet, bordersFromSheet, mapNoteSheet, moveMapSheet, newLandSheet, splitNameSheet } from "../ui/territoryactions";
 import { toolSheet } from "../ui/toolsheet";
-import { STAT_NAMES, rankRealms, realmStats, statValue, type StatKey } from "../index/realmstats";
+import { STAT_NAMES, rankRealms, realmStats, sampleDays, sparkPath, statValue, type StatKey } from "../index/realmstats";
+import { timeBoundaries } from "../index/timesteps";
 import { drawArms, emblemOf } from "../ui/arms";
 import { EntityPickerModal } from "../ui/suggest";
 import { readPoints, writePoints } from "../index/reader";
@@ -1402,8 +1403,17 @@ export class MapRenderer {
 	private ranking?: L.Control;
 	private rankingSig = "";
 	private rankingCollapsed = false;
+	/** The panel's parts, kept while the map lives, so a new date moves its rows rather than redrawing them. */
+	private rankingParts?: { box: HTMLElement; list: HTMLElement; measures: HTMLElement; rows: Map<string, { row: HTMLElement; place: HTMLElement; name: HTMLElement; value: HTMLElement; fill: HTMLElement; spark: HTMLElement }> };
+	/** Each listed realm's share over the world's history, for the little line in its row: worked out once per map, measure and drawing. */
+	private rankingHistory?: { sig: string; days: number[]; shares: Map<string, number[]> };
+	private rankingHistoryTimer = 0;
 
-	/** A small panel under the zoom buttons ranking the top realms on this map, as a strategy game does. */
+	/**
+	 * A small panel under the zoom buttons ranking the top realms on this map, as a strategy game does. When
+	 * the date changes, rows climb and fall to their new places and bars grow and shrink; each row has a
+	 * line of its share across the world's history, with a dot at the date on show.
+	 */
 	private drawRanking() {
 		const map = this.map;
 		if (!map) return;
@@ -1411,6 +1421,7 @@ export class MapRenderer {
 		if (o.showRanking === false || o.showTerritories === false) {
 			this.ranking?.remove();
 			this.ranking = undefined;
+			this.rankingParts = undefined;
 			this.rankingSig = "";
 			return;
 		}
@@ -1419,59 +1430,145 @@ export class MapRenderer {
 		const sig = [o.map, by, o.at ?? "", this.drawVersion].join("|");
 		if (sig === this.rankingSig && this.ranking) return;
 		this.rankingSig = sig;
-		const tree = this.realmTree ?? this.plugin.realms(o.at);
 		const mapKey = this.isImageMap ? o.map : WORLD_MAP;
-		const tops = [...tree.nodes.values()].filter((n) => n.depth === 0 && n.nature !== "region");
-		const rows = tops.map((n) => ({ key: n.key, stats: realmStats(this.plugin, n.key, mapKey, o.at) })).filter((r) => r.stats.area > 0);
-		const ranked = rankRealms(rows, by).slice(0, 12);
-		this.ranking?.remove();
-		this.ranking = undefined;
-		if (!ranked.length) return;
-		const ctl = new L.Control({ position: "topleft" });
-		ctl.onAdd = () => {
-			const box = el("div", { cls: "uv-ranking universeview-scope" + (this.rankingCollapsed ? " is-collapsed" : "") });
-			L.DomEvent.disableClickPropagation(box);
-			L.DomEvent.disableScrollPropagation(box);
-			const head = el("button", { cls: "uv-ranking-head", attr: { "aria-expanded": String(!this.rankingCollapsed) } }, box);
-			el("span", { text: "Realm ranking" }, head);
-			icon(el("span", { cls: "uv-ranking-chev" }, head), "chevron-down");
-			head.addEventListener("click", () => {
-				this.rankingCollapsed = !this.rankingCollapsed;
-				box.toggleClass("is-collapsed", this.rankingCollapsed);
-				head.setAttribute("aria-expanded", String(!this.rankingCollapsed));
-			});
-			const measures = el("div", { cls: "uv-ranking-by" }, box);
-			for (const [k, label] of [["area", "Land"], ["population", "People living"], ["places", "Places"], ["people", "Notables"]] as [StatKey, string][]) {
-				const b = el("button", { cls: "uv-ranking-measure" + (k === by ? " is-on" : ""), text: label, attr: { "aria-pressed": String(k === by) } }, measures);
-				b.addEventListener("click", () => {
-					o.rankBy = k;
-					this.onOptionsChange?.();
-					this.drawRanking();
-				});
-			}
-			const list = el("ol", { cls: "uv-ranking-list" }, box);
-			ranked.forEach((r, i) => {
-				const e = this.plugin.index.get(r.key);
-				if (!e) return;
-				const row = el("li", { cls: "uv-ranking-row" }, list);
-				el("span", { cls: "uv-ranking-place", text: String(i + 1) }, row);
-				const mark = el("span", { cls: "uv-ranking-mark" }, row);
-				const emblem = emblemOf(this.plugin, e);
-				if (emblem) drawArms(mark, emblem, { width: 16, height: 16 });
-				else mark.style.setProperty("--mark", entityColor(this.plugin, e));
-				const name = el("button", { cls: "uv-ranking-name", text: nameAt(e, o.at) }, row);
-				bindHover(this.plugin, name, e.key, this.root);
-				name.addEventListener("click", () => (this.tierBounds.has(e.key) ? this.drillTo(e.key) : this.focusOn(e.key)));
-				const shown = r.value === undefined ? "–" : by === "area" ? `${r.share < 0.01 ? "<1" : Math.round(r.share * 100)}%` : Math.round(r.value).toLocaleString();
-				const value = el("span", { cls: "uv-ranking-value", text: shown }, row);
-				if (by === "area" && r.stats.km2) value.title = `${Math.round(r.stats.km2).toLocaleString()} km²`;
-				// Its share as a thin bar under the name.
-				el("span", { cls: "uv-ranking-bar" }, row).style.setProperty("--share", `${Math.round(r.share * 100)}%`);
-			});
-			return box;
+		const rankAt = (at: number | undefined) => {
+			const tree = at === o.at && this.realmTree ? this.realmTree : this.plugin.realms(at);
+			const tops = [...tree.nodes.values()].filter((n) => n.depth === 0 && n.nature !== "region");
+			return rankRealms(tops.map((n) => ({ key: n.key, stats: realmStats(this.plugin, n.key, mapKey, at) })).filter((r) => r.stats.area > 0), by);
 		};
+		const ranked = rankAt(o.at).slice(0, 12);
+		if (!ranked.length) {
+			this.ranking?.remove();
+			this.ranking = undefined;
+			this.rankingParts = undefined;
+			return;
+		}
+		if (!this.ranking || !this.rankingParts) this.buildRanking();
+		const parts = this.rankingParts!;
+		parts.measures.querySelectorAll("button").forEach((b) => {
+			b.toggleClass("is-on", b.dataset.by === by);
+			b.setAttribute("aria-pressed", String(b.dataset.by === by));
+		});
+		// FLIP: where each row was, then put them in their new order, then slide each from there.
+		const before = new Map([...parts.rows].map(([k, r]) => [k, r.row.getBoundingClientRect().top]));
+		const keep = new Set(ranked.map((r) => r.key));
+		for (const [k, r] of parts.rows) {
+			if (keep.has(k)) continue;
+			r.row.remove();
+			parts.rows.delete(k);
+		}
+		ranked.forEach((r, i) => {
+			const e = this.plugin.index.get(r.key);
+			if (!e) return;
+			const parts2 = parts.rows.get(r.key) ?? this.rankingRow(e);
+			parts.rows.set(r.key, parts2);
+			parts2.place.setText(String(i + 1));
+			parts2.name.setText(nameAt(e, o.at));
+			parts2.value.setText(r.value === undefined ? "–" : by === "area" ? `${r.share < 0.01 ? "<1" : Math.round(r.share * 100)}%` : Math.round(r.value).toLocaleString());
+			parts2.value.title = by === "area" && r.stats.km2 ? `${Math.round(r.stats.km2).toLocaleString()} km²` : "";
+			parts2.fill.style.setProperty("--share", `${Math.round(r.share * 100)}%`);
+			parts.list.appendChild(parts2.row);
+		});
+		const ms = motionMs(this.plugin.settings, 450);
+		for (const [k, r] of parts.rows) {
+			const was = before.get(k);
+			if (was === undefined || !ms) continue;
+			const dy = was - r.row.getBoundingClientRect().top;
+			if (Math.abs(dy) < 1) continue;
+			r.row.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], { duration: ms, easing: "cubic-bezier(.2,.7,.2,1)" });
+		}
+		this.drawRankingHistory(rankAt);
+	}
+
+	/** The panel itself, once per map: its title (folds it), the measures, and an empty list. */
+	private buildRanking() {
+		const map = this.map!;
+		const o = this.options;
+		this.ranking?.remove();
+		const box = el("div", { cls: "uv-ranking universeview-scope" + (this.rankingCollapsed ? " is-collapsed" : "") });
+		L.DomEvent.disableClickPropagation(box);
+		L.DomEvent.disableScrollPropagation(box);
+		const head = el("button", { cls: "uv-ranking-head", attr: { "aria-expanded": String(!this.rankingCollapsed) } }, box);
+		el("span", { text: "Realm ranking" }, head);
+		icon(el("span", { cls: "uv-ranking-chev" }, head), "chevron-down");
+		head.addEventListener("click", () => {
+			this.rankingCollapsed = !this.rankingCollapsed;
+			box.toggleClass("is-collapsed", this.rankingCollapsed);
+			head.setAttribute("aria-expanded", String(!this.rankingCollapsed));
+		});
+		const measures = el("div", { cls: "uv-ranking-by" }, box);
+		for (const [k, label] of [["area", "Land"], ["population", "People living"], ["places", "Places"], ["people", "Notables"]] as [StatKey, string][]) {
+			const b = el("button", { cls: "uv-ranking-measure", text: label, attr: { "data-by": k } }, measures);
+			b.addEventListener("click", () => {
+				o.rankBy = k;
+				this.onOptionsChange?.();
+				this.drawRanking();
+			});
+		}
+		const list = el("ol", { cls: "uv-ranking-list" }, box);
+		const ctl = new L.Control({ position: "topleft" });
+		ctl.onAdd = () => box;
 		ctl.addTo(map);
 		this.ranking = ctl;
+		this.rankingParts = { box, list, measures, rows: new Map() };
+	}
+
+	/** One realm's row: place, flag or colour, name (click to go there), share-over-time line, figure, share bar. */
+	private rankingRow(e: Entity) {
+		const row = el("li", { cls: "uv-ranking-row" });
+		const place = el("span", { cls: "uv-ranking-place" }, row);
+		const mark = el("span", { cls: "uv-ranking-mark" }, row);
+		const emblem = emblemOf(this.plugin, e);
+		if (emblem) drawArms(mark, emblem, { width: 16, height: 16 });
+		else mark.style.setProperty("--mark", entityColor(this.plugin, e));
+		const name = el("button", { cls: "uv-ranking-name" }, row);
+		bindHover(this.plugin, name, e.key, this.root);
+		name.addEventListener("click", () => (this.tierBounds.has(e.key) ? this.drillTo(e.key) : this.focusOn(e.key)));
+		const spark = el("span", { cls: "uv-ranking-spark" }, row);
+		const value = el("span", { cls: "uv-ranking-value" }, row);
+		const fill = el("span", { cls: "uv-ranking-fill" }, el("span", { cls: "uv-ranking-bar" }, row));
+		return { row, place, name, value, fill, spark };
+	}
+
+	/**
+	 * Each row's line: its share at up to 32 days spread over the world's changes, worked out a moment
+	 * after the panel shows (so a step of the time slider is never held up), then kept until the map,
+	 * the measure or the drawing changes. The dot marks the date on show.
+	 */
+	private drawRankingHistory(rankAt: (at: number | undefined) => { key: string; share: number }[]) {
+		const parts = this.rankingParts;
+		if (!parts) return;
+		const o = this.options;
+		const sig = [o.map, o.rankBy ?? "area", this.drawVersion].join("|");
+		const paint = () => {
+			const h = this.rankingHistory;
+			if (!h || h.sig !== sig) return;
+			const max = Math.max(0.01, ...[...h.shares.values()].flat());
+			const i = o.at === undefined ? h.days.length - 1 : Math.max(0, h.days.findIndex((d, j) => d <= o.at! && (h.days[j + 1] === undefined || h.days[j + 1] > o.at!)));
+			for (const [k, r] of parts.rows) {
+				r.spark.empty();
+				const values = h.shares.get(k);
+				const d = values ? sparkPath(values, max, 44, 14) : "";
+				if (!d) continue;
+				const s = svg("svg", { viewBox: "0 0 44 14", width: 44, height: 14, "aria-hidden": "true" }, r.spark);
+				svg("path", { d, class: "uv-ranking-line" }, s);
+				if (values && i >= 0) svg("circle", { cx: ((i * 44) / Math.max(1, values.length - 1)).toFixed(1), cy: (14 - (Math.max(0, values[i]) / max) * 13 - 0.5).toFixed(1), r: 1.8, class: "uv-ranking-dot" }, s);
+			}
+		};
+		if (this.rankingHistory?.sig === sig) return paint();
+		window.clearTimeout(this.rankingHistoryTimer);
+		this.rankingHistoryTimer = window.setTimeout(() => {
+			if (!this.rankingParts) return;
+			const days = sampleDays(timeBoundaries(this.plugin.index.all().filter((e) => e.territories.length)), 32);
+			if (days.length < 2) return;
+			const shares = new Map<string, number[]>([...parts.rows.keys()].map((k) => [k, []]));
+			for (const day of days) {
+				const at = new Map(rankAt(day).map((r) => [r.key, r.share]));
+				for (const [k, list] of shares) list.push(at.get(k) ?? 0);
+			}
+			this.rankingHistory = { sig, days, shares };
+			paint();
+		}, 120);
 	}
 	/** Where the culture or faith key goes in the legend: refilled as the zoom changes which realms show. */
 	private keyHost?: HTMLElement;
