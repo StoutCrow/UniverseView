@@ -7,6 +7,7 @@ import { tierLabel } from "../index/realms";
 import { TYPE_ICONS, TYPE_LABELS, copyLink, el, entityColor, glyph, icon, openEntity, resourceUrl } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { isFolderNote } from "./foldernotes";
+import { ArmsModal, armsOf, drawArms } from "./arms";
 import { changeNoteIcon, noteIcons } from "./icons";
 
 const YEAR = 365.25;
@@ -30,13 +31,17 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 	const today = p.todayFor(e.path.split("/")[0] ?? "", cal.id);
 
 	// Picture, else its icons; click it to give the note an icon of its own.
-	const pic = el("div", { cls: "uv-id-pic", attr: { "aria-label": "Change its icon", role: "button" } }, box);
+	// A coat of arms wins over a picture; click it to change the arms.
+	const arms = armsOf(p, e);
+	const pic = el("div", { cls: "uv-id-pic" + (arms ? " has-arms" : ""), attr: { "aria-label": arms ? "Change its coat of arms" : "Change its icon", role: "button" } }, box);
 	pic.addEventListener("click", () => {
+		if (arms) return new ArmsModal(p, e).open();
 		const f = p.app.vault.getAbstractFileByPath(e.path);
 		if (f instanceof TFile) changeNoteIcon(p, f);
 	});
 	const url = resourceUrl(p, e.image ?? e.logo);
-	if (url) el("img", { attr: { src: url, alt: "" } }, pic);
+	if (arms) drawArms(pic, arms, { width: 36 });
+	else if (url) el("img", { attr: { src: url, alt: "" } }, pic);
 	else {
 		const { type, kind } = noteIcons(p, e.key);
 		if (!(kind && glyph(pic, kind))) icon(pic, type ?? TYPE_ICONS[e.type]);

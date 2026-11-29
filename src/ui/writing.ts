@@ -10,7 +10,9 @@ import { storyPrompts } from "../index/prompts";
 import { CATEGORY_KEYS, kindLabel, linkTarget } from "../index/reader";
 import { settingWords } from "../index/worldsetting";
 import { KindSuggest, kindsFor } from "./kindpicker";
-import { el, icon, importanceControl, openEntity } from "../render/common";
+import { cultureColor, el, icon, importanceControl, openEntity } from "../render/common";
+import { armsChoice, armsProps, readArms } from "../render/heraldry";
+import { ARMS_MODULE, armsFields } from "./arms";
 import { LinkList } from "./CreateEntityModal";
 import { REL_KINDS, presetKinds, relKind, REL_GROUP_ORDER, relGroup } from "../index/relkinds";
 import { DEMONYM_KEYS, RULER_TITLE_KEYS, realmWords } from "../index/realmwords";
@@ -373,6 +375,13 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		imp.settingEl.addClass("universeview-importance-setting");
 		importanceControl(imp.controlEl, e.importance, (v) => changes.set(impKey, v));
 		new Setting(more).setName("Colour").setDesc(e.color ? "Its own colour" : "From its type or group; pick one to give it its own").addColorPicker((c) => c.setValue(e.color ?? "#7c5cff").onChange((v) => changes.set(colKey, v))).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Use the default colour").onClick(() => changes.set(colKey, "")));
+		for (const k of Object.keys(fm)) if (/^arms[-_]/i.test(k)) used.add(k);
+		if (e.type === "culture" && p.moduleOn(ARMS_MODULE) && (groupKind(p, e) === "house" || readArms(e.props))) {
+			new Setting(more).setName("Coat of arms").setDesc("A shield drawn from these choices, shown on its bars, cards and here. An automatic field takes its colour.").setHeading();
+			armsFields(more, armsChoice(e.props), e.color ?? cultureColor(p, e.key), (c) => {
+				for (const [k, v] of Object.entries(armsProps({ division: "plain", ...c }))) changes.set(k, v);
+			});
+		}
 		const iconRow = new Setting(more).setName("Icon").setDesc("A lucide icon name or an emoji, for map pins and cards");
 		const preview = el("span", { cls: "universeview-qe-icon-preview" }, iconRow.controlEl);
 		const showIcon = (name: string) => {

@@ -5,6 +5,7 @@ import type UniverseViewPlugin from "../main";
 import { el, icon } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { dragToReorder } from "../ui/cardlayout";
+import { ARMS_MODULE, renderArmsGallery } from "../ui/arms";
 import { renderWorldStats } from "../render/stats";
 import type { UniverseViewBase } from "./base";
 import { CalendarView, VIEW_CALENDAR } from "./CalendarView";
@@ -111,6 +112,7 @@ export const HUB_SECTIONS: HubSection[] = [
 			{ id: VIEW_REALMS, name: "Realms", icon: "crown", desc: "Realms and groups, tier by tier.", view: (l, p) => new RealmsView(l, p) },
 			{ id: VIEW_ORG, name: "Organisation", icon: "network", desc: "Who leads and serves, over time.", view: (l, p) => new OrgChartView(l, p), modeOf: VIEW_NETWORK },
 			{ id: VIEW_HOUSES, get name() { return GROUP_KINDS.house.plural; }, get icon() { return GROUP_KINDS.house.icon; }, get desc() { return `${GROUP_KINDS.house.plural} as bands over the generations.`; }, view: (l, p) => new HousesView(l, p) },
+			{ id: ARMS_MODULE, name: "Coats of arms", icon: "shield", desc: "Each house's shield, drawn from its properties, on cards, bars and the inspector.", draw: (host, hub) => renderArmsGallery(hub.owner, host) },
 		],
 	},
 	{

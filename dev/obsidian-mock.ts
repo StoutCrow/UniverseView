@@ -637,6 +637,13 @@ class ButtonComponent {
 		this.buttonEl.addClass("mod-cta");
 		return this;
 	}
+	setWarning() {
+		this.buttonEl.addClass("mod-warning");
+		return this;
+	}
+	setDestructive() {
+		return this.setWarning();
+	}
 	setIcon(i: string) {
 		setIcon(this.buttonEl, i);
 		return this;

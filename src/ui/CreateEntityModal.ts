@@ -11,6 +11,8 @@ import { readAliases } from "../index/aliases";
 import { Calendar, GREGORIAN_ID } from "../dates/calendars";
 import { TYPE_ICONS, TYPE_LABELS, el, helpTip, icon, importanceControl } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
+import { armsProps, type ArmsChoice } from "../render/heraldry";
+import { ARMS_MODULE, armsFields } from "./arms";
 import { EntityInputSuggest } from "./suggest";
 import { generateNames, givenNames, trainNames } from "../index/names";
 import { presetKinds, relKind } from "../index/relkinds";
@@ -260,6 +262,8 @@ export class CreateEntityModal extends Modal {
 	private dates: Record<string, string> = {};
 	private lists: Record<string, LinkList> = {};
 	private extra: Record<string, string> = {};
+	/** A house's coat of arms, as picked (undefined: none). */
+	private arms?: ArmsChoice;
 	private fieldsEl!: HTMLElement;
 	private typeButtons = new Map<EntityType, HTMLElement>();
 	/** The row of kind buttons under the types. */
@@ -884,6 +888,10 @@ export class CreateEntityModal extends Modal {
 						for (const f of images.slice(0, 500)) el("option", { attr: { value: f.name } }, dl);
 						t.inputEl.setAttribute("list", "universeview-logos");
 					});
+				if (this.groupKind === "house" && this.plugin.moduleOn(ARMS_MODULE)) {
+					new Setting(this.fieldsEl).setName("Coat of arms").setDesc("Optional: a shield for its bars and cards. An automatic field takes its colour.").setHeading();
+					armsFields(this.fieldsEl, this.arms ?? {}, this.extra.color ?? "#7c5cff", (c) => (this.arms = c));
+				}
 				this.relationFields("culture", keep);
 				break;
 			case "place": {
@@ -1034,6 +1042,7 @@ export class CreateEntityModal extends Modal {
 				setIf("liege", links("liege")[0]);
 				setIf("places", links("societyPlaces"));
 				setIf(f("color"), this.extra.color);
+				if (this.arms && this.groupKind === "house") for (const [k, v] of Object.entries(armsProps({ division: "plain", ...this.arms }))) if (v) fm[k] = v;
 				if (this.extra.logo?.trim()) fm.logo = `[[${this.extra.logo.trim().replace(/^\[\[|\]\]$/g, "")}]]`;
 				this.writeRelations(fm, links);
 				break;
