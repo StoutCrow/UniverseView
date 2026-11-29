@@ -558,6 +558,7 @@ export class MapView extends UniverseViewBase {
 			["showPeople", "People at this date", "Where each person is on the time slider's date: at an event, on the road, or at home (their residence). Needs a date set on the slider"],
 			["showWars", "Battles", "Crossed swords where battles were fought, coloured by who won, joined by their war's campaign (follows the time slider)"],
 			["showNotes", "Map notes", "Your sticky notes, arrows and lines"],
+			["showRanking", "Realm ranking", "A panel ranking the realms on this map by land, people living there, places or notables (follows the time slider); click one to go there"],
 			...(o.map !== WORLD_MAP && this.plugin.moduleOn(MAPMAKING_MODULE) ? ([
 				["showCover", "Land cover", "Forest, desert, mountains… painted over the map"],
 				["coverSymbols", "Land cover symbols", "Trees, peaks and dunes drawn in the land cover"],

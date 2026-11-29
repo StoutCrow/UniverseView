@@ -25,6 +25,7 @@ import { inflateRaw } from "../src/armoria/inflate";
 import { landAt, renameInState, applyStroke, coverSummary, labelHeight, labelLine, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers } from "../src/index/mapmaking";
 import { ringArea } from "../src/index/geometry";
 import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
+import { rankRealms } from "../src/index/realmstats";
 import { chargeAt, emblemFileName, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import * as fs from "fs";
 import * as zlib from "zlib";
@@ -2298,6 +2299,14 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const state = { options: { root: "People/Anne.md", focus: "People/Anne.md", views: { "Maps/Isle.md": [1, 2, 3] }, folder: "People", list: ["People/Anne.md", "X.md"], n: 3 } };
 	eq(renameInState(state, "People/Anne.md", "People/Anne Boleyn.md"), { options: { root: "People/Anne Boleyn.md", focus: "People/Anne Boleyn.md", views: { "Maps/Isle.md": [1, 2, 3] }, folder: "People", list: ["People/Anne Boleyn.md", "X.md"], n: 3 } }, "map sync: a view's state follows a renamed note");
 	eq([renameInState(state, "Maps/Isle.md", "Maps/Island.md")?.options.views, renameInState(state, "People", "Tudors")?.options.root, renameInState(state, "Nobody.md", "Y.md")], [{ "Maps/Island.md": [1, 2, 3] }, "Tudors/Anne.md", null], "map sync: keys and folders follow too; no mention, no change");
+}
+{
+	// The realm ranking: biggest first, with shares; a realm without the figure goes last.
+	const s = (area: number, population?: number, km2?: number) => ({ area, km2, population, titles: 0, places: 0, people: 0 });
+	const rows = [{ key: "B.md", stats: s(100, 5000) }, { key: "A.md", stats: s(300) }, { key: "C.md", stats: s(100, 15000) }];
+	eq(rankRealms(rows, "area").map((r) => [r.key, Math.round(r.share * 100)]), [["A.md", 60], ["B.md", 20], ["C.md", 20]], "ranking: by land, with shares, ties by name");
+	eq(rankRealms(rows, "population").map((r) => [r.key, r.value, Math.round(r.share * 100)]), [["C.md", 15000, 75], ["B.md", 5000, 25], ["A.md", undefined, 0]], "ranking: by population; no figure, last");
+	eq(rankRealms([{ key: "X.md", stats: s(10, undefined, 2500) }], "area")[0].value, 2500, "ranking: land in km² when the map has a scale");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
