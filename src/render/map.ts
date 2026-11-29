@@ -121,6 +121,8 @@ export interface MapOptions {
 	showMarkers?: boolean;
 	/** In the culture and faith modes, a line round each group's lands where it meets another. */
 	groupBorders?: boolean;
+	/** Each realm shown whole flies its flag (or arms) on its land; off unless chosen. */
+	showFlags?: boolean;
 	/** A panel ranking the top realms on the map, and what by. */
 	showRanking?: boolean;
 	rankBy?: StatKey;
@@ -801,6 +803,8 @@ export class MapRenderer {
 		this.makingSig = "";
 		this.groupEdgeSig = "";
 		this.groupEdges = [];
+		this.flagLayer = undefined;
+		this.flagSig = "";
 		this.groupOutlines.clear();
 		this.heatLayer = L.layerGroup().addTo(map);
 		this.territoryLayer = L.layerGroup().addTo(map);
@@ -2821,6 +2825,7 @@ export class MapRenderer {
 		}
 		this.drawStrategy();
 		this.drawGroupBorders(this.options.groupBorders === false || this.options.showTerritories === false ? new Map<string, P2[][]>() : groupRings);
+		this.drawFlags();
 		this.fillPaintKey();
 		this.drawCrumbs();
 	}
@@ -2903,6 +2908,42 @@ export class MapRenderer {
 	}
 
 	private groupEdges?: L.Polyline[];
+	private flagLayer?: L.LayerGroup;
+	private flagSig = "";
+
+	/**
+	 * Flags on the map (an option, off unless chosen): every realm shown whole flies its flag, or its arms
+	 * without one, above the middle of its land. Follows the tiers as you zoom, and the forge's designs.
+	 */
+	private drawFlags() {
+		const map = this.map;
+		if (!map) return;
+		if (!this.options.showFlags || this.options.showTerritories === false) {
+			this.flagLayer?.clearLayers();
+			this.flagSig = "";
+			return;
+		}
+		this.flagLayer ??= L.layerGroup().addTo(map);
+		const tiers = this.tiers;
+		const shown = new Set(this.areaPolys.map((a) => (tiers && shownAs(a.chain, tiers)) || a.owner));
+		const sig = [...shown].sort().join(",") + "|" + this.drawVersion;
+		if (sig === this.flagSig) return;
+		this.flagSig = sig;
+		this.flagLayer.clearLayers();
+		for (const k of shown) {
+			const e = this.plugin.index.get(k);
+			const emblem = emblemOf(this.plugin, e);
+			if (!e || !emblem) continue;
+			// Over its biggest piece of land, where its name goes.
+			const parts = this.areaPolys.filter((a) => a.owner === k || a.chain.includes(k));
+			if (!parts.length) continue;
+			const best = parts.reduce((m, a) => (ringArea(a.points as P2[]) > ringArea(m.points as P2[]) ? a : m), parts[0]);
+			const spot = best.spot?.p ?? labelSpot(best.points).p;
+			const box = el("div", { cls: "uv-map-flag", attr: { "aria-label": `${e.name}'s ${emblem.kind === "flag" ? "flag" : "arms"}` } });
+			drawArms(box, emblem, emblem.kind === "flag" ? { width: 54, height: 42 } : { width: 30, height: 36 });
+			L.marker(this.pointToLatLng(spot), { icon: L.divIcon({ html: box, className: "uv-map-flag-wrap", iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(this.flagLayer);
+		}
+	}
 	private groupOutlines = new Map<string, P2[][]>();
 
 	private stripePatterns = new Map<string, string>();
