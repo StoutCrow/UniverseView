@@ -60,9 +60,20 @@ Turn on the *Languages* module, then open *Societies › Languages*: every langu
 
 Each language shows people's and places' names in it; click one to copy it. In *Tools › Name ideas*, *Sounds like* picks a language's sounds, and picking a society uses its own style, or that of the language it belongs to. The style is kept as `naming: Elven`, or `naming: invented` with `naming-seed:`.
 
+### Map making
+
+Turn on the *Map making* module, open one of your image maps, and draw what a generated fantasy map has, by hand or read from the picture. Everything is kept in the map note (`land-cover:`, `map-labels:`, `markers:`), and Undo takes any of it back.
+
+- **Land cover** (*Draw › Land cover*): brush forest, jungle, farmland, steppe, desert, swamp, hills, mountains, tundra or ice over the picture, with trees, peaks and dunes drawn in it and an entry in the map key. Each spot has one cover; *Rub out* takes any off. It shows under the realms' colours, and in full in the *Terrain* map mode.
+- **From the picture**: *From image › Land cover from the map's colours* finds the picture's flat colours and guesses each one (this green is forest, this tan desert) for you to change or skip; *Fill by click* in the land cover tool fills one area drawn on the map up to its edges; *From image › Find all like this*: drag a box round one mountain, tree or castle drawn on the map, and every other one is found, ready to untick the wrong ones and save as markers or as an area of land cover. Text in the picture isn't read.
+- **Names** (*Draw › Names*): a sea, a mountain range, a region, a forest or a river, lettered along a line you click and growing with the map like printed names.
+- **Markers** (*Draw › Markers*): ruins, battlefields, mines, shrines, ports, caves, camps and more as pins with an icon, a name and a description, without a place note each. Give one a linked note and a click opens it.
+
+In the *Cultures* and *Faiths* map modes, the map key now lists each culture or faith with its colour, and a dashed line runs round each one's lands where it meets another.
+
 ### Optional modules
 
-Coats of arms, Flags, Portraits and Languages start switched off. Turn them on in the dashboard's *Settings › Modules*; each stays as you set it.
+Coats of arms, Flags, Portraits, Languages and Map making start switched off. Turn them on in the dashboard's *Settings › Modules*; each stays as you set it.
 
 ### Story planner on the timeline
 
