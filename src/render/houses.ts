@@ -6,6 +6,7 @@ import { spacedLabels, yearTicks } from "../dates/calendars";
 import { PanZoom } from "./panzoom";
 import { bindHover, cultureColor, el, emptyState, entityColor, iconButton, openEntity, resourceUrl, showEntityMenu, svg } from "./common";
 import { pickLogo } from "../ui/suggest";
+import { ArmsModal, armsOf, drawArms } from "../ui/arms";
 
 export interface HousesOptions {
 	folder?: string;
@@ -235,17 +236,21 @@ export class HousesRenderer {
 		const logoBox = svg("g", { class: "universeview-house-logo", transform: `translate(20,${band.y + 10})` }, g);
 		const logo = resourceUrl(this.plugin, h.logo ?? h.image);
 		svg("rect", { width: 40, height: 40, rx: 8, class: "universeview-house-logo-bg" }, logoBox);
-		if (logo) svg("image", { href: logo, width: 40, height: 40, preserveAspectRatio: "xMidYMid meet", "clip-path": "url(#universeview-house-logo)" }, logoBox);
+		const arms = armsOf(this.plugin, h);
+		if (arms) drawArms(logoBox, arms, { x: 4, y: 2, width: 32, height: 36 });
+		else if (logo) svg("image", { href: logo, width: 40, height: 40, preserveAspectRatio: "xMidYMid meet", "clip-path": "url(#universeview-house-logo)" }, logoBox);
 		else {
 			const t = svg("text", { x: 20, y: 26, "text-anchor": "middle", class: "universeview-house-mono" }, logoBox);
 			// "House of Tudor" → "T", "Clan Mac Neill" → "MN".
 			const words = h.name.replace(/^(the\s+)?(house|clan|family|dynasty|line)\s+(of\s+)?/i, "").split(/\s+/).filter((w) => !/^(of|the|and|de|von|van)$/i.test(w));
 			t.textContent = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? h.name)[0]).toUpperCase();
 		}
-		svg("title", {}, logoBox).textContent = logo ? "Click to change the logo" : "Click to add a logo";
+		svg("title", {}, logoBox).textContent = arms ? "Click to change the coat of arms" : logo ? "Click to change the logo" : "Click to add a logo";
 		logoBox.addEventListener("click", (evt) => {
 			evt.stopPropagation();
-			if (!this.pz.justPanned) pickLogo(this.plugin, h.key);
+			if (this.pz.justPanned) return;
+			if (arms) new ArmsModal(this.plugin, h).open();
+			else pickLogo(this.plugin, h.key);
 		});
 		const name = svg("text", { x: 70, y: band.y + 26, class: "universeview-house-name" }, g);
 		name.textContent = h.name.length > 22 ? h.name.slice(0, 21) + "…" : h.name;

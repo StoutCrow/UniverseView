@@ -2,6 +2,7 @@ import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { cultureColor, glyph, icon, resourceUrl, svg } from "./common";
 import { GROUP_KINDS, groupKind } from "./houses";
+import { armsOf, drawArms } from "../ui/arms";
 
 export const NATION_BAR = 26;
 
@@ -48,7 +49,12 @@ export function drawNation(plugin: UniverseViewPlugin, e: Entity, g: SVGGElement
 	svg("circle", { r: h / 2 - 2, class: "universeview-lineage-badge-bg" }, badge);
 	const logo = resourceUrl(plugin, e.logo ?? e.image);
 	const kindIcon = GROUP_KINDS[groupKind(plugin, e)].icon;
-	if (logo) {
+	// A coat of arms wins over a logo: a shield reads at this size where a picture in a circle doesn't.
+	const arms = armsOf(plugin, e);
+	if (arms) {
+		badge.classList.add("has-arms");
+		drawArms(badge, arms, { x: -(h / 2 - 5), y: -(h / 2 - 3), width: h - 10, height: h - 6 });
+	} else if (logo) {
 		const clipId = `universeview-lineage-clip-${o.id}`;
 		svg("circle", { r: h / 2 - 3 }, svg("clipPath", { id: clipId }, defs));
 		svg("image", { href: logo, x: -(h / 2 - 3), y: -(h / 2 - 3), width: h - 6, height: h - 6, "clip-path": `url(#${clipId})`, preserveAspectRatio: "xMidYMid slice" }, badge);

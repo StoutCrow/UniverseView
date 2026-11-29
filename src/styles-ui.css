@@ -425,6 +425,89 @@ button.universeview-ov-tile {
 	width: 15px;
 	height: 15px;
 }
+/* ==== Coats of arms ========================================================================== */
+
+.uv-arms {
+	display: block;
+	overflow: visible;
+}
+.uv-arms-edge {
+	fill: none;
+	stroke: color-mix(in srgb, var(--text-normal) 45%, transparent);
+	stroke-width: 3;
+}
+.uv-arms-blank {
+	fill: none;
+	stroke: var(--text-faint);
+	stroke-width: 2;
+	stroke-dasharray: 6 5;
+}
+.universeview-lineage-badge.has-arms .universeview-lineage-badge-bg {
+	fill: transparent;
+	stroke: none;
+}
+.uv-id-pic.has-arms,
+.universeview-hc-thumb.has-arms,
+.universeview-ep .universeview-ep-pic.has-arms {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+}
+/* Icon rules size every svg in these boxes; a shield keeps its own size (set where it's drawn). */
+.uv-id-pic.has-arms .uv-arms,
+.universeview-hc-thumb.has-arms .uv-arms,
+.universeview-ep .universeview-ep-pic.has-arms .uv-arms {
+	width: 80%;
+	height: 88%;
+}
+.uv-arms-fields {
+	display: flex;
+	gap: var(--size-4-4);
+	align-items: flex-start;
+}
+.uv-arms-preview {
+	flex: none;
+	width: 60px;
+	padding-top: var(--size-4-2);
+}
+.uv-arms-rows {
+	flex: 1;
+	min-width: 0;
+}
+.uv-arms-gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	gap: var(--size-4-3);
+	padding: var(--size-4-4);
+}
+.uv-arms-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--size-4-1);
+	height: auto;
+	padding: var(--size-4-3) var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--uv-r-md);
+	background: var(--background-primary);
+	box-shadow: none;
+	cursor: pointer;
+}
+.uv-arms-card:hover {
+	background: var(--background-modifier-hover);
+}
+.uv-arms-card-name {
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	text-align: center;
+	white-space: normal;
+}
+.uv-arms-card-hint {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}
+
 /* A UniverseView view inside a base fills the space under the base's toolbar. */
 .universeview-bases {
 	display: flex;

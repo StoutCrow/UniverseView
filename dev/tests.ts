@@ -15,6 +15,7 @@ import { holderTitle, rankTitle, styleFor, titleFor } from "../src/index/titles"
 import { realmWords, rulerWord } from "../src/index/realmwords";
 import { withFactTag } from "../src/index/tagscheme";
 import { baseFor, baseMap, baseRoot } from "../src/index/bases";
+import { CHARGES, TINCTURES, armsChoice, armsProps, armsShapes, contrastOf, isLight, readArms, tincture } from "../src/render/heraldry";
 import { PLACE_KINDS, PLACE_ROLES, PLACE_STATUSES, STATUS_ICONS, defaultKindsText, setPlaceTraits, groupOfKind, knownKindsText, normaliseKind, resolvePlace, styleKeyOf, usualSize } from "../src/index/placekinds";
 import { ROW_FORMATS, holdersProperty, readHolders, readOccupied, readSides, readTransfers, victorsOf } from "../src/index/periods";
 import { checkBorders, withoutCorners } from "../src/index/bordercheck";
@@ -2099,6 +2100,22 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	applyThemeLook(s, { theme: "starfield" });
 	eq(s.theme, "cosmos", "themes: a look copied from an older vault still finds the renamed theme");
 	eq(savedLooks({ id: "x", name: "Mine", look: { theme: "starfield" } }).base.id, "cosmos", "themes: a saved theme built on Starfield starts from Cosmos");
+}
+{
+	// Coats of arms: read loosely from properties, with defaults that read on the field.
+	eq(readArms({ color: "#ff0000" }, "#ff0000"), null, "arms: no arms- property, no arms");
+	const plain = readArms({ "arms-division": "plain" }, "#2457a6");
+	eq([plain?.field, plain?.division, plain?.charge, plain?.chargeColour], ["#2457a6", "plain", "none", TINCTURES.or], "arms: the field takes the house's colour, a gold charge on a dark field");
+	eq(["Per Pale", "per_pale", "party per pale", "per-bend", "Quarterly", "chequy"].map((d) => readArms({ "arms-division": d })?.division), ["per-pale", "per-pale", "per-pale", "per-bend", "quarterly", "plain"], "arms: divisions read loosely");
+	eq([tincture("Gules"), tincture("red"), tincture("#AbC"), tincture("teal"), tincture(undefined)], [TINCTURES.gules, TINCTURES.gules, "#abc", undefined, undefined], "arms: heraldic names, plain names and hex");
+	const pale = readArms({ "arms-field": "or", "arms-division": "per pale", "arms-charge": "a lion", "arms-charge-color": "sable" })!;
+	eq([pale.field, pale.field2 !== pale.field, pale.field2, pale.charge, pale.chargeColour], [TINCTURES.or, true, TINCTURES.gules, "lion", TINCTURES.sable], "arms: a divided field's second half differs from the first; colour and color both read");
+	eq([isLight("#f1efe9"), isLight("#1f1f22"), isLight("hsl(40, 80%, 75%)"), isLight("hsl(220, 60%, 30%)"), contrastOf(TINCTURES.argent)], [true, false, true, false, TINCTURES.sable], "arms: light and dark fields");
+	const shapes = armsShapes(pale);
+	eq([shapes[0].attrs.fill, shapes[1].attrs.fill, shapes.length > 3], [TINCTURES.or, TINCTURES.gules, true], "arms: the field, then its second half, then the charge");
+	eq([armsShapes(plain!).length, ...CHARGES.filter((c) => c !== "none").map((c) => armsShapes({ ...plain!, charge: c }).length > 1)], [1, true, true, true, true, true, true, true, true], "arms: every charge draws something; none draws only the field");
+	eq(armsProps({ field: "gules", charge: "" }), { "arms-field": "gules", "arms-charge": "" }, "arms: choices become properties, automatic removes one");
+	eq(armsChoice({ "arms-field": "#b8282e", "arms-division": "per fess", "arms-charge-colour": "white" }), { field: "gules", field2: "", division: "per-fess", charge: "none", chargeColour: "argent" }, "arms: properties read back as the form's choices");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

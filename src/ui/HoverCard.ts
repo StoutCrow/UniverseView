@@ -10,6 +10,7 @@ import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
+import { armsOf, drawArms } from "./arms";
 import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, openEntity, ownershipLines, resourceUrl, svg } from "../render/common";
 import { excerptOf } from "../index/text";
 import { totalPopulation } from "../index/tidy";
@@ -419,7 +420,11 @@ export class HoverCards {
 		const head = el("div", { cls: "universeview-hc-head" }, card);
 		const thumb = el("div", { cls: "universeview-hc-thumb" }, head);
 		const imgUrl = resourceUrl(p, e.image ?? e.logo);
-		if (imgUrl) el("img", { attr: { src: imgUrl, alt: "" } }, thumb);
+		const arms = armsOf(p, e);
+		if (arms) {
+			thumb.addClass("has-arms");
+			drawArms(thumb, arms, { width: 30 });
+		} else if (imgUrl) el("img", { attr: { src: imgUrl, alt: "" } }, thumb);
 		else this.glyph(thumb, e);
 		const titles = el("div", { cls: "universeview-hc-titles" }, head);
 		const kindLabel = e.type === "culture" ? GROUP_KINDS[groupKind(p, e)].label : TYPE_LABELS[e.type];

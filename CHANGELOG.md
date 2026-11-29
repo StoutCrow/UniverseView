@@ -8,6 +8,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Timeline, map and family tree as Bases views.** In any base, add a view and pick *UniverseView timeline*, *UniverseView map* or *UniverseView family tree*: the base's notes, filtered and sorted by the base, are drawn just as in UniverseView's own views. Notes UniverseView doesn't read are left out.
 - The timeline's lanes, the map (the one most of the base's places are on, unless you pick one) and whose tree to draw (the first person in the base, unless you name one) are the view's options in the base.
 
+### Coats of arms
+- **A shield for every house**, drawn from its properties: a field (its tincture defaults to the house's colour), a division (plain, per pale, per fess, quarterly, per bend) with a second tincture, and a charge (cross, saltire, chevron, lion, eagle, star, crown, tower) in its own colour. Tinctures take their heraldic names (*gules*, *azure*, *or*…), plain ones (*red*) or a hex colour.
+- **Where it shows**: the house's bar on the timeline and in the lineage, the Houses view, hover cards and the inspector. Where a house has both, the arms take the place of its logo.
+- **Setting them**: the edit form's *Appearance* group and the New note window have a *Coat of arms* section with a live preview, and a click on a shield opens it. They are written as `arms-field`, `arms-division`, `arms-field-2`, `arms-charge` and `arms-charge-colour`. Houses without arms look as before.
+- **Its own module**: *Societies › Coats of arms* shows every house's shield, and the ones still without arms; switched off in the dashboard, no shield is drawn anywhere.
+
 ## 5.0.0 — not released yet
 
 ### Every "+" opens the New note window

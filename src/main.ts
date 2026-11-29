@@ -866,6 +866,8 @@ export default class UniverseViewPlugin extends Plugin {
 			this.syncExplorerButton?.();
 		}
 		await this.saveSettings();
+		// Coats of arms show in many views: redraw them all.
+		if (id === "arms") this.index.trigger("changed");
 	}
 
 	/** Opens the file tree in the left sidebar, beside Obsidian's own. */

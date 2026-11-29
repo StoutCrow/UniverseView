@@ -21,6 +21,7 @@ import { DEMONYM_KEYS, RULER_TITLE_KEYS } from "../index/realmwords";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
 import { changeNoteIcon, noteIcons } from "./icons";
+import { ArmsModal, armsOf, drawArms } from "./arms";
 import { TYPE_ICONS, TYPE_LABELS, bindHover, el, entityColor, glyph, helpTip, icon, openEntity, resourceUrl } from "../render/common";
 
 export interface PanelOptions {
@@ -98,14 +99,19 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	const pic = el("div", { cls: "universeview-ep-pic" }, hero);
 	const img = resourceUrl(p, e.image ?? e.logo);
 	const icons = noteIcons(p, e.key);
-	if (img) el("img", { attr: { src: img, alt: "" } }, pic);
+	const arms = armsOf(p, e);
+	if (arms) {
+		pic.addClass("has-arms");
+		drawArms(pic, arms, { width: 40 });
+	} else if (img) el("img", { attr: { src: img, alt: "" } }, pic);
 	else if (!(icons.kind && glyph(pic, icons.kind))) icon(pic, TYPE_ICONS[e.type]);
 	// Its type's icon as a badge when the picture shows something more exact (a castle on a fort's pin).
-	if (!img && icons.kind && icons.type) icon(el("span", { cls: "universeview-ep-pic-badge" }, pic), icons.type);
+	if (!img && !arms && icons.kind && icons.type) icon(el("span", { cls: "universeview-ep-pic-badge" }, pic), icons.type);
 	// Click the picture to give it an icon of its own.
-	pic.setAttribute("aria-label", "Change its icon");
+	pic.setAttribute("aria-label", arms ? "Change its coat of arms" : "Change its icon");
 	pic.addClass("is-clickable");
 	pic.addEventListener("click", () => {
+		if (arms) return new ArmsModal(p, e).open();
 		const f = p.app.vault.getAbstractFileByPath(e.key);
 		if (f instanceof TFile) changeNoteIcon(p, f);
 	});
@@ -483,7 +489,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 }
 
 /** Properties that are shown elsewhere, or are for the plugin rather than the reader. */
-const NOT_FACTS = /^(tags?|aliases|cssclass(es)?|position|map-position|pos|xy|coordinates?|coords|latlng|lat-lng|custom_coordinates.*|coordinates_.*|territor(y|ies)|borders|routes?|roads|occupied-areas|occupied|sides|transfers|holders|names|image|logo|icon|color|colour|cr_type|type|map|maps|war|victor|defeated|outcome|importance|calendar|summary|description|kind|category|parent|parents|father|mother|children|spouse|partner|caused[-_]by|because-of|triggered-by|led[-_]to|leads-to|causes|consequences|resulted-in)$/i;
+const NOT_FACTS = /^(tags?|aliases|cssclass(es)?|position|map-position|pos|xy|coordinates?|coords|latlng|lat-lng|custom_coordinates.*|coordinates_.*|territor(y|ies)|borders|routes?|roads|occupied-areas|occupied|sides|transfers|holders|names|image|logo|icon|color|colour|arms[-_].*|cr_type|type|map|maps|war|victor|defeated|outcome|importance|calendar|summary|description|kind|category|parent|parents|father|mother|children|spouse|partner|caused[-_]by|because-of|triggered-by|led[-_]to|leads-to|causes|consequences|resulted-in)$/i;
 
 /** What else the note's properties say, in plain words: nothing written is left out of sight. */
 function otherProperties(p: UniverseViewPlugin, e: Entity): [string, string][] {
