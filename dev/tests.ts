@@ -15,6 +15,8 @@ import { holderTitle, rankTitle, styleFor, titleFor } from "../src/index/titles"
 import { realmWords, rulerWord } from "../src/index/realmwords";
 import { withFactTag } from "../src/index/tagscheme";
 import { baseFor, baseMap, baseRoot } from "../src/index/bases";
+import { chargeCredit, isTincture, normalizeCoa, renderCoa } from "../src/armoria/render";
+import { generate } from "../src/armoria/generate";
 import { chapterDateClashes, chapterLookup, chapterOf, numberIn, ownChapter, shortChapter, storyChapters, type ChapterNote } from "../src/index/chapters";
 import { CHARGES, TINCTURES, armoriaUrl, armsChoice, armsProps, armsShapes, contrastOf, isLight, nearestTincture, readArms, readCoa, tincture, toCoa } from "../src/render/heraldry";
 import { PLACE_KINDS, PLACE_ROLES, PLACE_STATUSES, STATUS_ICONS, defaultKindsText, setPlaceTraits, groupOfKind, knownKindsText, normaliseKind, resolvePlace, styleKeyOf, usualSize } from "../src/index/placekinds";
@@ -2156,6 +2158,35 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 		{ name: "Rough", start: { start: 100, end: 100, approx: true }, props: { chapter: "[[Field of the Cloth of Gold]]" } },
 	], scenes, resolve);
 	eq(clashes.map((c) => [c.path, c.message.split(" but ")[1].split(";")[0]]), [["story/cloth.md", "happens before its story-date"]], "chapters: an event outside its chapter's story-date, not in a flashback, not approximate");
+}
+{
+	// Armoria's drawing, built in: designs from notes are read strictly, and what is drawn refers only to what it defines.
+	eq([normalizeCoa('{"t1":"gules"}'), normalizeCoa({ t1: "nope" }), normalizeCoa("not json"), normalizeCoa({ t1: "chequy-or-azure-small" })?.t1], [{ t1: "gules" }, null, null, "chequy-or-azure-small"], "armoria: a field must be a tincture");
+	const hostile = normalizeCoa({
+		t1: "or", shield: "x\"><script>",
+		division: { division: "perPale", t: "url(javascript:alert(1))", line: "wavy" },
+		ordinaries: [{ ordinary: "fess", t: "gules", stroke: "red\" onload=\"x", line: "<b>" }, { ordinary: "nope", t: "or" }],
+		charges: [{ charge: "x\"><script>", t: "or" }, { charge: "lionRampant", t: "gules", p: "e\" onload=\"x", size: 99, angle: "45" }],
+	});
+	eq(hostile, { t1: "or", ordinaries: [{ ordinary: "fess", t: "gules" }], charges: [{ charge: "lionRampant", t: "gules", p: "eonloadx", size: 5, angle: 45 }] }, "armoria: unknown names, bad colours and markup are left out; numbers held in range");
+	eq([isTincture("semy_of_mullet-gules-or"), isTincture("semy_of_nothing-gules-or"), isTincture("#abc"), isTincture("chequy-or"), isTincture("chequy-or-azure-huge")], [true, false, true, false, false], "armoria: tinctures, patterns and semy");
+	const svgOf = renderCoa({ t1: "azure", division: { division: "perPale", t: "or", line: "wavy" }, ordinaries: [{ ordinary: "bordure", t: "gules" }], charges: [{ charge: "lionRampant", t: "gules", p: "e", size: 1.5 }, { charge: "inescutcheon", t: "argent", p: "a", size: 0.5 }] });
+	eq([svgOf.startsWith("<svg"), svgOf.includes('id="lionRampant"'), svgOf.includes('id="inescutcheonHeater"'), svgOf.includes('clip-path="url(#division)"'), svgOf.includes("<script"), renderCoa({ t1: "nope" })], [true, true, true, true, false, ""], "armoria: a standalone picture with its charges defined");
+	eq([chargeCredit("lionRampant").license?.includes("by-nc-sa"), chargeCredit("mullet").license?.includes("zero")], [true, true], "armoria: each charge's licence travels with it");
+	// Random arms: repeatable, and every one reads back whole and draws with nothing missing.
+	eq(JSON.stringify(generate(42)) === JSON.stringify(generate(42)), true, "armoria: the same seed gives the same arms");
+	let broken = 0;
+	let changed = 0;
+	for (let s = 1; s <= 400; s++) {
+		const coa = generate(s);
+		const back = normalizeCoa(coa);
+		if (JSON.stringify(back?.charges?.map((c) => c.charge)) !== JSON.stringify(coa.charges?.map((c) => c.charge)) || back?.t1 !== coa.t1 || back?.division?.division !== coa.division?.division) changed++;
+		const out = renderCoa(coa);
+		const ids = new Set([...out.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+		const refs = [...out.matchAll(/(?:href="#|url\(#)([^")]+)/g)].map((m) => m[1]);
+		if (!out || refs.some((r) => !ids.has(r))) broken++;
+	}
+	eq([changed, broken], [0, 0], "armoria: 400 random arms read back unchanged and draw with every reference defined");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

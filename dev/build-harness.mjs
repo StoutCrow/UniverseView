@@ -29,6 +29,7 @@ await esbuild.build({
 	absWorkingDir: process.cwd(),
 	entryPoints: ["dev/harness.ts"],
 	bundle: true,
+	loader: { ".svg": "text" },
 	format: "iife",
 	target: "es2020",
 	outfile: "dev/out/harness.js",
