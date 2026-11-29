@@ -50,6 +50,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **New place here** (right-click the map) inside a painted land starts the new place out located in it.
 - The smallest land under a pin wins: a county before its duchy.
 
+### Realm ranking
+- **A ranking panel on the map**, under the zoom buttons: the top realms on that map ranked by **Land** (their share of the painted map, in km² on hover when the map has a scale), **People living** (population), **Places** or **Notables** (people tied to them), each with its flag or arms (or colour) and a bar for its share. It follows the time slider; click a realm to go there. *Options › Realm ranking* shows or hides it; it collapses to its title.
+
 ### Cultures and faiths on the map
 - **A key**: in the *Cultures* and *Faiths* map modes the map key lists each culture or faith with its colour and how many lands it holds.
 - **Borders between them**: a dashed line runs round each culture's (or faith's) lands where they meet another's, whatever realms they're split into (*Options › Borders between cultures*).

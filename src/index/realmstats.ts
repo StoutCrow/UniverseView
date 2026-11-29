@@ -96,3 +96,13 @@ export function statValue(s: RealmStats, k: StatKey): number | undefined {
 	if (k === "population") return s.population;
 	return s[k];
 }
+
+/** Realms ranked by one statistic, biggest first, each with its share of the total (0–1); realms without the figure go last. */
+export function rankRealms<T extends { key: string; stats: RealmStats }>(rows: T[], by: StatKey): (T & { value?: number; share: number })[] {
+	const val = (s: RealmStats) => (by === "area" ? s.km2 ?? s.area : s[by]);
+	const withVal = rows.map((r) => ({ ...r, value: val(r.stats) }));
+	const total = withVal.reduce((s, r) => s + (r.value ?? 0), 0);
+	return withVal
+		.map((r) => ({ ...r, share: total && r.value ? r.value / total : 0 }))
+		.sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.key.localeCompare(b.key));
+}
