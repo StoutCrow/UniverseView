@@ -8,16 +8,14 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Timeline, map and family tree as Bases views.** In any base, add a view and pick *UniverseView timeline*, *UniverseView map* or *UniverseView family tree*: the base's notes, filtered and sorted by the base, are drawn just as in UniverseView's own views. Notes UniverseView doesn't read are left out.
 - The timeline's lanes, the map (the one most of the base's places are on, unless you pick one) and whose tree to draw (the first person in the base, unless you name one) are the view's options in the base.
 
-### Coats of arms
-- **A shield for every house**, drawn from its properties: a field (its tincture defaults to the house's colour), a division (plain, per pale, per fess, quarterly, per bend) with a second tincture, and a charge (cross, saltire, chevron, lion, eagle, star, crown, tower) in its own colour. Tinctures take their heraldic names (*gules*, *azure*, *or*…), plain ones (*red*) or a hex colour.
-- **Where it shows**: the house's bar on the timeline and in the lineage, the Houses view, hover cards and the inspector. Where a house has both, the arms take the place of its logo.
-- **Setting them**: the edit form's *Appearance* group and the New note window have a *Coat of arms* section with a live preview, and a click on a shield opens it. They are written as `arms-field`, `arms-division`, `arms-field-2`, `arms-charge` and `arms-charge-colour`. Houses without arms look as before.
-- **Its own module**: *Societies › Coats of arms* shows every house's shield, and the ones still without arms; switched off in the dashboard, no shield is drawn anywhere.
-
-### Armoria for full coats of arms
-- **Design in Armoria**: the coat of arms window opens [Armoria](https://github.com/Azgaar/Armoria) (Azgaar's heraldry editor) inside Obsidian on the desktop, already set to the house's arms. *Use this design* saves the shield as an SVG beside the house note (`arms-image:`) and keeps Armoria's design (`arms-coa:`) so it opens again as it was. The picture is then drawn everywhere the simple shield was.
-- **Any picture of the arms**: *Choose a picture…* uses an SVG or image from your files instead. On a phone or tablet Armoria opens in the browser; save the design there and choose the file.
-- Armoria is loaded from the internet only when you open it (see Privacy in the README). Some of its detailed charges are for non-commercial use only.
+### Coats of arms, drawn with Armoria
+- **A coat of arms for every house** (or any society), drawn with the heraldry of [Armoria](https://github.com/Azgaar/Armoria) by Azgaar, built in: it works offline and on phones, and nothing is loaded from the internet.
+- **The arms editor**: the shield beside its parts. Pick the shield's shape and the field (a tincture or a pattern: chequy, vair, ermine, masoned…), divide it (per pale, per bend, quarterly, gyronny… with a line such as wavy, engrailed or embattled), add ordinaries (fess, pale, chevron, bordure…) and charges from 342 pictures by category, and set where each stands, its size, which way it faces and whether it is counterchanged. **Random** designs arms for you; **Undo** steps back.
+- **Where it shows**: the house's bar on the timeline and in the lineage, the Houses view, hover cards and the inspector, in place of its logo.
+- **Opening it**: *Societies › Coats of arms* (every house's shield, and the ones still without arms), the *Coat of arms* row in the edit form's *Appearance* group, the New note window for a new house, or a click on a shield.
+- **In the note**: one property, `arms-coa`, holds the design in Armoria's own form. `arms-image: [[file]]` shows any picture of the arms instead (*Use a picture* in the editor). The simple properties of the first 5.1 builds (`arms-field`, `arms-division`…) are still read and become `arms-coa` when the arms are next saved.
+- **Its own module**: switched off in the dashboard, no shield is drawn anywhere.
+- **Credits and licences**: the code is Armoria's (MIT). Each charge picture keeps its own licence (CC0, CC BY, CC BY-SA, CC BY-NC-SA, Free Art License), credited in the editor and listed in `docs/armoria-charges.md`; many detailed ones (from WappenWiki) are for non-commercial use only. Left out: Armoria's Middle-earth shields, the charges under the GNU FDL, one with no licence, and inscriptions (they need web fonts).
 
 ### Portraits
 - **A Portraits page** (*People › Portraits*): everyone with their portrait, and the pictures in your portraits folder that aren't anyone's yet. Click a new picture to give it to someone, or a person to choose theirs; it is written as `image:` (or the property the note already uses).
