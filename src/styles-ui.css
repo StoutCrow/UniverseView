@@ -484,11 +484,6 @@ button.universeview-ov-tile {
 	display: block;
 	overflow: visible;
 }
-.uv-arms-edge {
-	fill: none;
-	stroke: color-mix(in srgb, var(--text-normal) 45%, transparent);
-	stroke-width: 3;
-}
 .uv-arms-blank {
 	fill: none;
 	stroke: var(--text-faint);
@@ -513,28 +508,6 @@ button.universeview-ov-tile {
 .universeview-ep .universeview-ep-pic.has-arms .uv-arms {
 	width: 80%;
 	height: 88%;
-}
-/* Narrow (a phone, a thin sidebar): the preview goes above the rows. */
-.uv-arms-fields {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--size-4-4);
-	align-items: flex-start;
-}
-.uv-arms-preview {
-	flex: none;
-	width: 60px;
-	padding-top: var(--size-4-2);
-}
-.uv-arms-rows {
-	flex: 1 1 260px;
-	min-width: 0;
-}
-.uv-arms-rows .setting-item-control {
-	min-width: 0;
-}
-.uv-arms-rows select {
-	max-width: 100%;
 }
 .uv-arms-gallery {
 	display: grid;
@@ -569,35 +542,157 @@ button.universeview-ov-tile {
 	color: var(--text-faint);
 }
 
-/* Armoria inside Obsidian: a large window, the editor filling it, the buttons below. */
-.modal.uv-armoria-modal {
-	width: min(1100px, 94vw);
-	height: min(820px, 88vh);
-	max-width: none;
-	max-height: none;
+/* The arms editor: the design on the left, its parts on the right; one column on a phone. */
+.modal.uv-arms-modal {
+	width: min(880px, 94vw);
+}
+.uv-arms-editor {
+	display: grid;
+	grid-template-columns: 220px minmax(0, 1fr);
+	gap: var(--size-4-4);
+	align-items: start;
+}
+@media (max-width: 640px) {
+	.uv-arms-editor {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+.uv-arms-stage {
 	display: flex;
 	flex-direction: column;
+	align-items: center;
+	gap: var(--size-4-2);
 }
-.uv-armoria-modal .modal-content {
+.uv-arms-big {
+	width: 200px;
+	height: 200px;
+}
+.uv-arms-tools {
+	display: flex;
+	gap: var(--size-4-1);
+}
+.uv-arms-parts {
 	display: flex;
 	flex-direction: column;
-	flex: 1;
-	min-height: 0;
+	gap: var(--size-4-3);
+	max-height: 60vh;
+	overflow-y: auto;
+	min-width: 0;
 }
-.uv-armoria-frame {
+.uv-arms-section + .uv-arms-section {
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: var(--size-4-2);
+}
+.uv-arms-section-head {
 	display: flex;
-	flex: 1;
-	min-height: 0;
-	width: 100%;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: var(--size-4-2);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+}
+.uv-arms-item {
+	margin-bottom: var(--size-4-2);
+	padding: var(--size-4-2);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--uv-r-md);
 }
-.uv-armoria-note {
+.uv-arms-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	min-width: 0;
+	margin-bottom: var(--size-4-1);
+}
+.uv-arms-label {
+	flex: 0 0 72px;
+	font-size: var(--font-ui-small);
 	color: var(--text-muted);
 }
-.uv-arms-full {
+.uv-arms-controls,
+.uv-arms-tincture {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-1);
+	min-width: 0;
+}
+.uv-arms-controls select {
+	max-width: 100%;
+}
+.uv-arms-charge {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	height: auto;
+	padding: 2px var(--size-4-2);
+	box-shadow: none;
+}
+.uv-arms-charge img {
+	width: 28px;
+	height: 28px;
+}
+.uv-arms-check {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	font-size: var(--font-ui-small);
+}
+.uv-arms-credits {
+	margin-top: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}
+.uv-arms-picture {
+	width: 48px;
+	height: 48px;
+	object-fit: contain;
+}
+.uv-arms-inline {
 	margin-right: var(--size-4-2);
 }
+
+/* Choosing a charge: a category at a time, each picture with its credit on hover. */
+.modal.uv-charge-pick {
+	width: min(900px, 94vw);
+}
+.uv-charge-search {
+	width: 100%;
+	margin-bottom: var(--size-4-2);
+}
+.uv-charge-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+	gap: var(--size-4-2);
+	max-height: 55vh;
+	margin-top: var(--size-4-2);
+	overflow-y: auto;
+}
+.uv-charge-tile {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	height: auto;
+	padding: var(--size-4-1);
+	font-size: var(--font-ui-smaller);
+	text-align: center;
+	white-space: normal;
+	box-shadow: none;
+}
+.uv-charge-tile img {
+	width: 56px;
+	height: 56px;
+}
+.uv-charge-credit {
+	min-height: 1.4em;
+	margin-top: var(--size-4-2);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
 /* The full design's words on one line, its picture and buttons on the next. */
 .uv-arms-fullrow {
 	flex-wrap: wrap;

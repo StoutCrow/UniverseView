@@ -21,7 +21,7 @@ import { DEMONYM_KEYS, RULER_TITLE_KEYS } from "../index/realmwords";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
 import { changeNoteIcon, noteIcons } from "./icons";
-import { ArmsModal, armsOf, drawArms } from "./arms";
+import { armsOf, drawArms, editArms } from "./arms";
 import { TYPE_ICONS, TYPE_LABELS, bindHover, el, entityColor, glyph, helpTip, icon, openEntity, resourceUrl } from "../render/common";
 
 export interface PanelOptions {
@@ -111,7 +111,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	pic.setAttribute("aria-label", arms ? "Change its coat of arms" : "Change its icon");
 	pic.addClass("is-clickable");
 	pic.addEventListener("click", () => {
-		if (arms) return new ArmsModal(p, e).open();
+		if (arms) return editArms(p, e);
 		const f = p.app.vault.getAbstractFileByPath(e.key);
 		if (f instanceof TFile) changeNoteIcon(p, f);
 	});
