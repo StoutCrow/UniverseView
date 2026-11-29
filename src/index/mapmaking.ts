@@ -11,7 +11,7 @@
  * Points are the picture's pixels from its top-left, as everywhere else on image maps. Pure: no Obsidian, no Leaflet.
  */
 import polygonClipping from "polygon-clipping";
-import { ringArea, type P2 } from "./geometry";
+import { inRing, ringArea, type P2 } from "./geometry";
 import { smoothLine } from "./ribbon";
 import { readPoints, writePoints } from "./reader";
 
@@ -247,6 +247,42 @@ export function lineLength(pts: P2[]): number {
 /** A label's letter height in picture pixels, from its kind, its size and the picture's longer side. */
 export function labelHeight(l: Pick<MapLabel, "kind" | "size">, span: number): number {
 	return labelKind(l.kind).size * l.size * span;
+}
+
+/**
+ * The land a point lies in: of the areas containing it, the smallest (a county inside its duchy, a
+ * barony inside the county), so a pin goes in the most precise land. `skip` leaves a note's own areas out.
+ */
+export function landAt(p: P2, areas: { key: string; ring: P2[] }[], skip?: string): string | undefined {
+	let best: { key: string; size: number } | undefined;
+	for (const a of areas) {
+		if (a.key === skip || a.ring.length < 3 || !inRing(p, a.ring)) continue;
+		const size = ringArea(a.ring);
+		if (!best || size < best.size) best = { key: a.key, size };
+	}
+	return best?.key;
+}
+
+/**
+ * A view's saved state with a renamed note (or folder) followed: every string that is the old path, or
+ * starts with it as a folder, and every object key that is, becomes the new one. Returns null when
+ * nothing named it.
+ */
+export function renameInState<T>(state: T, oldPath: string, newPath: string): T | null {
+	let changed = false;
+	const fix = (s: string): string => {
+		if (s === oldPath) return (changed = true), newPath;
+		if (s.startsWith(oldPath + "/")) return (changed = true), newPath + s.slice(oldPath.length);
+		return s;
+	};
+	const walk = (v: unknown): unknown => {
+		if (typeof v === "string") return fix(v);
+		if (Array.isArray(v)) return v.map(walk);
+		if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [fix(k), walk(x)]));
+		return v;
+	};
+	const out = walk(state) as T;
+	return changed ? out : null;
 }
 
 /** Every land cover kind on a map with how many areas it has, in the order of COVER_KINDS (for the legend). */

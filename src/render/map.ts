@@ -11,7 +11,7 @@ import { simplifyShared } from "../index/simplify";
 import { ribbon, smoothLine } from "../index/ribbon";
 import { landFill, thinWater } from "./landfill";
 import { formatDay, parseDate } from "../dates/parser";
-import { TextPrompt } from "../ui/TextPrompt";
+import { ConfirmPrompt, TextPrompt } from "../ui/TextPrompt";
 import type UniverseViewPlugin from "../main";
 import type { Entity, PinSize, Territory } from "../types";
 import { CATEGORY_SCALE, PinColorBy, parseMapCategories, placeCategories } from "../settings";
@@ -19,7 +19,7 @@ import { styleKeyOf } from "../index/placekinds";
 import { formatDate, formatSpan } from "../dates/parser";
 import { activeAt } from "../index/EntityIndex";
 import { motionMs } from "../appearance";
-import { bindHover, cultureColor, el, emptyState, entityColor, glyph, hashColor, helpTip, icon, openEntity, ownershipLines, resourceUrl, showEntityMenu, typeColorVar, warningItem } from "./common";
+import { bindHover, clickNotice, cultureColor, el, emptyState, entityColor, glyph, hashColor, helpTip, icon, openEntity, ownershipLines, resourceUrl, showEntityMenu, typeColorVar, warningItem } from "./common";
 import { fillFrom, nearestSet, Pt, Raster, rasterize, simplifyOpen, simplifyRing, snapPoint, snapRing, traceOutlines } from "./fill";
 import { days, kmPerUnit, parseScale, planJourney, ROUTE_SPEED, SPEED_KM, TERRAIN_SLOW, terrainFactor, type RouteLine, type XY } from "./travel";
 import { totalPopulation } from "../index/tidy";
@@ -53,7 +53,7 @@ import { weldBorders } from "../index/weld";
 import { isMovement, pathPoint, progress } from "../index/eventkinds";
 import { eventAt, locationAt } from "../index/whereabouts";
 import { placesInside } from "../index/placepath";
-import { COVER_KEY, COVER_KINDS, LABELS_KEY, LABEL_KINDS, LABEL_SIZES, MAPMAKING_MODULE, MARKERS_KEY, MARKER_KINDS, applyStroke, coverSummary, markerKind, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers, type CoverArea, type MapLabel, type MapMarker } from "../index/mapmaking";
+import { landAt, COVER_KEY, COVER_KINDS, LABELS_KEY, LABEL_KINDS, LABEL_SIZES, MAPMAKING_MODULE, MARKERS_KEY, MARKER_KINDS, applyStroke, coverSummary, markerKind, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers, type CoverArea, type MapLabel, type MapMarker } from "../index/mapmaking";
 import { coverSwatch, drawCover, drawLettering, markerIcon, sizeLettering, type DrawnLabel } from "./mapmaking";
 import { blurRaster, matchTemplate } from "./imageread";
 import { CoverImportModal } from "../ui/coverimport";
@@ -1115,11 +1115,60 @@ export class MapRenderer {
 		});
 		marker.on("dragend", () => {
 			const pos = this.fromLatLng(marker.getLatLng());
-			void this.plugin.setPlacePosition(place.key, this.isImageMap ? this.options.map : WORLD_MAP, pos, this.imageHeight);
+			void this.plugin.setPlacePosition(place.key, this.isImageMap ? this.options.map : WORLD_MAP, pos, this.imageHeight).then(() => this.offerLand(place, pos));
 		});
 		const elx = marker.getElement();
 		if (elx) bindHover(this.plugin, elx, place.key, this.root);
 		return marker;
+	}
+
+	/** The land painted under a spot on this map (the smallest, so a county before its duchy), leaving `skip`'s own areas out. */
+	landUnder(pos: [number, number], skip?: string): Entity | undefined {
+		const key = landAt(pos, this.drawnAreas.map((a) => ({ key: a.key, ring: a.points })), skip);
+		return key ? this.plugin.index.get(key) : undefined;
+	}
+
+	/** After a pin is moved into a painted land its note doesn't name: offer to make that land its "located in". */
+	private offerLand(place: Entity, pos: [number, number]) {
+		const land = this.landUnder(pos, place.key);
+		if (!land || land.key === place.locatedIn?.key) return;
+		clickNotice(`${place.name} now sits in ${land.name}. Click to make that where it is located.`, 9000, () => void this.setLocatedIn([[place, land]], `${place.name} in ${land.name}`));
+	}
+
+	/** Writes each place's `located-in:` (one undo step for them all). */
+	private async setLocatedIn(rows: [Entity, Entity][], label: string) {
+		const key = this.plugin.fieldName("locatedIn");
+		await this.plugin.undoGroup(label, async () => {
+			for (const [place, land] of rows) {
+				const file = this.plugin.app.vault.getAbstractFileByPath(place.key);
+				if (file instanceof TFile) await this.plugin.editFrontmatter(file, (f) => (f[key] = this.plugin.wikilink(land.key)), label);
+			}
+		});
+		new Notice(rows.length === 1 ? `${rows[0][0].name} is now located in ${rows[0][1].name}. Undo takes it back.` : `Set where ${rows.length} places are located. Undo takes it back.`);
+	}
+
+	/**
+	 * Every pin on this map that sits inside a painted land its note doesn't say it is in: the map and
+	 * the notes brought into step at once, after a look at what will change. Places that already name
+	 * another land are left alone (and counted).
+	 */
+	placePinsInLands() {
+		const missing: [Entity, Entity][] = [];
+		let differ = 0;
+		for (const place of this.plugin.index.all("place")) {
+			const ll = this.toLatLng(place);
+			if (!ll) continue;
+			const land = this.landUnder(this.fromLatLng(L.latLng(ll)), place.key);
+			if (!land || land.key === place.locatedIn?.key) continue;
+			if (place.locatedIn) differ++;
+			else missing.push([place, land]);
+		}
+		if (!missing.length) {
+			new Notice(differ ? `Every pin in a land already names where it is (${differ} name another land than the one painted under them).` : "Every pin in a painted land already says it is there.");
+			return;
+		}
+		const list = missing.slice(0, 8).map(([p, l]) => `${p.name} in ${l.name}`).join(", ") + (missing.length > 8 ? `, and ${missing.length - 8} more` : "");
+		new ConfirmPrompt(this.plugin, `Put ${missing.length} pin${missing.length === 1 ? "" : "s"} in their lands?`, `Each place gets the land painted under its pin as where it is located: ${list}.${differ ? ` ${differ} place${differ === 1 ? "" : "s"} already naming another land stay as they are.` : ""} Undo takes it all back.`, "Put them in", () => void this.setLocatedIn(missing, `Put ${missing.length} pins in their lands`)).open();
 	}
 
 	private popup(place: Entity, events: Entity[]): HTMLElement {
@@ -5459,7 +5508,9 @@ export class MapRenderer {
 		const pos = this.fromLatLng(evt.latlng);
 		const mapName = this.isImageMap ? this.plugin.index.get(this.options.map)?.name : undefined;
 		const menu = new Menu();
-		menu.addItem((i) => i.setTitle("New place here…").setIcon("map-pin-plus").onClick(() => this.plugin.createEntityPrompt({ type: "place", map: mapName, position: pos })));
+		// Inside a painted land, the new place starts out located in it.
+		const land = this.landUnder(pos);
+		menu.addItem((i) => i.setTitle(land ? `New place here, in ${land.name}…` : "New place here…").setIcon("map-pin-plus").onClick(() => this.plugin.createEntityPrompt({ type: "place", map: mapName, position: pos, locatedIn: land?.name })));
 		// A new or cropped picture: move everything on this map by hand.
 		if (this.isImageMap) {
 			const mapKey = this.options.map;

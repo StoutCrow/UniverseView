@@ -72,27 +72,9 @@ export class MapView extends UniverseViewBase {
 			const first = idx.all("map")[0];
 			if (first) this.options.map = first.key;
 		}
-		// A renamed note keeps its place here: the map shown, the place it's narrowed to, whose journey or view, and saved viewports.
+		// Renamed notes are followed by every view (views/base.ts); the place in focus isn't in the saved state, so here too.
 		this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
-			const o = this.options;
-			let moved = false;
-			for (const k of ["map", "within", "trace", "pov", "focus"] as const) {
-				if (o[k] === oldPath) {
-					o[k] = file.path;
-					moved = true;
-				}
-			}
-			if (o.views?.[oldPath]) {
-				o.views[file.path] = o.views[oldPath];
-				delete o.views[oldPath];
-			}
-			if (!moved) return;
-			this.app.workspace.requestSaveLayout();
-			// The index is rebuilt after a rename: redraw once it has the new path.
-			window.setTimeout(() => {
-				this.fillToolbar();
-				this.update(false);
-			}, 600);
+			if (this.options.focus === oldPath) this.options.focus = file.path;
 		}));
 		this.fillToolbar();
 		this.renderer = new MapRenderer(this.body, this.plugin, this.options, false);
@@ -609,6 +591,7 @@ export class MapView extends UniverseViewBase {
 				}, "Only what is in or under which place?").open(),
 			},
 			...(o.within ? [{ type: "action", label: "Show every place", icon: "x", run: () => { o.within = undefined; this.fillToolbar(); this.update(); } } as OptionEntry] : []),
+			{ type: "action", label: "Put pins in their lands…", icon: "map-pinned", run: () => this.renderer?.placePinsInLands() },
 			{ type: "toggle", label: "Only places with events", get: () => !!o.onlyWithEvents, set: (v) => { o.onlyWithEvents = v; this.update(); } },
 			{ type: "heading", label: "View" },
 			{

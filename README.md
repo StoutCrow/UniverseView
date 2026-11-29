@@ -75,6 +75,8 @@ Turn on the *Map making* module, open one of your image maps, and draw what a ge
 
 **Tool panels**: in game style (the default) each tool docks its controls at the foot of the map, with picture tiles for land cover and markers, in ink or parchment; Obsidian style keeps a plain bar in your theme's colours (*Settings › Map tools*, or the map's *Options*). The land palette (*Draw › Land painter*) ranks lands by their share of the map, recolours a land from its colour dot, and makes a **New land** to paint straight away.
 
+**The map and the notes in step**: drag a pin into a painted land and UV offers to make that land where it is located; *Options › Put pins in their lands…* does it for every pin at once (after showing you the list); a new place made inside a land starts out located in it. Renaming a note or folder no longer loses it in any open view.
+
 In the *Cultures* and *Faiths* map modes, the map key now lists each culture or faith with its colour, and a dashed line runs round each one's lands where it meets another.
 
 ### Optional modules

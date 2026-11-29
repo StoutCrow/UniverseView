@@ -22,7 +22,7 @@ import { inventLanguage } from "../src/language/invented";
 import { namesInStyle, readStyle, styleProps } from "../src/language/style";
 import { CHARGE_NAMES, chargeText } from "../src/armoria/charges/index";
 import { inflateRaw } from "../src/armoria/inflate";
-import { applyStroke, coverSummary, labelHeight, labelLine, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers } from "../src/index/mapmaking";
+import { landAt, renameInState, applyStroke, coverSummary, labelHeight, labelLine, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers } from "../src/index/mapmaking";
 import { ringArea } from "../src/index/geometry";
 import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
 import { chargeAt, emblemFileName, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
@@ -2289,6 +2289,15 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([emblemFileName("House of York", "arms", "svg"), emblemFileName("A/B: C?", "flag", "png"), emblemFileName("  ", "arms", "png")], ["House of York arms.svg", "A-B- C- flag.png", "Untitled arms.png"], "forge: exported file names are safe");
 	const svgOut = withCredits('<svg viewBox="0 0 1 1"><g/></svg>', ["Lion: someone, CC BY"]);
 	eq([svgOut.startsWith('<svg viewBox="0 0 1 1"><desc>'), svgOut.includes("CC BY"), withCredits("<svg/>", [])], [true, true, "<svg/>"], "forge: an exported SVG carries its charges' credits");
+}
+{
+	// The map and the notes in step: a pin goes in the smallest land under it; views follow renamed notes.
+	const sq = (x: number, y: number, s: number): [number, number][] => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+	const areas = [{ key: "Duchy.md", ring: sq(0, 0, 100) }, { key: "County.md", ring: sq(10, 10, 30) }, { key: "Far.md", ring: sq(200, 200, 10) }];
+	eq([landAt([20, 20], areas), landAt([80, 80], areas), landAt([150, 150], areas), landAt([20, 20], areas, "County.md")], ["County.md", "Duchy.md", undefined, "Duchy.md"], "map sync: a pin lies in the smallest land under it");
+	const state = { options: { root: "People/Anne.md", focus: "People/Anne.md", views: { "Maps/Isle.md": [1, 2, 3] }, folder: "People", list: ["People/Anne.md", "X.md"], n: 3 } };
+	eq(renameInState(state, "People/Anne.md", "People/Anne Boleyn.md"), { options: { root: "People/Anne Boleyn.md", focus: "People/Anne Boleyn.md", views: { "Maps/Isle.md": [1, 2, 3] }, folder: "People", list: ["People/Anne Boleyn.md", "X.md"], n: 3 } }, "map sync: a view's state follows a renamed note");
+	eq([renameInState(state, "Maps/Isle.md", "Maps/Island.md")?.options.views, renameInState(state, "People", "Tudors")?.options.root, renameInState(state, "Nobody.md", "Y.md")], [{ "Maps/Island.md": [1, 2, 3] }, "Tudors/Anne.md", null], "map sync: keys and folders follow too; no mention, no change");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

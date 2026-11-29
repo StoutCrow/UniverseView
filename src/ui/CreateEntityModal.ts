@@ -128,6 +128,8 @@ export interface CreatePrefill {
 	childOf?: string;
 	map?: string;
 	position?: [number, number];
+	/** For a new place: the land it sits in (its name), e.g. the one painted under it on the map. */
+	locatedIn?: string;
 }
 
 /** Example date formats written in the given calendar. */
@@ -919,7 +921,7 @@ export class CreateEntityModal extends Modal {
 				break;
 			case "place": {
 				this.landFields(this.groupKind === "region");
-				this.listField("locatedIn", this.groupKind === "region" ? "Lies in (a larger region)" : "Located in", ["place"], keep("locatedIn"), true);
+				this.listField("locatedIn", this.groupKind === "region" ? "Lies in (a larger region)" : "Located in", ["place"], keep("locatedIn", p.locatedIn ? [p.locatedIn] : []), true);
 				const maps = this.plugin.index.all("map");
 				new Setting(this.fieldsEl)
 					.setName("Map")
