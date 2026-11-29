@@ -67,6 +67,25 @@ function ensurePatterns(svg: SVGSVGElement, symbols: boolean) {
 	}
 }
 
+/** A small picture of a land cover as the map draws it (wash and symbols), for the tool's picker and the map key. */
+export function coverSwatch(kindId: string, w = 28, h = 20): SVGSVGElement {
+	const svg = svgEl("svg", { width: w, height: h, viewBox: `0 0 ${w} ${h}`, class: "uv-cover-swatch", "aria-hidden": "true" });
+	const kind = coverKind(kindId);
+	if (!kind) return svg;
+	const g = GLYPHS[kind.glyph];
+	const ink = kind.id === "ice" ? "#4f7486" : "#3b3226";
+	svg.appendChild(svgEl("rect", { width: w, height: h, rx: 3, fill: kind.color, "fill-opacity": 0.45 }));
+	const big = kind.glyph === "peak" || kind.glyph === "hill";
+	const spots: [number, number][] = big ? [[w / 2 - 6, h / 2 - 6]] : [[3, 2], [w / 2, h / 2 - 3]];
+	for (const [x, y] of spots) {
+		const at = svgEl("g", { transform: `translate(${x} ${y}) scale(${big ? 1.2 : 0.9})` });
+		if (g.shade) at.appendChild(svgEl("path", { d: g.shade, fill: ink, "fill-opacity": 0.3 }));
+		at.appendChild(svgEl("path", { d: g.line, fill: g.fill ?? "none", "fill-opacity": g.fill ? 0.55 : 0, stroke: ink, "stroke-width": 1, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+		svg.appendChild(at);
+	}
+	return svg;
+}
+
 /** Draws the land cover under everything else in the map's shapes (it's ground, not politics). */
 export function drawCover(layer: L.LayerGroup, areas: CoverArea[], toLL: (p: P2) => L.LatLng, symbols: boolean) {
 	layer.clearLayers();

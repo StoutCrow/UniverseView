@@ -1,0 +1,130 @@
+/* ---- Map tool panels: game style (Settings › Map tools › Tool panels) ----
+   body.uv-tools-hud docks each tool's panel at the foot of the map and gives the map's panels (tool bar,
+   land palette, key, picked realm, territory editor) one look of their own, the same in light and dark
+   mode, like a strategy game's HUD. Two tones: ink (dark, the default) and parchment (body.uv-hud-parchment).
+   Every colour is a variable, so a CSS snippet can recolour the whole HUD. Obsidian style (no class) keeps
+   the plain bars in the theme's own colours. */
+
+body.uv-tools-hud {
+	--uv-hud-bg: #1d1a15;
+	--uv-hud-raise: #2b261f;
+	--uv-hud-line: rgba(240, 228, 204, 0.14);
+	--uv-hud-text: #eee4cd;
+	--uv-hud-muted: #ab9f86;
+	--uv-hud-accent: var(--interactive-accent);
+	--uv-hud-on-accent: var(--text-on-accent);
+	--uv-hud-font: var(--universeview-font-map, Georgia, serif);
+}
+body.uv-tools-hud.uv-hud-parchment {
+	--uv-hud-bg: #f1e7cf;
+	--uv-hud-raise: #e4d6b5;
+	--uv-hud-line: rgba(70, 52, 28, 0.2);
+	--uv-hud-text: #33281a;
+	--uv-hud-muted: #776650;
+}
+
+/* The panels themselves: one surface, a hairline, and a shadow, since they float over the map. */
+body.uv-tools-hud .universeview-map-banner.has-actions,
+body.uv-tools-hud .uv-painter,
+body.uv-tools-hud .universeview-legend,
+body.uv-tools-hud .uv-map-picked,
+body.uv-tools-hud .uv-terr-editor {
+	background: var(--uv-hud-bg);
+	color: var(--uv-hud-text);
+	border: 1px solid var(--uv-hud-line);
+	box-shadow: var(--shadow-l);
+}
+body.uv-tools-hud .universeview-legend-count,
+body.uv-tools-hud .universeview-legend-detail,
+body.uv-tools-hud .uv-key-title,
+body.uv-tools-hud .universeview-legend-head,
+body.uv-tools-hud .uv-map-picked-sub { color: var(--uv-hud-muted); }
+body.uv-tools-hud .uv-key-section { border-top-color: var(--uv-hud-line); }
+body.uv-tools-hud button.universeview-legend-row:hover { background: var(--uv-hud-raise); }
+
+/* The tool's panel: docked at the foot of the map, its name first, its how-to behind the ? button. */
+body.uv-tools-hud .universeview-map-banner.has-actions:not(#uv-strong) {
+	top: auto;
+	bottom: calc(var(--uv-bottom-inset, 0px) + 24px);
+	left: 0;
+	right: 0;
+	width: min(760px, calc(100% - 24px));
+	max-width: none;
+	padding: 8px 8px 8px 14px;
+	border-radius: var(--uv-r-lg);
+}
+body.uv-tools-hud .is-tool .universeview-map-hint { display: none; }
+body.uv-tools-hud .has-terr-editor .universeview-map-banner.has-actions:not(#uv-strong) { bottom: 128px; }
+body.uv-tools-hud .universeview-map-banner .uv-banner-title { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); font-weight: 600; }
+body.uv-tools-hud .universeview-map-banner .uv-banner-help { display: none; }
+body.uv-tools-hud .universeview-map-banner.is-help-open .uv-banner-help { display: block; margin-top: 4px; color: var(--uv-hud-muted); font-size: var(--font-ui-smaller); }
+body.uv-tools-hud .universeview-map-banner.has-actions button,
+body.uv-tools-hud .universeview-map-banner select.universeview-fill-select {
+	background: var(--uv-hud-raise);
+	color: var(--uv-hud-text);
+	border: 1px solid var(--uv-hud-line);
+}
+body.uv-tools-hud .universeview-map-banner.has-actions button:hover { background: color-mix(in srgb, var(--uv-hud-raise) 70%, var(--uv-hud-text)); }
+body.uv-tools-hud .universeview-map-banner.has-actions button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); border-color: transparent; }
+body.uv-tools-hud .universeview-map-banner.has-actions button.universeview-banner-toggle.is-active { background: color-mix(in srgb, var(--uv-hud-accent) 30%, var(--uv-hud-raise)); border-color: var(--uv-hud-accent); }
+body.uv-tools-hud .universeview-map-banner.has-actions button.uv-banner-more { background: none; border: none; color: var(--uv-hud-muted); padding: 0 4px; }
+body.uv-tools-hud .universeview-map-banner .universeview-fill-controls,
+body.uv-tools-hud .universeview-map-banner .uv-making-kinds { border-top-color: var(--uv-hud-line); }
+body.uv-tools-hud .universeview-map-banner .universeview-fill-control input[type="range"] { accent-color: var(--uv-hud-accent); }
+
+/* Obsidian style: the how-to stays inline, so the ? has nothing to show. */
+body:not(.uv-tools-hud) .uv-banner-more { display: none; }
+body:not(.uv-tools-hud) .uv-banner-title { font-weight: 600; }
+
+/* Kind pickers (land cover, markers) as tiles: the picture over its name. */
+body.uv-tools-hud .universeview-map-banner .uv-making-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+body.uv-tools-hud .universeview-map-banner.has-actions button.uv-making-kind {
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	height: 60px;
+	padding: 4px;
+	font-size: var(--font-ui-smaller);
+}
+body.uv-tools-hud .universeview-map-banner.has-actions button.uv-making-kind.is-active { border-color: var(--uv-hud-accent); background: color-mix(in srgb, var(--uv-hud-accent) 22%, var(--uv-hud-raise)); }
+body.uv-tools-hud .uv-making-kind .uv-cover-swatch { width: 40px; height: 28px; }
+body.uv-tools-hud .uv-making-kind .uv-marker-badge { width: 26px; height: 26px; }
+body.uv-tools-hud .uv-making-kind .uv-marker-badge svg { width: 15px; height: 15px; }
+
+/* The land palette: a ranked list of realms (swatch, name, share of the map) with New land on top. */
+.uv-cover-swatch { flex: none; border-radius: 3px; }
+.uv-painter-new { display: flex; align-items: center; gap: 6px; justify-content: flex-start; font-size: var(--font-ui-small); }
+.uv-painter-new svg { width: 14px; height: 14px; }
+.uv-painter-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.uv-painter-form.is-hidden,
+.uv-painter-inside.is-hidden { display: none; }
+.uv-painter-form input[type="text"] { flex: 1 1 120px; min-width: 0; }
+.uv-painter-inside { display: flex; align-items: center; gap: 4px; font-size: var(--font-ui-smaller); }
+div.uv-painter-row { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px; border-radius: var(--radius-s); }
+div.uv-painter-row.is-active,
+div.uv-painter-row:hover { background: var(--background-modifier-hover); }
+input.uv-painter-dot { width: 16px; height: 16px; padding: 0; border: none; border-radius: 50%; background: var(--dot); cursor: pointer; }
+input.uv-painter-dot::-webkit-color-swatch-wrapper { padding: 0; }
+input.uv-painter-dot::-webkit-color-swatch { border: none; border-radius: 50%; }
+button.uv-painter-name { flex: 1; min-width: 0; justify-content: flex-start; height: 26px; padding: 0 2px; background: none; box-shadow: none; border: none; color: inherit; font-size: var(--font-ui-small); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uv-painter-share { font-variant-numeric: tabular-nums; color: var(--text-faint); font-size: var(--font-ui-smaller); }
+body.uv-tools-hud .uv-painter { width: 250px; border-radius: var(--uv-r-lg); }
+body.uv-tools-hud .uv-painter-head { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); }
+body.uv-tools-hud .uv-painter input[type="search"],
+body.uv-tools-hud .uv-painter-form input[type="text"] { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
+body.uv-tools-hud .uv-painter button.uv-painter-new { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); box-shadow: none; }
+body.uv-tools-hud div.uv-painter-row.is-active,
+body.uv-tools-hud div.uv-painter-row:hover { background: var(--uv-hud-raise); }
+body.uv-tools-hud .uv-painter-share { color: var(--uv-hud-muted); }
+body.uv-tools-hud .uv-painter .clickable-icon { color: var(--uv-hud-muted); background: none; box-shadow: none; }
+
+/* A phone: the dock spans the width and the palette sits along the top. */
+@media (max-width: 600px) {
+	body.uv-tools-hud .universeview-map-banner.has-actions:not(#uv-strong) { width: calc(100% - 12px); }
+	body.uv-tools-hud .uv-painter { width: calc(100% - 24px); max-height: 45%; }
+}
+
+/* Obsidian style: the tool bar across the top leaves room for the land palette on the right. */
+body:not(.uv-tools-hud) .has-painter .universeview-map-banner.has-actions:not(#uv-strong) { right: 244px; }
+/* While a tool's dock is up, the map key steps aside (it comes back when the tool ends). */
+body.uv-tools-hud .is-tool .universeview-legend { display: none; }

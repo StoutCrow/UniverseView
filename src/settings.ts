@@ -326,6 +326,10 @@ export interface UniverseViewSettings {
 	fillGaps?: number;
 	/** Fill by colour: how different a colour may be (2–60). */
 	fillTolerance?: number;
+	/** How the map's tools are shown: "hud" (unset) docks them on the map as game-style panels; "plain" keeps Obsidian-style bars. */
+	mapToolStyle?: "hud" | "plain";
+	/** The game-style panels' tone: dark ink (unset) or light parchment. */
+	mapHudTone?: "ink" | "parchment";
 	/** Map making's Find all like this: how alike a symbol must be (50 loose … 95 near-copies). */
 	symbolMatch?: number;
 	/** Simplify's starting strength (screen pixels a corner may sit off the line). */

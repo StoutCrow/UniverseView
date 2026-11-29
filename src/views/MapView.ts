@@ -72,6 +72,28 @@ export class MapView extends UniverseViewBase {
 			const first = idx.all("map")[0];
 			if (first) this.options.map = first.key;
 		}
+		// A renamed note keeps its place here: the map shown, the place it's narrowed to, whose journey or view, and saved viewports.
+		this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
+			const o = this.options;
+			let moved = false;
+			for (const k of ["map", "within", "trace", "pov", "focus"] as const) {
+				if (o[k] === oldPath) {
+					o[k] = file.path;
+					moved = true;
+				}
+			}
+			if (o.views?.[oldPath]) {
+				o.views[file.path] = o.views[oldPath];
+				delete o.views[oldPath];
+			}
+			if (!moved) return;
+			this.app.workspace.requestSaveLayout();
+			// The index is rebuilt after a rename: redraw once it has the new path.
+			window.setTimeout(() => {
+				this.fillToolbar();
+				this.update(false);
+			}, 600);
+		}));
 		this.fillToolbar();
 		this.renderer = new MapRenderer(this.body, this.plugin, this.options, false);
 		this.renderer.onPlaceClick = (pos) => this.placeAt(pos);
@@ -589,6 +611,17 @@ export class MapView extends UniverseViewBase {
 			...(o.within ? [{ type: "action", label: "Show every place", icon: "x", run: () => { o.within = undefined; this.fillToolbar(); this.update(); } } as OptionEntry] : []),
 			{ type: "toggle", label: "Only places with events", get: () => !!o.onlyWithEvents, set: (v) => { o.onlyWithEvents = v; this.update(); } },
 			{ type: "heading", label: "View" },
+			{
+				type: "choice", label: "Tool panels", options: [["hud", "Game style"], ["parchment", "Game style, parchment"], ["plain", "Obsidian style"]],
+				get: () => (this.plugin.settings.mapToolStyle === "plain" ? "plain" : this.plugin.settings.mapHudTone === "parchment" ? "parchment" : "hud"),
+				set: (v) => {
+					this.plugin.settings.mapToolStyle = v === "plain" ? "plain" : "hud";
+					if (v !== "plain") this.plugin.settings.mapHudTone = v === "parchment" ? "parchment" : "ink";
+					this.plugin.applyMapToolStyle();
+					void this.plugin.saveSettings();
+				},
+				hint: "How the land palette, the map key and each tool's controls look: docked game-style panels, or plain bars in Obsidian's colours (also in Settings › Map tools)",
+			},
 			{ type: "toggle", label: "Compare with a second map", get: () => !!this.compare, set: (v) => this.toggleCompare(v), hint: "A second map beside this one: another map, or another date" },
 		];
 	}

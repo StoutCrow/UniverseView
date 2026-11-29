@@ -37,6 +37,8 @@ import { GROUP_KINDS, groupKind } from "./houses";
 
 /** Lands with no house, culture or faith in the current map mode. */
 const NO_GROUP = "#9a958c";
+/** Colours offered for a land made from the map's palette: distinct, and readable under names. */
+const NEW_LAND_COLOURS = ["#3d6fb5", "#b5503d", "#5aa05a", "#8e6bb8", "#d99a2b", "#2a9d8f", "#c0577e", "#6b8e23", "#7a5c3e", "#4f6d7a", "#b8860b", "#5b5ea6"];
 import { nameAt } from "../index/renames";
 import { ColourImportModal, findColourAreas } from "./colourimport";
 import { areaDatesSheet, bordersFromSheet, mapNoteSheet, moveMapSheet, newLandSheet, splitNameSheet } from "../ui/territoryactions";
@@ -52,7 +54,7 @@ import { isMovement, pathPoint, progress } from "../index/eventkinds";
 import { eventAt, locationAt } from "../index/whereabouts";
 import { placesInside } from "../index/placepath";
 import { COVER_KEY, COVER_KINDS, LABELS_KEY, LABEL_KINDS, LABEL_SIZES, MAPMAKING_MODULE, MARKERS_KEY, MARKER_KINDS, applyStroke, coverSummary, markerKind, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers, type CoverArea, type MapLabel, type MapMarker } from "../index/mapmaking";
-import { drawCover, drawLettering, markerIcon, sizeLettering, type DrawnLabel } from "./mapmaking";
+import { coverSwatch, drawCover, drawLettering, markerIcon, sizeLettering, type DrawnLabel } from "./mapmaking";
 import { blurRaster, matchTemplate } from "./imageread";
 import { CoverImportModal } from "../ui/coverimport";
 
@@ -1293,7 +1295,7 @@ export class MapRenderer {
 			// The lands' colours in the culture and faith modes, and the land cover, under the pins' own key.
 			this.keyHost = el("div", { cls: "uv-key-sections" }, box);
 			this.fillPaintKey();
-			if (cover.length) this.keySection(box, "Land cover", cover.map((c) => ({ ...c, swatch: "cover" })));
+			if (cover.length) this.keySection(box, "Land cover", cover);
 			for (const g of pinsKey ? [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)) : []) {
 				const row = el("button", { cls: "universeview-legend-row" + (hidden.has(g.id) ? " is-off" : "") }, list);
 				const sw = el("span", { cls: "universeview-legend-swatch" }, row);
@@ -1338,13 +1340,13 @@ export class MapRenderer {
 	private keyHost?: HTMLElement;
 
 	/** A plain section of the map key: a title, then a swatch, a name and a count per row. */
-	private keySection(parent: HTMLElement, title: string, rows: { label: string; color: string; count: number; swatch?: "cover" }[]) {
+	private keySection(parent: HTMLElement, title: string, rows: { label: string; color: string; count: number; cover?: string }[]) {
 		const sec = el("div", { cls: "uv-key-section" }, parent);
 		el("div", { cls: "uv-key-title", text: title }, sec);
 		for (const r of rows) {
 			const row = el("div", { cls: "universeview-legend-row is-static" }, sec);
-			const sw = el("span", { cls: "universeview-legend-swatch" + (r.swatch === "cover" ? " is-cover" : " is-land") }, row);
-			sw.style.setProperty("--pin-color", r.color);
+			if (r.cover) row.appendChild(coverSwatch(r.cover, 18, 13));
+			else el("span", { cls: "universeview-legend-swatch is-land" }, row).style.setProperty("--pin-color", r.color);
 			el("span", { cls: "universeview-legend-label", text: r.label }, row);
 			el("span", { cls: "universeview-legend-count", text: String(r.count) }, row);
 		}
@@ -3288,7 +3290,22 @@ export class MapRenderer {
 	private showBanner(text: string, buttons: { label: string; cta?: boolean; run: () => void }[] = [], extra?: (b: HTMLElement) => void) {
 		this.banner?.remove();
 		const b = el("div", { cls: "universeview-map-banner universeview-map-toolbar-banner" + (buttons.length ? " has-actions" : "") }, this.root);
-		el("span", { cls: "universeview-banner-text", text: Platform.isMobile ? touchHelp(text) : text }, b);
+		// The tool's name (before the first colon or ·) leads; the how-to follows it, and in the game-style
+		// dock folds behind a ? so the panel stays small over the map.
+		const full = Platform.isMobile ? touchHelp(text) : text;
+		const cut = full.search(/: | · /);
+		const textEl = el("span", { cls: "universeview-banner-text" }, b);
+		if (cut > 0 && cut < 60) {
+			el("strong", { cls: "uv-banner-title", text: full.slice(0, cut) }, textEl);
+			el("span", { cls: "uv-banner-help", text: full.slice(cut) }, textEl);
+			const more = el("button", { cls: "uv-banner-more clickable-icon", attr: { "aria-label": "How to use this tool", "aria-expanded": "false" } }, b);
+			icon(more, "help-circle");
+			more.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				b.toggleClass("is-help-open", !b.hasClass("is-help-open"));
+				more.setAttribute("aria-expanded", String(b.hasClass("is-help-open")));
+			});
+		} else textEl.setText(full);
 		L.DomEvent.disableClickPropagation(b);
 		extra?.(b);
 		for (const btn of buttons) {
@@ -3807,29 +3824,97 @@ export class MapRenderer {
 		if (this.painter) {
 			this.painter.remove();
 			this.painter = undefined;
+			this.root.removeClass("has-painter");
 			return;
 		}
+		this.root.addClass("has-painter");
 		const box = (this.painter = el("div", { cls: "uv-painter" }, this.root));
 		L.DomEvent.disableClickPropagation(box);
 		L.DomEvent.disableScrollPropagation(box);
 		const head = el("div", { cls: "uv-painter-head" }, box);
-		el("span", { text: "Paint a land" }, head);
+		el("span", { text: "Lands" }, head);
 		const close = el("button", { cls: "clickable-icon", attr: { "aria-label": "Close" } }, head);
 		icon(close, "x");
 		close.addEventListener("click", () => this.togglePainter());
 		const find = el("input", { attr: { type: "search", placeholder: "Find a land…", spellcheck: "false" } }, box);
+		// A new land straight from the map: name, colour, and (when one is picked) inside it.
+		let picked: Entity | undefined;
+		const add = el("button", { cls: "uv-painter-new" }, box);
+		icon(el("span", {}, add), "plus");
+		const addLabel = el("span", { text: "New land" }, add);
+		const form = el("div", { cls: "uv-painter-form is-hidden" }, box);
+		const name = el("input", { attr: { type: "text", placeholder: "Its name", spellcheck: "false", "aria-label": "Name of the new land" } }, form);
+		const colour = el("input", { attr: { type: "color", "aria-label": "Its colour" } }, form);
+		const inside = el("label", { cls: "uv-painter-inside" }, form);
+		const insideBox = el("input", { attr: { type: "checkbox" } }, inside);
+		const insideText = el("span", {}, inside);
+		const make = el("button", { cls: "mod-cta", text: "Make and paint" }, form);
+		const syncForm = () => {
+			addLabel.setText(picked ? `New land (inside ${picked.name}, if you like)` : "New land");
+			inside.toggleClass("is-hidden", !picked);
+			insideText.setText(picked ? `Inside ${picked.name}` : "");
+		};
+		add.addEventListener("click", () => {
+			form.toggleClass("is-hidden", !form.hasClass("is-hidden"));
+			// A colour no land on this map has yet (a colour picker only takes #rrggbb).
+			const used = new Set(this.plugin.index.all().filter((e) => this.areasHere(e).length).map((e) => (e.color ?? "").toLowerCase()));
+			colour.value = NEW_LAND_COLOURS.find((c) => !used.has(c)) ?? NEW_LAND_COLOURS[used.size % NEW_LAND_COLOURS.length];
+			syncForm();
+			name.focus();
+		});
+		const create = async () => {
+			const n = name.value.trim();
+			if (!n) return void new Notice("Give the new land a name.");
+			make.disabled = true;
+			const file = await this.plugin.createLand(n, colour.value, insideBox.checked ? picked?.key : undefined).catch((err) => {
+				console.error("UniverseView: new land", err);
+				return undefined;
+			});
+			make.disabled = false;
+			if (!file) return void new Notice(`Couldn't make ${n}.`);
+			name.value = "";
+			form.addClass("is-hidden");
+			// The index reads the new note a moment later: wait for it, then paint.
+			for (let i = 0; i < 40 && !this.plugin.index.get(file.path); i++) await new Promise((r) => window.setTimeout(r, 100));
+			const e = this.plugin.index.get(file.path);
+			if (e) {
+				picked = e;
+				draw();
+				this.startPaint(e.key);
+			}
+		};
+		make.addEventListener("click", () => void create());
+		name.addEventListener("keydown", (evt) => {
+			if (evt.key === "Enter") void create();
+		});
 		const list = el("div", { cls: "uv-painter-list" }, box);
 		const draw = () => {
 			list.empty();
 			const q = find.value.trim().toLowerCase();
 			const lands = this.plugin.index.all().filter((e) => (e.type === "culture" || e.type === "place") && (q ? e.name.toLowerCase().includes(q) : this.areasHere(e).length));
-			for (const e of lands.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 60)) {
-				const row = el("button", { cls: "uv-painter-row" }, list);
-				el("span", { cls: "uv-painter-dot" }, row).style.setProperty("--dot", entityColor(this.plugin, e));
-				el("span", { text: e.name }, row);
-				row.addEventListener("click", () => void this.paintLand(e, row));
+			// Ranked by how much of the painted map each holds, as a strategy game ranks its realms.
+			const area = new Map(lands.map((e) => [e.key, this.areasHere(e).reduce((s, a) => s + ringArea(a.t.points as P2[]), 0)]));
+			const total = [...area.values()].reduce((s, v) => s + v, 0);
+			for (const e of lands.sort((a, b) => (area.get(b.key) ?? 0) - (area.get(a.key) ?? 0) || a.name.localeCompare(b.name)).slice(0, 60)) {
+				const row = el("div", { cls: "uv-painter-row" + (picked?.key === e.key ? " is-active" : "") }, list);
+				// The swatch is the land's colour: change it here and the note and the map follow.
+				const sw = el("input", { cls: "uv-painter-dot", attr: { type: "color", "aria-label": `${e.name}'s colour` } }, row);
+				sw.value = /^#[0-9a-f]{6}$/i.test(e.color ?? "") ? e.color! : "#888888";
+				sw.style.setProperty("--dot", entityColor(this.plugin, e));
+				sw.addEventListener("change", () => {
+					const file = this.plugin.app.vault.getAbstractFileByPath(e.key);
+					if (file instanceof TFile) void this.plugin.editFrontmatter(file, (f) => (f[this.plugin.fieldName("color")] = sw.value), `Recolour ${e.name}`);
+				});
+				const pick = el("button", { cls: "uv-painter-name", text: nameAt(e, this.options.at) }, row);
+				const share = total ? (area.get(e.key) ?? 0) / total : 0;
+				el("span", { cls: "uv-painter-share", text: share ? `${share < 0.01 ? "<1" : Math.round(share * 100)}%` : "" }, row);
+				pick.addEventListener("click", () => {
+					picked = e;
+					syncForm();
+					void this.paintLand(e, row);
+				});
 			}
-			if (!lands.length) el("div", { cls: "universeview-dash-muted", text: q ? "No land by that name." : "Search for a land to start." }, list);
+			if (!lands.length) el("div", { cls: "universeview-dash-muted", text: q ? "No land by that name: make it with New land." : "No land painted on this map yet: make one with New land, or find one." }, list);
 		};
 		find.addEventListener("input", draw);
 		draw();
@@ -6246,7 +6331,7 @@ export class MapRenderer {
 			const grid = el("div", { cls: "uv-making-kinds" }, b);
 			for (const k of COVER_KINDS) {
 				const btn = el("button", { cls: "uv-making-kind" + (k.id === kind ? " is-active" : ""), attr: { "aria-label": k.label } }, grid);
-				el("span", { cls: "uv-making-swatch" }, btn).style.setProperty("--cover-color", k.color);
+				btn.appendChild(coverSwatch(k.id));
 				el("span", { text: k.label }, btn);
 				btn.addEventListener("click", (evt) => {
 					evt.stopPropagation();
@@ -6339,9 +6424,9 @@ export class MapRenderer {
 	}
 
 	/** The map key's land cover rows: each kind on this map, its swatch and how many areas. */
-	private coverKey(): { label: string; color: string; count: number }[] {
+	private coverKey(): { label: string; color: string; count: number; cover: string }[] {
 		if (!this.makingOn || this.options.showCover === false) return [];
-		return coverSummary(this.coverHere()).map(({ kind, count }) => ({ label: kind.label, color: kind.color, count }));
+		return coverSummary(this.coverHere()).map(({ kind, count }) => ({ label: kind.label, color: kind.color, count, cover: kind.id }));
 	}
 
 	// ---- Clusters ------------------------------------------------------------------------------------
