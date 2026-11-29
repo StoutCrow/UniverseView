@@ -11,7 +11,7 @@ if (typeof window.structuredClone !== "function") {
 	(window as { structuredClone?: <T>(v: T) => T }).structuredClone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
 }
 import { type ChronDate, type Entity, type EntityType } from "./types";
-import { UniverseViewSettings, DEFAULT_SETTINGS, OLD_DEFAULT_MAP_CATEGORIES, FieldName, buildFieldAliases } from "./settings";
+import { UniverseViewSettings, DEFAULT_SETTINGS, OLD_DEFAULT_MAP_CATEGORIES, OPTIONAL_MODULES, FieldName, buildFieldAliases } from "./settings";
 import { CalendarRegistry, daysFromCivil } from "./dates/calendars";
 import { formatDate, formatDay, parseDate } from "./dates/parser";
 import { EntityIndex } from "./index/EntityIndex";
@@ -400,6 +400,15 @@ export default class UniverseViewPlugin extends Plugin {
 		this.settings.theme = currentThemeId(this.settings.theme);
 		for (const t of this.settings.savedThemes ?? []) if (t.look && "theme" in t.look) t.look.theme = currentThemeId(t.look.theme);
 		if (!THEMES.some((t) => t.id === this.settings.theme)) this.settings.theme = "obsidian";
+		// Optional modules start switched off, for new and existing vaults alike: each is turned off once, the first time
+		// this vault meets it, and from then on stays as its user set it.
+		const seen = new Set(this.settings.modulesSeen ?? []);
+		for (const id of OPTIONAL_MODULES) {
+			if (seen.has(id)) continue;
+			if (!this.settings.modulesOff.includes(id)) this.settings.modulesOff = [...this.settings.modulesOff, id];
+			seen.add(id);
+		}
+		this.settings.modulesSeen = [...seen];
 		// 0.12.8: hover cards take a little longer (with a ring showing them coming); 350 ms was the old default.
 		if (!data.hoverRingIntro) {
 			if (data.hoverDelay === undefined || data.hoverDelay === 350) this.settings.hoverDelay = 600;
@@ -867,7 +876,7 @@ export default class UniverseViewPlugin extends Plugin {
 		}
 		await this.saveSettings();
 		// Coats of arms show in many views: redraw them all.
-		if (id === "arms") this.index.trigger("changed");
+		if (id === "arms" || id === "flags") this.index.trigger("changed");
 	}
 
 	/** Opens the file tree in the left sidebar, beside Obsidian's own. */

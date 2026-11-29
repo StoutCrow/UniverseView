@@ -213,4 +213,63 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-The 342 charge pictures that come with it are not under MIT: each keeps the licence written in its own file (CC0, CC BY, CC BY-SA, CC BY-NC-SA or the Free Art License), unchanged. Every picture, with its author, source and licence, is listed in [docs/armoria-charges.md](docs/armoria-charges.md), and the arms editor shows the credit for each picture it uses. Pictures under CC BY-NC-SA (most of the detailed ones, from WappenWiki) may not be used commercially.
+## Fantasy Map Generator (name lists and their generator)
+
+The Languages module's 43 name lists (`src/language/namebases.ts`) and the name generator built on them (`src/language/markov.ts`) come from [Azgaar's Fantasy Map Generator](https://github.com/Azgaar/Fantasy-Map-Generator): real-world lists by Azgaar, fantasy lists by Dopu, more by Avengium.
+
+```
+MIT License
+
+Copyright 2017-2024 Max Haniyeu (Azgaar), azgaar.fmg@yandex.com
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## naming-language (invented languages)
+
+The Languages module's invented languages (`src/language/invented.ts`) are based on [naming-language](https://github.com/mewo2/naming-language) by Martin O'Leary.
+
+```
+MIT License
+
+Copyright (c) 2016: Martin O'Leary
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## Armoria's charge pictures
+
+The 342 charge pictures that come with Armoria are not under MIT: each keeps the licence written in its own file (CC0, CC BY, CC BY-SA, CC BY-NC-SA or the Free Art License), unchanged. Every picture, with its author, source and licence, is listed in [docs/armoria-charges.md](docs/armoria-charges.md), and the arms editor shows the credit for each picture it uses. Pictures under CC BY-NC-SA (most of the detailed ones, from WappenWiki) may not be used commercially.

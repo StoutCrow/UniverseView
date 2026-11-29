@@ -16,7 +16,10 @@ import { realmWords, rulerWord } from "../src/index/realmwords";
 import { withFactTag } from "../src/index/tagscheme";
 import { baseFor, baseMap, baseRoot } from "../src/index/bases";
 import { chargeCredit, isTincture, normalizeCoa, renderCoa } from "../src/armoria/render";
-import { generate } from "../src/armoria/generate";
+import { generate, seeded } from "../src/armoria/generate";
+import { baseIndex, nameBases } from "../src/language/markov";
+import { inventLanguage } from "../src/language/invented";
+import { namesInStyle, readStyle, styleProps } from "../src/language/style";
 import { CHARGE_NAMES, chargeText } from "../src/armoria/charges/index";
 import { inflateRaw } from "../src/armoria/inflate";
 import * as fs from "fs";
@@ -2193,6 +2196,20 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([onDisk.length, CHARGE_NAMES.size, onDisk.every((f) => chargeText(f.slice(0, -4)) === fs.readFileSync(dir + f, "utf8")), chargeText("nope")], [342, 342, true, undefined], "armoria: each packed charge unpacks to exactly its file");
 	const samples = [Buffer.alloc(0), Buffer.from("a"), Buffer.from("abc".repeat(5000)), crypto.randomBytes(70000), fs.readFileSync(dir + "lionRampant.svg")];
 	eq(samples.map((b, i) => [1, 6, 9].every((level) => Buffer.from(inflateRaw(zlib.deflateRawSync(b, { level: i === 3 ? 0 : level }))).equals(b))), [true, true, true, true, true], "armoria: inflate matches zlib (empty, tiny, repeated, stored, a real picture)");
+}
+{
+	// Naming languages: name lists (from the Fantasy Map Generator) and invented languages, both repeatable.
+	const elven = baseIndex("elven");
+	eq([nameBases().length, elven >= 0, baseIndex("nope")], [43, true, -1], "languages: FMG's 43 name lists, found by name");
+	const seq = (s: number) => namesInStyle({ kind: "list", base: elven }, 6, seeded(s));
+	eq([JSON.stringify(seq(7)) === JSON.stringify(seq(7)), seq(7).length, seq(7).every((n) => n.length >= 2 && /^[A-Z]/.test(n))], [true, 6, true], "languages: list names repeat for a seed, start with a capital");
+	const a = inventLanguage(42);
+	const b = inventLanguage(42);
+	eq([a.structure === b.structure && a.phonemes.C === b.phonemes.C, inventLanguage(43).phonemes.C !== a.phonemes.C || inventLanguage(43).structure !== a.structure], [true, true], "languages: a seed always makes the same language, another seed another");
+	const inv = namesInStyle({ kind: "invented", seed: 42 }, 8, seeded("x"), "place");
+	eq([inv.length, new Set(inv).size, inv.every((n) => n.length >= 3 && n.length <= 30)], [8, 8, true], "languages: an invented language makes different names");
+	eq([readStyle({ naming: "Elven" }), readStyle({ naming: "invented", "naming-seed": 9 }), readStyle({ naming: "Klingon" }), readStyle({})], [{ kind: "list", base: elven }, { kind: "invented", seed: 9 }, null, null], "languages: a note's style reads back");
+	eq([styleProps({ kind: "list", base: elven }), styleProps(null)], [{ naming: "Elven", "naming-seed": null }, { naming: null, "naming-seed": null }], "languages: a style writes as properties");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

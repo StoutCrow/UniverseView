@@ -12,7 +12,7 @@ import { Calendar, GREGORIAN_ID } from "../dates/calendars";
 import { TYPE_ICONS, TYPE_LABELS, el, helpTip, icon, importanceControl } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import type { Coa } from "../armoria/types";
-import { ARMS_MODULE, ArmsModal, drawArms } from "./arms";
+import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms";
 import { EntityInputSuggest } from "./suggest";
 import { generateNames, givenNames, trainNames } from "../index/names";
 import { presetKinds, relKind } from "../index/relkinds";
@@ -264,6 +264,8 @@ export class CreateEntityModal extends Modal {
 	private extra: Record<string, string> = {};
 	/** A house's coat of arms, designed before the note exists (null: none). */
 	private arms: Coa | null = null;
+	/** A realm's flag, designed before the note exists (null: none). */
+	private flag: Coa | null = null;
 	private fieldsEl!: HTMLElement;
 	private typeButtons = new Map<EntityType, HTMLElement>();
 	/** The row of kind buttons under the types. */
@@ -900,6 +902,19 @@ export class CreateEntityModal extends Modal {
 						},
 					}).open()));
 				}
+				if (this.groupKind === "realm" && this.plugin.moduleOn(FLAGS_MODULE)) {
+					const row = new Setting(this.fieldsEl).setName("Flag").setDesc("Optional: a flag for its bars and cards.");
+					if (this.flag) drawArms(row.controlEl, { coa: this.flag }, { width: 40, height: 40, cls: "uv-arms-inline" });
+					row.addButton((b) => b.setButtonText(this.flag ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
+						name: this.name.trim() || "New realm",
+						kind: "flag",
+						coa: this.flag,
+						save: (coa) => {
+							this.flag = coa;
+							this.renderFields();
+						},
+					}).open()));
+				}
 				this.relationFields("culture", keep);
 				break;
 			case "place": {
@@ -1051,6 +1066,7 @@ export class CreateEntityModal extends Modal {
 				setIf("places", links("societyPlaces"));
 				setIf(f("color"), this.extra.color);
 				if (this.arms && this.groupKind === "house") fm["arms-coa"] = JSON.stringify(this.arms);
+				if (this.flag && this.groupKind === "realm") fm[FLAG_KEY] = JSON.stringify(this.flag);
 				if (this.extra.logo?.trim()) fm.logo = `[[${this.extra.logo.trim().replace(/^\[\[|\]\]$/g, "")}]]`;
 				this.writeRelations(fm, links);
 				break;

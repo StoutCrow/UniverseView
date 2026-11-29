@@ -11,7 +11,7 @@ import { CATEGORY_KEYS, kindLabel, linkTarget } from "../index/reader";
 import { settingWords } from "../index/worldsetting";
 import { KindSuggest, kindsFor } from "./kindpicker";
 import { el, icon, importanceControl, openEntity } from "../render/common";
-import { ARMS_MODULE, armsOf, drawArms, editArms } from "./arms";
+import { ARMS_MODULE, FLAGS_MODULE, armsOf, drawArms, editArms, flagOf, flies } from "./arms";
 import { LinkList } from "./CreateEntityModal";
 import { REL_KINDS, presetKinds, relKind, REL_GROUP_ORDER, relGroup } from "../index/relkinds";
 import { DEMONYM_KEYS, RULER_TITLE_KEYS, realmWords } from "../index/realmwords";
@@ -380,6 +380,12 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			const row = new Setting(more).setName("Coat of arms").setDesc(shown ? "Shown on its bars, cards, hover card and here." : "A shield for its bars and cards, designed in the arms editor.");
 			if (shown) drawArms(row.controlEl, shown, { width: 36, cls: "uv-arms-inline" });
 			row.addButton((b) => b.setButtonText(shown ? "Edit…" : "Design…").onClick(() => editArms(p, e)));
+		}
+		if (p.moduleOn(FLAGS_MODULE) && flies(p, e)) {
+			const flag = flagOf(p, e);
+			const row = new Setting(more).setName("Flag").setDesc(flag ? "Shown on its bars, cards, hover card and here." : "A flag for the realm, designed like a coat of arms.");
+			if (flag) drawArms(row.controlEl, flag, { width: 40, height: 40, cls: "uv-arms-inline" });
+			row.addButton((b) => b.setButtonText(flag ? "Edit…" : "Design…").onClick(() => editArms(p, e, undefined, "flag")));
 		}
 		const iconRow = new Setting(more).setName("Icon").setDesc("A lucide icon name or an emoji, for map pins and cards");
 		const preview = el("span", { cls: "universeview-qe-icon-preview" }, iconRow.controlEl);

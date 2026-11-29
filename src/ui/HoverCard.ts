@@ -10,7 +10,7 @@ import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
-import { armsOf, drawArms } from "./arms";
+import { drawArms, emblemOf } from "./arms";
 import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, openEntity, ownershipLines, resourceUrl, svg } from "../render/common";
 import { excerptOf } from "../index/text";
 import { totalPopulation } from "../index/tidy";
@@ -420,7 +420,7 @@ export class HoverCards {
 		const head = el("div", { cls: "universeview-hc-head" }, card);
 		const thumb = el("div", { cls: "universeview-hc-thumb" }, head);
 		const imgUrl = resourceUrl(p, e.image ?? e.logo);
-		const arms = armsOf(p, e);
+		const arms = emblemOf(p, e);
 		if (arms) {
 			thumb.addClass("has-arms");
 			drawArms(thumb, arms, { width: 30 });

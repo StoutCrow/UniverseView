@@ -10,6 +10,8 @@ import { generateNames, givenNames, trainNames } from "../index/names";
 import { TYPE_ICONS, el, entityColor, icon, openEntity } from "../render/common";
 import { EntityInputSuggest } from "./suggest";
 import { suggestionPool } from "./CreateEntityModal";
+import { LANGUAGES_MODULE, styleMenu, styleOf } from "./languages";
+import { namesInStyle, styleLabel, type NamingStyle } from "../language/style";
 import { asText } from "../index/text";
 
 const YEAR = 365.25;
@@ -275,6 +277,9 @@ export class NamesModal extends Modal {
 	private out!: HTMLElement;
 	/** Top-level folder to learn from ("" = the whole vault), so one world's names don't mix with another's. */
 	private world = "";
+	/** The naming style chosen here (Languages module), else the chosen society's own; none: learn from the world. */
+	private style: NamingStyle | null = null;
+	private styleRow?: Setting;
 
 	constructor(private plugin: UniverseViewPlugin, group?: string) {
 		super(plugin.app);
@@ -306,16 +311,37 @@ export class NamesModal extends Modal {
 		}
 		pickerSetting(this.plugin, this.contentEl, "In the style of (optional)", ["culture"], this.group, (k) => {
 			this.group = k;
+			this.style = null;
 			this.show();
 		});
+		if (this.plugin.moduleOn(LANGUAGES_MODULE)) {
+			this.styleRow = new Setting(this.contentEl).setName("Sounds like").addButton((b) => b.setButtonText("Choose…").onClick((evt) => styleMenu(evt, (s) => {
+				this.style = s;
+				this.show();
+			}, this.currentStyle())));
+		}
 		this.out = el("div", { cls: "universeview-names" }, this.contentEl);
 		new Setting(this.contentEl).addButton((b) => b.setButtonText("More").onClick(() => this.show()));
 		this.show();
 	}
 
+	/** The style names follow: chosen here, else the society's (Languages module on). */
+	private currentStyle(): NamingStyle | null {
+		if (!this.plugin.moduleOn(LANGUAGES_MODULE)) return null;
+		return this.style ?? styleOf(this.plugin, this.plugin.index.get(this.group));
+	}
+
 	private show() {
 		this.out.empty();
 		const g = this.plugin.index.get(this.group);
+		const style = this.currentStyle();
+		this.styleRow?.setDesc(style ? styleLabel(style) : "Your world's own names (choose a language's sounds instead)");
+		if (style) {
+			const names = namesInStyle(style, 12, Math.random, this.type);
+			el("div", { cls: "universeview-dash-muted", text: `${styleLabel(style)}. Click one to copy it, or + to make a note.` }, this.out);
+			this.chips(names, g);
+			return;
+		}
 		const pool = suggestionPool(this.plugin, this.type, g ? [g.name] : [], this.world || undefined);
 		const names = generateNames(trainNames(this.type === "person" ? givenNames(pool) : pool), 12);
 		if (names.length < 3) {
@@ -323,6 +349,11 @@ export class NamesModal extends Modal {
 			return;
 		}
 		el("div", { cls: "universeview-dash-muted", text: `Learned from ${pool.length} names. Click one to copy it, or + to make a note.` }, this.out);
+		this.chips(names, g);
+	}
+
+	/** Each name: a click copies it, + makes a note called it. */
+	private chips(names: string[], g: Entity | undefined) {
 		const grid = el("div", { cls: "universeview-names-grid" }, this.out);
 		for (const n of names) {
 			const chip = el("div", { cls: "universeview-name-chip" }, grid);

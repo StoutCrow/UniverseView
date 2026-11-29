@@ -119,7 +119,8 @@ export function setIcon(el: HTMLElement, name: string) {
 	}
 	const pascal = name.replace(/(^|-)([a-z0-9])/g, (_m, _d, c: string) => c.toUpperCase());
 	const node = (icons as any)[pascal];
-	el.querySelectorAll("svg").forEach((s) => s.remove());
+	// Like Obsidian's own: an icon replaces everything in its element (text included).
+	el.replaceChildren();
 	if (!node) return;
 	const svg = createElement(node);
 	svg.setAttribute("class", "svg-icon");
