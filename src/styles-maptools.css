@@ -164,3 +164,60 @@ body.uv-tools-hud .is-tool .uv-ranking { display: none; }
 .universeview-toolbar .uv-map-tools > .universeview-toolbar-group.is-line-start:not(#uv-strong) { padding-left: 0; border-left: none; }
 /* Stamp-style buttons (Woodcut and others) cast a shadow to the right: room for it before the next group's line. */
 body.uv-btn-stamp .universeview-toolbar-group + .universeview-toolbar-group:not(.uv-map-tools):not(.is-line-start) { margin-left: 3px; }
+
+/* ---- The map's Create panel (MapView.toggleCreatePanel): every making tool as a tile, under the Create button ---- */
+.universeview-view:has(> .uv-create) { position: relative; }
+.uv-create {
+	position: absolute;
+	top: var(--top);
+	right: var(--right);
+	z-index: 1100;
+	width: min(600px, calc(100% - 16px));
+	max-height: 72vh;
+	overflow: auto;
+	padding: 10px 12px 12px;
+	border-radius: var(--uv-r-lg);
+	background: var(--background-primary);
+	color: var(--text-normal);
+	border: 1px solid var(--background-modifier-border);
+	box-shadow: var(--shadow-l);
+	animation: universeview-fade var(--universeview-fast) var(--universeview-ease) backwards;
+}
+.uv-create-head { margin: 8px 2px 6px; color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); }
+.uv-create-head:first-child { margin-top: 0; }
+.uv-create-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+button.uv-create-tile {
+	display: grid;
+	grid-template-columns: 22px minmax(0, 1fr);
+	grid-template-rows: auto auto;
+	column-gap: 8px;
+	align-items: center;
+	height: auto;
+	padding: 8px;
+	text-align: left;
+	white-space: normal;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--uv-r-md);
+	background: var(--background-secondary);
+	box-shadow: none;
+	color: inherit;
+}
+button.uv-create-tile:hover { border-color: var(--interactive-accent); }
+button.uv-create-tile.is-on { border-color: var(--interactive-accent); background: var(--background-modifier-hover); }
+.uv-create-icon { grid-row: 1 / 3; display: flex; }
+.uv-create-icon svg { width: 20px; height: 20px; }
+.uv-create-label { font-size: var(--font-ui-small); font-weight: var(--font-semibold); }
+.uv-create-hint { grid-column: 2; font-size: var(--font-ui-smaller); color: var(--text-muted); line-height: 1.25; }
+body.uv-tools-hud .uv-create { background: var(--uv-hud-bg); color: var(--uv-hud-text); border-color: var(--uv-hud-line); }
+body.uv-tools-hud .uv-create-head { font-family: var(--uv-hud-font); font-size: var(--font-ui-small); color: var(--uv-hud-muted); }
+body.uv-tools-hud button.uv-create-tile { background: var(--uv-hud-raise); border-color: var(--uv-hud-line); color: var(--uv-hud-text); }
+body.uv-tools-hud button.uv-create-tile:hover,
+body.uv-tools-hud button.uv-create-tile.is-on { border-color: var(--uv-hud-accent); }
+body.uv-tools-hud .uv-create-hint { color: var(--uv-hud-muted); }
+@media (max-width: 600px) { .uv-create-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---- Flags on the map (Options › Flags on the map): each realm shown whole flies its flag (or arms) above its name ---- */
+.uv-map-flag-wrap { background: none; border: none; }
+.uv-map-flag { position: absolute; transform: translate(-50%, -160%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); pointer-events: none; }
+.uv-map-flag svg { display: block; }
+.is-zoomed-out .uv-map-flag { transform: translate(-50%, -160%) scale(0.8); }

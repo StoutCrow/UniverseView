@@ -20,6 +20,16 @@ import { formatDay } from "../dates/parser";
 
 export const VIEW_MAP = "chronicle-map";
 
+/** A tile of the map's Create panel: the tool it starts, under which heading. */
+interface CreateTile {
+	section: string;
+	mode: MapMode | undefined;
+	icon: string;
+	label: string;
+	hint: string;
+	start: () => void;
+}
+
 export class MapView extends UniverseViewBase {
 	protected exportable = true;
 	private options: MapOptions = { ...DEFAULT_MAP_OPTIONS };
@@ -482,19 +492,38 @@ export class MapView extends UniverseViewBase {
 			this.makingShown = this.plugin.moduleOn(MAPMAKING_MODULE);
 			const making = image && this.makingShown;
 			const pickPlace = (title: string, run: (key: string, name: string) => void) => new EntityPickerModal(this.plugin, ["place"], (p) => run(p.key, p.name), title).open();
-			menuButton("pencil-ruler", "Draw", "Draw: land painter, territories, routes, map notes", [
-				[undefined, "palette", "Land painter: pick a land, paint, pick the next", () => this.renderer?.togglePainter()],
-				["paint", "paintbrush", "Paint a territory (click corners or drag)", () => this.paint("paint")],
-				image && ["fill", "paint-bucket", "Fill a territory from the image's coasts and borders", () => this.paint("fill")],
-				image && ["import", "image-down", "Import borders from a coloured political map", () => void this.renderer?.importColours()],
-				["route", "route", "Draw a road, river or sea lane", () => new EntityPickerModal(this.plugin, undefined, (e) => this.renderer?.startRoute(e.key), "Whose route? (a realm's road, a trade company, a person's journey…)").open()],
-				["notes", "sticky-note", "Map notes: sticky notes, arrows and lines", () => this.renderer?.startAnnotate()],
-				making && ["cover", "trees", "Land cover: forest, desert, mountains…", () => this.renderer?.startCover()],
-				making && ["lettering", "type", "Names: seas, mountain ranges, regions", () => this.renderer?.startLettering()],
-				making && ["markers", "map-pin-plus", "Markers: ruins, mines, shrines, ports…", () => this.renderer?.startMarkers()],
-				["erase", "box-select", "Erase in a box: take lines, notes and painted areas off the map", () => this.renderer?.startErase()],
-				["check", "shield-check", "Check borders: overlaps, gaps, stray pieces…", () => this.renderer?.checkBorders(!this.renderer.checkingBorders)],
-			]);
+			// Everything that makes or changes the map, in one panel of picture tiles (what used to be the Draw and From image menus).
+			const create: CreateTile[] = [
+				{ section: "Lands", mode: undefined, icon: "palette", label: "Land palette", hint: "Pick a land and paint it; make a new one", start: () => this.renderer?.togglePainter() },
+				{ section: "Lands", mode: "paint", icon: "paintbrush", label: "Paint", hint: "Click corners or drag round a land", start: () => this.paint("paint") },
+				...(image ? [
+					{ section: "Lands", mode: "fill", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's coasts and borders", start: () => this.paint("fill") },
+					{ section: "Lands", mode: "import", icon: "image-down", label: "From colours", hint: "Borders from a coloured political map", start: () => void this.renderer?.importColours() },
+					{ section: "Lands", mode: "borders", icon: "land-plot", label: "From seats", hint: "Share the land between groups' seats", start: () => void this.renderer?.startBorders() },
+				] as CreateTile[] : []),
+				...(making ? [
+					{ section: "Map making", mode: "cover", icon: "trees", label: "Land cover", hint: "Forest, desert, mountains…", start: () => this.renderer?.startCover() },
+					{ section: "Map making", mode: "lettering", icon: "type", label: "Names", hint: "Seas, ranges, regions", start: () => this.renderer?.startLettering() },
+					{ section: "Map making", mode: "markers", icon: "map-pin-plus", label: "Markers", hint: "Ruins, mines, shrines, ports…", start: () => this.renderer?.startMarkers() },
+					{ section: "Map making", mode: undefined, icon: "swatch-book", label: "Cover from colours", hint: "Read the picture's colours", start: () => void this.renderer?.importCover() },
+					{ section: "Map making", mode: "symbols", icon: "scan-eye", label: "Find all like this", hint: "Box one symbol, find the rest", start: () => void this.renderer?.startSymbols() },
+				] as CreateTile[] : []),
+				{ section: "Lines and notes", mode: "route", icon: "route", label: "Route", hint: "A road, river or sea lane", start: () => new EntityPickerModal(this.plugin, undefined, (e) => this.renderer?.startRoute(e.key), "Whose route? (a realm's road, a trade company, a person's journey…)").open() },
+				{ section: "Lines and notes", mode: "notes", icon: "sticky-note", label: "Map notes", hint: "Sticky notes, arrows, lines", start: () => this.renderer?.startAnnotate() },
+				...(image ? [
+					{ section: "Lines and notes", mode: "coast", icon: "waves", label: "Find coasts", hint: "As areas or lines", start: () => void this.renderer?.startCoast() },
+					{ section: "Lines and notes", mode: "trace", icon: "spline", label: "Trace roads", hint: "Roads and rivers as routes", start: () => void this.renderer?.startTraceLines() },
+				] as CreateTile[] : []),
+				{ section: "Tidy", mode: "erase", icon: "box-select", label: "Erase in a box", hint: "Lines, notes, painted areas", start: () => this.renderer?.startErase() },
+				{ section: "Tidy", mode: "check", icon: "shield-check", label: "Check borders", hint: "Overlaps, gaps, stray pieces", start: () => void this.renderer?.checkBorders(!this.renderer.checkingBorders) },
+			];
+			const createBtn = labelled(tools, "pencil-ruler", "Create", "Create: lands, land cover, names, markers, routes, notes", true);
+			createBtn.addEventListener("click", () => {
+				const running = create.find((t) => t.mode && this.renderer?.currentMode === t.mode);
+				if (running) return this.renderer?.endMode();
+				this.toggleCreatePanel(createBtn, create);
+			});
+			for (const t of create) if (t.mode) this.toolButtons.set(t.mode, createBtn);
 			menuButton("navigation", "Travel", "Travel: measure, plan a journey, how far in a day", [
 				["measure", "ruler", "Measure distance and travel time", () => this.renderer?.startMeasure()],
 				["journey", "navigation", "Plan a journey along roads, rivers and sea lanes", () => pickPlace("Journey from which place?", (k) => this.renderer?.journeyFrom(k))],
@@ -503,13 +532,6 @@ export class MapView extends UniverseViewBase {
 					if (ll) this.renderer?.startRings(ll, name);
 					else new Notice(`${name} isn't on this map.`);
 				})],
-			]);
-			if (image) menuButton("scan-search", "From image", "From the image: coasts, roads and rivers, borders", [
-				["coast", "waves", "Find coasts and save them as areas or lines", () => void this.renderer?.startCoast()],
-				["trace", "spline", "Trace roads and rivers as routes", () => void this.renderer?.startTraceLines()],
-				["borders", "land-plot", "Borders from seats: share the land between groups", () => void this.renderer?.startBorders()],
-				making && [undefined, "palette", "Land cover from the map's colours", () => void this.renderer?.importCover()],
-				making && ["symbols", "scan-eye", "Find all like this: symbols to markers or land cover", () => void this.renderer?.startSymbols()],
 			]);
 			// One click to use the last tool again (the menus above stay for choosing another).
 			this.repeatBtn = labelled(tools, "rotate-cw", "Again", "Repeat the last tool", false);
@@ -558,6 +580,7 @@ export class MapView extends UniverseViewBase {
 			["showPeople", "People at this date", "Where each person is on the time slider's date: at an event, on the road, or at home (their residence). Needs a date set on the slider"],
 			["showWars", "Battles", "Crossed swords where battles were fought, coloured by who won, joined by their war's campaign (follows the time slider)"],
 			["showNotes", "Map notes", "Your sticky notes, arrows and lines"],
+			...(this.plugin.moduleOn("flags") || this.plugin.moduleOn("arms") ? ([["showFlags", "Flags on the map", "Each realm shown whole flies its flag (or its arms) over its land, as designed in the forge"]] as [keyof MapOptions, string, string][]) : []),
 			["showRanking", "Realm ranking", "A panel ranking the realms on this map by land, people living there, places or notables (follows the time slider); click one to go there"],
 			...(o.map !== WORLD_MAP && this.plugin.moduleOn(MAPMAKING_MODULE) ? ([
 				["showCover", "Land cover", "Forest, desert, mountains… painted over the map"],
@@ -570,7 +593,7 @@ export class MapView extends UniverseViewBase {
 			["cluster", "Group crowded pins", "When zoomed out, pins close together merge into a numbered bubble"],
 			["photoPins", "Photos in pins", "Places with a picture show it in their pin"],
 		];
-		const isOn = (k: keyof MapOptions) => (k === "heatmap" || k === "photoPins" || k === "showPeople" ? !!o[k] : o[k] !== false);
+		const isOn = (k: keyof MapOptions) => (k === "heatmap" || k === "photoPins" || k === "showPeople" || k === "showFlags" ? !!o[k] : o[k] !== false);
 		const by = o.colorBy ?? this.plugin.settings.pinColorBy;
 		return [
 			{ type: "heading", label: "Map" },
@@ -610,6 +633,59 @@ export class MapView extends UniverseViewBase {
 		];
 	}
 
+	private createPanel?: HTMLElement;
+
+	/**
+	 * The Create panel: every tool that makes or changes the map as a picture tile, in sections, under the
+	 * Create button. A tile starts its tool and the panel closes; Escape or a click elsewhere closes it too.
+	 */
+	private toggleCreatePanel(anchor: HTMLElement, items: CreateTile[]) {
+		if (this.createPanel) return this.closeCreatePanel();
+		const panel = (this.createPanel = el("div", { cls: "uv-create", attr: { role: "dialog", "aria-label": "Create" } }, this.contentEl));
+		const a = anchor.getBoundingClientRect();
+		const host = this.contentEl.getBoundingClientRect();
+		panel.style.setProperty("--top", `${a.bottom - host.top + 6}px`);
+		panel.style.setProperty("--right", `${Math.max(8, host.right - a.right)}px`);
+		const running = this.renderer?.currentMode;
+		for (const section of [...new Set(items.map((t) => t.section))]) {
+			el("div", { cls: "uv-create-head", text: section }, panel);
+			const grid = el("div", { cls: "uv-create-grid" }, panel);
+			for (const t of items.filter((x) => x.section === section)) {
+				const b = el("button", { cls: "uv-create-tile" + (t.mode && t.mode === running ? " is-on" : ""), attr: { title: `${t.label}: ${t.hint}` } }, grid);
+				icon(el("span", { cls: "uv-create-icon" }, b), t.icon);
+				el("span", { cls: "uv-create-label", text: t.label }, b);
+				el("span", { cls: "uv-create-hint", text: t.hint }, b);
+				b.addEventListener("click", () => {
+					this.closeCreatePanel();
+					if (this.placing) this.setPlacing(false);
+					this.rememberTool(t.icon, t.label, t.start);
+					t.start();
+				});
+			}
+		}
+		const outside = (evt: MouseEvent) => {
+			if (!panel.contains(evt.target as Node) && !anchor.contains(evt.target as Node)) this.closeCreatePanel();
+		};
+		const esc = (evt: KeyboardEvent) => {
+			if (evt.key === "Escape") this.closeCreatePanel();
+		};
+		window.setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
+		document.addEventListener("keydown", esc, true);
+		this.closeCreate = () => {
+			document.removeEventListener("pointerdown", outside, true);
+			document.removeEventListener("keydown", esc, true);
+		};
+		(panel.querySelector("button") as HTMLElement | null)?.focus();
+	}
+
+	private closeCreate?: () => void;
+	private closeCreatePanel() {
+		this.closeCreate?.();
+		this.closeCreate = undefined;
+		this.createPanel?.remove();
+		this.createPanel = undefined;
+	}
+
 	private paint(how: "paint" | "fill") {
 		new EntityPickerModal(
 			this.plugin,
@@ -627,6 +703,7 @@ export class MapView extends UniverseViewBase {
 	}
 
 	async onClose() {
+		this.closeCreatePanel();
 		this.slider?.stop();
 		this.toggleCompare(false);
 		this.renderer?.destroy();
