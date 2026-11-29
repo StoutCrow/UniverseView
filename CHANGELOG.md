@@ -43,7 +43,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Game style** (the new default): each map tool's controls dock at the foot of the map in a panel of its own, its name first and its how-to behind **?**; land cover and marker kinds are picture tiles. The land palette, the map key, the picked realm's card and the territory editor share the look. Two tones: **Ink** (dark) and **Parchment** (light), the same in light and dark mode; every colour is a CSS variable (`--uv-hud-bg`, `--uv-hud-text`, `--uv-hud-accent`…) for snippets.
 - **Obsidian style**: the plain bar across the top, in your theme's colours, as before. Switch in *Settings › Map tools › Tool panels* or the map's *Options › Tool panels*.
 - **The land palette** (*Draw › Land painter*): lands ranked by their share of the painted map; click the colour dot to recolour a land (its note's `color:` changes and the map follows); **New land** makes a realm (or a land inside the one picked) with a name and a colour, and starts painting it, without leaving the map.
-- A map open on a note that is renamed follows it, keeping its viewport, instead of losing its picture.
+- **Every view follows a renamed note or folder**: a map keeps its picture and viewport, a family tree its person, a timeline what it is focused on, instead of losing them.
+
+### The map and the notes in step
+- **Pins in their lands**: drag a pin into a painted land and a notice offers to make that land where the place is located (a click writes `located-in:`). *Options › Put pins in their lands…* does it for every pin on the map whose note doesn't say where it is: you see the list first, places naming another land are left alone, and Undo takes it all back.
+- **New place here** (right-click the map) inside a painted land starts the new place out located in it.
+- The smallest land under a pin wins: a county before its duchy.
 
 ### Cultures and faiths on the map
 - **A key**: in the *Cultures* and *Faiths* map modes the map key lists each culture or faith with its colour and how many lands it holds.

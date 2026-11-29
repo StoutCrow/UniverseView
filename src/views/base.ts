@@ -6,6 +6,7 @@ import type { EntityType } from "../types";
 import { formatDay } from "../dates/parser";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
+import { renameInState } from "../index/mapmaking";
 import { dropdown, el, icon, iconButton, setPressed } from "../render/common";
 import { setOptionsSettingsOpener } from "../render/optionsmenu";
 import { exportMenu, type ExportExtras } from "../ui/export";
@@ -31,6 +32,13 @@ export abstract class UniverseViewBase extends ItemView {
 		this.body = el("div", { cls: "universeview-view-body" }, this.contentEl);
 		this.build();
 		this.built = true;
+		// A renamed note (or folder) keeps its place in this view: whose tree, which map, what is in focus.
+		this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
+			const fixed = renameInState(this.getState(), oldPath, file.path);
+			if (!fixed) return;
+			// The index rebuilds after a rename: show the view again once it knows the new path.
+			window.setTimeout(() => void this.setState(fixed, { history: false }).then(() => this.app.workspace.requestSaveLayout()), 600);
+		}));
 		// Opening animations play once: after this, a redraw (an edit, the time slider) appears at once
 		// instead of every card, pin and person fading in again.
 		window.setTimeout(() => this.contentEl.addClass("uv-shown"), 900);
