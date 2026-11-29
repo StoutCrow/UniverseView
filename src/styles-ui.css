@@ -514,8 +514,10 @@ button.universeview-ov-tile {
 	width: 80%;
 	height: 88%;
 }
+/* Narrow (a phone, a thin sidebar): the preview goes above the rows. */
 .uv-arms-fields {
 	display: flex;
+	flex-wrap: wrap;
 	gap: var(--size-4-4);
 	align-items: flex-start;
 }
@@ -525,8 +527,14 @@ button.universeview-ov-tile {
 	padding-top: var(--size-4-2);
 }
 .uv-arms-rows {
-	flex: 1;
+	flex: 1 1 260px;
 	min-width: 0;
+}
+.uv-arms-rows .setting-item-control {
+	min-width: 0;
+}
+.uv-arms-rows select {
+	max-width: 100%;
 }
 .uv-arms-gallery {
 	display: grid;
