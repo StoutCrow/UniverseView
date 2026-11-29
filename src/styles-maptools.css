@@ -1,21 +1,37 @@
 /* ---- Map tool panels: game style (Settings › Map tools › Tool panels) ----
    body.uv-tools-hud docks each tool's panel at the foot of the map and gives the map's panels (tool bar,
-   land palette, key, picked realm, territory editor) one look of their own, the same in light and dark
-   mode, like a strategy game's HUD. Two tones: ink (dark, the default) and parchment (body.uv-hud-parchment).
+   land palette, key, picked realm, territory editor) one look, like a strategy game's HUD. Three tones: the theme's own (the default: its colours, display font and
+   button style), and fixed dark ink (body.uv-hud-ink) or light parchment (body.uv-hud-parchment), both uv-hud-fixed.
    Every colour is a variable, so a CSS snippet can recolour the whole HUD. Obsidian style (no class) keeps
    the plain bars in the theme's own colours. */
 
-body.uv-tools-hud {
+/* The theme's tone (the default): worked out on each panel, so the UV theme's colours inside its views apply. */
+body.uv-tools-hud .universeview-scope,
+body.uv-tools-hud .uv-create,
+body.uv-tools-hud .modal.uv-forge-modal {
+	--uv-hud-bg: var(--background-primary);
+	--uv-hud-raise: var(--background-secondary);
+	--uv-hud-line: var(--background-modifier-border);
+	--uv-hud-text: var(--text-normal);
+	--uv-hud-muted: var(--text-muted);
+	--uv-hud-accent: var(--interactive-accent);
+	--uv-hud-on-accent: var(--text-on-accent);
+	--uv-hud-font: var(--universeview-font-display, var(--universeview-font-map, var(--font-interface)));
+}
+body.uv-tools-hud.uv-hud-ink .universeview-scope,
+body.uv-tools-hud.uv-hud-ink .uv-create,
+body.uv-tools-hud.uv-hud-ink .modal.uv-forge-modal {
 	--uv-hud-bg: #1d1a15;
 	--uv-hud-raise: #2b261f;
 	--uv-hud-line: rgba(240, 228, 204, 0.14);
 	--uv-hud-text: #eee4cd;
 	--uv-hud-muted: #ab9f86;
-	--uv-hud-accent: var(--interactive-accent);
-	--uv-hud-on-accent: var(--text-on-accent);
 	--uv-hud-font: var(--universeview-font-map, Georgia, serif);
 }
-body.uv-tools-hud.uv-hud-parchment {
+body.uv-tools-hud.uv-hud-parchment .universeview-scope,
+body.uv-tools-hud.uv-hud-parchment .uv-create,
+body.uv-tools-hud.uv-hud-parchment .modal.uv-forge-modal {
+	--uv-hud-font: var(--universeview-font-map, Georgia, serif);
 	--uv-hud-bg: #f1e7cf;
 	--uv-hud-raise: #e4d6b5;
 	--uv-hud-line: rgba(70, 52, 28, 0.2);
@@ -40,7 +56,7 @@ body.uv-tools-hud .uv-key-title,
 body.uv-tools-hud .universeview-legend-head,
 body.uv-tools-hud .uv-map-picked-sub { color: var(--uv-hud-muted); }
 body.uv-tools-hud .uv-key-section { border-top-color: var(--uv-hud-line); }
-body.uv-tools-hud button.universeview-legend-row:hover { background: var(--uv-hud-raise); }
+body.uv-tools-hud.uv-hud-fixed button.universeview-legend-row:hover { background: var(--uv-hud-raise); }
 
 /* The tool's panel: docked at the foot of the map, its name first, its how-to behind the ? button. */
 body.uv-tools-hud .universeview-map-banner.has-actions:not(#uv-strong) {
@@ -58,19 +74,19 @@ body.uv-tools-hud .has-terr-editor .universeview-map-banner.has-actions:not(#uv-
 body.uv-tools-hud .universeview-map-banner .uv-banner-title { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); font-weight: 600; }
 body.uv-tools-hud .universeview-map-banner .uv-banner-help { display: none; }
 body.uv-tools-hud .universeview-map-banner.is-help-open .uv-banner-help { display: block; margin-top: 4px; color: var(--uv-hud-muted); font-size: var(--font-ui-smaller); }
-body.uv-tools-hud .universeview-map-banner.has-actions button,
-body.uv-tools-hud .universeview-map-banner select.universeview-fill-select {
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button,
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner select.universeview-fill-select {
 	background: var(--uv-hud-raise);
 	color: var(--uv-hud-text);
 	border: 1px solid var(--uv-hud-line);
 }
-body.uv-tools-hud .universeview-map-banner.has-actions button:hover { background: color-mix(in srgb, var(--uv-hud-raise) 70%, var(--uv-hud-text)); }
-body.uv-tools-hud .universeview-map-banner.has-actions button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); border-color: transparent; }
-body.uv-tools-hud .universeview-map-banner.has-actions button.universeview-banner-toggle.is-active { background: color-mix(in srgb, var(--uv-hud-accent) 30%, var(--uv-hud-raise)); border-color: var(--uv-hud-accent); }
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button:hover { background: color-mix(in srgb, var(--uv-hud-raise) 70%, var(--uv-hud-text)); }
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); border-color: transparent; }
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button.universeview-banner-toggle.is-active { background: color-mix(in srgb, var(--uv-hud-accent) 30%, var(--uv-hud-raise)); border-color: var(--uv-hud-accent); }
 body.uv-tools-hud .universeview-map-banner.has-actions button.uv-banner-more { background: none; border: none; color: var(--uv-hud-muted); padding: 0 4px; }
 body.uv-tools-hud .universeview-map-banner .universeview-fill-controls,
 body.uv-tools-hud .universeview-map-banner .uv-making-kinds { border-top-color: var(--uv-hud-line); }
-body.uv-tools-hud .universeview-map-banner .universeview-fill-control input[type="range"] { accent-color: var(--uv-hud-accent); }
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner .universeview-fill-control input[type="range"] { accent-color: var(--uv-hud-accent); }
 
 /* Obsidian style: the how-to stays inline, so the ? has nothing to show. */
 body:not(.uv-tools-hud) .uv-banner-more { display: none; }
@@ -86,7 +102,7 @@ body.uv-tools-hud .universeview-map-banner.has-actions button.uv-making-kind {
 	padding: 4px;
 	font-size: var(--font-ui-smaller);
 }
-body.uv-tools-hud .universeview-map-banner.has-actions button.uv-making-kind.is-active { border-color: var(--uv-hud-accent); background: color-mix(in srgb, var(--uv-hud-accent) 22%, var(--uv-hud-raise)); }
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button.uv-making-kind.is-active { border-color: var(--uv-hud-accent); background: color-mix(in srgb, var(--uv-hud-accent) 22%, var(--uv-hud-raise)); }
 body.uv-tools-hud .uv-making-kind .uv-cover-swatch { width: 40px; height: 28px; }
 body.uv-tools-hud .uv-making-kind .uv-marker-badge { width: 26px; height: 26px; }
 body.uv-tools-hud .uv-making-kind .uv-marker-badge svg { width: 15px; height: 15px; }
@@ -110,9 +126,9 @@ button.uv-painter-name { flex: 1; min-width: 0; justify-content: flex-start; hei
 .uv-painter-share { font-variant-numeric: tabular-nums; color: var(--text-faint); font-size: var(--font-ui-smaller); }
 body.uv-tools-hud .uv-painter { width: 250px; border-radius: var(--uv-r-lg); }
 body.uv-tools-hud .uv-painter-head { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); }
-body.uv-tools-hud .uv-painter input[type="search"],
-body.uv-tools-hud .uv-painter-form input[type="text"] { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
-body.uv-tools-hud .uv-painter button.uv-painter-new { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); box-shadow: none; }
+body.uv-tools-hud.uv-hud-fixed .uv-painter input[type="search"],
+body.uv-tools-hud.uv-hud-fixed .uv-painter-form input[type="text"] { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
+body.uv-tools-hud.uv-hud-fixed .uv-painter button.uv-painter-new { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); box-shadow: none; }
 body.uv-tools-hud div.uv-painter-row.is-active,
 body.uv-tools-hud div.uv-painter-row:hover { background: var(--uv-hud-raise); }
 body.uv-tools-hud .uv-painter-share { color: var(--uv-hud-muted); }
@@ -157,8 +173,8 @@ body.uv-tools-hud .uv-ranking { background: var(--uv-hud-bg); color: var(--uv-hu
 body.uv-tools-hud .uv-ranking-head { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); }
 body.uv-tools-hud .uv-ranking-place,
 body.uv-tools-hud .uv-ranking-value { color: var(--uv-hud-muted); }
-body.uv-tools-hud button.uv-ranking-measure { border-color: var(--uv-hud-line); color: var(--uv-hud-muted); }
-body.uv-tools-hud button.uv-ranking-measure.is-on { color: var(--uv-hud-text); border-color: var(--uv-hud-accent); }
+body.uv-tools-hud.uv-hud-fixed button.uv-ranking-measure { border-color: var(--uv-hud-line); color: var(--uv-hud-muted); }
+body.uv-tools-hud.uv-hud-fixed button.uv-ranking-measure.is-on { color: var(--uv-hud-text); border-color: var(--uv-hud-accent); }
 body.uv-tools-hud .uv-ranking-bar { background: var(--uv-hud-line); }
 body.uv-tools-hud .uv-ranking-fill,
 body.uv-tools-hud .uv-ranking-dot { background: var(--uv-hud-accent); fill: var(--uv-hud-accent); }
@@ -217,9 +233,9 @@ button.uv-create-tile.is-on { border-color: var(--interactive-accent); backgroun
 .uv-create-hint { grid-column: 2; font-size: var(--font-ui-smaller); color: var(--text-muted); line-height: 1.25; }
 body.uv-tools-hud .uv-create { background: var(--uv-hud-bg); color: var(--uv-hud-text); border-color: var(--uv-hud-line); }
 body.uv-tools-hud .uv-create-head { font-family: var(--uv-hud-font); font-size: var(--font-ui-small); color: var(--uv-hud-muted); }
-body.uv-tools-hud button.uv-create-tile { background: var(--uv-hud-raise); border-color: var(--uv-hud-line); color: var(--uv-hud-text); }
-body.uv-tools-hud button.uv-create-tile:hover,
-body.uv-tools-hud button.uv-create-tile.is-on { border-color: var(--uv-hud-accent); }
+body.uv-tools-hud.uv-hud-fixed button.uv-create-tile { background: var(--uv-hud-raise); border-color: var(--uv-hud-line); color: var(--uv-hud-text); }
+body.uv-tools-hud.uv-hud-fixed button.uv-create-tile:hover,
+body.uv-tools-hud.uv-hud-fixed button.uv-create-tile.is-on { border-color: var(--uv-hud-accent); }
 body.uv-tools-hud .uv-create-hint { color: var(--uv-hud-muted); }
 @media (max-width: 600px) { .uv-create-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -228,3 +244,5 @@ body.uv-tools-hud .uv-create-hint { color: var(--uv-hud-muted); }
 .uv-map-flag { position: absolute; transform: translate(-50%, -160%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); pointer-events: none; }
 .uv-map-flag svg { display: block; }
 .is-zoomed-out .uv-map-flag { transform: translate(-50%, -160%) scale(0.8); }
+/* The picked kind, in any tone: a ring in the accent colour (the theme's own buttons keep their look otherwise). */
+body.uv-tools-hud .universeview-map-banner.has-actions button.uv-making-kind.is-active { box-shadow: inset 0 0 0 2px var(--uv-hud-accent); }

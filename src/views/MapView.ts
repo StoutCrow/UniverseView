@@ -619,11 +619,11 @@ export class MapView extends UniverseViewBase {
 			{ type: "toggle", label: "Only places with events", get: () => !!o.onlyWithEvents, set: (v) => { o.onlyWithEvents = v; this.update(); } },
 			{ type: "heading", label: "View" },
 			{
-				type: "choice", label: "Tool panels", options: [["hud", "Game style"], ["parchment", "Game style, parchment"], ["plain", "Obsidian style"]],
-				get: () => (this.plugin.settings.mapToolStyle === "plain" ? "plain" : this.plugin.settings.mapHudTone === "parchment" ? "parchment" : "hud"),
+				type: "choice", label: "Tool panels", options: [["theme", "Game style, in the theme's look"], ["ink", "Game style, ink"], ["parchment", "Game style, parchment"], ["plain", "Obsidian style"]],
+				get: () => (this.plugin.settings.mapToolStyle === "plain" ? "plain" : this.plugin.settings.mapHudTone ?? "theme"),
 				set: (v) => {
 					this.plugin.settings.mapToolStyle = v === "plain" ? "plain" : "hud";
-					if (v !== "plain") this.plugin.settings.mapHudTone = v === "parchment" ? "parchment" : "ink";
+					if (v !== "plain") this.plugin.settings.mapHudTone = v as "theme" | "ink" | "parchment";
 					this.plugin.applyMapToolStyle();
 					void this.plugin.saveSettings();
 				},

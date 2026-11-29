@@ -331,8 +331,8 @@ export interface UniverseViewSettings {
 	/** Where exported coats of arms and flags go (unset: UniverseView/Emblems), and a PNG's size in pixels (unset: 1024). */
 	armsExportFolder?: string;
 	armsExportSize?: number;
-	/** The game-style panels' tone: dark ink (unset) or light parchment. */
-	mapHudTone?: "ink" | "parchment";
+	/** The game-style panels' tone: the theme's own look (unset), or fixed dark ink or light parchment. */
+	mapHudTone?: "theme" | "ink" | "parchment";
 	/** Map making's Find all like this: how alike a symbol must be (50 loose … 95 near-copies). */
 	symbolMatch?: number;
 	/** Simplify's starting strength (screen pixels a corner may sit off the line). */
