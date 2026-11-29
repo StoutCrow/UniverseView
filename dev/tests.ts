@@ -14,7 +14,7 @@ import { openEnd } from "../src/index/openend";
 import { holderTitle, rankTitle, styleFor, titleFor } from "../src/index/titles";
 import { realmWords, rulerWord } from "../src/index/realmwords";
 import { withFactTag } from "../src/index/tagscheme";
-import { baseFor } from "../src/index/bases";
+import { baseFor, baseMap, baseRoot } from "../src/index/bases";
 import { PLACE_KINDS, PLACE_ROLES, PLACE_STATUSES, STATUS_ICONS, defaultKindsText, setPlaceTraits, groupOfKind, knownKindsText, normaliseKind, resolvePlace, styleKeyOf, usualSize } from "../src/index/placekinds";
 import { ROW_FORMATS, holdersProperty, readHolders, readOccupied, readSides, readTransfers, victorsOf } from "../src/index/periods";
 import { checkBorders, withoutCorners } from "../src/index/bordercheck";
@@ -2065,6 +2065,18 @@ eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), cr
 	const out = baseFor("Characters", "person", people, tagType) ?? "";
 	eq(out.includes('- "type == \\"character\\""') && out.includes('- "file.hasTag(\\"Character_Person\\")"') && out.includes("      - note.born"), true, "bases: filter from the notes' own marks, columns from their properties");
 	eq(baseFor("Maps", "map", people, tagType), null, "bases: no notes of a type, no base");
+	// A base's rows in a UniverseView view: which map they are on, and whose tree to draw.
+	const ents: Record<string, unknown> = {
+		a: { key: "a", type: "place", map: { key: "m1" }, places: [] },
+		b: { key: "b", type: "place", map: { key: "m2" }, places: [] },
+		c: { key: "c", type: "place", map: { key: "m2" }, places: [] },
+		ev: { key: "ev", type: "event", places: [{ key: "a" }] },
+		hen: { key: "hen", type: "person", name: "Henry", places: [] },
+		ann: { key: "ann", type: "person", name: "Anne", places: [] },
+	};
+	const look = { get: (k: string) => ents[k] as never, findByName: (n: string) => Object.values(ents).find((e) => (e as { name?: string }).name === n) as never };
+	eq([baseMap(["a", "b", "c"], look), baseMap(["ev", "ev", "b"], look), baseMap(["hen"], look)], ["m2", "m1", undefined], "bases: the map most of its places (and its events' places) are on");
+	eq([baseRoot("", ["a", "ann", "hen"], look), baseRoot("[[Henry]]", ["ann"], look), baseRoot("Nobody", ["a"], look)], ["ann", "hen", undefined], "bases: the tree of the person named, else the first person");
 }
 // Name forms: dressed names are read back, titles shorten to a full name with the house's surname.
 eq([matchForm(NAME_FORMS.realm, "Kingdom of England"), matchForm(NAME_FORMS.house, "House Whitmore"), matchForm(NAME_FORMS.nationality, "The Whitmore people"), matchForm(NAME_FORMS.realm, "England"), matchForm(NAME_FORMS.group, "The Whitmore")], [{ form: "Kingdom of {name}", base: "England" }, { form: "House {name}", base: "Whitmore" }, { form: "The {name} people", base: "Whitmore" }, undefined, undefined], "name forms: a typed name is split into form and plain name");

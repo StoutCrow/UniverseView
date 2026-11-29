@@ -90,6 +90,7 @@ import { NormaliseTagsModal } from "./ui/NormaliseTags";
 import { GedcomModal } from "./ui/GedcomModal";
 import { UniverseViewSettingTab } from "./ui/SettingsTab";
 import { registerCodeBlocks } from "./codeblocks";
+import { registerBasesViews } from "./basesviews";
 import type { EntityFilter } from "./types";
 import { asText } from "./index/text";
 import { addBodyToStep, addToStep, changesBetween, readHistory, splitBody, remember, renameInSteps, restoreFront, writeHistory, type UndoNote, type UndoStep } from "./index/undo";
@@ -176,6 +177,7 @@ export default class UniverseViewPlugin extends Plugin {
 		this.safely("update check", () => this.watchForUpdate(), undefined);
 		this.safely("what's new", () => this.whatsNewAfterUpdate(), undefined);
 		this.safely("Embedded views", () => registerCodeBlocks(this), undefined);
+		this.safely("Bases views", () => registerBasesViews(this), undefined);
 		// Type and kind icons beside notes in the file explorer and search.
 		const repaintIcons = this.safely("File explorer icons", () => decorateFileLists(this), noop);
 		const repaintFolders = this.safely("Folder notes", () => folderNotes(this), noop);

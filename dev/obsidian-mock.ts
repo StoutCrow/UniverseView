@@ -867,6 +867,20 @@ export class MarkdownRenderChild extends Component {
 	}
 }
 
+/** Obsidian's Bases view: a component fed the rows of a base (`data.data`, each with a `file`). */
+export class BasesView extends Component {
+	app: any;
+	config: any;
+	data: any;
+	allProperties: string[] = [];
+	constructor(public controller: any) {
+		super();
+		this.app = controller.app;
+		this.config = controller.config ?? { get: () => undefined, set() {}, name: "" };
+		this.data = controller.data ?? { data: [] };
+	}
+}
+
 export class Plugin extends Component {
 	constructor(public app: any, public manifest: any) {
 		super();
@@ -879,6 +893,11 @@ export class Plugin extends Component {
 	}
 	registerView(type: string, creator: (leaf: WorkspaceLeaf) => any) {
 		this.app._views[type] = creator;
+	}
+	/** Bases views are kept, so the harness can draw one from a list of notes (`app._bases`). */
+	registerBasesView(id: string, reg: any) {
+		(this.app._bases ??= {})[id] = reg;
+		return true;
 	}
 	registerHoverLinkSource() {}
 	registerMarkdownCodeBlockProcessor(name: string, fn: any) {

@@ -989,6 +989,7 @@ export class EntityIndex extends Events {
 	}
 
 	matches(e: Entity, f: EntityFilter): boolean {
+		if (f.keys && !f.keys.has(e.key)) return false;
 		if (f.types && f.types.length && !f.types.includes(e.type)) return false;
 		if (f.folder && !(e.path.startsWith(f.folder.replace(/\/$/, "") + "/"))) return false;
 		if (f.minImportance && e.importance < f.minImportance) return false;

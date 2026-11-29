@@ -425,6 +425,19 @@ button.universeview-ov-tile {
 	width: 15px;
 	height: 15px;
 }
+/* A UniverseView view inside a base fills the space under the base's toolbar. */
+.universeview-bases {
+	display: flex;
+	flex-direction: column;
+}
+.universeview-bases-host.universeview-block-host {
+	flex: 1;
+	height: 100%;
+	min-height: 360px;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+}
 .universeview-module-body.universeview-block-host {
 	flex: 1;
 	min-height: 0;

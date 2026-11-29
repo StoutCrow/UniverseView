@@ -91,6 +91,8 @@ export interface MapOptions {
 	/** A glow where events happened (respects the time slider). */
 	heatmap?: boolean;
 	showPins?: boolean;
+	/** Only these notes (the rows of a base): their pins, and the places their events happened at. */
+	only?: Set<string>;
 	/** Narrowed to one place and everything inside it (the key of a place note): only its pins, events and people show. */
 	within?: string;
 	/** Where each person is on the time slider's date: at an event, on the road, or at home. Off unless asked for. */
@@ -856,6 +858,15 @@ export class MapRenderer {
 		return key ? new Set([key, ...placesInside(this.plugin.index.subPlacesOf, key)]) : undefined;
 	}
 
+	/** The rows of a base and the places their events happened at, or undefined when the map shows everything. */
+	private baseSet(): Set<string> | undefined {
+		const only = this.options.only;
+		if (!only) return undefined;
+		const out = new Set(only);
+		for (const k of only) for (const p of this.plugin.index.get(k)?.places ?? []) out.add(p.key);
+		return out;
+	}
+
 	/** Events per place, counting events in sub-places towards every region above them. */
 	private eventsByPlace(): Map<string, Entity[]> {
 		const idx = this.plugin.index;
@@ -864,6 +875,7 @@ export class MapRenderer {
 		const out = new Map<string, Set<Entity>>();
 		for (const e of idx.all("event")) {
 			if (within && !e.places.some((p) => within.has(p.key))) continue;
+			if (this.options.only && !this.options.only.has(e.key)) continue;
 			if (at !== undefined && (!e.start || e.start.start > at)) continue;
 			if (!this.seen(e.key)) continue;
 			for (const p of e.places) {
@@ -940,7 +952,8 @@ export class MapRenderer {
 		const byPlace = this.eventsByPlace();
 		// Places, and groups given a pin of their own (a realm placed at its heart).
 		const within = this.withinSet();
-		const places = idx.all().filter((p) => (p.type === "place" || (p.type === "culture" && (p.map || p.coords))) && (!this.options.folder || p.path.startsWith(this.options.folder + "/")) && (!within || (p.type === "place" ? within.has(p.key) : p.places.some((r) => within.has(r.key)))));
+		const base = this.baseSet();
+		const places = idx.all().filter((p) => (!base || base.has(p.key)) && (p.type === "place" || (p.type === "culture" && (p.map || p.coords))) && (!this.options.folder || p.path.startsWith(this.options.folder + "/")) && (!within || (p.type === "place" ? within.has(p.key) : p.places.some((r) => within.has(r.key)))));
 		let i = 0;
 		for (const place of places) {
 			const ll = this.toLatLng(place);
@@ -5300,6 +5313,7 @@ export class MapRenderer {
 			if (viaBattles.has(e.key)) continue;
 			if (within && !e.places.some((p) => within.has(p.key))) continue;
 			if (isBattle(e)) continue;
+			if (this.options.only && !this.options.only.has(e.key)) continue;
 			if (this.options.folder && !e.path.startsWith(this.options.folder + "/")) continue;
 			if (!this.seen(e.key)) continue;
 			if (!isMovement(e)) continue;
@@ -5348,6 +5362,7 @@ export class MapRenderer {
 		for (const p of idx.all("person")) {
 			if ((p.start && p.start.start > at) || (p.end && p.end.end < at) || !this.seen(p.key)) continue;
 			if (this.options.folder && !p.path.startsWith(this.options.folder + "/")) continue;
+			if (this.options.only && !this.options.only.has(p.key)) continue;
 			const events = idx.events(p.key);
 			const ev = eventAt(p, events, at);
 			let ll: L.LatLng | undefined;
@@ -5405,7 +5420,7 @@ export class MapRenderer {
 		const idx = this.plugin.index;
 		const at = this.options.at;
 		const within = this.withinSet();
-		const inScope = (e: Entity) => (!this.options.folder || e.path.startsWith(this.options.folder + "/")) && this.seen(e.key) && (at === undefined || (!!e.start && e.start.start <= at)) && (!within || e.places.some((p) => within.has(p.key)));
+		const inScope = (e: Entity) => (!this.options.folder || e.path.startsWith(this.options.folder + "/")) && (!this.options.only || this.options.only.has(e.key)) && this.seen(e.key) && (at === undefined || (!!e.start && e.start.start <= at)) && (!within || e.places.some((p) => within.has(p.key)));
 		const colourOf = (p: Entity | undefined) => (p ? entityColor(this.plugin, p) : "var(--text-muted)");
 		// Campaigns first, so the swords sit on top of the lines.
 		for (const [warKey, battles] of battlesByWar(idx)) {
