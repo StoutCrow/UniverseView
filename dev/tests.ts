@@ -27,6 +27,7 @@ import { ringArea } from "../src/index/geometry";
 import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
 import { rankRealms, sampleDays, sparkPath } from "../src/index/realmstats";
 import { chargeAt, emblemFileName, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
+import { slimSvg } from "./slimsvg.mjs";
 import * as fs from "fs";
 import * as zlib from "zlib";
 import * as crypto from "crypto";
@@ -2198,7 +2199,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	// The packed pictures come back byte for byte, and our inflater agrees with zlib's own (each file, then a mix).
 	const dir = "src/armoria/charges/";
 	const onDisk = fs.readdirSync(dir).filter((f) => f.endsWith(".svg"));
-	eq([onDisk.length, CHARGE_NAMES.size, onDisk.every((f) => chargeText(f.slice(0, -4)) === fs.readFileSync(dir + f, "utf8")), chargeText("nope")], [342, 342, true, undefined], "armoria: each packed charge unpacks to exactly its file");
+	eq([onDisk.length, CHARGE_NAMES.size, onDisk.every((f) => chargeText(f.slice(0, -4)) === slimSvg(fs.readFileSync(dir + f, "utf8"))), chargeText("nope")], [342, 342, true, undefined], "armoria: each packed charge unpacks to its file, slimmed");
+	eq([slimSvg('<g>\n  <path d="M98.76 68.76c-.234 1.25" stroke-width=".338"/>\n</g>'), slimSvg('<polygon points="1.25,2.75 3,4"/>')], ['<g><path d="M98.7 68.7c-.2 1.2" stroke-width=".338"/></g>', '<polygon points="1.2,2.7 3,4"/>'], "armoria: slimming trims shape coordinates only");
 	const samples = [Buffer.alloc(0), Buffer.from("a"), Buffer.from("abc".repeat(5000)), crypto.randomBytes(70000), fs.readFileSync(dir + "lionRampant.svg")];
 	eq(samples.map((b, i) => [1, 6, 9].every((level) => Buffer.from(inflateRaw(zlib.deflateRawSync(b, { level: i === 3 ? 0 : level }))).equals(b))), [true, true, true, true, true], "armoria: inflate matches zlib (empty, tiny, repeated, stored, a real picture)");
 }
