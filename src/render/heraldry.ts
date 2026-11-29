@@ -29,6 +29,69 @@ export interface Arms {
 	division: Division;
 	charge: Charge;
 	chargeColour: string;
+	/** A picture of the arms (`arms-image:`, an Armoria design or any image), drawn instead of the shapes. */
+	image?: string;
+	/** Its address to show, worked out by the caller (the vault resolves the link). */
+	imageUrl?: string;
+}
+
+/** The properties a full design keeps: its picture, and Armoria's own description of it to open again. */
+export const ARMORIA_KEYS = { image: "arms-image", coa: "arms-coa" } as const;
+
+/** Armoria's editor, which runs in the browser and opens a design from its `coa` address parameter. */
+export const ARMORIA_URL = "https://azgaar.github.io/Armoria/";
+
+/** The heraldic tincture nearest to a colour (Armoria knows tinctures, not hex). */
+export function nearestTincture(colour: string): string {
+	const named = Object.keys(TINCTURES).find((t) => TINCTURES[t] === colour);
+	if (named) return named;
+	const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(colour.trim())?.[1];
+	if (!hex) return isLight(colour) ? "argent" : "azure";
+	const full = hex.length === 3 ? [...hex].map((x) => x + x).join("") : hex;
+	const rgb = (h: string) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+	const [r, g, b] = rgb(full);
+	let best = "azure";
+	let dist = Infinity;
+	for (const [name, value] of Object.entries(TINCTURES)) {
+		const [r2, g2, b2] = rgb(value.slice(1));
+		const d = (r - r2) ** 2 + (g - g2) ** 2 + (b - b2) ** 2;
+		if (d < dist) [best, dist] = [name, d];
+	}
+	return best;
+}
+
+const ARMORIA_DIVISIONS: Partial<Record<Division, string>> = { "per-pale": "perPale", "per-fess": "perFess", quarterly: "perCross", "per-bend": "perBend" };
+/** Cross, saltire and chevron are Armoria's ordinaries; the rest are its charges. */
+const ARMORIA_ORDINARIES: Partial<Record<Charge, string>> = { cross: "cross", saltire: "saltire", chevron: "chevron" };
+const ARMORIA_CHARGES: Partial<Record<Charge, string>> = { lion: "lionRampant", eagle: "eagle", star: "mullet", crown: "crown", tower: "tower" };
+
+/** These arms as Armoria's design ("coa"), to open in its editor. */
+export function toCoa(a: Arms): Record<string, unknown> {
+	const coa: Record<string, unknown> = { t1: nearestTincture(a.field), shield: "heater" };
+	const division = ARMORIA_DIVISIONS[a.division];
+	if (division) coa.division = { division, t: nearestTincture(a.field2), line: "straight" };
+	const t = nearestTincture(a.chargeColour);
+	if (ARMORIA_ORDINARIES[a.charge]) coa.ordinaries = [{ ordinary: ARMORIA_ORDINARIES[a.charge], t }];
+	if (ARMORIA_CHARGES[a.charge]) coa.charges = [{ charge: ARMORIA_CHARGES[a.charge], t, p: "e", size: 1.5 }];
+	return coa;
+}
+
+/** A design kept in `arms-coa:` (JSON text, or a structure), or undefined when it doesn't read as one. */
+export function readCoa(v: unknown): Record<string, unknown> | undefined {
+	let o: unknown = v;
+	if (typeof v === "string") {
+		try {
+			o = JSON.parse(v);
+		} catch {
+			return undefined;
+		}
+	}
+	return o && typeof o === "object" && !Array.isArray(o) && "t1" in o ? (o) : undefined;
+}
+
+/** Armoria's editor opened on a design. */
+export function armoriaUrl(coa: Record<string, unknown>): string {
+	return `${ARMORIA_URL}?coa=${encodeURIComponent(JSON.stringify(coa))}`;
 }
 
 const word = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "").trim().toLowerCase().replace(/[\s_]+/g, "-");
@@ -79,7 +142,9 @@ export function readArms(props: Record<string, unknown>, colour?: string): Arms 
 	const charge = CHARGES.find((c) => c === ch || c + "s" === ch) ?? "none";
 	const field2 = tincture(first(props, ["arms-field-2", "arms-field2", "arms_field_2"])) ?? (isLight(field) ? TINCTURES.gules : TINCTURES.argent);
 	const chargeColour = tincture(first(props, ["arms-charge-colour", "arms-charge-color", "arms_charge_colour", "arms_charge_color"])) ?? contrastOf(field);
-	return { field, field2, division, charge, chargeColour };
+	const img = first(props, ["arms-image", "arms_image"]);
+	const image = typeof img === "string" ? img.trim().replace(/^!?\[\[|\]\]$/g, "").split("|")[0].trim() || undefined : undefined;
+	return { field, field2, division, charge, chargeColour, image };
 }
 
 /** One shape of a drawing, in a 100 × 120 box. */

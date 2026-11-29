@@ -1,11 +1,12 @@
 import { Modal, Setting, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
-import { cultureColor, el, emptyState, svg } from "../render/common";
+import { cultureColor, el, emptyState, resourceUrl, svg } from "../render/common";
+import { ArmoriaModal, chooseArmsFile } from "./armoria";
 import { groupKind } from "../render/houses";
 import {
-	ARMS_KEYS, CHARGE_LABELS, DIVISION_LABELS, SHIELD, TINCTURES, TINCTURE_LABELS,
-	armsChoice, armsProps, armsShapes, readArms, type Arms, type ArmsChoice,
+	ARMORIA_KEYS, ARMS_KEYS, CHARGE_LABELS, DIVISION_LABELS, SHIELD, TINCTURES, TINCTURE_LABELS,
+	armsChoice, armsProps, armsShapes, readArms, readCoa, toCoa, type Arms, type ArmsChoice,
 } from "../render/heraldry";
 
 /** The module's id: switched off, no shield is drawn anywhere. */
@@ -14,15 +15,24 @@ export const ARMS_MODULE = "arms";
 /** A society's coat of arms, when it has one and the module is on. */
 export function armsOf(p: UniverseViewPlugin, e: Entity | undefined): Arms | null {
 	if (!e || e.type !== "culture" || !p.moduleOn(ARMS_MODULE)) return null;
-	return readArms(e.props, e.color ?? cultureColor(p, e.key));
+	const a = readArms(e.props, e.color ?? cultureColor(p, e.key));
+	if (a?.image) {
+		const file = p.app.metadataCache.getFirstLinkpathDest(a.image, e.path);
+		a.imageUrl = /^https?:\/\//.test(a.image) ? a.image : file ? resourceUrl(p, file.path) : undefined;
+	}
+	return a;
 }
 
 let seq = 0;
 
-/** Draws a shield into an SVG or HTML parent, at the given size (the shield is 5:6). */
+/** Draws a shield into an SVG or HTML parent, at the given size (the shield is 5:6). A picture of the arms wins. */
 export function drawArms(parent: Element, a: Arms, box: { x?: number; y?: number; width: number; height?: number; cls?: string }): SVGSVGElement {
 	const id = `uv-arms-${++seq}`;
 	const root = svg("svg", { viewBox: "0 0 100 120", x: box.x, y: box.y, width: box.width, height: box.height ?? box.width * 1.2, class: "uv-arms" + (box.cls ? " " + box.cls : ""), role: "img" }, parent);
+	if (a.imageUrl) {
+		svg("image", { href: a.imageUrl, x: 0, y: 0, width: 100, height: 120, preserveAspectRatio: "xMidYMid meet" }, root);
+		return root;
+	}
 	svg("path", { d: SHIELD }, svg("clipPath", { id }, svg("defs", {}, root)));
 	const g = svg("g", { "clip-path": `url(#${id})` }, root);
 	for (const s of armsShapes(a)) svg(s.tag, s.attrs, g);
@@ -80,6 +90,15 @@ export async function saveArms(p: UniverseViewPlugin, e: Entity, choice: ArmsCho
 	}, choice ? "Set a coat of arms" : "Remove a coat of arms");
 }
 
+/** Runs `fn` once the index has read the next change (a save that has just been written). */
+export function afterIndexed(p: UniverseViewPlugin, fn?: () => void) {
+	if (!fn) return;
+	const ref = p.index.on("changed", () => {
+		p.index.offref(ref);
+		fn();
+	});
+}
+
 /** A window to set one society's arms. */
 export class ArmsModal extends Modal {
 	/** `onSaved` runs once the index has read the change. */
@@ -92,16 +111,37 @@ export class ArmsModal extends Modal {
 		this.titleEl.setText(`Coat of arms: ${e.name}`);
 		this.modalEl.addClass("universeview-scope", "uv-arms-modal");
 		let choice: ArmsChoice = armsChoice(e.props);
+		const colour = e.color ?? cultureColor(plugin, e.key);
 		const done = (c: ArmsChoice | null) => {
-			if (this.onSaved) {
-				const ref = plugin.index.on("changed", () => {
-					plugin.index.offref(ref);
-					this.onSaved?.();
-				});
-			}
+			afterIndexed(plugin, this.onSaved);
 			void saveArms(plugin, e, c).then(() => this.close());
 		};
-		armsFields(this.contentEl, choice, e.color ?? cultureColor(plugin, e.key), (c) => (choice = c));
+		// A full design: drawn in Armoria, or any picture of the arms.
+		const current = armsOf(plugin, e);
+		const full = new Setting(this.contentEl).setName("Full design").setDesc(current?.image
+			? "A picture of the arms, drawn instead of the simple shield below."
+			: "Design detailed arms in Armoria (by Azgaar; needs an internet connection), or choose a picture of them from your files.");
+		full.settingEl.addClass("uv-arms-fullrow");
+		if (current?.imageUrl) drawArms(full.controlEl, current, { width: 44, cls: "uv-arms-full" });
+		full.addButton((b) => b.setButtonText("Design in Armoria").setCta().onClick(() => {
+			this.close();
+			const coa = readCoa(e.props[ARMORIA_KEYS.coa]) ?? toCoa(readArms({ ...armsProps({ division: "plain", ...choice }) }, colour)!);
+			new ArmoriaModal(plugin, e, coa, this.onSaved).open();
+		}));
+		full.addButton((b) => b.setButtonText("Choose a picture…").onClick(() => chooseArmsFile(plugin, e, () => {
+			this.close();
+			afterIndexed(plugin, this.onSaved);
+		})));
+		if (current?.image) full.addButton((b) => b.setButtonText("Use the simple shield").onClick(() => {
+			const file = plugin.app.vault.getAbstractFileByPath(e.path);
+			if (!(file instanceof TFile)) return;
+			afterIndexed(plugin, this.onSaved);
+			void plugin.editFrontmatter(file, (f) => {
+				for (const k of Object.values(ARMORIA_KEYS)) delete f[k];
+			}, "Use the simple shield").then(() => this.close());
+		}));
+		new Setting(this.contentEl).setName("Simple shield").setDesc(current?.image ? "Drawn when there is no picture." : "Drawn from these choices.").setHeading();
+		armsFields(this.contentEl, choice, colour, (c) => (choice = c));
 		const s = new Setting(this.contentEl);
 		if (readArms(e.props)) s.addButton((b) => b.setButtonText("Remove arms").setDestructive().onClick(() => done(null)));
 		s.addButton((b) => b.setButtonText("Save").setCta().onClick(() => done(choice)));

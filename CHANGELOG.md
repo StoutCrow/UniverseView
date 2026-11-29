@@ -14,6 +14,15 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Setting them**: the edit form's *Appearance* group and the New note window have a *Coat of arms* section with a live preview, and a click on a shield opens it. They are written as `arms-field`, `arms-division`, `arms-field-2`, `arms-charge` and `arms-charge-colour`. Houses without arms look as before.
 - **Its own module**: *Societies › Coats of arms* shows every house's shield, and the ones still without arms; switched off in the dashboard, no shield is drawn anywhere.
 
+### Armoria for full coats of arms
+- **Design in Armoria**: the coat of arms window opens [Armoria](https://github.com/Azgaar/Armoria) (Azgaar's heraldry editor) inside Obsidian on the desktop, already set to the house's arms. *Use this design* saves the shield as an SVG beside the house note (`arms-image:`) and keeps Armoria's design (`arms-coa:`) so it opens again as it was. The picture is then drawn everywhere the simple shield was.
+- **Any picture of the arms**: *Choose a picture…* uses an SVG or image from your files instead. On a phone or tablet Armoria opens in the browser; save the design there and choose the file.
+- Armoria is loaded from the internet only when you open it (see Privacy in the README). Some of its detailed charges are for non-commercial use only.
+
+### Portraits
+- **A Portraits page** (*People › Portraits*): everyone with their portrait, and the pictures in your portraits folder that aren't anyone's yet. Click a new picture to give it to someone, or a person to choose theirs; it is written as `image:` (or the property the note already uses).
+- **Your portrait app beside it**: on the desktop, *Open portrait app* starts the program you name in the page's Options (PortraitBuilder, for example). Save portraits into the vault's *Portraits* folder (also set in Options) and they appear on the page, ready to give out.
+
 ### Story planner on the timeline
 - **Chapters on events**: give an event (or a scene) `chapter: 3`, or a link to its chapter note (`chapter: [[Chapter 3]]`). Any note can be the chapter: it is numbered by its own `chapter:` or the number in its name. *Options › Chapter labels* shows each event's chapter before its name.
 - **Story order**: *Options › Story order* puts the chapters in reading order above the timeline, each event a dot in its chapter with a line down to when it happens. Lines that go back before an earlier chapter's events are dashed, so flashbacks and stories told out of order stand out. Events drawn as marks on a house's or realm's bar are included.

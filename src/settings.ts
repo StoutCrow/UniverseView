@@ -109,6 +109,10 @@ export interface UniverseViewSettings {
 	hubRibbon?: boolean;
 	/** Modules switched off in the dashboard. */
 	modulesOff: string[];
+	/** The portrait app the Portraits page opens (PortraitBuilder or any other), desktop only. */
+	portraitApp?: string;
+	/** The vault folder the portrait app saves into; new pictures there wait on the Portraits page. */
+	portraitFolder?: string;
 	/** How the file trees (the Library's, the files panel) look. */
 	fileTree?: {
 		colors?: "both" | "text" | "bar" | "none";
