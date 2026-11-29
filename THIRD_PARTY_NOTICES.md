@@ -184,3 +184,33 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 For more information, please refer to <http://unlicense.org>
 ```
+
+## Armoria (coats of arms)
+
+The coats of arms are drawn with code based on [Armoria](https://github.com/Azgaar/Armoria) by Azgaar, whose README states that its code "is distributed under MIT". The ported code is in `src/armoria/`.
+
+```
+MIT License
+
+Copyright (c) Azgaar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The 342 charge pictures that come with it are not under MIT: each keeps the licence written in its own file (CC0, CC BY, CC BY-SA, CC BY-NC-SA or the Free Art License), unchanged. Every picture, with its author, source and licence, is listed in [docs/armoria-charges.md](docs/armoria-charges.md), and the arms editor shows the credit for each picture it uses. Pictures under CC BY-NC-SA (most of the detailed ones, from WappenWiki) may not be used commercially.

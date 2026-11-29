@@ -30,6 +30,36 @@ Your notes stay plain Markdown: UniverseView only reads properties (frontmatter,
 3. On Home, pick **Add a sample world**: the Tudors, with a family tree, a map and a timeline to click through.
 4. Press **+** on any view to add a note of your own. **Undo** takes back anything UniverseView changed.
 
+## New in 5.1 (not released yet)
+
+### UniverseView views in Bases
+
+In any base (Obsidian's core Bases plugin), add a view and choose **UniverseView timeline**, **UniverseView map** or **UniverseView family tree**. The base's notes, filtered and sorted the way the base says, are drawn as in UniverseView's own views; notes UniverseView doesn't read are left out. The view's options in the base set the timeline's lanes, which map to show (by default the one most of its places are on) and whose tree to draw (by default the first person in the base).
+
+### Coats of arms
+
+Give any house (or other society) a coat of arms, drawn with [Armoria](https://github.com/Azgaar/Armoria)'s heraldry, built in: it works offline and on phones.
+
+- **Where to design them**: *Societies › Coats of arms* shows every house's shield (click one), the edit form's *Appearance* group has a *Coat of arms* row, the New note window has one for a new house, and clicking a shield in the inspector opens it too.
+- **The editor**: the shield on the left, its parts on the right. Choose the shield's shape and the field (a tincture, or a pattern such as chequy, vair or ermine), divide it (per pale, per bend, quarterly… with a line such as wavy or embattled), add ordinaries (fess, chevron, bordure…) and charges (342 pictures by category: lions, eagles, towers, crosses…), and set where each stands, its size, which way it faces and whether it is counterchanged. **Random** makes a design for you; **Undo** steps back.
+- **Where they show**: the house's bar on the timeline and in the lineage, the Houses view, hover cards and the inspector.
+- **In the note**: the design is one property, `arms-coa` (Armoria's own description of it, so a design copied from Armoria works too). `arms-image: [[file]]` shows any picture of the arms instead. The first 5.1 builds wrote `arms-field`, `arms-division` and so on; those are still read and become `arms-coa` when you next save.
+- **Switching them off**: turn the *Coats of arms* module off on the dashboard and no shield is drawn anywhere.
+- **Licences**: the charge pictures keep their own licences, shown under each design and listed in [docs/armoria-charges.md](docs/armoria-charges.md). Many detailed ones (from WappenWiki) are for non-commercial use only: fine for your own world, not for a book you sell.
+
+### Story planner on the timeline
+
+Give events (or scene notes) `chapter: 3`, or a link to the chapter note: `chapter: [[Chapter 3]]` (any note works, numbered by its own `chapter:` or the number in its name; roman numerals too). Then, in the timeline's **Options**:
+
+- **Chapter labels** puts each event's chapter before its name.
+- **Story order** adds a strip above the timeline with the chapters in reading order, each event a dot in its chapter and a line down to when it happens. Dashed lines go back in time, so flashbacks and stories told out of order stand out.
+
+*Story continuity* (in Tools) also flags an event told in a chapter whose `story-date:` it falls outside, unless the chapter has `flashback: true`.
+
+### Portraits
+
+*People › Portraits* shows everyone with their portrait, and the pictures in your portraits folder (`Portraits`, set in the page's Options) that aren't anyone's yet. Click a new picture to give it to someone, or a person to choose theirs; it is written as `image:` and shows on family-tree cards, hover cards and the inspector. On the desktop, **Open portrait app** starts the program you name in Options, such as PortraitBuilder: save its pictures into the Portraits folder and they appear on the page.
+
 ## New in 5.0
 
 **Every + opens the New note window**, filled in with what the button knew, and it reads names the way you write them: *Kingdom of England* is a realm, *Henry VII, King of England* offers *Henry VII Tudor*. The **Quick creator** (the inspector's **+**, or Ctrl+Alt+Q) knows the same forms.
@@ -535,6 +565,8 @@ Two features are modelled on other community plugins, and they deserve the credi
 - **Iconic** by [Holo](https://github.com/gfxholo) ([obsidian-iconic](https://github.com/gfxholo/iconic)): icons on notes in the file explorer and search, and an icon picker for any note.
 
 UniverseView's code for these was written separately rather than copied, but the concepts and the way they work are theirs. If you want only those features, use their plugins: they do them more fully.
+
+The coats of arms are different: their drawing, data and generator are **ported from [Armoria](https://github.com/Azgaar/Armoria) by Azgaar** (MIT), with its charge pictures under their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [docs/armoria-charges.md](docs/armoria-charges.md). Armoria itself, a full heraldry editor, is at [azgaar.github.io/Armoria](https://azgaar.github.io/Armoria/).
 
 Writing about UniverseView? The logo, colours, pictures and ready-made descriptions are in the [brand kit](docs/brand/BRAND.md).
 
