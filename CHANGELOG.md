@@ -32,6 +32,8 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **The plugin's files are minified**: `main.js` is about 40% smaller (2.7 MB to 1.6 MB) and `styles.css` about 17% smaller, so Obsidian reads and starts UniverseView faster, on phones most of all. Nothing looks or works differently.
 
 ### Fixes
+- **Dark mode is easier to read**: faint text in UniverseView's views is about twice as legible on dark pages, and Library counts stand out from their type colour.
+- **Phones**: buttons, rows and fields are at least 44 px to tap, the map's tools stay on one scrolling row instead of four, and the calendar's last week, the overview's end and the lineage legend sit above Obsidian's floating bar.
 - **Max age works with any value.** A person with a `max-age` and no death date is now drawn as a fading bar up to birth plus that many years (or today, if sooner). Before, the max age only decided whether someone was still alive today, so a person born long ago showed as a dot unless the max age reached the present.
 
 ## 4.6.1 — 2026-11-18
