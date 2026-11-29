@@ -101,6 +101,15 @@ export class ToolSheet extends Modal {
 				range.addEventListener("input", () => set(range.value));
 				box.addEventListener("input", () => set(box.value));
 				firstInput ??= box;
+			} else if (f.options.length > 5) {
+				// Too many for a row of buttons (they'd run off a phone): a dropdown.
+				const sel = el("select", { cls: "dropdown" }, control);
+				for (const [v, label] of f.options) sel.add(new Option(label, v));
+				sel.value = this.values[f.key];
+				sel.addEventListener("change", () => {
+					this.values[f.key] = sel.value;
+					refresh();
+				});
 			} else {
 				const seg = el("div", { cls: "uv-sheet-segments" }, control);
 				const draw = () => {

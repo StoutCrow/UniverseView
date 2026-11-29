@@ -8,6 +8,7 @@ import { Menu, Notice, ViewStateResult } from "obsidian";
 import { DEFAULT_MAP_OPTIONS, MapMode, MapOptions, MapRenderer, paintModes, WORLD_MAP } from "../render/map";
 import { dropdown, el, icon, iconButton, setPressed, toggleChip } from "../render/common";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
+import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { GROUP_KINDS } from "../render/houses";
 import { relOne } from "../index/relkinds";
 import type { PinColorBy } from "../settings";
@@ -474,6 +475,7 @@ export class MapView extends UniverseViewBase {
 			};
 			this.toolButtons.clear();
 			const image = o.map !== WORLD_MAP;
+			const making = image && this.plugin.moduleOn(MAPMAKING_MODULE);
 			const pickPlace = (title: string, run: (key: string, name: string) => void) => new EntityPickerModal(this.plugin, ["place"], (p) => run(p.key, p.name), title).open();
 			menuButton("pencil-ruler", "Draw", "Draw: land painter, territories, routes, map notes", [
 				[undefined, "palette", "Land painter: pick a land, paint, pick the next", () => this.renderer?.togglePainter()],
@@ -482,6 +484,9 @@ export class MapView extends UniverseViewBase {
 				image && ["import", "image-down", "Import borders from a coloured political map", () => void this.renderer?.importColours()],
 				["route", "route", "Draw a road, river or sea lane", () => new EntityPickerModal(this.plugin, undefined, (e) => this.renderer?.startRoute(e.key), "Whose route? (a realm's road, a trade company, a person's journey…)").open()],
 				["notes", "sticky-note", "Map notes: sticky notes, arrows and lines", () => this.renderer?.startAnnotate()],
+				making && ["cover", "trees", "Land cover: forest, desert, mountains…", () => this.renderer?.startCover()],
+				making && ["lettering", "type", "Names: seas, mountain ranges, regions", () => this.renderer?.startLettering()],
+				making && ["markers", "map-pin-plus", "Markers: ruins, mines, shrines, ports…", () => this.renderer?.startMarkers()],
 				["erase", "box-select", "Erase in a box: take lines, notes and painted areas off the map", () => this.renderer?.startErase()],
 				["check", "shield-check", "Check borders: overlaps, gaps, stray pieces…", () => this.renderer?.checkBorders(!this.renderer.checkingBorders)],
 			]);
@@ -546,6 +551,13 @@ export class MapView extends UniverseViewBase {
 			["showPeople", "People at this date", "Where each person is on the time slider's date: at an event, on the road, or at home (their residence). Needs a date set on the slider"],
 			["showWars", "Battles", "Crossed swords where battles were fought, coloured by who won, joined by their war's campaign (follows the time slider)"],
 			["showNotes", "Map notes", "Your sticky notes, arrows and lines"],
+			...(o.map !== WORLD_MAP && this.plugin.moduleOn(MAPMAKING_MODULE) ? ([
+				["showCover", "Land cover", "Forest, desert, mountains… painted over the map"],
+				["coverSymbols", "Land cover symbols", "Trees, peaks and dunes drawn in the land cover"],
+				["showLettering", "Names of seas and ranges", "The names drawn with the Names tool"],
+				["showMarkers", "Markers", "Ruins, mines, shrines… placed with the Markers tool"],
+			] as [keyof MapOptions, string, string][]) : []),
+			...(o.paint === "culture" || o.paint === "faith" ? ([["groupBorders", o.paint === "culture" ? "Borders between cultures" : "Borders between faiths", "A line round each group's lands where it meets another"]] as [keyof MapOptions, string, string][]) : []),
 			["useLayers", "Zoom layers", "Small places appear as you zoom in"],
 			["cluster", "Group crowded pins", "When zoomed out, pins close together merge into a numbered bubble"],
 			["photoPins", "Photos in pins", "Places with a picture show it in their pin"],

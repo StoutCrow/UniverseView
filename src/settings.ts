@@ -503,7 +503,7 @@ export const DEFAULT_MAP_CATEGORIES = defaultKindsText();
  * Optional modules: switched off until their user turns them on (Settings or the dashboard's module list).
  * Add a module here when it should start off; a vault that already met it keeps its choice.
  */
-export const OPTIONAL_MODULES = ["arms", "flags", "portraits", "languages"];
+export const OPTIONAL_MODULES = ["arms", "flags", "portraits", "languages", "mapmaking"];
 
 export const DEFAULT_SETTINGS: UniverseViewSettings = {
 	folderTypes: "",

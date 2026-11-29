@@ -51,6 +51,8 @@ import { weldBorders } from "../index/weld";
 import { isMovement, pathPoint, progress } from "../index/eventkinds";
 import { eventAt, locationAt } from "../index/whereabouts";
 import { placesInside } from "../index/placepath";
+import { COVER_KEY, COVER_KINDS, LABELS_KEY, LABEL_KINDS, LABEL_SIZES, MAPMAKING_MODULE, MARKERS_KEY, MARKER_KINDS, applyStroke, coverSummary, markerKind, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers, type CoverArea, type MapLabel, type MapMarker } from "../index/mapmaking";
+import { drawCover, drawLettering, markerIcon, sizeLettering, type DrawnLabel } from "./mapmaking";
 
 export const WORLD_MAP = "world";
 
@@ -107,6 +109,13 @@ export interface MapOptions {
 	showNotes?: boolean;
 	/** Battles as crossed swords coloured by who won, and each war's campaign through them. */
 	showWars?: boolean;
+	/** Map making (image maps, its module on): land cover, its symbols, lettering and markers. */
+	showCover?: boolean;
+	coverSymbols?: boolean;
+	showLettering?: boolean;
+	showMarkers?: boolean;
+	/** In the culture and faith modes, a line round each group's lands where it meets another. */
+	groupBorders?: boolean;
 	/**
 	 * strategy (the default): a grand-strategy look, with solid political colours from afar, one
 	 * thick border round each realm, and realm names curved across their land. atlas: the lighter
@@ -167,7 +176,7 @@ interface Group {
 	target?: string;
 }
 
-export type MapMode = "none" | "paint" | "expand" | "brush" | "simplify" | "grow" | "fill" | "import" | "edit" | "measure" | "route" | "notes" | "rings" | "journey" | "borders" | "coast" | "trace" | "erase"
+export type MapMode = "none" | "paint" | "expand" | "brush" | "simplify" | "grow" | "fill" | "import" | "edit" | "measure" | "route" | "notes" | "rings" | "journey" | "borders" | "coast" | "trace" | "erase" | "cover" | "lettering" | "markers"
 	/** Never a running mode: names the border check's menu entry. */
 	| "check";
 type Mode = MapMode;
@@ -236,6 +245,12 @@ export class MapRenderer {
 	private moveLayer?: L.LayerGroup;
 	private peopleLayer?: L.LayerGroup;
 	private noteLayer?: L.LayerGroup;
+	private coverLayer?: L.LayerGroup;
+	private letterLayer?: L.LayerGroup;
+	private markerLayer?: L.LayerGroup;
+	private drawnLabels: DrawnLabel[] = [];
+	/** What map making last drew from, so a redraw (each step of the time slider) leaves it alone. */
+	private makingSig = "";
 	private warLayer?: L.LayerGroup;
 	private strategyLayer?: L.LayerGroup;
 	private clusterLayer?: L.LayerGroup;
@@ -523,6 +538,7 @@ export class MapRenderer {
 		this.drawPins();
 		this.drawHeat();
 		this.drawNotes();
+		this.drawMapMaking();
 		this.drawLegend();
 		this.applyClusters();
 		this.scheduleDeclutter();
@@ -769,7 +785,11 @@ export class MapRenderer {
 		if (!this.embedded) this.mapEl.addEventListener("touchstart", (evt) => evt.stopPropagation(), { passive: true });
 		// Panes of their own, stacked in styles-map.css: the heat map above the areas (Leaflet's overlay pane
 		// is 400), then realm borders, realm names and territory names, all under the pins.
-		for (const pane of ["universeview-territory-labels", "universeview-heat", "uv-realm-edges", "uv-realm-names"]) map.createPane(pane);
+		for (const pane of ["universeview-territory-labels", "universeview-heat", "uv-realm-edges", "uv-realm-names", "uv-lettering"]) map.createPane(pane);
+		this.coverLayer = L.layerGroup().addTo(map);
+		this.makingSig = "";
+		this.groupEdgeSig = "";
+		this.groupEdges = [];
 		this.heatLayer = L.layerGroup().addTo(map);
 		this.territoryLayer = L.layerGroup().addTo(map);
 		this.strategyLayer = L.layerGroup().addTo(map);
@@ -780,11 +800,14 @@ export class MapRenderer {
 		this.layers = L.layerGroup().addTo(map);
 		this.clusterLayer = L.layerGroup().addTo(map);
 		this.noteLayer = L.layerGroup().addTo(map);
+		this.letterLayer = L.layerGroup().addTo(map);
+		this.markerLayer = L.layerGroup().addTo(map);
 		this.toolLayer = L.layerGroup().addTo(map);
 		const zoomClass = () => {
 			const z = map.getZoom();
 			const low = this.isImageMap ? z < -1.5 : z < 5;
 			this.root.toggleClass("is-zoomed-out", low);
+			this.sizeLabels();
 			this.applyLayers();
 			this.applyClusters();
 			this.applyTiers();
@@ -1224,10 +1247,10 @@ export class MapRenderer {
 		if (!this.map) return;
 		this.legend?.remove();
 		this.legend = undefined;
-		if (this.colorBy === "type") return;
+		this.keyHost = undefined;
 		const groups = new Map<string, Group>();
 		const idx = this.plugin.index;
-		for (const place of idx.all("place")) {
+		for (const place of this.colorBy === "type" ? [] : idx.all("place")) {
 			if (!this.toLatLng(place)) continue;
 			if (this.options.folder && !place.path.startsWith(this.options.folder + "/")) continue;
 			const g = this.groupOf(place);
@@ -1235,7 +1258,9 @@ export class MapRenderer {
 			cur.count++;
 			groups.set(g.id, cur);
 		}
-		if (groups.size < 2 && !(this.options.hidden ?? []).length) return;
+		const pinsKey = this.colorBy !== "type" && (groups.size >= 2 || (this.options.hidden ?? []).length > 0);
+		const cover = this.coverKey();
+		if (!pinsKey && !this.paintKey.size && !cover.length) return;
 		const hidden = new Set(this.options.hidden ?? []);
 		const legend = new L.Control({ position: "bottomleft" });
 		legend.onAdd = () => {
@@ -1244,7 +1269,7 @@ export class MapRenderer {
 			L.DomEvent.disableScrollPropagation(box);
 			const head = el("div", { cls: "universeview-legend-head" }, box);
 			const titles: Record<PinColorBy, string> = { realm: "Realms", region: "Realms", liege: "Held under", house: `Held by ${GROUP_KINDS.house.label.toLowerCase()}`, culture: "Societies", category: "Kinds of place", type: "" };
-			el("span", { text: titles[this.colorBy] }, head);
+			el("span", { text: pinsKey ? titles[this.colorBy] : "Map key" }, head);
 			const legendHelp: Record<PinColorBy, string> = {
 				realm: "Pins and areas coloured by the realm they belong to: the highest title above them that someone holds. Each row says who holds it; click a row to hide or show it (Alt-click shows only it), or the target to zoom there.",
 				region: "Pins and areas coloured by the realm they belong to.",
@@ -1254,7 +1279,7 @@ export class MapRenderer {
 				category: "Pins coloured by kind of place (city, fort, temple…), from `kind:` or a tag like #City.",
 				type: "",
 			};
-			if (legendHelp[this.colorBy]) helpTip(head, legendHelp[this.colorBy]);
+			if (pinsKey && legendHelp[this.colorBy]) helpTip(head, legendHelp[this.colorBy]);
 			const chev = el("span", { cls: "universeview-legend-chev" }, head);
 			icon(chev, "chevron-down");
 			head.addEventListener("click", () => {
@@ -1262,7 +1287,11 @@ export class MapRenderer {
 				box.toggleClass("is-collapsed", this.legendCollapsed);
 			});
 			const list = el("div", { cls: "universeview-legend-list" }, box);
-			for (const g of [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))) {
+			// The lands' colours in the culture and faith modes, and the land cover, under the pins' own key.
+			this.keyHost = el("div", { cls: "uv-key-sections" }, box);
+			this.fillPaintKey();
+			if (cover.length) this.keySection(box, "Land cover", cover.map((c) => ({ ...c, swatch: "cover" })));
+			for (const g of pinsKey ? [...groups.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)) : []) {
 				const row = el("button", { cls: "universeview-legend-row" + (hidden.has(g.id) ? " is-off" : "") }, list);
 				const sw = el("span", { cls: "universeview-legend-swatch" }, row);
 				sw.style.setProperty("--pin-color", g.color);
@@ -1302,6 +1331,31 @@ export class MapRenderer {
 	}
 
 	private legendCollapsed = false;
+	/** Where the culture or faith key goes in the legend: refilled as the zoom changes which realms show. */
+	private keyHost?: HTMLElement;
+
+	/** A plain section of the map key: a title, then a swatch, a name and a count per row. */
+	private keySection(parent: HTMLElement, title: string, rows: { label: string; color: string; count: number; swatch?: "cover" }[]) {
+		const sec = el("div", { cls: "uv-key-section" }, parent);
+		el("div", { cls: "uv-key-title", text: title }, sec);
+		for (const r of rows) {
+			const row = el("div", { cls: "universeview-legend-row is-static" }, sec);
+			const sw = el("span", { cls: "universeview-legend-swatch" + (r.swatch === "cover" ? " is-cover" : " is-land") }, row);
+			sw.style.setProperty("--pin-color", r.color);
+			el("span", { cls: "universeview-legend-label", text: r.label }, row);
+			el("span", { cls: "universeview-legend-count", text: String(r.count) }, row);
+		}
+	}
+
+	private fillPaintKey() {
+		const host = this.keyHost;
+		if (!host) return;
+		host.empty();
+		const mode = this.options.paint ?? "realm";
+		if (!this.paintKey.size || (mode !== "culture" && mode !== "faith")) return;
+		const rows = [...this.paintKey].sort(([a, x], [b, y]) => (a === "" ? 1 : b === "" ? -1 : y.lands.size - x.lands.size || x.label.localeCompare(y.label))).map(([, r]) => ({ label: r.label, color: r.color, count: r.lands.size }));
+		this.keySection(host, `Lands by ${ROW_INFO[mode].label.toLowerCase()}`, rows);
+	}
 
 	// ---- Territories ------------------------------------------------------------------------------
 
@@ -2535,6 +2589,10 @@ export class MapRenderer {
 			}
 			return v;
 		};
+		const paintMode = this.options.paint ?? "realm";
+		const grouping = paintMode === "culture" || paintMode === "faith" ? paintMode : undefined;
+		const groupRings = new Map<string, P2[][]>();
+		this.paintKey.clear();
 		for (const a of this.areaPolys) {
 			const path = a.poly.getElement() as HTMLElement | undefined;
 			if (!path) continue;
@@ -2557,6 +2615,21 @@ export class MapRenderer {
 			color = this.paintColor(a, (tiers && shownAs(a.chain, tiers)) || a.owner, color);
 			// Shaded by a statistic: the realm it shows as, from light (least) to dark (most).
 			if (this.options.shadeBy) color = this.shade((tiers && shownAs(a.chain, tiers)) || a.owner) ?? color;
+			// Culture and faith modes: what each land counts as, for the key and the borders between groups.
+			if (grouping && state !== "hidden" && state !== "outline") {
+				const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
+				const gs = this.paintGroups(shownKey);
+				const id = gs[0]?.key ?? "";
+				const row = this.paintKey.get(id) ?? { label: gs[0] ? nameAt(gs[0], this.options.at) : `No ${ROW_INFO[grouping].label.toLowerCase()}`, color: gs[0] ? entityColor(this.plugin, gs[0]) : NO_GROUP, lands: new Set<string>() };
+				row.lands.add(shownKey);
+				this.paintKey.set(id, row);
+				for (const g of gs.slice(1)) {
+					const extra = this.paintKey.get(g.key) ?? { label: nameAt(g, this.options.at), color: entityColor(this.plugin, g), lands: new Set<string>() };
+					extra.lands.add(shownKey);
+					this.paintKey.set(g.key, extra);
+				}
+				groupRings.set(id, [...(groupRings.get(id) ?? []), a.points]);
+			}
 			path.style.setProperty("--terr-color", color);
 			// Several cultures or faiths on one land: stripes of each.
 			this.stripeFill(path, this.options.shadeBy ? [] : this.paintColors((tiers && shownAs(a.chain, tiers)) || a.owner));
@@ -2609,6 +2682,8 @@ export class MapRenderer {
 			}
 		}
 		this.drawStrategy();
+		this.drawGroupBorders(this.options.groupBorders === false || this.options.showTerritories === false ? new Map<string, P2[][]>() : groupRings);
+		this.fillPaintKey();
 		this.drawCrumbs();
 	}
 
@@ -2634,27 +2709,57 @@ export class MapRenderer {
 
 	/** Every culture or faith of a land (the realm's own, else its ruler's), as colours: several mean stripes. Empty in the other modes. */
 	private paintColors(shown: string): string[] {
-		const mode = this.options.paint ?? "realm";
-		if (mode !== "culture" && mode !== "faith") return [];
-		const idx = this.plugin.index;
-		const e = idx.get(shown);
-		const own = this.colorsOfGroups(e?.cultures ?? [], mode);
-		if (own.length) return own;
-		const holder = this.realmTree?.nodes.get(shown)?.holder;
-		return this.colorsOfGroups(holder ? idx.get(holder.key)?.cultures ?? [] : [], mode);
-	}
-
-	private colorsOfGroups(refs: { ref: { key: string } }[], mode: PaintMode): string[] {
 		const out: string[] = [];
-		for (const r of refs) {
-			const g = this.plugin.index.get(r.ref.key);
-			if (g?.type === "culture" && groupKind(this.plugin, g) === mode) {
-				const c = entityColor(this.plugin, g);
-				if (!out.includes(c)) out.push(c);
-			}
+		for (const g of this.paintGroups(shown)) {
+			const c = entityColor(this.plugin, g);
+			if (!out.includes(c)) out.push(c);
 		}
 		return out;
 	}
+
+	/** A land's cultures or faiths in the culture and faith map modes: the realm's own, else its ruler's. Empty in the other modes. */
+	private paintGroups(shown: string): Entity[] {
+		const mode = this.options.paint ?? "realm";
+		if (mode !== "culture" && mode !== "faith") return [];
+		const idx = this.plugin.index;
+		// A group counts when it is a culture (or faith) itself, or the land names it under `culture:` (or `faith:`).
+		const of = (refs: { ref: { key: string }; via?: string }[]) => refs.flatMap((r) => {
+			const g = idx.get(r.ref.key);
+			return g?.type === "culture" && (r.via === mode || groupKind(this.plugin, g) === mode) ? [g] : [];
+		});
+		const own = of(idx.get(shown)?.cultures ?? []);
+		if (own.length) return own;
+		const holder = this.realmTree?.nodes.get(shown)?.holder;
+		return of(holder ? idx.get(holder.key)?.cultures ?? [] : []);
+	}
+
+	/** In the culture and faith modes: each group's colour and how many lands it holds, for the map key (filled by applyTiers). */
+	private paintKey = new Map<string, { label: string; color: string; lands: Set<string> }>();
+	private groupEdgeSig = "";
+
+	/**
+	 * Borders between cultures (or faiths): one line round all of each group's lands together, so where
+	 * one people ends and another begins reads at a glance, whatever realms they're split into.
+	 */
+	private drawGroupBorders(rings: Map<string, P2[][]>) {
+		const map = this.map;
+		if (!map) return;
+		const sig = rings.size > 1 ? [...rings].map(([k, r]) => `${k}:${r.map(shapeHash).join(",")}`).join("|") : "";
+		if (sig === this.groupEdgeSig) return;
+		this.groupEdgeSig = sig;
+		for (const l of this.groupEdges ?? []) l.remove();
+		this.groupEdges = [];
+		if (!sig) return;
+		const span = this.isImageMap && this.imageWidth ? Math.max(this.imageWidth, this.imageHeight) : 360;
+		const toLL = (p: P2) => this.pointToLatLng(p);
+		for (const [, rs] of rings) {
+			const lines = unionOutline(rs, span * 0.0015, span * 0.004);
+			if (!lines.length) continue;
+			this.groupEdges.push(L.polyline(lines.map((l) => l.map(toLL)), { pane: "uv-realm-edges", interactive: false, fill: false, className: "uv-group-edge", smoothFactor: 1.5 }).addTo(map));
+		}
+	}
+
+	private groupEdges?: L.Polyline[];
 
 	private stripePatterns = new Map<string, string>();
 
@@ -5269,6 +5374,10 @@ export class MapRenderer {
 			}));
 		}
 		if (this.onPlaceClick) menu.addItem((i) => i.setTitle("Put an existing place here…").setIcon("map-pin").onClick(() => this.onPlaceClick?.(pos)));
+		if (this.makingOn) {
+			menu.addItem((i) => i.setTitle("Marker here…").setIcon("map-pin-plus").onClick(() => this.addMarker(pos, "ruin")));
+			menu.addItem((i) => i.setTitle("Name here (a sea, a range…)").setIcon("type").onClick(() => this.startLettering(evt.latlng)));
+		}
 		menu.addItem((i) => i.setTitle("New event here…").setIcon("calendar-plus").onClick(() => {
 			const near = this.nearestPin(evt.latlng);
 			this.plugin.createEntityPrompt({ type: "event", places: near ? [near.place.name] : undefined });
@@ -5638,14 +5747,23 @@ export class MapRenderer {
 		const byOwner = new Map<string, number[]>();
 		for (const a of this.drawnAreas) if (inside(a.points)) byOwner.set(a.key, [...(byOwner.get(a.key) ?? []), a.n]);
 		const areas = [...byOwner.values()].reduce((s, l) => s + l.length, 0);
-		if (!lines && !areas) {
+		// Map making's land cover, names and markers too, while it's on.
+		const making = this.makingOn ? { cover: this.coverHere(), labels: this.labelsHere(), markers: this.markersHere() } : undefined;
+		const keepCover = making?.cover.filter((a) => !inside(a.ring)) ?? [];
+		const keepLabels = making?.labels.filter((l) => !inside(l.points)) ?? [];
+		const keepMarkers = making?.markers.filter((m) => !inside([m.at])) ?? [];
+		const made = making ? making.cover.length - keepCover.length + making.labels.length - keepLabels.length + making.markers.length - keepMarkers.length : 0;
+		if (!lines && !areas && !made) {
 			new Notice("Nothing lies wholly inside that box.");
 			return;
 		}
 		const jobs: Promise<void>[] = [];
+		if (making && keepCover.length < making.cover.length) jobs.push(this.saveMaking(COVER_KEY, writeCover(keepCover), "Erase land cover"));
+		if (making && keepLabels.length < making.labels.length) jobs.push(this.saveMaking(LABELS_KEY, writeLabels(keepLabels), "Erase map names"));
+		if (making && keepMarkers.length < making.markers.length) jobs.push(this.saveMaking(MARKERS_KEY, writeMarkers(keepMarkers), "Erase markers"));
 		if (lines) jobs.push(this.saveMapNotes(keep, `Erase ${lines} map line${lines === 1 ? "" : "s"}`));
 		for (const [k, ns] of byOwner) jobs.push(this.deleteAreas(k, ns));
-		const said = [lines ? `${lines} line${lines === 1 ? "" : "s"} and notes` : "", areas ? `${areas} area${areas === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ");
+		const said = [lines ? `${lines} line${lines === 1 ? "" : "s"} and notes` : "", areas ? `${areas} area${areas === 1 ? "" : "s"}` : "", made ? `${made} piece${made === 1 ? "" : "s"} of map making` : ""].filter(Boolean).join(" and ");
 		void Promise.all(jobs).then(() => new Notice(`Erased ${said}. Undo (Ctrl+Alt+Z) puts them back.`));
 	}
 
@@ -5761,6 +5879,414 @@ export class MapRenderer {
 			map.off("click", onClick);
 			map.off("dblclick", onDbl);
 		});
+	}
+
+	// ---- Map making: land cover, lettering, markers (image maps, its own module) -------------------
+
+	/** Map making shows, and its tools are offered, on image maps while its module is on. */
+	get makingOn(): boolean {
+		return this.isImageMap && this.plugin.moduleOn(MAPMAKING_MODULE);
+	}
+
+	private mapProps(): Record<string, unknown> {
+		return this.plugin.index.get(this.options.map)?.props ?? {};
+	}
+
+	coverHere(): CoverArea[] {
+		return readCover(this.mapProps()[COVER_KEY]);
+	}
+
+	private labelsHere(): MapLabel[] {
+		return readLabels(this.mapProps()[LABELS_KEY]);
+	}
+
+	private markersHere(): MapMarker[] {
+		return readMarkers(this.mapProps()[MARKERS_KEY]);
+	}
+
+	/** Saves one of map making's lists into the map note, as one undo step. */
+	async saveMaking(key: string, value: Record<string, unknown>[], label: string) {
+		const file = this.plugin.app.vault.getAbstractFileByPath(this.options.map);
+		if (!(file instanceof TFile)) return;
+		await this.plugin.editFrontmatter(file, (f) => {
+			if (value.length) f[key] = value;
+			else delete f[key];
+		}, label);
+	}
+
+	private drawMapMaking() {
+		if (!this.map || !this.coverLayer || !this.letterLayer || !this.markerLayer) return;
+		const o = this.options;
+		const on = this.makingOn;
+		const p = on ? this.mapProps() : {};
+		const sig = on ? JSON.stringify([o.map, this.imageWidth, this.imageHeight, o.showCover !== false && p[COVER_KEY], o.coverSymbols !== false, o.showLettering !== false && p[LABELS_KEY], o.showMarkers !== false && p[MARKERS_KEY], !!o.editable]) : "";
+		if (sig === this.makingSig) return;
+		this.makingSig = sig;
+		const toLL = (q: P2) => this.pointToLatLng(q);
+		drawCover(this.coverLayer, on && o.showCover !== false ? this.coverHere() : [], toLL, o.coverSymbols !== false);
+		this.drawnLabels = drawLettering(this.letterLayer, on && o.showLettering !== false ? this.labelsHere() : [], toLL, Math.max(this.imageWidth, this.imageHeight), (i, evt) => this.labelMenu(i, evt));
+		this.sizeLabels();
+		this.markerLayer.clearLayers();
+		if (on && o.showMarkers !== false) this.markersHere().forEach((m, i) => this.drawMarker(m, i));
+	}
+
+	/** Lettering too small to read, or too big to be a name, hides as the zoom changes. */
+	private sizeLabels() {
+		const map = this.map;
+		if (!map || !this.drawnLabels.length) return;
+		const a = map.latLngToContainerPoint(this.pointToLatLng([0, 0]));
+		const b = map.latLngToContainerPoint(this.pointToLatLng([1000, 0]));
+		sizeLettering(this.drawnLabels, a.distanceTo(b) / 1000);
+	}
+
+	private drawMarker(m: MapMarker, i: number) {
+		const kind = markerKind(m.kind);
+		const mk = L.marker(this.pointToLatLng(m.at), { icon: markerIcon(m), keyboard: false, riseOnHover: true, draggable: !!this.options.editable }).addTo(this.markerLayer!);
+		const tip = [m.name ? `${m.name} (${kind.label.toLowerCase()})` : kind.label, m.text].filter(Boolean).join(" · ");
+		mk.bindTooltip(tip, { direction: "top", offset: [0, -14], className: "uv-marker-tip" });
+		const link = markerLink(m.note);
+		mk.on("click", () => {
+			if (this.mode !== "none") return;
+			if (link) void this.plugin.app.workspace.openLinkText(link, this.options.map);
+			else this.editMarker(i);
+		});
+		mk.on("dragend", () => {
+			const next = this.markersHere();
+			if (!next[i]) return;
+			next[i] = { ...next[i], at: this.fromLatLng(mk.getLatLng()) };
+			void this.saveMaking(MARKERS_KEY, writeMarkers(next), "Move a marker");
+		});
+		mk.on("contextmenu", (evt: L.LeafletMouseEvent) => {
+			L.DomEvent.stop(evt);
+			const menu = new Menu();
+			menu.addItem((it) => it.setTitle("Edit the marker…").setIcon("pencil").onClick(() => this.editMarker(i)));
+			if (link) menu.addItem((it) => it.setTitle(`Open ${link}`).setIcon("file-text").onClick(() => void this.plugin.app.workspace.openLinkText(link, this.options.map)));
+			menu.addItem((it) => it.setTitle("Move it").setIcon("move").onClick(() => {
+				mk.dragging?.enable();
+				new Notice("Drag the marker where it goes.");
+			}));
+			menu.addSeparator();
+			warningItem(menu, "Delete this marker", "trash-2", () => void this.saveMaking(MARKERS_KEY, writeMarkers(this.markersHere().filter((_, j) => j !== i)), "Delete a marker"));
+			menu.showAtMouseEvent(evt.originalEvent);
+		});
+	}
+
+	private markerSheet(m: Partial<MapMarker>, isNew: boolean, done: (m: Omit<MapMarker, "at">) => void) {
+		toolSheet(this.plugin, {
+			title: isNew ? "A new marker" : "Edit the marker",
+			icon: markerKind(m.kind ?? "ruin").icon,
+			intro: "A pin for a spot worth marking (a ruin, a mine, a shrine), with no note of its own needed. It's kept in the map note.",
+			fields: [
+				{ key: "kind", kind: "choice", label: "Kind", value: m.kind ?? "ruin", options: MARKER_KINDS.map((k) => [k.id, k.label] as [string, string]) },
+				{ key: "name", kind: "text", label: "Name", value: m.name ?? "", placeholder: "e.g. the old watchtower" },
+				{ key: "text", kind: "text", label: "Description", value: m.text ?? "", placeholder: "What's there (shown on hover)" },
+				{ key: "note", kind: "text", label: "Linked note", value: markerLink(m.note) ?? "", placeholder: "A note to open on click (optional)", hint: "The name of any note. Clicking the marker opens it." },
+			],
+			submit: isNew ? "Place it" : "Save",
+			run: (v) => done({ kind: v.kind, name: v.name.trim() || undefined, text: v.text.trim() || undefined, note: v.note.trim() ? `[[${v.note.trim()}]]` : undefined }),
+		});
+	}
+
+	private editMarker(i: number) {
+		const m = this.markersHere()[i];
+		if (!m) return;
+		this.markerSheet(m, false, (v) => {
+			const next = this.markersHere();
+			next[i] = { ...v, at: m.at };
+			void this.saveMaking(MARKERS_KEY, writeMarkers(next), "Edit a marker");
+		});
+	}
+
+	private addMarker(at: P2, kind: string) {
+		this.markerSheet({ kind }, true, (v) => void this.saveMaking(MARKERS_KEY, writeMarkers([...this.markersHere(), { ...v, at }]), "Add a marker"));
+	}
+
+	private labelSheet(l: Partial<MapLabel>, isNew: boolean, done: (l: Omit<MapLabel, "points">) => void) {
+		toolSheet(this.plugin, {
+			title: isNew ? "A new name on the map" : "Edit the name",
+			icon: "type",
+			intro: "Lettering for a sea, a mountain range or a region: drawn along its line, and growing with the map as you zoom.",
+			fields: [
+				{ key: "text", kind: "text", label: "Name", value: l.text ?? "", placeholder: "e.g. The Narrow Sea" },
+				{ key: "kind", kind: "choice", label: "Kind", value: l.kind ?? "sea", options: LABEL_KINDS.map((k) => [k.id, k.label] as [string, string]) },
+				{ key: "size", kind: "choice", label: "Size", value: String(l.size ?? 1), options: LABEL_SIZES },
+			],
+			check: (v) => (!v.text.trim() ? "Write the name." : undefined),
+			submit: isNew ? "Place it" : "Save",
+			run: (v) => done({ text: v.text.trim(), kind: v.kind, size: Number(v.size) || 1 }),
+		});
+	}
+
+	private labelMenu(i: number, evt: MouseEvent) {
+		if (this.mode !== "none") return;
+		const l = this.labelsHere()[i];
+		if (!l) return;
+		const save = (next: MapLabel[], label: string) => void this.saveMaking(LABELS_KEY, writeLabels(next), label);
+		const menu = new Menu();
+		menu.addItem((it) => it.setTitle("Edit the name…").setIcon("pencil").onClick(() => this.labelSheet(l, false, (v) => {
+			const next = this.labelsHere();
+			next[i] = { ...v, points: l.points };
+			save(next, "Edit a map name");
+		})));
+		if (l.points.length > 1) {
+			menu.addItem((it) => it.setTitle("Edit its line").setIcon("spline").onClick(() => this.startEdit("", i, "route", {
+				name: l.text,
+				points: l.points,
+				color: "#3b3226",
+				save: async (points) => {
+					const next = this.labelsHere();
+					if (next[i]) next[i] = { ...next[i], points };
+					await this.saveMaking(LABELS_KEY, writeLabels(next), "Edit a map name's line");
+				},
+			})));
+		}
+		menu.addSeparator();
+		warningItem(menu, "Delete this name", "trash-2", () => save(this.labelsHere().filter((_, j) => j !== i), "Delete a map name"));
+		menu.showAtMouseEvent(evt);
+	}
+
+	/** Markers: pick a kind, click the map, name it. */
+	startMarkers() {
+		const map = this.map;
+		if (!map || !this.toolLayer) return;
+		this.endMode();
+		let kind = "ruin";
+		this.beginMode("markers", (evt) => {
+			if (evt.key !== "Escape") return;
+			evt.stopPropagation();
+			this.endMode();
+		});
+		this.root.addClass("is-measuring");
+		this.showBanner("Markers: pick a kind, then click the map where it goes · right-click a marker to edit, move or delete it", [{ label: "Done", cta: true, run: () => this.endMode() }], (b) => {
+			b.addClass("has-fill-controls");
+			const grid = el("div", { cls: "uv-making-kinds" }, b);
+			for (const k of MARKER_KINDS) {
+				const s = el("button", { cls: "uv-making-kind" + (k.id === kind ? " is-active" : ""), attr: { "aria-label": k.label, title: k.label } }, grid);
+				icon(el("span", { cls: "uv-marker-badge" }, s), k.icon);
+				el("span", { text: k.label }, s);
+				s.addEventListener("click", (evt) => {
+					evt.stopPropagation();
+					kind = k.id;
+					grid.querySelectorAll(".is-active").forEach((x) => x.removeClass("is-active"));
+					s.addClass("is-active");
+				});
+			}
+		});
+		const onClick = (evt: L.LeafletMouseEvent) => this.addMarker(this.fromLatLng(evt.latlng), kind);
+		map.on("click", onClick);
+		this.modeCleanup.push(() => map.off("click", onClick));
+	}
+
+	/** Lettering: click once for a level name, or along a line for a curved one, then Finish and name it. */
+	startLettering(start?: L.LatLng) {
+		const map = this.map;
+		if (!map || !this.toolLayer) return;
+		this.endMode();
+		const layer = this.toolLayer;
+		let kind = "sea";
+		const pts: L.LatLng[] = start ? [start] : [];
+		const draft = L.polyline([], { className: "universeview-map-line is-draft", weight: 2, dashArray: "4 6" }).addTo(layer);
+		const marks = L.layerGroup().addTo(layer);
+		const show = () => {
+			draft.setLatLngs(pts);
+			marks.clearLayers();
+			for (const p of pts) L.circleMarker(p, { radius: 4, className: "uv-note-point", interactive: false }).addTo(marks);
+		};
+		const finish = () => {
+			if (!pts.length) return void new Notice("Click where the name goes first.");
+			const points = pts.map((ll) => this.fromLatLng(ll));
+			pts.length = 0;
+			show();
+			this.labelSheet({ kind }, true, (v) => void this.saveMaking(LABELS_KEY, writeLabels([...this.labelsHere(), { ...v, points }]), "Add a map name"));
+		};
+		this.beginMode("lettering", (evt) => {
+			if (evt.key === "Escape") this.endMode();
+			else if (evt.key === "Enter") finish();
+			else if (evt.key === "Backspace") {
+				pts.pop();
+				show();
+			} else return;
+			evt.preventDefault();
+			evt.stopPropagation();
+		});
+		this.root.addClass("is-measuring");
+		map.doubleClickZoom.disable();
+		this.showBanner("Names: click once for a level name, or click along a coast or a range for a curved one, then Finish (or Enter) · right-click a name to edit or delete it", [
+			{ label: "Undo point", run: () => { pts.pop(); show(); } },
+			{ label: "Finish", run: finish },
+			{ label: "Done", cta: true, run: () => this.endMode() },
+		], (b) => {
+			const controls = el("div", { cls: "universeview-fill-controls" }, b);
+			b.addClass("has-fill-controls");
+			const sel = el("select", { cls: "universeview-fill-select", attr: { "aria-label": "What kind of name" } }, controls);
+			for (const k of LABEL_KINDS) sel.add(new Option(k.label, k.id));
+			sel.value = kind;
+			sel.addEventListener("change", () => (kind = sel.value));
+		});
+		show();
+		const onClick = (evt: L.LeafletMouseEvent) => {
+			pts.push(evt.latlng);
+			show();
+		};
+		const onDbl = (evt: L.LeafletMouseEvent) => {
+			L.DomEvent.stop(evt);
+			if (pts.length > 1) pts.pop();
+			finish();
+		};
+		map.on("click", onClick);
+		map.on("dblclick", onDbl);
+		this.modeCleanup.push(() => {
+			map.off("click", onClick);
+			map.off("dblclick", onDbl);
+		});
+		if (start) finish();
+	}
+
+	/** Land cover: pick a kind and brush it over the picture; one cover per spot, Rub out takes any off. */
+	startCover(firstKind = "forest") {
+		const map = this.map;
+		if (!map || !this.toolLayer || !this.coverLayer) return;
+		this.endMode();
+		const s = this.plugin.settings;
+		const layer = this.toolLayer;
+		let kind = firstKind;
+		let erase = false;
+		let size = s.brushSize ?? 22;
+		let working = this.coverHere();
+		const history: CoverArea[][] = [];
+		const stroke = L.polyline([], { className: "uv-brush-stroke", weight: size * 2, lineCap: "round", lineJoin: "round", interactive: false }).addTo(layer);
+		const tip = el("div", { cls: "uv-brush-cursor" });
+		const cursor = L.marker([0, 0], { icon: L.divIcon({ html: tip, className: "universeview-vertex-wrap", iconSize: [0, 0] }), interactive: false, keyboard: false });
+		const style = () => {
+			const c = COVER_KINDS.find((k) => k.id === kind)?.color ?? "#888";
+			(stroke.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", c);
+			(stroke.getElement() as HTMLElement | undefined)?.classList.toggle("is-erasing", erase);
+			tip.classList.toggle("is-erasing", erase);
+			tip.style.width = tip.style.height = `${size * 2}px`;
+			stroke.setStyle({ weight: size * 2 });
+		};
+		const redraw = () => {
+			drawCover(this.coverLayer!, working, (q) => this.pointToLatLng(q), this.options.coverSymbols !== false);
+			this.makingSig = "";
+			style();
+		};
+		const apply = async (path: L.LatLng[]) => {
+			const k = this.unitsPerPx(path[0]);
+			let shapes = brushShape(path.map((ll) => this.fromLatLng(ll)), size * k);
+			if (!erase && s.coastLock !== false) shapes = await this.onLand(shapes);
+			if (!shapes.length) return;
+			history.push(working);
+			working = applyStroke(working, kind, shapes, erase, (size * k) ** 2 * 0.5);
+			redraw();
+		};
+		const undo = () => {
+			const last = history.pop();
+			if (!last) return;
+			working = last;
+			redraw();
+		};
+		const done = async () => {
+			const changed = history.length > 0;
+			const tol = this.unitsPerPx(map.getCenter()) * 0.5;
+			this.endMode();
+			if (!changed) return;
+			const tidy = working.map((a) => ({ ...a, ring: simplifyRing(a.ring, tol), holes: a.holes.map((h) => simplifyRing(h, tol)) }));
+			await this.saveMaking(COVER_KEY, writeCover(tidy), "Paint land cover");
+		};
+		this.modeDone = done;
+		this.beginMode("cover", (evt) => {
+			if (evt.key === "Escape") this.endMode();
+			else if (evt.key === "Enter") void done();
+			else if (evt.key === "Backspace" || (evt.key === "z" && (evt.ctrlKey || evt.metaKey))) {
+				evt.preventDefault();
+				undo();
+			} else if (evt.key === "[" || evt.key === "]") {
+				size = Math.max(4, Math.min(120, Math.round(size * (evt.key === "]" ? 1.25 : 0.8))));
+				s.brushSize = size;
+				style();
+			} else return;
+			evt.stopPropagation();
+		});
+		this.root.addClass("is-painting", "is-brushing");
+		map.dragging.disable();
+		map.doubleClickZoom.disable();
+		this.showBanner("Land cover: pick a kind and paint over the map · each spot has one cover, so painting desert over forest replaces it · Rub out takes any cover off · [ and ] change the size", [
+			{ label: "Undo", run: undo },
+			{ label: "Cancel", run: () => this.endMode() },
+			{ label: "Done", cta: true, run: () => void done() },
+		], (b) => {
+			b.addClass("has-fill-controls");
+			const grid = el("div", { cls: "uv-making-kinds" }, b);
+			for (const k of COVER_KINDS) {
+				const btn = el("button", { cls: "uv-making-kind" + (k.id === kind ? " is-active" : ""), attr: { "aria-label": k.label } }, grid);
+				el("span", { cls: "uv-making-swatch" }, btn).style.setProperty("--cover-color", k.color);
+				el("span", { text: k.label }, btn);
+				btn.addEventListener("click", (evt) => {
+					evt.stopPropagation();
+					kind = k.id;
+					erase = false;
+					grid.querySelectorAll(".is-active").forEach((x) => x.removeClass("is-active"));
+					btn.addClass("is-active");
+					mode.removeClass("is-active");
+					style();
+				});
+			}
+			const controls = el("div", { cls: "universeview-fill-controls" }, b);
+			const mode = el("button", { cls: "universeview-banner-toggle", text: "Rub out", attr: { title: "Take land cover off, whatever its kind" } }, controls);
+			mode.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				erase = !erase;
+				mode.toggleClass("is-active", erase);
+				style();
+			});
+			this.slider(controls, "Size", "How wide the brush is, on screen", 4, 120, size, (v) => {
+				size = v;
+				s.brushSize = v;
+				style();
+			});
+			this.brushSwitch(b, "Stay on land", "Paint over the sea is trimmed to the coast", s.coastLock !== false, (v) => (s.coastLock = v));
+		});
+		style();
+		let path: L.LatLng[] | null = null;
+		this.onPointer({
+			down: (ll) => {
+				path = [ll];
+				stroke.setLatLngs(path);
+				return true;
+			},
+			move: (ll, pt) => {
+				cursor.setLatLng(ll);
+				if (!layer.hasLayer(cursor)) cursor.addTo(layer);
+				if (!path) return;
+				if (map.latLngToContainerPoint(path[path.length - 1]).distanceTo(pt) < Math.max(2, size * 0.25)) return;
+				path.push(ll);
+				stroke.setLatLngs(path);
+			},
+			up: () => {
+				if (!path) return;
+				const p = path;
+				path = null;
+				stroke.setLatLngs([]);
+				void apply(p);
+			},
+			cancel: () => {
+				path = null;
+				stroke.setLatLngs([]);
+			},
+		});
+		this.modeCleanup.push(() => {
+			this.root.removeClass("is-brushing");
+			// Cancelled: the saved cover comes back.
+			this.makingSig = "";
+			this.drawMapMaking();
+			this.saveSoon();
+		});
+	}
+
+	/** The map key's land cover rows: each kind on this map, its swatch and how many areas. */
+	private coverKey(): { label: string; color: string; count: number }[] {
+		if (!this.makingOn || this.options.showCover === false) return [];
+		return coverSummary(this.coverHere()).map(({ kind, count }) => ({ label: kind.label, color: kind.color, count }));
 	}
 
 	// ---- Clusters ------------------------------------------------------------------------------------
