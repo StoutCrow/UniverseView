@@ -15,7 +15,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Its own module**: *Societies › Coats of arms* shows every house's shield, and the ones still without arms; switched off in the dashboard, no shield is drawn anywhere.
 
 ### Story planner on the timeline
-- **Chapters on events**: give an event (or a scene) `chapter: 3`, or a link to its chapter note (`chapter: [[The Field of Cloth of Gold]]`, numbered by that note's own `chapter:` or the number in its name). *Options › Chapter labels* shows each event's chapter before its name.
+- **Chapters on events**: give an event (or a scene) `chapter: 3`, or a link to its chapter note (`chapter: [[Chapter 3]]`). Any note can be the chapter: it is numbered by its own `chapter:` or the number in its name. *Options › Chapter labels* shows each event's chapter before its name.
 - **Story order**: *Options › Story order* puts the chapters in reading order above the timeline, each event a dot in its chapter with a line down to when it happens. Lines that go back before an earlier chapter's events are dashed, so flashbacks and stories told out of order stand out. Events drawn as marks on a house's or realm's bar are included.
 - **Continuity**: the story continuity check also flags an event told in a chapter but happening outside that chapter's `story-date:`, unless the chapter is a flashback.
 

@@ -82,7 +82,8 @@ export async function saveArms(p: UniverseViewPlugin, e: Entity, choice: ArmsCho
 
 /** A window to set one society's arms. */
 export class ArmsModal extends Modal {
-	constructor(private plugin: UniverseViewPlugin, private e: Entity) {
+	/** `onSaved` runs once the index has read the change. */
+	constructor(private plugin: UniverseViewPlugin, private e: Entity, private onSaved?: () => void) {
 		super(plugin.app);
 	}
 
@@ -91,10 +92,19 @@ export class ArmsModal extends Modal {
 		this.titleEl.setText(`Coat of arms: ${e.name}`);
 		this.modalEl.addClass("universeview-scope", "uv-arms-modal");
 		let choice: ArmsChoice = armsChoice(e.props);
+		const done = (c: ArmsChoice | null) => {
+			if (this.onSaved) {
+				const ref = plugin.index.on("changed", () => {
+					plugin.index.offref(ref);
+					this.onSaved?.();
+				});
+			}
+			void saveArms(plugin, e, c).then(() => this.close());
+		};
 		armsFields(this.contentEl, choice, e.color ?? cultureColor(plugin, e.key), (c) => (choice = c));
 		const s = new Setting(this.contentEl);
-		if (readArms(e.props)) s.addButton((b) => b.setButtonText("Remove arms").setDestructive().onClick(() => void saveArms(plugin, e, null).then(() => this.close())));
-		s.addButton((b) => b.setButtonText("Save").setCta().onClick(() => void saveArms(plugin, e, choice).then(() => this.close())));
+		if (readArms(e.props)) s.addButton((b) => b.setButtonText("Remove arms").setDestructive().onClick(() => done(null)));
+		s.addButton((b) => b.setButtonText("Save").setCta().onClick(() => done(choice)));
 	}
 
 	onClose() {
@@ -119,6 +129,6 @@ export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 		else svg("path", { d: SHIELD, class: "uv-arms-blank" }, svg("svg", { viewBox: "0 0 100 120", width: 64, height: 77 }, pic));
 		el("span", { cls: "uv-arms-card-name", text: h.name }, card);
 		if (!a) el("span", { cls: "uv-arms-card-hint", text: "No arms yet" }, card);
-		card.addEventListener("click", () => new ArmsModal(p, h).open());
+		card.addEventListener("click", () => new ArmsModal(p, h, () => host.isConnected && renderArmsGallery(p, host)).open());
 	}
 }

@@ -2122,14 +2122,14 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	// The story's order: chapters read from numbers, links and names, and lined up in reading order.
 	eq([numberIn(3), numberIn("12"), numberIn("Chapter 4"), numberIn("Part IV"), numberIn("Prologue"), numberIn("2.5")], [3, 12, 4, 4, undefined, 2.5], "chapters: the number in a value, roman numerals too");
 	const notes: Record<string, ChapterNote> = {
-		"The Field of Cloth of Gold": { key: "story/cloth.md", name: "The Field of Cloth of Gold", props: { chapter: 3 } },
+		"Field of the Cloth of Gold": { key: "story/cloth.md", name: "Field of the Cloth of Gold", props: { chapter: 3 } },
 		"Chapter 7": { key: "story/ch7.md", name: "Chapter 7", props: {} },
 		"Bosworth": { key: "story/bos.md", name: "Bosworth", props: { chapter: "[[Chapter 7]]" } },
 	};
 	const look = (n: string) => notes[n];
-	eq([chapterOf(2, look), chapterOf("[[The Field of Cloth of Gold]]", look), chapterOf("[[Chapter 7|seven]]", look), chapterOf("Prologue", look), chapterOf("", look)],
-		[{ order: 2, label: "Chapter 2" }, { order: 3, label: "The Field of Cloth of Gold", key: "story/cloth.md" }, { order: 7, label: "Chapter 7", key: "story/ch7.md" }, { order: Infinity, label: "Prologue" }, undefined], "chapters: a number, a link to a chapter note (its chapter: or its name), or words");
-	eq([ownChapter(notes["The Field of Cloth of Gold"], look)?.order, ownChapter(notes.Bosworth, look)?.key, ownChapter({ key: "x", name: "Session 12", props: {} }, look)?.order, ownChapter({ key: "y", name: "Notes", props: {} }, look)],
+	eq([chapterOf(2, look), chapterOf("[[Field of the Cloth of Gold]]", look), chapterOf("[[Chapter 7|seven]]", look), chapterOf("Prologue", look), chapterOf("", look)],
+		[{ order: 2, label: "Chapter 2" }, { order: 3, label: "Field of the Cloth of Gold", key: "story/cloth.md" }, { order: 7, label: "Chapter 7", key: "story/ch7.md" }, { order: Infinity, label: "Prologue" }, undefined], "chapters: a number, a link to a chapter note (its chapter: or its name), or words");
+	eq([ownChapter(notes["Field of the Cloth of Gold"], look)?.order, ownChapter(notes.Bosworth, look)?.key, ownChapter({ key: "x", name: "Session 12", props: {} }, look)?.order, ownChapter({ key: "y", name: "Notes", props: {} }, look)],
 		[3, "story/ch7.md", 12, undefined], "chapters: a story note is its own chapter, part of one, or numbered by its name");
 	const story = storyChapters([
 		{ key: "a", chapter: { order: 2, label: "Chapter 2" }, start: 500 },
@@ -2139,14 +2139,14 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 		{ key: "e", chapter: { order: 10, label: "Chapter 10" }, start: 950 },
 	]);
 	eq(story.map((c) => [c.label, c.members.map((m) => m.key + (m.back ? "↩" : ""))]), [["Chapter 1", ["b"]], ["Chapter 2", ["c↩", "a↩"]], ["Chapter 10", ["e"]], ["Epilogue", ["d"]]], "chapters: reading order, events in world order, the ones that go back in time marked");
-	eq([shortChapter({ order: 3, label: "Chapter 3" }), shortChapter({ order: 3, label: "The Field of Cloth of Gold" }), shortChapter({ order: 4, label: "Part 4" })], ["Ch 3", "The Field of Cloth of Gold", "Ch 4"], "chapters: short labels");
-	const scenes = [{ path: "story/cloth.md", name: "The Field of Cloth of Gold", date: { start: 1000, end: 1364 }, flashback: false, chapter: 3 }, { path: "story/dream.md", name: "Dream", date: { start: 1000, end: 1364 }, flashback: true }];
+	eq([shortChapter({ order: 3, label: "Chapter 3" }), shortChapter({ order: 3, label: "Field of the Cloth of Gold" }), shortChapter({ order: 4, label: "Part 4" })], ["Ch 3", "Field of the Cloth of Gold", "Ch 4"], "chapters: short labels");
+	const scenes = [{ path: "story/cloth.md", name: "Field of the Cloth of Gold", date: { start: 1000, end: 1364 }, flashback: false, chapter: 3 }, { path: "story/dream.md", name: "Dream", date: { start: 1000, end: 1364 }, flashback: true }];
 	const resolve = chapterLookup(scenes, () => undefined);
 	const clashes = chapterDateClashes([
-		{ name: "Early", start: { start: 500, end: 500 }, props: { chapter: "[[The Field of Cloth of Gold]]" } },
-		{ name: "Inside", start: { start: 1200, end: 1200 }, props: { chapter: "[[The Field of Cloth of Gold]]" } },
+		{ name: "Early", start: { start: 500, end: 500 }, props: { chapter: "[[Field of the Cloth of Gold]]" } },
+		{ name: "Inside", start: { start: 1200, end: 1200 }, props: { chapter: "[[Field of the Cloth of Gold]]" } },
 		{ name: "Dreamt", start: { start: 100, end: 100 }, props: { chapter: "[[Dream]]" } },
-		{ name: "Rough", start: { start: 100, end: 100, approx: true }, props: { chapter: "[[The Field of Cloth of Gold]]" } },
+		{ name: "Rough", start: { start: 100, end: 100, approx: true }, props: { chapter: "[[Field of the Cloth of Gold]]" } },
 	], scenes, resolve);
 	eq(clashes.map((c) => [c.path, c.message.split(" but ")[1].split(";")[0]]), [["story/cloth.md", "happens before its story-date"]], "chapters: an event outside its chapter's story-date, not in a flashback, not approximate");
 }
