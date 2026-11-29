@@ -475,7 +475,8 @@ export class MapView extends UniverseViewBase {
 			};
 			this.toolButtons.clear();
 			const image = o.map !== WORLD_MAP;
-			const making = image && this.plugin.moduleOn(MAPMAKING_MODULE);
+			this.makingShown = this.plugin.moduleOn(MAPMAKING_MODULE);
+			const making = image && this.makingShown;
 			const pickPlace = (title: string, run: (key: string, name: string) => void) => new EntityPickerModal(this.plugin, ["place"], (p) => run(p.key, p.name), title).open();
 			menuButton("pencil-ruler", "Draw", "Draw: land painter, territories, routes, map notes", [
 				[undefined, "palette", "Land painter: pick a land, paint, pick the next", () => this.renderer?.togglePainter()],
@@ -600,7 +601,10 @@ export class MapView extends UniverseViewBase {
 			"Whose territory? (a nation, house, faith, region…)",
 		).open();
 	}
+	/** Whether Map making was on when the toolbar was built: switching the module rebuilds it. */
+	private makingShown?: boolean;
 	protected onIndexChanged() {
+		if (this.makingShown !== undefined && this.plugin.moduleOn(MAPMAKING_MODULE) !== this.makingShown) this.fillToolbar();
 		this.slider?.updateRange();
 		void this.renderer?.refresh();
 	}

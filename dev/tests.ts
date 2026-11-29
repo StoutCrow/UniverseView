@@ -2234,9 +2234,9 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const curved = labelLine([[0, 0], [5, 5], [10, 0]], 1);
 	eq([curved[0], curved[curved.length - 1], curved.length > 3], [[0, 0], [10, 0], true], "map making: a label's line is smoothed, ends kept");
 	eq([labelHeight({ kind: "sea", size: 1 }, 1000) > labelHeight({ kind: "river", size: 1 }, 1000), labelHeight({ kind: "nope", size: 2 }, 1000)], [true, 22], "map making: seas letter larger than rivers; unknown kinds are other names");
-	eq(readLabels(writeLabels([{ kind: "sea", text: "The Narrow Sea", points: [[1, 2], [3, 4]], size: 1.6 }])), [{ kind: "sea", text: "The Narrow Sea", points: [[1, 2], [3, 4]], size: 1.6 }], "map making: labels read back");
-	eq(readMarkers([...writeMarkers([{ kind: "ruin", at: [10, 20], name: "Old Keep", note: "[[Old Keep]]" }]), { kind: "volcano", at: "1,1" }, { kind: "mine" }]), [{ kind: "ruin", at: [10, 20], name: "Old Keep", note: "[[Old Keep]]" }, { kind: "other", at: [1, 1] }], "map making: markers read back; unknown kinds are other; no place, no marker");
-	eq([markerLink("[[Old Keep|the keep]]"), markerLink("Old Keep"), markerLink("")], ["Old Keep", "Old Keep", undefined], "map making: a marker's note link");
+	eq(readLabels(writeLabels([{ kind: "sea", text: "The North Sea", points: [[1, 2], [3, 4]], size: 1.6 }])), [{ kind: "sea", text: "The North Sea", points: [[1, 2], [3, 4]], size: 1.6 }], "map making: labels read back");
+	eq(readMarkers([...writeMarkers([{ kind: "battlefield", at: [10, 20], name: "Bosworth Field", note: "[[Bosworth Field]]" }]), { kind: "volcano", at: "1,1" }, { kind: "mine" }]), [{ kind: "battlefield", at: [10, 20], name: "Bosworth Field", note: "[[Bosworth Field]]" }, { kind: "other", at: [1, 1] }], "map making: markers read back; unknown kinds are other; no place, no marker");
+	eq([markerLink("[[Bosworth Field|the battle]]"), markerLink("Bosworth Field"), markerLink("")], ["Bosworth Field", "Bosworth Field", undefined], "map making: a marker's note link");
 	eq(coverSummary(cover).map((x) => x.kind.id), ["forest", "desert"], "map making: the legend lists kinds present, in their order");
 }
 {
