@@ -54,7 +54,7 @@ const PAGES: { id: string; label: string; heads: string[] }[] = [
 	{ id: "notes", label: "Notes & families", heads: ["Recognising notes", "New notes", "Folder notes", "Writing and families", "Relationships"] },
 	{ id: "time", label: "Time & calendars", heads: ["Timeline", "Calendars"] },
 	{ id: "maps", label: "Maps", heads: ["Maps", "Map look"] },
-	{ id: "realms", label: "Realms & tiers", heads: ["Realms and tiers"] },
+	{ id: "realms", label: "Realms & tiers", heads: ["Realms and tiers", "Coats of arms and flags"] },
 	{ id: "tools", label: "Map tools", heads: ["Drawing and snapping", "Fill", "Shaping borders"] },
 	{ id: "about", label: "About", heads: ["About"] },
 ];
@@ -256,6 +256,27 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		tuckDescriptions(row);
 	}
 
+	/** Coats of arms and flags: where exported pictures go, and how big. */
+	private emblems(containerEl: HTMLElement) {
+		const s = this.plugin.settings;
+		const head = new Setting(containerEl).setName("Coats of arms and flags").setHeading();
+		helpTip(head.nameEl, "Export a design from the forge (its Export button), or every house's arms or every realm's flag from their pages. Pictures are written into the vault, replacing ones of the same name.");
+		new Setting(containerEl)
+			.setName("Export folder")
+			.setDesc("Where exported pictures go, with a Credits note listing who drew each charge.")
+			.addText((t) => t.setPlaceholder("UniverseView/Emblems").setValue(s.armsExportFolder ?? "").onChange(async (v) => {
+				s.armsExportFolder = v.trim() || undefined;
+				await this.save(false);
+			}));
+		new Setting(containerEl)
+			.setName("PNG size")
+			.setDesc("How many pixels across an exported PNG is. SVG pictures are sharp at any size.")
+			.addDropdown((d) => d.addOptions({ "256": "256", "512": "512", "1024": "1024", "2048": "2048" }).setValue(String(s.armsExportSize ?? 1024)).onChange(async (v) => {
+				s.armsExportSize = Number(v);
+				await this.save(false);
+			}));
+	}
+
 	/** Map tools: how drawing, snapping, Fill and the border tools behave (each tool's banner changes these too). */
 	private mapTools(containerEl: HTMLElement) {
 		const s = this.plugin.settings;
@@ -268,7 +289,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		helpTip(drawHead.nameEl, "How Paint, New area, Expand, Reshape and Brush behave. The switches on each tool's banner change these too, and are remembered.");
 		new Setting(containerEl)
 			.setName("Tool panels")
-			.setDesc("Game style docks each tool's controls on the map, with swatches and a land palette; Obsidian style keeps a plain bar across the top.")
+			.setDesc("Game style docks each map tool's controls on the map, with swatches and a land palette, and gives the coat of arms forge the same look; Obsidian style keeps plain bars and the theme's colours.")
 			.addDropdown((d) => d.addOption("hud", "Game style").addOption("plain", "Obsidian style").setValue(s.mapToolStyle ?? "hud").onChange(async (v) => {
 				s.mapToolStyle = v as "hud" | "plain";
 				await this.save(false);
@@ -380,6 +401,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 
 		this.appearance(containerEl);
 		this.mapTools(containerEl);
+		this.emblems(containerEl);
 
 		// ---- Recognising notes ---------------------------------------------------------------
 		new Setting(containerEl).setName("Recognising notes").setHeading();

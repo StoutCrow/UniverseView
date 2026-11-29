@@ -1,4 +1,4 @@
-import { Modal, Notice, Setting, TFile } from "obsidian";
+import { Menu, Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { cultureColor, el, emptyState, iconButton, resourceUrl, svg } from "../render/common";
@@ -11,6 +11,8 @@ import { shields } from "../armoria/shields";
 import { charges, chargeSets } from "../armoria/chargedata";
 import { chargeCredit, isCharge, normalizeCoa, renderCoa } from "../armoria/render";
 import { generate, sizeFor } from "../armoria/generate";
+import { chargeAt, nearestPlace, toShield } from "../armoria/forge";
+import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./armsexport";
 
 /** The modules' ids: switched off, no shield (or flag) is drawn anywhere. */
 export const ARMS_MODULE = "arms";
@@ -209,32 +211,74 @@ export interface ArmsTarget {
 }
 
 const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
-const selectEl = (parent: HTMLElement, options: [string, string][], value: string, onChange: (v: string) => void, cls = "dropdown") => {
-	const s = el("select", { cls }, parent);
-	for (const [v, label] of options) el("option", { text: label, attr: { value: v } }, s);
-	if (!options.some(([v]) => v === value)) el("option", { text: value, attr: { value } }, s);
-	s.value = value;
-	s.addEventListener("change", () => onChange(s.value));
-	return s;
-};
 
-/** A tincture: a plain one, or a pattern of two (with its size). Semy patterns keep their charge. */
-function tinctureControl(parent: HTMLElement, value: string, onChange: (v: string) => void, allowPatterns = true) {
-	const box = el("span", { cls: "uv-arms-tincture" }, parent);
-	const palette = Object.keys(DEFAULT_COLORS);
-	const [kind, t1 = "argent", t2 = "azure", size = ""] = value.includes("-") ? value.split("-") : [value];
-	const plain: [string, string][] = palette.map((t) => [t, tinctureLabel(t)]);
-	if (!value.includes("-") && !palette.includes(value)) plain.unshift([value, tinctureLabel(value)]);
-	const patternNames = Object.keys(patterns).filter((n) => n !== "semy");
-	const options: [string, string][] = [...plain, ...(allowPatterns ? patternNames.map((n): [string, string] => [`~${n}`, `Pattern: ${nameLabel(n)}`]) : [])];
-	if (kind.startsWith("semy_of_")) options.push([`~${kind}`, `Pattern: semy of ${nameLabel(kind.slice(8))}`]);
+/** A grid of picture tiles to choose from (shapes, divisions, ordinaries, places…), the current one lit. */
+function tiles(parent: HTMLElement, items: { value: string; label: string; picture: () => string }[], current: string, onPick: (v: string) => void, cls = "") {
+	const grid = el("div", { cls: "uv-forge-tiles" + (cls ? " " + cls : "") }, parent);
+	for (const it of items) {
+		const b = el("button", { cls: "uv-forge-tile" + (it.value === current ? " is-on" : ""), attr: { "aria-label": it.label, title: it.label, "aria-pressed": String(it.value === current) } }, grid);
+		el("img", { attr: { src: it.picture(), alt: "", loading: "lazy" } }, b);
+		el("span", { text: it.label }, b);
+		b.addEventListener("click", () => onPick(it.value));
+	}
+	return grid;
+}
+
+/** Small word buttons for a short choice (which part of a divided field, how big a pattern is). */
+function chips(parent: HTMLElement, items: [string, string][], current: string, onPick: (v: string) => void) {
+	const row = el("div", { cls: "uv-forge-chips" }, parent);
+	for (const [v, label] of items) {
+		const b = el("button", { cls: "uv-forge-chip" + (v === current ? " is-on" : ""), text: label, attr: { "aria-pressed": String(v === current) } }, row);
+		b.addEventListener("click", () => onPick(v));
+	}
+	return row;
+}
+
+const TINCTURE_GROUPS: [string, string[]][] = [
+	["Metals", ["or", "argent"]],
+	["Colours", ["gules", "azure", "vert", "purpure", "sable"]],
+	["Stains", ["murrey", "sanguine", "tenné"]],
+];
+
+/**
+ * A tincture as swatches (metals, colours, stains, the rest, and your own colour), and for a field the
+ * patterns as tiles (ermine, vair, chequy…); a pattern then takes its two tinctures and a size.
+ */
+function tincturePicker(parent: HTMLElement, value: string, onChange: (v: string) => void, allowPatterns = true) {
+	const box = el("div", { cls: "uv-forge-tincture" }, parent);
 	const isPattern = value.includes("-");
-	selectEl(box, options, isPattern ? `~${kind}` : kind, (v) => onChange(v.startsWith("~") ? `${v.slice(1)}-${t1}-${t2}${size ? "-" + size : ""}` : v));
+	const [kind, t1 = "argent", t2 = "azure", size = ""] = isPattern ? value.split("-") : [value];
+	const all = Object.keys(DEFAULT_COLORS);
+	const grouped = new Set(TINCTURE_GROUPS.flatMap(([, ts]) => ts));
+	const swatches = (into: HTMLElement, cur: string, pick: (t: string) => void) => {
+		const row = el("div", { cls: "uv-forge-swatches" }, into);
+		for (const [, ts] of [...TINCTURE_GROUPS, ["Others", all.filter((t) => !grouped.has(t))] as [string, string[]]]) {
+			const group = el("div", { cls: "uv-forge-swatch-group" }, row);
+			for (const t of ts) {
+				const b = el("button", { cls: "uv-forge-swatch" + (t === cur ? " is-on" : ""), attr: { "aria-label": tinctureLabel(t), title: tinctureLabel(t), "aria-pressed": String(t === cur) } }, group);
+				b.style.setProperty("--swatch", DEFAULT_COLORS[t]);
+				b.addEventListener("click", () => pick(t));
+			}
+		}
+		// Your own colour, beyond heraldry's.
+		const own = el("input", { cls: "uv-forge-own", attr: { type: "color", "aria-label": "Your own colour", title: "Your own colour" } }, row);
+		own.value = cur.startsWith("#") ? cur : "#888888";
+		own.addEventListener("change", () => pick(own.value));
+	};
+	swatches(box, isPattern ? "" : kind, (t) => onChange(t));
+	if (!allowPatterns) return;
+	const names = Object.keys(patterns).filter((n) => n !== "semy");
+	const pats = el("details", { cls: "uv-forge-patterns" }, box);
+	pats.open = isPattern;
+	el("summary", { text: isPattern ? `Pattern: ${nameLabel(kind)}` : "Patterns (ermine, vair, chequy…)" }, pats);
+	tiles(pats, names.map((n) => ({ value: n, label: nameLabel(n), picture: () => armsUrl({ t1: `${n}-${t1}-${t2}`, shield: "square" }, false) })), isPattern ? kind : "", (n) => onChange(`${n}-${t1}-${t2}${size ? "-" + size : ""}`), "is-small");
 	if (isPattern) {
 		const join = (a: string, b: string, s: string) => onChange(`${kind}-${a}-${b}${s ? "-" + s : ""}`);
-		selectEl(box, plain, t1, (v) => join(v, t2, size));
-		selectEl(box, plain, t2, (v) => join(t1, v, size));
-		selectEl(box, [["", "Standard size"], ["big", "Big"], ["bigger", "Bigger"], ["small", "Small"], ["smaller", "Smaller"], ["smallest", "Smallest"]], size, (v) => join(t1, t2, v));
+		el("div", { cls: "uv-forge-sub", text: "First tincture" }, pats);
+		swatches(pats, t1, (t) => join(t, t2, size));
+		el("div", { cls: "uv-forge-sub", text: "Second tincture" }, pats);
+		swatches(pats, t2, (t) => join(t1, t, size));
+		chips(pats, [["smallest", "Smallest"], ["smaller", "Smaller"], ["small", "Small"], ["", "Standard"], ["big", "Big"], ["bigger", "Bigger"]], size, (s) => join(t1, t2, s));
 	}
 }
 
@@ -247,7 +291,7 @@ class ChargePickModal extends Modal {
 
 	onOpen() {
 		this.titleEl.setText("Choose a charge");
-		this.modalEl.addClass("universeview-scope", "uv-charge-pick");
+		this.modalEl.addClass("universeview-scope", "uv-charge-pick", "uv-forge-modal");
 		const cats = Object.keys(charges.types).filter((c) => c !== "uploaded" && chargeSets[c] && Object.keys(chargeSets[c]).length);
 		const bar = el("div", { cls: "uv-charge-cats" }, this.contentEl);
 		const search = el("input", { cls: "uv-charge-search", attr: { type: "search", placeholder: "Find a charge…" } }, bar);
@@ -288,12 +332,24 @@ class ChargePickModal extends Modal {
 	}
 }
 
-/** Armoria's editor, reworked: the design on the left, its parts on the right, every change shown at once. */
+/** Which layer of the design the forge is working on. */
+type Layer = { kind: "shield" } | { kind: "field" } | { kind: "division" } | { kind: "ordinary"; i: number } | { kind: "charge"; i: number };
+
+const ON_CHOICES: [string, string][] = [["", "Whole shield"], ["field", "Field only"], ["division", "Division only"], ["counter", "Counterchanged"]];
+
+/**
+ * The forge: the arms (or flag) large on the left, its layers as a strip of pictures beside it, and the
+ * chosen layer's choices as swatches and picture tiles, never a dropdown. Click a charge on the big
+ * picture to pick it, drag it to move it to another place. Every change shows at once; Undo steps back.
+ */
 export class ArmsModal extends Modal {
 	private coa: Coa;
 	private history: string[] = [];
+	private layer: Layer = { kind: "field" };
 	private preview!: HTMLImageElement;
-	private parts!: HTMLElement;
+	private stage!: HTMLElement;
+	private strip!: HTMLElement;
+	private panel!: HTMLElement;
 	private credits!: HTMLElement;
 
 	constructor(private plugin: UniverseViewPlugin, private target: ArmsTarget) {
@@ -301,31 +357,46 @@ export class ArmsModal extends Modal {
 		this.coa = clone(target.coa ?? { t1: "azure", shield: target.kind === "flag" ? FLAG_SHAPES[0] : "heater" });
 	}
 
+	private get what() {
+		return this.target.kind === "flag" ? "flag" : "arms";
+	}
+
 	onOpen() {
 		const { target } = this;
 		this.titleEl.setText(`${target.kind === "flag" ? "Flag" : "Coat of arms"}: ${target.name}`);
-		this.modalEl.addClass("universeview-scope", "uv-arms-modal");
+		this.modalEl.addClass("universeview-scope", "uv-arms-modal", "uv-forge-modal");
+		this.scope.register(["Mod"], "z", () => {
+			this.undo();
+			return false;
+		});
 		if (target.imageUrl) {
 			const pic = new Setting(this.contentEl).setName("A picture is shown").setDesc("This note's arms are a picture (arms-image), drawn instead of the design below.");
 			pic.settingEl.addClass("uv-arms-fullrow");
 			el("img", { cls: "uv-arms-picture", attr: { src: target.imageUrl, alt: "" } }, pic.controlEl);
 			if (target.clearImage) pic.addButton((b) => b.setButtonText("Use the design instead").onClick(() => target.clearImage?.()));
 		}
-		const wrap = el("div", { cls: "uv-arms-editor" }, this.contentEl);
-		const left = el("div", { cls: "uv-arms-stage" }, wrap);
-		this.preview = el("img", { cls: "uv-arms-big", attr: { alt: "" } }, left);
+		const wrap = el("div", { cls: "uv-forge" }, this.contentEl);
+		const left = el("div", { cls: "uv-forge-left" }, wrap);
+		this.stage = el("div", { cls: "uv-forge-stage" }, left);
+		this.preview = el("img", { cls: "uv-arms-big", attr: { alt: "", draggable: "false" } }, this.stage);
+		el("div", { cls: "uv-forge-hint", text: "Click a charge to pick it · drag it to move it" }, left);
 		const tools = el("div", { cls: "uv-arms-tools" }, left);
 		iconButton(tools, "dices", target.kind === "flag" ? "Random flag" : "Random arms", () => this.change(() => {
 			const { seed: _seed, ...made } = generate();
 			this.coa = { ...made, shield: this.coa.shield };
+			this.layer = { kind: "field" };
 		}));
-		iconButton(tools, "undo-2", "Undo", () => this.undo());
+		iconButton(tools, "undo-2", "Undo (Ctrl+Z)", () => this.undo());
+		iconButton(tools, "download", "Export as a picture", (evt) => this.exportMenu(evt));
 		if (target.pickFile) iconButton(tools, "image", "Use a picture from your files", () => target.pickFile?.());
-		this.parts = el("div", { cls: "uv-arms-parts" }, wrap);
+		const right = el("div", { cls: "uv-forge-right" }, wrap);
+		this.strip = el("div", { cls: "uv-forge-strip", attr: { role: "tablist", "aria-label": "Layers" } }, right);
+		this.panel = el("div", { cls: "uv-forge-panel" }, right);
 		this.credits = el("div", { cls: "uv-arms-credits" }, this.contentEl);
 		const foot = new Setting(this.contentEl);
 		if (target.coa) foot.addButton((b) => b.setButtonText(target.kind === "flag" ? "Remove flag" : "Remove arms").setDestructive().onClick(() => void Promise.resolve(target.save(null)).then(() => this.close())));
 		foot.addButton((b) => b.setButtonText("Save").setCta().onClick(() => void Promise.resolve(target.save(normalizeCoa(this.coa))).then(() => this.close())));
+		this.dragOnStage();
 		this.draw();
 	}
 
@@ -345,92 +416,215 @@ export class ArmsModal extends Modal {
 		const last = this.history.pop();
 		if (!last) return void new Notice("Nothing to undo.");
 		this.coa = JSON.parse(last) as Coa;
+		this.fixLayer();
 		this.draw();
 	}
 
-	private draw() {
-		this.preview.src = armsUrl(normalizeCoa(this.coa) ?? { t1: "argent" });
-		const p = this.parts;
-		p.empty();
-		const coa = this.coa;
-		const row = (parent: HTMLElement, name: string) => {
-			const r = el("div", { cls: "uv-arms-row" }, parent);
-			el("span", { cls: "uv-arms-label", text: name }, r);
-			return el("span", { cls: "uv-arms-controls" }, r);
-		};
-		const section = (title: string, add?: [string, () => void]) => {
-			const s = el("div", { cls: "uv-arms-section" }, p);
-			const h = el("div", { cls: "uv-arms-section-head" }, s);
-			el("span", { text: title }, h);
-			if (add) el("button", { cls: "uv-arms-add", text: add[0] }, h).addEventListener("click", () => this.change(add[1]));
-			return s;
-		};
+	/** A layer that no longer exists (a charge removed, undone) falls back to the field. */
+	private fixLayer() {
+		const l = this.layer;
+		if ((l.kind === "charge" && !this.coa.charges?.[l.i]) || (l.kind === "ordinary" && !this.coa.ordinaries?.[l.i]) || (l.kind === "division" && !this.coa.division)) this.layer = { kind: "field" };
+	}
 
-		const general = section(this.target.kind === "flag" ? "Flag" : "Shield");
-		selectEl(row(general, "Shape"), (this.target.kind === "flag" ? FLAG_SHAPES : Object.keys(shields.data).filter((s) => s !== "no")).map((s): [string, string] => [s, nameLabel(s)]), coa.shield ?? "heater", (v) => this.change(() => (coa.shield = v)));
-		tinctureControl(row(general, "Field"), coa.t1, (v) => this.change(() => (coa.t1 = v)));
-
-		const div = section("Division");
-		selectEl(row(div, "Divided"), [["", "Not divided"], ...Object.keys(divisions.data).map((d): [string, string] => [d, nameLabel(d)])], coa.division?.division ?? "", (v) => this.change(() => {
-			coa.division = v ? { division: v, t: coa.division?.t ?? (coa.t1 === "argent" ? "gules" : "argent"), line: coa.division?.line } : undefined;
-		}));
-		if (coa.division) {
-			const d = coa.division;
-			tinctureControl(row(div, "Tincture"), d.t, (v) => this.change(() => (d.t = v)));
-			if (divisions.data[d.division]?.templateLined) selectEl(row(div, "Line"), Object.keys(lines.data).map((l): [string, string] => [l, nameLabel(l)]), d.line ?? "straight", (v) => this.change(() => (d.line = v)));
+	private exportMenu(evt: MouseEvent) {
+		const coa = normalizeCoa(this.coa);
+		if (!coa) return;
+		const kind = this.what;
+		const m = new Menu();
+		for (const f of ["svg", "png"] as ExportFormat[]) {
+			m.addItem((i) => i.setTitle(`Save as ${f.toUpperCase()} in ${exportFolder(this.plugin)}`).setIcon(f === "svg" ? "file-code" : "file-image").onClick(() => void exportEmblem(this.plugin, this.target.name, coa, kind, f, creditLine)));
 		}
+		m.addItem((i) => i.setTitle("Copy as SVG").setIcon("copy").onClick(() => {
+			void navigator.clipboard?.writeText(renderCoa(coa, { size: 500 })).then(() => new Notice("Copied the picture as SVG."));
+		}));
+		m.showAtMouseEvent(evt);
+	}
 
-		const ords = section("Ordinaries", ["Add", () => (coa.ordinaries = [...(coa.ordinaries ?? []), { ordinary: "fess", t: coa.t1 === "or" ? "gules" : "or" }])]);
-		(coa.ordinaries ?? []).forEach((o: Ordinary, i) => {
-			const box = el("div", { cls: "uv-arms-item" }, ords);
-			const head = row(box, `${i + 1}.`);
-			selectEl(head, Object.keys(ordinaries.data).map((n): [string, string] => [n, nameLabel(n)]), o.ordinary, (v) => this.change(() => (o.ordinary = v)));
-			iconButton(head, "trash-2", "Remove", () => this.change(() => coa.ordinaries?.splice(i, 1)));
-			tinctureControl(row(box, "Tincture"), o.t, (v) => this.change(() => (o.t = v)));
-			if (ordinaries.data[o.ordinary]?.templateLined) selectEl(row(box, "Line"), Object.keys(lines.data).map((l): [string, string] => [l, nameLabel(l)]), o.line ?? "straight", (v) => this.change(() => (o.line = v)));
-			if (coa.division) selectEl(row(box, "On"), [["", "The whole shield"], ["field", "The field only"], ["division", "The division only"], ["counter", "Counterchanged"]], o.divided ?? "", (v) => this.change(() => (o.divided = (v || undefined) as Ordinary["divided"])));
-			const above = el("label", { cls: "uv-arms-check" }, row(box, ""));
-			const cb = el("input", { attr: { type: "checkbox" } }, above);
-			cb.checked = !!o.above;
-			el("span", { text: "Above the charges" }, above);
-			cb.addEventListener("change", () => this.change(() => (o.above = cb.checked ? 1 : undefined)));
-		});
-
-		const chs = section("Charges", ["Add", () => new ChargePickModal(this.plugin, (n) => this.change(() => (coa.charges = [...(coa.charges ?? []), { charge: n, t: coa.t1 === "or" ? "sable" : "or", p: "e", size: sizeFor("e") }]))).open()]);
-		(coa.charges ?? []).forEach((c: Charge, i) => {
-			const box = el("div", { cls: "uv-arms-item" }, chs);
-			const head = row(box, `${i + 1}.`);
-			const pick = el("button", { cls: "uv-arms-charge", attr: { title: creditLine(c.charge) } }, head);
-			el("img", { attr: { src: armsUrl({ t1: "argent", charges: [{ charge: c.charge, t: "gules", p: "e", size: 1.5 }] }, false), alt: "" } }, pick);
-			el("span", { text: nameLabel(c.charge) }, pick);
-			pick.addEventListener("click", () => new ChargePickModal(this.plugin, (n) => this.change(() => (c.charge = n))).open());
-			iconButton(head, "trash-2", "Remove", () => this.change(() => coa.charges?.splice(i, 1)));
-			const colours = charges.data[c.charge]?.colors ?? 1;
-			tinctureControl(row(box, "Tincture"), c.t, (v) => this.change(() => (c.t = v)), false);
-			if (colours > 1) tinctureControl(row(box, "Second"), c.t2 ?? c.t, (v) => this.change(() => (c.t2 = v)), false);
-			if (colours > 2) tinctureControl(row(box, "Third"), c.t3 ?? c.t, (v) => this.change(() => (c.t3 = v)), false);
-			selectEl(row(box, "Where"), PRESETS.map((x): [string, string] => [x, POSITION_WORDS[x] ?? x]), c.p, (v) => this.change(() => {
-				c.p = v;
-				c.size = sizeFor(v, coa.ordinaries?.[0]?.ordinary ?? null, coa.division?.division ?? null);
-			}));
-			const size = el("input", { cls: "slider", attr: { type: "range", min: "0.1", max: "3", step: "0.05", "aria-label": "Size" } }, row(box, "Size"));
-			size.value = String(c.size ?? 1);
-			size.addEventListener("change", () => this.change(() => (c.size = Number(size.value))));
-			const flips = row(box, "");
-			for (const [k, label] of [["sinister", "Facing the other way"], ["reversed", "Upside down"]] as const) {
-				const l = el("label", { cls: "uv-arms-check" }, flips);
-				const cb = el("input", { attr: { type: "checkbox" } }, l);
-				cb.checked = !!c[k];
-				el("span", { text: label }, l);
-				cb.addEventListener("change", () => this.change(() => (c[k] = cb.checked ? 1 : undefined)));
+	/** Click the big picture to pick the charge under the pointer (or the field); drag a charge to another place. */
+	private dragOnStage() {
+		const stage = this.stage;
+		let drag: { i: number; x: number; y: number; moved: boolean; dot?: HTMLElement } | undefined;
+		const at = (evt: PointerEvent): [number, number] => {
+			const r = this.preview.getBoundingClientRect();
+			return toShield(this.coa, (evt.clientX - r.left) / r.width, (evt.clientY - r.top) / r.height);
+		};
+		stage.addEventListener("pointerdown", (evt) => {
+			if (evt.button !== 0) return;
+			const [x, y] = at(evt);
+			const i = chargeAt(this.coa, x, y);
+			if (i < 0) {
+				this.layer = { kind: "field" };
+				this.draw();
+				return;
 			}
-			if (coa.division) selectEl(row(box, "On"), [["", "The whole shield"], ["field", "The field only"], ["division", "The division only"], ["counter", "Counterchanged"]], c.divided ?? "", (v) => this.change(() => (c.divided = (v || undefined) as Charge["divided"])));
+			this.layer = { kind: "charge", i };
+			this.draw();
+			drag = { i, x: evt.clientX, y: evt.clientY, moved: false };
+			stage.setPointerCapture(evt.pointerId);
 		});
+		stage.addEventListener("pointermove", (evt) => {
+			if (!drag) return;
+			if (!drag.moved && Math.hypot(evt.clientX - drag.x, evt.clientY - drag.y) < 6) return;
+			drag.moved = true;
+			drag.dot ??= el("div", { cls: "uv-forge-drag" }, stage);
+			const r = stage.getBoundingClientRect();
+			drag.dot.style.setProperty("--x", `${evt.clientX - r.left}px`);
+			drag.dot.style.setProperty("--y", `${evt.clientY - r.top}px`);
+		});
+		stage.addEventListener("pointerup", (evt) => {
+			const d = drag;
+			drag = undefined;
+			d?.dot?.remove();
+			if (!d?.moved) return;
+			const [x, y] = at(evt);
+			const place = nearestPlace(this.coa.shield, x, y);
+			this.change(() => {
+				const c = this.coa.charges?.[d.i];
+				if (c) c.p = place;
+			});
+		});
+	}
 
+	private draw() {
+		this.fixLayer();
+		const coa = this.coa;
+		this.preview.src = armsUrl(normalizeCoa(coa) ?? { t1: "argent" });
+		this.drawStrip();
+		this.drawPanel();
 		// Credit for every picture the design uses, as their licences ask.
-		this.credits.empty();
 		const used = [...new Set((coa.charges ?? []).map((c) => c.charge).filter((n) => !n.startsWith("inescutcheon")))];
 		this.credits.setText(`Drawn with Armoria by Azgaar (MIT).${used.length ? " Charges: " + used.map(creditLine).join("; ") + "." : ""}`);
+	}
+
+	/** The layers as pictures: shape, field, division, each ordinary and charge alone, then Add buttons. */
+	private drawStrip() {
+		const s = this.strip;
+		s.empty();
+		const coa = this.coa;
+		const shield = coa.shield ?? "heater";
+		const same = (a: Layer) => a.kind === this.layer.kind && (!("i" in a) || ("i" in this.layer && a.i === this.layer.i));
+		const tab = (l: Layer, label: string, picture: string) => {
+			const b = el("button", { cls: "uv-forge-layer" + (same(l) ? " is-on" : ""), attr: { role: "tab", "aria-selected": String(same(l)), title: label } }, s);
+			el("img", { attr: { src: picture, alt: "" } }, b);
+			el("span", { text: label }, b);
+			b.addEventListener("click", () => {
+				this.layer = l;
+				this.draw();
+			});
+		};
+		tab({ kind: "shield" }, this.target.kind === "flag" ? "Shape" : "Shield", armsUrl({ t1: "argent", shield }, false));
+		tab({ kind: "field" }, "Field", armsUrl({ t1: coa.t1, shield }, false));
+		if (coa.division) tab({ kind: "division" }, nameLabel(coa.division.division), armsUrl({ t1: coa.t1, shield, division: coa.division }, false));
+		(coa.ordinaries ?? []).forEach((o, i) => tab({ kind: "ordinary", i }, nameLabel(o.ordinary), armsUrl({ t1: "argent", shield, ordinaries: [{ ...o, t: o.t }] }, false)));
+		(coa.charges ?? []).forEach((c, i) => tab({ kind: "charge", i }, nameLabel(c.charge), armsUrl({ t1: "argent", shield, charges: [{ ...c, p: "e", size: 1.4 }] }, false)));
+		const add = el("div", { cls: "uv-forge-add" }, s);
+		const addBtn = (label: string, ic: string, run: () => void) => {
+			const b = el("button", { cls: "uv-forge-add-btn", attr: { title: label } }, add);
+			setIcon(el("span", {}, b), ic);
+			el("span", { text: label }, b);
+			b.addEventListener("click", run);
+		};
+		if (!coa.division) addBtn("Divide", "split", () => this.change(() => {
+			coa.division = { division: "perPale", t: coa.t1 === "argent" ? "gules" : "argent" };
+			this.layer = { kind: "division" };
+		}));
+		addBtn("Ordinary", "minus", () => this.change(() => {
+			coa.ordinaries = [...(coa.ordinaries ?? []), { ordinary: "fess", t: coa.t1 === "or" ? "gules" : "or" }];
+			this.layer = { kind: "ordinary", i: coa.ordinaries.length - 1 };
+		}));
+		addBtn("Charge", "plus", () => new ChargePickModal(this.plugin, (n) => this.change(() => {
+			coa.charges = [...(coa.charges ?? []), { charge: n, t: coa.t1 === "or" ? "sable" : "or", p: "e", size: sizeFor("e") }];
+			this.layer = { kind: "charge", i: coa.charges.length - 1 };
+		})).open());
+	}
+
+	/** The chosen layer's choices. */
+	private drawPanel() {
+		const p = this.panel;
+		p.empty();
+		const coa = this.coa;
+		const shield = coa.shield ?? "heater";
+		const l = this.layer;
+		const head = (title: string, remove?: () => void) => {
+			const h = el("div", { cls: "uv-forge-head" }, p);
+			el("span", { text: title }, h);
+			if (remove) iconButton(h, "trash-2", "Remove", () => this.change(remove));
+		};
+		const sub = (text: string) => el("div", { cls: "uv-forge-sub", text }, p);
+		const lineTiles = (current: string | undefined, apply: (v: string) => void, base: Coa) => {
+			sub("Line");
+			tiles(p, Object.keys(lines.data).map((ln) => ({ value: ln, label: nameLabel(ln), picture: () => armsUrl({ ...base, ...(base.division ? { division: { ...base.division, line: ln } } : {}), ...(base.ordinaries ? { ordinaries: base.ordinaries.map((o) => ({ ...o, line: ln })) } : {}) }, false) })), current ?? "straight", (v) => this.change(() => apply(v)), "is-small");
+		};
+		if (l.kind === "shield") {
+			head(this.target.kind === "flag" ? "Shape" : "Shield");
+			const shapes = this.target.kind === "flag" ? FLAG_SHAPES : Object.keys(shields.data).filter((s) => s !== "no");
+			tiles(p, shapes.map((s) => ({ value: s, label: nameLabel(s), picture: () => armsUrl({ t1: coa.t1, shield: s }, false) })), shield, (v) => this.change(() => (coa.shield = v)));
+			return;
+		}
+		if (l.kind === "field") {
+			head("Field");
+			tincturePicker(p, coa.t1, (v) => this.change(() => (coa.t1 = v)));
+			return;
+		}
+		if (l.kind === "division" && coa.division) {
+			const d = coa.division;
+			head("Division", () => (coa.division = undefined));
+			tiles(p, Object.keys(divisions.data).map((dv) => ({ value: dv, label: nameLabel(dv), picture: () => armsUrl({ t1: coa.t1, shield, division: { division: dv, t: d.t } }, false) })), d.division, (v) => this.change(() => (d.division = v)));
+			sub("Tincture");
+			tincturePicker(p, d.t, (v) => this.change(() => (d.t = v)));
+			if (divisions.data[d.division]?.templateLined) lineTiles(d.line, (v) => (d.line = v), { t1: coa.t1, shield, division: d });
+			return;
+		}
+		if (l.kind === "ordinary") {
+			const o = coa.ordinaries?.[l.i];
+			if (!o) return;
+			head(nameLabel(o.ordinary), () => coa.ordinaries?.splice(l.i, 1));
+			tiles(p, Object.keys(ordinaries.data).map((n) => ({ value: n, label: nameLabel(n), picture: () => armsUrl({ t1: coa.t1, shield, ordinaries: [{ ordinary: n, t: o.t }] }, false) })), o.ordinary, (v) => this.change(() => (o.ordinary = v)));
+			sub("Tincture");
+			tincturePicker(p, o.t, (v) => this.change(() => (o.t = v)));
+			if (ordinaries.data[o.ordinary]?.templateLined) lineTiles(o.line, (v) => (o.line = v), { t1: coa.t1, shield, ordinaries: [o] });
+			if (coa.division) {
+				sub("Lies on");
+				chips(p, ON_CHOICES, o.divided ?? "", (v) => this.change(() => (o.divided = (v || undefined) as Ordinary["divided"])));
+			}
+			chips(p, [["below", "Below the charges"], ["above", "Above the charges"]], o.above ? "above" : "below", (v) => this.change(() => (o.above = v === "above" ? 1 : undefined)));
+			return;
+		}
+		if (l.kind === "charge") {
+			const c = coa.charges?.[l.i];
+			if (!c) return;
+			head(nameLabel(c.charge), () => coa.charges?.splice(l.i, 1));
+			const swap = el("button", { cls: "uv-forge-swap", attr: { title: creditLine(c.charge) } }, p);
+			el("img", { attr: { src: armsUrl({ t1: "argent", shield: "heater", charges: [{ charge: c.charge, t: c.t, p: "e", size: 1.5 }] }, false), alt: "" } }, swap);
+			el("span", { text: "Another charge…" }, swap);
+			swap.addEventListener("click", () => new ChargePickModal(this.plugin, (n) => this.change(() => (c.charge = n))).open());
+			const colours = charges.data[c.charge]?.colors ?? 1;
+			sub("Tincture");
+			tincturePicker(p, c.t, (v) => this.change(() => (c.t = v)), false);
+			if (colours > 1) {
+				sub("Second tincture");
+				tincturePicker(p, c.t2 ?? c.t, (v) => this.change(() => (c.t2 = v)), false);
+			}
+			if (colours > 2) {
+				sub("Third tincture");
+				tincturePicker(p, c.t3 ?? c.t, (v) => this.change(() => (c.t3 = v)), false);
+			}
+			sub("Where (or drag it on the shield)");
+			tiles(p, PRESETS.map((x) => ({ value: x, label: POSITION_WORDS[x] ?? x, picture: () => armsUrl({ t1: "argent", shield, charges: [{ charge: "roundel", t: "sable", p: x, size: sizeFor(x) * 0.8 }] }, false) })), c.p, (v) => this.change(() => {
+				c.p = v;
+				c.size = sizeFor(v, coa.ordinaries?.[0]?.ordinary ?? null, coa.division?.division ?? null);
+			}), "is-small");
+			sub("Size");
+			const size = el("input", { cls: "slider", attr: { type: "range", min: "0.1", max: "3", step: "0.05", "aria-label": "Size" } }, p);
+			size.value = String(c.size ?? 1);
+			size.addEventListener("change", () => this.change(() => (c.size = Number(size.value))));
+			chips(p, [["", "Facing right"], ["sinister", "Facing left"]], c.sinister ? "sinister" : "", (v) => this.change(() => (c.sinister = v ? 1 : undefined)));
+			chips(p, [["", "Upright"], ["reversed", "Upside down"]], c.reversed ? "reversed" : "", (v) => this.change(() => (c.reversed = v ? 1 : undefined)));
+			if (coa.division) {
+				sub("Lies on");
+				chips(p, ON_CHOICES, c.divided ?? "", (v) => this.change(() => (c.divided = (v || undefined) as Charge["divided"])));
+			}
+		}
 	}
 }
 
@@ -473,6 +667,16 @@ export function editArms(p: UniverseViewPlugin, e: Entity, onSaved?: () => void,
 	modal.open();
 }
 
+/** A gallery's bar: save every design shown as pictures in the export folder. */
+function exportBar(p: UniverseViewPlugin, host: HTMLElement, rows: { e: Entity; coa: Coa }[], kind: EmblemKind) {
+	if (!rows.length) return;
+	const bar = el("div", { cls: "uv-forge-exportbar" }, host);
+	el("span", { cls: "universeview-dash-muted", text: `${rows.length} ${kind === "flag" ? "flag" : "coat"}${rows.length === 1 ? "" : "s"}${kind === "flag" ? "" : " of arms"} · save them all in ${exportFolder(p)}:` }, bar);
+	for (const f of ["svg", "png"] as ExportFormat[]) {
+		el("button", { text: `As ${f.toUpperCase()}` }, bar).addEventListener("click", () => void exportAll(p, rows, kind, f, creditLine));
+	}
+}
+
 /** The module's page: every house's shield, and the ones still without arms. A click edits them. */
 export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 	host.empty();
@@ -481,6 +685,7 @@ export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 		emptyState(host, "shield", "No houses yet", "Houses (and any society with a coat of arms) show their shields here.");
 		return;
 	}
+	exportBar(p, host, houses.flatMap((e) => (readArms(e.props)?.image ? [] : [{ e, coa: coaOf(p, e) }])).filter((r): r is { e: Entity; coa: Coa } => !!r.coa), "arms");
 	const grid = el("div", { cls: "uv-arms-gallery" }, host);
 	for (const h of houses) {
 		const card = el("button", { cls: "uv-arms-card", attr: { title: `Edit the arms of ${h.name}` } }, grid);
@@ -507,6 +712,7 @@ export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 		emptyState(host, "flag", "No realms yet", "Realms (and any society with a flag) show their flags here.");
 		return;
 	}
+	exportBar(p, host, realms.map((e) => ({ e, coa: coaOf(p, e, "flag") })).filter((r): r is { e: Entity; coa: Coa } => !!r.coa), "flag");
 	const grid = el("div", { cls: "uv-arms-gallery" }, host);
 	for (const r of realms) {
 		const card = el("button", { cls: "uv-arms-card", attr: { title: `Edit the flag of ${r.name}` } }, grid);
