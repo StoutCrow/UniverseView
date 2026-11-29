@@ -1,7 +1,7 @@
 /*! Based on Armoria by Azgaar (https://github.com/Azgaar/Armoria), MIT License: Copyright (c) Azgaar. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction (see the MIT License). */
 import type { Chances, Pattern, Template } from "./types";
 
-/** Where a charge can stand on a shield, one letter per place (a?z, A?L). */
+/** Where a charge can stand on a shield, one letter per place (a…z, A…L). */
 export const positions: Record<string, Chances> = {
   conventional: {
     e: 20,
