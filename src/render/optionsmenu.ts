@@ -63,10 +63,11 @@ export function setOptionsSettingsOpener(fn: (tab: string) => void) {
  * boxes and one-off actions. The panel is built when it opens (so a layout's own options show), stays
  * open while you change several things, and closes on a click elsewhere or Esc.
  */
-export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[], label = "Options"): HTMLElement {
-	const btn = el("button", { cls: "universeview-chip uv-options-btn", title: "Options for this view", attr: { "aria-haspopup": "dialog" } }, parent);
-	icon(el("span", { cls: "universeview-chip-icon" }, btn), "sliders-horizontal");
+export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[], label = "Options", look: { icon?: string; title?: string; count?: string } = {}): HTMLElement {
+	const btn = el("button", { cls: "universeview-chip uv-options-btn" + (look.count ? " uv-has-count" : ""), title: look.title ?? "Options for this view", attr: { "aria-haspopup": "dialog" } }, parent);
+	icon(el("span", { cls: "universeview-chip-icon" }, btn), look.icon ?? "sliders-horizontal");
 	el("span", { text: label }, btn);
+	if (look.count) el("span", { cls: "universeview-chip-count", text: look.count }, btn);
 	btn.addEventListener("click", (evt) => {
 		evt.stopPropagation();
 		if (btn.getAttribute("aria-expanded") === "true") {
