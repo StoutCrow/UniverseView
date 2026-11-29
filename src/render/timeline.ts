@@ -373,6 +373,7 @@ export class TimelineRenderer {
 		if (options.scenes !== false) {
 			for (const s of idx.scenes) {
 				if (filter.folder && !s.path.startsWith(filter.folder.replace(/\/$/, "") + "/")) continue;
+				if (filter.keys && !filter.keys.has(s.path)) continue;
 				if (idx.get(s.path)?.type === "event") continue;
 				const file = plugin.app.vault.getAbstractFileByPath(s.path);
 				if (!file) continue;

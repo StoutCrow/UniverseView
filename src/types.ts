@@ -329,4 +329,6 @@ export interface EntityFilter {
 	from?: number;
 	to?: number;
 	minImportance?: number;
+	/** Only these notes (their paths): the rows of a base. */
+	keys?: Set<string>;
 }
