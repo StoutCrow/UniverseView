@@ -108,7 +108,8 @@ export function matchTemplate(img: Raster, box: { x: number; y: number; w: numbe
 	const tpl = template(full, { x: box.x, y: box.y, w: bw, h: bh });
 	if (!tpl) return [];
 	const found: Match[] = [];
-	for (const c of coarse) {
+	// The best coarse hits only (they come best first): refining is the costly part.
+	for (const c of coarse.slice(0, limit * 2)) {
 		// Refine: the best full-size spot within one coarse pixel either way.
 		let best: Match | undefined;
 		const cx = Math.round(c.at[0] * step - bw / 2);
@@ -176,11 +177,34 @@ function ncc(gray: { g: Float32Array; w: number; h: number }, t: Tpl, x: number,
 function search(gray: { g: Float32Array; w: number; h: number }, box: { x: number; y: number; w: number; h: number }, min: number): Match[] {
 	const t = template(gray, box);
 	if (!t) return [];
-	const out: Match[] = [];
-	for (let y = 0; y + t.h <= gray.h; y++) {
-		for (let x = 0; x + t.w <= gray.w; x++) {
+	const gw = gray.w - t.w + 1;
+	const gh = gray.h - t.h + 1;
+	if (gw < 1 || gh < 1) return [];
+	const score = new Float32Array(gw * gh).fill(-2);
+	for (let y = 0; y < gh; y++) {
+		for (let x = 0; x < gw; x++) {
 			const s = ncc(gray, t, x, y);
-			if (s !== null && s >= min) out.push({ at: [x + t.w / 2, y + t.h / 2], score: s });
+			if (s !== null) score[y * gw + x] = s;
+		}
+	}
+	// Only peaks: a spot that beats its eight neighbours (on a painted map, thousands of spots near each peak pass the bar).
+	const out: Match[] = [];
+	for (let y = 0; y < gh; y++) {
+		for (let x = 0; x < gw; x++) {
+			const s = score[y * gw + x];
+			if (s < min) continue;
+			let peak = true;
+			for (let dy = -1; dy <= 1 && peak; dy++) {
+				for (let dx = -1; dx <= 1; dx++) {
+					const nx = x + dx;
+					const ny = y + dy;
+					if ((dx || dy) && nx >= 0 && ny >= 0 && nx < gw && ny < gh && score[ny * gw + nx] > s) {
+						peak = false;
+						break;
+					}
+				}
+			}
+			if (peak) out.push({ at: [x + t.w / 2, y + t.h / 2], score: s });
 		}
 	}
 	return suppress(out, Math.min(t.w, t.h) * 0.8);

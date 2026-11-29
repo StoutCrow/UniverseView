@@ -792,6 +792,7 @@ export class MapRenderer {
 		this.makingSig = "";
 		this.groupEdgeSig = "";
 		this.groupEdges = [];
+		this.groupOutlines.clear();
 		this.heatLayer = L.layerGroup().addTo(map);
 		this.territoryLayer = L.layerGroup().addTo(map);
 		this.strategyLayer = L.layerGroup().addTo(map);
@@ -2754,14 +2755,20 @@ export class MapRenderer {
 		if (!sig) return;
 		const span = this.isImageMap && this.imageWidth ? Math.max(this.imageWidth, this.imageHeight) : 360;
 		const toLL = (p: P2) => this.pointToLatLng(p);
-		for (const [, rs] of rings) {
-			const lines = unionOutline(rs, span * 0.0015, span * 0.004);
+		// Each group's outline is kept by its own lands' shapes: zooming changes few groups at a time, and
+		// working one out is the slow part (about 0.4 s for 500 lands all at once).
+		if (this.groupOutlines.size > 300) this.groupOutlines.clear();
+		for (const [k, rs] of rings) {
+			const gsig = `${k}:${rs.map(shapeHash).join(",")}`;
+			const lines = this.groupOutlines.get(gsig) ?? unionOutline(rs, span * 0.0015, span * 0.004);
+			this.groupOutlines.set(gsig, lines);
 			if (!lines.length) continue;
 			this.groupEdges.push(L.polyline(lines.map((l) => l.map(toLL)), { pane: "uv-realm-edges", interactive: false, fill: false, className: "uv-group-edge", smoothFactor: 1.5 }).addTo(map));
 		}
 	}
 
 	private groupEdges?: L.Polyline[];
+	private groupOutlines = new Map<string, P2[][]>();
 
 	private stripePatterns = new Map<string, string>();
 
@@ -5980,7 +5987,7 @@ export class MapRenderer {
 			intro: "A pin for a spot worth marking (a ruin, a mine, a shrine), with no note of its own needed. It's kept in the map note.",
 			fields: [
 				{ key: "kind", kind: "choice", label: "Kind", value: m.kind ?? "ruin", options: MARKER_KINDS.map((k) => [k.id, k.label] as [string, string]) },
-				{ key: "name", kind: "text", label: "Name", value: m.name ?? "", placeholder: "e.g. the old watchtower" },
+				{ key: "name", kind: "text", label: "Name", value: m.name ?? "", placeholder: "e.g. Bosworth Field" },
 				{ key: "text", kind: "text", label: "Description", value: m.text ?? "", placeholder: "What's there (shown on hover)" },
 				{ key: "note", kind: "text", label: "Linked note", value: markerLink(m.note) ?? "", placeholder: "A note to open on click (optional)", hint: "The name of any note. Clicking the marker opens it." },
 			],
@@ -6009,7 +6016,7 @@ export class MapRenderer {
 			icon: "type",
 			intro: "Lettering for a sea, a mountain range or a region: drawn along its line, and growing with the map as you zoom.",
 			fields: [
-				{ key: "text", kind: "text", label: "Name", value: l.text ?? "", placeholder: "e.g. The Narrow Sea" },
+				{ key: "text", kind: "text", label: "Name", value: l.text ?? "", placeholder: "e.g. The North Sea" },
 				{ key: "kind", kind: "choice", label: "Kind", value: l.kind ?? "sea", options: LABEL_KINDS.map((k) => [k.id, k.label] as [string, string]) },
 				{ key: "size", kind: "choice", label: "Size", value: String(l.size ?? 1), options: LABEL_SIZES },
 			],

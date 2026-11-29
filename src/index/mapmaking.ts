@@ -5,8 +5,8 @@
  * sticky notes (`annotations:`), under keys of their own so the map-note tools never mistake one for a line:
  *
  *   land-cover: [{ kind: forest, points: "x,y x,y …", holes: ["x,y …"] }]
- *   map-labels: [{ kind: sea, text: The Narrow Sea, points: "x,y x,y …", size: 1 }]
- *   markers:    [{ kind: ruin, at: "x,y", name: Old Keep, text: …, note: "[[Old Keep]]" }]
+ *   map-labels: [{ kind: sea, text: The North Sea, points: "x,y x,y …", size: 1 }]
+ *   markers:    [{ kind: battlefield, at: "x,y", name: Bosworth Field, text: …, note: "[[Bosworth Field]]" }]
  *
  * Points are the picture's pixels from its top-left, as everywhere else on image maps. Pure: no Obsidian, no Leaflet.
  */
@@ -118,7 +118,7 @@ export interface MapMarker {
 	at: P2;
 	name?: string;
 	text?: string;
-	/** A note it's about, as a link ("[[Old Keep]]"). */
+	/** A note it's about, as a link ("[[Bosworth Field]]"). */
 	note?: string;
 }
 
@@ -179,7 +179,7 @@ export function writeMarkers(markers: MapMarker[]): Record<string, unknown>[] {
 	});
 }
 
-/** The note a marker links to, as a link path ("[[Old Keep|the keep]]" → "Old Keep"). */
+/** The note a marker links to, as a link path ("[[Bosworth Field|the battle]]" → "Bosworth Field"). */
 export function markerLink(note: string | undefined): string | undefined {
 	if (!note) return undefined;
 	const inner = note.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();

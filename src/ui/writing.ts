@@ -410,7 +410,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			d.setValue(typeof fm[keyFor("calendar")] === "string" ? String(fm[keyFor("calendar")]) : "").onChange((v) => changes.set(keyFor("calendar"), v));
 		});
 
-		const rest = Object.keys(fm).filter((k) => !used.has(k) && !relKind(k) && !Object.values(aliases).some((list) => list.includes(k)) && !["territory", "territories", "routes", "annotations", "land-cover", "map-labels", "markers", "images", "names", "image-size", "holders", "transfers", "sides", "war"].includes(k) && !(owned && ["under", "polity"].includes(k)));
+		const rest = Object.keys(fm).filter((k) => !used.has(k) && !relKind(k) && !Object.values(aliases).some((list) => list.includes(k)) && !["territory", "territories", "routes", "annotations", ...(e.type === "map" ? ["land-cover", "map-labels", "markers"] : []), "images", "names", "image-size", "holders", "transfers", "sides", "war"].includes(k) && !(owned && ["under", "polity"].includes(k)));
 		const other = group("other", `Other properties${rest.length ? ` (${rest.length})` : ""}`, "Everything else the note has. Edit a value, remove a property with the bin, or add one.");
 		for (const k of rest) {
 			const v = fm[k];
