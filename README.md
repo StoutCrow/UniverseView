@@ -69,6 +69,8 @@ Turn on the *Map making* module, open one of your image maps, and draw what a ge
 - **Names** (*Draw › Names*): a sea, a mountain range, a region, a forest or a river, lettered along a line you click and growing with the map like printed names.
 - **Markers** (*Draw › Markers*): ruins, battlefields, mines, shrines, ports, caves, camps and more as pins with an icon, a name and a description, without a place note each. Give one a linked note and a click opens it.
 
+**Tool panels**: in game style (the default) each tool docks its controls at the foot of the map, with picture tiles for land cover and markers, in ink or parchment; Obsidian style keeps a plain bar in your theme's colours (*Settings › Map tools*, or the map's *Options*). The land palette (*Draw › Land painter*) ranks lands by their share of the map, recolours a land from its colour dot, and makes a **New land** to paint straight away.
+
 In the *Cultures* and *Faiths* map modes, the map key now lists each culture or faith with its colour, and a dashed line runs round each one's lands where it meets another.
 
 ### Optional modules

@@ -143,6 +143,7 @@ export default class UniverseViewPlugin extends Plugin {
 		applyAppearance(this.settings);
 		setHelpDelay(this.settings.helpDelay ?? 350);
 		applyIconSettings(this);
+		this.applyMapToolStyle();
 		this.hoverCards = new HoverCards(this);
 		this.calendars = new CalendarRegistry(this.settings.calendars, this.settings.defaultCalendar);
 		this.index = new EntityIndex(this.app, () => this.settings, this.calendars);
@@ -378,6 +379,7 @@ export default class UniverseViewPlugin extends Plugin {
 		this.saveHistorySoon.run();
 		// Views are detached by Obsidian; only the body classes and variables need removing.
 		clearAppearance();
+		document.body.removeClass("uv-tools-hud", "uv-hud-parchment");
 		document.body.style.removeProperty("--uv-bottom-inset");
 	}
 
@@ -458,6 +460,7 @@ export default class UniverseViewPlugin extends Plugin {
 		applyAppearance(this.settings);
 		setHelpDelay(this.settings.helpDelay ?? 350);
 		applyIconSettings(this);
+		this.applyMapToolStyle();
 	}
 
 	// ---- Public helpers (also used by views) ---------------------------------------------------
@@ -860,6 +863,12 @@ export default class UniverseViewPlugin extends Plugin {
 	private syncExplorerButton?: () => void;
 
 	/** Whether a module of the dashboard is switched on. */
+	/** Game-style or Obsidian-style tool panels on maps: one class on the body, read by styles-maptools.css. */
+	applyMapToolStyle() {
+		document.body.toggleClass("uv-tools-hud", this.settings.mapToolStyle !== "plain");
+		document.body.toggleClass("uv-hud-parchment", this.settings.mapHudTone === "parchment");
+	}
+
 	moduleOn(id: string): boolean {
 		return !this.settings.modulesOff.includes(id);
 	}
@@ -1054,7 +1063,7 @@ export default class UniverseViewPlugin extends Plugin {
 	 * A new land under another: a tier smaller (a duchy's county, a region's sub-region), under it,
 	 * and filed inside its folder note (made one if it isn't yet, unless new notes go in type folders).
 	 */
-	async createChildLand(parentKey: string, name: string): Promise<TFile | undefined> {
+	async createChildLand(parentKey: string, name: string, open = true, extra: Record<string, unknown> = {}): Promise<TFile | undefined> {
 		const parent = this.index.get(parentKey);
 		const parentFile = this.app.vault.getAbstractFileByPath(parentKey);
 		if (!parent || !(parentFile instanceof TFile)) return undefined;
@@ -1070,8 +1079,18 @@ export default class UniverseViewPlugin extends Plugin {
 			const file = isFolderNote(parentFile) ? parentFile : await makeFolderNote(this, parentFile).catch(() => undefined);
 			folder = file?.parent?.path ?? parentFile.parent?.path ?? folder;
 		}
-		const file = await this.createEntityNote(name.replace(/[\\/:*?"<>|#^[\]]/g, "-"), folder, fm, "place");
+		const file = await this.createEntityNote(name.replace(/[\\/:*?"<>|#^[\]]/g, "-"), folder, { ...fm, ...extra }, "place", open);
 		new Notice(`Made ${name} inside ${parent.name}.`);
+		return file;
+	}
+
+	/** A new realm made from the map (its land palette): a top realm, or a land under `parentKey`, in its colour, not opened. */
+	async createLand(name: string, color: string, parentKey?: string): Promise<TFile | undefined> {
+		const extra = { [this.fieldName("color")]: color };
+		if (parentKey) return this.createChildLand(parentKey, name, false, extra);
+		const fm = { tags: choiceTags({ nature: "realm", tier: "2", settlement: "City", landform: "", size: "" }), ...extra };
+		const file = await this.createEntityNote(name.replace(/[\\/:*?"<>|#^[\]]/g, "-"), this.settings.newNoteFolders.place ?? "", fm, "place", false);
+		new Notice(`Made ${name}. Paint its land.`);
 		return file;
 	}
 

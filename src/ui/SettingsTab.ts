@@ -266,6 +266,22 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}));
 		const drawHead = new Setting(containerEl).setName("Drawing and snapping").setHeading();
 		helpTip(drawHead.nameEl, "How Paint, New area, Expand, Reshape and Brush behave. The switches on each tool's banner change these too, and are remembered.");
+		new Setting(containerEl)
+			.setName("Tool panels")
+			.setDesc("Game style docks each tool's controls on the map, with swatches and a land palette; Obsidian style keeps a plain bar across the top.")
+			.addDropdown((d) => d.addOption("hud", "Game style").addOption("plain", "Obsidian style").setValue(s.mapToolStyle ?? "hud").onChange(async (v) => {
+				s.mapToolStyle = v as "hud" | "plain";
+				await this.save(false);
+				this.plugin.applyMapToolStyle();
+			}));
+		new Setting(containerEl)
+			.setName("Panel tone")
+			.setDesc("Game style only: dark ink or light parchment panels, the same in light and dark mode.")
+			.addDropdown((d) => d.addOption("ink", "Ink").addOption("parchment", "Parchment").setValue(s.mapHudTone ?? "ink").onChange(async (v) => {
+				s.mapHudTone = v as "ink" | "parchment";
+				await this.save(false);
+				this.plugin.applyMapToolStyle();
+			}));
 		toggle("Snap to coasts and rivers", "On image maps, corners snap onto the coast, lake shores and rivers in the picture (hold Alt to place freely).", () => s.snapWater !== false, (v) => (s.snapWater = v));
 		toggle("Follow borders and coasts", "Between two snapped corners the line follows the neighbour's border or the coast, all the way round inlets, instead of cutting straight across.", () => s.followEdges !== false, (v) => (s.followEdges = v));
 		toggle("Keep off other lands", "Expanding, brushing or filling, new ground stops at other territories' borders instead of covering them.", () => s.keepOffOthers !== false, (v) => (s.keepOffOthers = v));

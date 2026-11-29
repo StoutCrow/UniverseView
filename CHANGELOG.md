@@ -33,6 +33,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - Kept in the map note (`land-cover:`, `map-labels:`, `markers:`), undoable, taken off by *Erase in a box*, and moved by *Move all pins and areas*. The map key lists the land cover; *Options* shows or hides each layer and the symbols.
 - **Its own module**: *Map making* starts off; turn it on in the dashboard's *Settings › Modules*.
 
+### Map tool panels
+- **Game style** (the new default): each map tool's controls dock at the foot of the map in a panel of its own, its name first and its how-to behind **?**; land cover and marker kinds are picture tiles. The land palette, the map key, the picked realm's card and the territory editor share the look. Two tones: **Ink** (dark) and **Parchment** (light), the same in light and dark mode; every colour is a CSS variable (`--uv-hud-bg`, `--uv-hud-text`, `--uv-hud-accent`…) for snippets.
+- **Obsidian style**: the plain bar across the top, in your theme's colours, as before. Switch in *Settings › Map tools › Tool panels* or the map's *Options › Tool panels*.
+- **The land palette** (*Draw › Land painter*): lands ranked by their share of the painted map; click the colour dot to recolour a land (its note's `color:` changes and the map follows); **New land** makes a realm (or a land inside the one picked) with a name and a colour, and starts painting it, without leaving the map.
+- A map open on a note that is renamed follows it, keeping its viewport, instead of losing its picture.
+
 ### Cultures and faiths on the map
 - **A key**: in the *Cultures* and *Faiths* map modes the map key lists each culture or faith with its colour and how many lands it holds.
 - **Borders between them**: a dashed line runs round each culture's (or faith's) lands where they meet another's, whatever realms they're split into (*Options › Borders between cultures*).
