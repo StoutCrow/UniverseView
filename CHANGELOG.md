@@ -50,6 +50,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **New place here** (right-click the map) inside a painted land starts the new place out located in it.
 - The smallest land under a pin wins: a county before its duchy.
 
+### A map for the Tudors
+- The example vault has an image map at last: Christopher Saxton's *Anglia*, England and Wales in 1579 (*Tudors/Maps/England and Wales, 1579*), public domain (CC0) from the University of Exeter's Special Collections via Wikimedia Commons. It is where the map-making tools can be tried on a real old map.
+
 ### Realm ranking
 - **A ranking panel on the map**, under the zoom buttons: the top realms on that map ranked by **Land** (their share of the painted map, in km² on hover when the map has a scale), **People living** (population), **Places** or **Notables** (people tied to them), each with its flag or arms (or colour) and a bar for its share. It follows the time slider; click a realm to go there. *Options › Realm ranking* shows or hides it; it collapses to its title.
 
