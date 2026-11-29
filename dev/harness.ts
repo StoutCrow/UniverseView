@@ -14,6 +14,7 @@ import { validate } from "../src/index/validate";
 import * as trace from "../src/render/trace";
 import * as relations from "../src/ui/relations";
 import * as website from "../src/ui/website";
+import { saveArmsPicture } from "../src/ui/armoria";
 
 declare const VAULT_FILES: Record<string, string>;
 declare const PLUGIN_DATA: unknown;
@@ -96,17 +97,21 @@ vault.adapter = {
 vault.read = async (f: TFile) => contents.get(f.path) ?? "";
 vault.cachedRead = vault.read;
 vault.getName = () => (window as any).VAULT_NAME ?? "Vault";
-vault.getResourcePath = (f: TFile) => "vault/" + f.path.split("/").map(encodeURIComponent).join("/");
+// Pictures made in the harness (arms from Armoria) are served from memory.
+vault.getResourcePath = (f: TFile) => (f.extension === "svg" && contents.get(f.path) && !(f.path in VAULT_FILES) ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(contents.get(f.path)!) : "vault/" + f.path.split("/").map(encodeURIComponent).join("/"));
 (vault as unknown as { readBinary: (f: TFile) => Promise<ArrayBuffer> }).readBinary = (f: TFile) => fetch(vault.getResourcePath(f)).then((r) => r.arrayBuffer());
 vault.createFolder = async (p: string) => folderFor(p + "/x");
 // Exports: keep the bytes so tests can inspect them (window.__exports).
 vault.createBinary = async (p: string, data: ArrayBuffer) => {
 	((window as any).__exports ??= []).push({ path: p, size: data.byteLength, data });
-	return addFile(p, "");
+	const f = addFile(p, "");
+	vault.trigger("create", f);
+	return f;
 };
 vault.modify = async (f: TFile, text: string) => {
 	contents.set(f.path, text);
 };
+vault.modifyBinary = async () => {};
 vault.process = async (f: TFile, fn: (text: string) => string) => {
 	const text = fn(contents.get(f.path) ?? "");
 	contents.set(f.path, text);
@@ -116,6 +121,7 @@ vault.process = async (f: TFile, fn: (text: string) => string) => {
 };
 vault.create = async (p: string, text: string) => {
 	const f = addFile(p, text);
+	vault.trigger("create", f);
 	metadataCache.trigger("changed", f);
 	return f;
 };
@@ -146,6 +152,7 @@ const app: any = {
 	metadataCache,
 	workspace,
 	fileManager: {
+		getAvailablePathForAttachment: async (name: string, source = "") => (source.includes("/") ? source.slice(0, source.lastIndexOf("/") + 1) : "") + name,
 		renameFile: async (item: any, target: string) => {
 			const from = item.path;
 			for (const f of [...files.values()].filter((x) => x.path === from || x.path.startsWith(from + "/"))) {
@@ -218,6 +225,7 @@ const plugin = new UniverseViewPlugin(app, { id: "UniverseView", version: "dev" 
 (window as any).universeViewRelations = relations;
 (window as any).universeViewWebsite = website;
 (window as any).app = app;
+(window as any).saveArmsPicture = saveArmsPicture;
 (window as any).universeViewExport = { viewToSvg };
 
 // ---- Shell ----------------------------------------------------------------------------------------

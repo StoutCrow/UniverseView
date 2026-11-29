@@ -569,6 +569,133 @@ button.universeview-ov-tile {
 	color: var(--text-faint);
 }
 
+/* Armoria inside Obsidian: a large window, the editor filling it, the buttons below. */
+.modal.uv-armoria-modal {
+	width: min(1100px, 94vw);
+	height: min(820px, 88vh);
+	max-width: none;
+	max-height: none;
+	display: flex;
+	flex-direction: column;
+}
+.uv-armoria-modal .modal-content {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+}
+.uv-armoria-frame {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+	width: 100%;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--uv-r-md);
+}
+.uv-armoria-note {
+	color: var(--text-muted);
+}
+.uv-arms-full {
+	margin-right: var(--size-4-2);
+}
+/* The full design's words on one line, its picture and buttons on the next. */
+.uv-arms-fullrow {
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+}
+.uv-arms-fullrow .setting-item-info {
+	flex: 1 1 100%;
+}
+.uv-arms-fullrow .setting-item-control {
+	flex: 1 1 100%;
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	gap: var(--size-4-2);
+}
+
+/* ==== Portraits ============================================================================== */
+
+.uv-portraits {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-4);
+	padding: var(--size-4-4);
+}
+.uv-portraits-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-2);
+	align-items: center;
+}
+.uv-portraits-search {
+	flex: 1 1 160px;
+	min-width: 0;
+}
+.uv-portraits-heading {
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	margin-bottom: var(--size-4-2);
+}
+.uv-portraits-hint {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+.uv-portrait-grid {
+	display: grid;
+	gap: var(--size-4-3);
+}
+.uv-portrait-grid.is-people {
+	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+}
+.uv-portrait-grid.is-strip,
+.uv-portrait-grid.is-pick {
+	grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+}
+.uv-portrait-thumb,
+.uv-portrait-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--size-4-1);
+	height: auto;
+	padding: var(--size-4-1);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--uv-r-md);
+	background: var(--background-primary);
+	box-shadow: none;
+	cursor: pointer;
+}
+.uv-portrait-thumb:hover,
+.uv-portrait-card:hover {
+	background: var(--background-modifier-hover);
+}
+.uv-portrait-thumb img,
+.uv-portrait-pic img {
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	object-fit: cover;
+	border-radius: var(--uv-r-sm);
+}
+.uv-portrait-pic {
+	width: 100%;
+}
+.uv-portrait-pic.is-empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	aspect-ratio: 3 / 4;
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: var(--uv-r-sm);
+	color: var(--text-faint);
+}
+.uv-portrait-name {
+	font-size: var(--font-ui-small);
+	color: var(--text-normal);
+	text-align: center;
+	white-space: normal;
+}
+
 /* A UniverseView view inside a base fills the space under the base's toolbar. */
 .universeview-bases {
 	display: flex;

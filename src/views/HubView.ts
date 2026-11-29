@@ -6,6 +6,7 @@ import { el, icon } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { dragToReorder } from "../ui/cardlayout";
 import { ARMS_MODULE, renderArmsGallery } from "../ui/arms";
+import { PORTRAITS_MODULE, renderPortraits } from "../ui/portraits";
 import { renderWorldStats } from "../render/stats";
 import type { UniverseViewBase } from "./base";
 import { CalendarView, VIEW_CALENDAR } from "./CalendarView";
@@ -105,6 +106,7 @@ export const HUB_SECTIONS: HubSection[] = [
 		id: "people", name: "People", icon: "users", modules: [
 			{ id: VIEW_FAMILY, name: "Family tree", icon: "git-fork", desc: "Ancestors and descendants of anyone.", view: (l, p) => new FamilyTreeView(l, p), modeOf: VIEW_NETWORK },
 			{ id: VIEW_NETWORK, name: "Relationships", icon: "waypoints", desc: "How people, groups, places and events link.", view: (l, p) => new NetworkView(l, p) },
+			{ id: PORTRAITS_MODULE, name: "Portraits", icon: "image", desc: "Everyone's portrait, and new ones from your portrait app to give out.", draw: (host, hub) => renderPortraits(hub.owner, host) },
 		],
 	},
 	{

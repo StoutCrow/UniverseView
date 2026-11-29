@@ -188,7 +188,7 @@ export async function requestUrl(o: { url: string }): Promise<{ status: number; 
 
 // ?mobile=1 plays a phone: no status bar (the worst case: Obsidian gives nothing back for one).
 const MOBILE = typeof location !== "undefined" && /[?&]mobile=1/.test(location.search);
-export const Platform = { isMobile: MOBILE, isDesktop: !MOBILE, isMacOS: false };
+export const Platform = { isMobile: MOBILE, isDesktop: !MOBILE, isDesktopApp: !MOBILE, isMacOS: false };
 
 // ---- Events / Component ----------------------------------------------------------------------------
 
