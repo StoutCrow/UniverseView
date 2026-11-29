@@ -297,9 +297,9 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}));
 		new Setting(containerEl)
 			.setName("Panel tone")
-			.setDesc("Game style only: dark ink or light parchment panels, the same in light and dark mode.")
-			.addDropdown((d) => d.addOption("ink", "Ink").addOption("parchment", "Parchment").setValue(s.mapHudTone ?? "ink").onChange(async (v) => {
-				s.mapHudTone = v as "ink" | "parchment";
+			.setDesc("Game style only: in the theme's own colours, fonts and buttons, or always dark ink or light parchment.")
+			.addDropdown((d) => d.addOption("theme", "The theme's").addOption("ink", "Ink").addOption("parchment", "Parchment").setValue(s.mapHudTone ?? "theme").onChange(async (v) => {
+				s.mapHudTone = v as "theme" | "ink" | "parchment";
 				await this.save(false);
 				this.plugin.applyMapToolStyle();
 			}));

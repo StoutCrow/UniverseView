@@ -379,7 +379,7 @@ export default class UniverseViewPlugin extends Plugin {
 		this.saveHistorySoon.run();
 		// Views are detached by Obsidian; only the body classes and variables need removing.
 		clearAppearance();
-		document.body.removeClass("uv-tools-hud", "uv-hud-parchment");
+		document.body.removeClass("uv-tools-hud", "uv-hud-fixed", "uv-hud-ink", "uv-hud-parchment");
 		document.body.style.removeProperty("--uv-bottom-inset");
 	}
 
@@ -866,7 +866,10 @@ export default class UniverseViewPlugin extends Plugin {
 	/** Game-style or Obsidian-style tool panels on maps: one class on the body, read by styles-maptools.css. */
 	applyMapToolStyle() {
 		document.body.toggleClass("uv-tools-hud", this.settings.mapToolStyle !== "plain");
-		document.body.toggleClass("uv-hud-parchment", this.settings.mapHudTone === "parchment");
+		const tone = this.settings.mapHudTone ?? "theme";
+		document.body.toggleClass("uv-hud-fixed", tone !== "theme");
+		document.body.toggleClass("uv-hud-ink", tone === "ink");
+		document.body.toggleClass("uv-hud-parchment", tone === "parchment");
 	}
 
 	moduleOn(id: string): boolean {

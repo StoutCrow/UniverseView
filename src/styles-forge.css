@@ -113,16 +113,16 @@ body.uv-tools-hud .uv-forge-modal .uv-arms-credits,
 body.uv-tools-hud .uv-forge-modal .uv-charge-credit,
 body.uv-tools-hud .uv-forge-modal .uv-forge-patterns summary { color: var(--uv-hud-muted); }
 body.uv-tools-hud .uv-forge-modal .uv-forge-strip { border-bottom-color: var(--uv-hud-line); }
-body.uv-tools-hud .uv-forge-modal button.uv-forge-layer,
-body.uv-tools-hud .uv-forge-modal button.uv-forge-add-btn { border-color: var(--uv-hud-line); color: var(--uv-hud-text); }
-body.uv-tools-hud .uv-forge-modal button.uv-forge-tile,
-body.uv-tools-hud .uv-forge-modal button.uv-charge-tile { background: var(--uv-hud-raise); color: var(--uv-hud-muted); }
-body.uv-tools-hud .uv-forge-modal button.uv-forge-tile.is-on,
-body.uv-tools-hud .uv-forge-modal button.uv-forge-layer.is-on { border-color: var(--uv-hud-accent); color: var(--uv-hud-text); background: color-mix(in srgb, var(--uv-hud-accent) 18%, var(--uv-hud-raise)); }
-body.uv-tools-hud .uv-forge-modal button.uv-forge-chip,
-body.uv-tools-hud .uv-forge-modal button.uv-forge-swap,
-body.uv-tools-hud .uv-forge-modal input[type="search"] { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
-body.uv-tools-hud .uv-forge-modal button.uv-forge-chip.is-on { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); }
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-layer,
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-add-btn { border-color: var(--uv-hud-line); color: var(--uv-hud-text); }
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-tile,
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-charge-tile { background: var(--uv-hud-raise); color: var(--uv-hud-muted); }
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-tile.is-on,
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-layer.is-on { border-color: var(--uv-hud-accent); color: var(--uv-hud-text); background: color-mix(in srgb, var(--uv-hud-accent) 18%, var(--uv-hud-raise)); }
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-chip,
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-swap,
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal input[type="search"] { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
+body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-chip.is-on { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); }
 body.uv-tools-hud .uv-forge-modal .clickable-icon { color: var(--uv-hud-muted); }
 body.uv-tools-hud .uv-forge-modal .setting-item { border-top-color: var(--uv-hud-line); }
 
