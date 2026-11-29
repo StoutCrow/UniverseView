@@ -25,8 +25,22 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **How each language sounds** (*Societies › Languages*): give a language (or any society) a style, either an invented language of its own (its own sounds, syllables and spelling, from Martin O'Leary's naming-language) or names that sound like one of the Fantasy Map Generator's 43 name lists (Elven, Dwarven, Draconic, Nordic, Celtic, Arabic, Japanese…). Kept as `naming:` (and `naming-seed:`).
 - **Name ideas speaks it**: a *Sounds like* choice, which also follows the society you pick (or the language it belongs to).
 
+### Map making (image maps)
+- **Land cover**: *Draw › Land cover* paints forest, jungle, farmland, steppe, desert, swamp, hills, mountains, tundra or ice over your map picture with a brush, with scattered symbols (trees, peaks, dunes, reeds…). Each spot has one cover: painting desert over forest replaces it; *Rub out* takes any off. It sits under the realms' colours, and shows in full in the *Terrain* map mode.
+- **Read from the picture**: *From image › Land cover from the map's colours* finds each flat colour and guesses what it is (green forest, tan desert, grey mountains), for you to change or skip before anything is added; *Fill by click* in the land cover tool fills an area drawn on the map up to its edges (*Through texture* for painted maps); *From image › Find all like this*: box one symbol drawn on the map (a mountain, a tree, a castle), and every other place it appears is found, to untick the wrong ones and save as markers or as land cover.
+- **Names**: *Draw › Names* letters seas, mountain ranges, regions, forests and rivers along a line you click (one click for a level name), styled per kind and growing with the map as you zoom.
+- **Markers**: *Draw › Markers* places ruins, battlefields, mines, shrines, ports, caves, camps, towers, dangers, treasures and wonders as pins with an icon, a name, a description and, if you like, a linked note that opens on click. No place note needed. Right-click the map for *Marker here* and *Name here* too.
+- Kept in the map note (`land-cover:`, `map-labels:`, `markers:`), undoable, taken off by *Erase in a box*, and moved by *Move all pins and areas*. The map key lists the land cover; *Options* shows or hides each layer and the symbols.
+- **Its own module**: *Map making* starts off; turn it on in the dashboard's *Settings › Modules*.
+
+### Cultures and faiths on the map
+- **A key**: in the *Cultures* and *Faiths* map modes the map key lists each culture or faith with its colour and how many lands it holds.
+- **Borders between them**: a dashed line runs round each culture's (or faith's) lands where they meet another's, whatever realms they're split into (*Options › Borders between cultures*).
+- A land's `culture:` or `faith:` now colours it even when that group's own note doesn't say it is a culture or a faith.
+- Fixed: the *Terrain* map mode still filled realms with colour in the strategy look.
+
 ### Optional modules start off
-- Coats of arms, Flags, Portraits and Languages are switched off until you turn them on (the dashboard's *Settings › Modules*). A vault meets each once: after that it keeps your choice. Vaults that had coats of arms on will find them off once, after this update.
+- Coats of arms, Flags, Portraits, Languages and Map making are switched off until you turn them on (the dashboard's *Settings › Modules*). A vault meets each once: after that it keeps your choice. Vaults that had coats of arms on will find them off once, after this update.
 
 ### Portraits
 - **A Portraits page** (*People › Portraits*): everyone with their portrait, and the pictures in your portraits folder that aren't anyone's yet. Click a new picture to give it to someone, or a person to choose theirs; it is written as `image:` (or the property the note already uses).
