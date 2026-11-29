@@ -1,9 +1,9 @@
-import { Menu, type ViewStateResult } from "obsidian";
+import { type ViewStateResult } from "obsidian";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { EntityPickerModal } from "../ui/suggest";
 import type { EntityType } from "../types";
 import { DEFAULT_NETWORK_OPTIONS, LINK_GROUPS, NetworkOptions, NetworkRenderer } from "../render/network";
-import { el, icon, iconButton, toggleChip } from "../render/common";
+import { el, icon, iconButton } from "../render/common";
 import { UniverseViewBase, TimeSlider } from "./base";
 
 export const VIEW_NETWORK = "chronicle-network";
@@ -66,6 +66,17 @@ export class NetworkView extends UniverseViewBase {
 		if (save) this.app.workspace.requestSaveLayout();
 	}
 
+	/** How much of the web shows, for the Show button: kinds of note on, then kinds of link on. */
+	private showCount(): string {
+		const o = this.options;
+		const hidden = new Set(o.hiddenLinks ?? []);
+		return `${TYPE_CHIPS.filter(([t]) => o.types.includes(t)).length}/${TYPE_CHIPS.length} · ${LINK_GROUPS.length - hidden.size}/${LINK_GROUPS.length}`;
+	}
+
+	private syncShowCount(btn: HTMLElement) {
+		btn.querySelector(".universeview-chip-count")?.setText(this.showCount());
+	}
+
 	private fillToolbar() {
 		this.rebuildToolbar(() => {
 			const o = this.options;
@@ -106,30 +117,29 @@ export class NetworkView extends UniverseViewBase {
 					return list;
 				});
 				const chips = this.group();
-				for (const [type, label, icon] of TYPE_CHIPS) {
-					toggleChip(chips, label, icon, o.types.includes(type), (v) => {
-						o.types = v ? [...o.types, type] : o.types.filter((t) => t !== type);
-						this.update();
-					});
-				}
-				// Which kinds of link are drawn, in one menu.
+				// What the web shows (kinds of note, kinds of link) in one panel of switches that stays open while
+				// you change several, instead of a row of chips; the button counts what's on.
 				const hidden = new Set(o.hiddenLinks ?? []);
-				const linksBtn = el("button", { cls: "universeview-chip universeview-overlay-btn uv-has-count", attr: { "aria-haspopup": "menu", title: "Which kinds of link to draw" } }, chips);
-				icon(el("span", { cls: "universeview-chip-icon" }, linksBtn), "spline");
-				el("span", { text: "Links" }, linksBtn);
-				el("span", { cls: "universeview-chip-count", text: `${LINK_GROUPS.length - hidden.size}/${LINK_GROUPS.length}` }, linksBtn);
-				linksBtn.addEventListener("click", (evt) => {
-					const menu = new Menu();
-					for (const [g, label, ic] of LINK_GROUPS)
-						menu.addItem((i) => i.setTitle(label).setIcon(ic).setChecked(!hidden.has(g)).onClick(() => {
-							if (hidden.has(g)) hidden.delete(g);
+				const showBtn = optionsButton(chips, () => [
+					{ type: "heading", label: "Notes" },
+					...TYPE_CHIPS.map(([type, label]): OptionEntry => ({
+						type: "toggle", label, get: () => o.types.includes(type), set: (v) => {
+							o.types = v ? [...o.types, type] : o.types.filter((t) => t !== type);
+							this.update();
+							this.syncShowCount(showBtn);
+						},
+					})),
+					{ type: "heading", label: "Links" },
+					...LINK_GROUPS.map(([g, label]): OptionEntry => ({
+						type: "toggle", label, get: () => !hidden.has(g), set: (v) => {
+							if (v) hidden.delete(g);
 							else hidden.add(g);
 							o.hiddenLinks = [...hidden];
-							this.fillToolbar();
 							this.update();
-						}));
-					menu.showAtMouseEvent(evt);
-				});
+							this.syncShowCount(showBtn);
+						},
+					})),
+				], "Show", { icon: "eye", title: "What the web shows: kinds of note and kinds of link", count: this.showCount() });
 				if (o.pov) {
 					const pov = el("button", { cls: "universeview-chip is-active", attr: { title: "The web as this person knows it: click to show everything again" } }, chips);
 					icon(el("span", { cls: "universeview-chip-icon" }, pov), "eye");

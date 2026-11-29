@@ -53,6 +53,11 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### A map for the Tudors
 - The example vault has an image map at last: Christopher Saxton's *Anglia*, England and Wales in 1579 (*Tudors/Maps/England and Wales, 1579*), public domain (CC0) from the University of Exeter's Special Collections via Wikimedia Commons. It is where the map-making tools can be tried on a real old map.
 
+### Tidier toolbars
+- **Connections**: the six kind chips (People, Societies, Places…) and the Links menu are one **Show** button with a count (kinds of note shown · kinds of link shown), opening a panel of switches that stays open while you change several.
+- **Map**: *Place a pin* and *New place* are in the Create panel, under Places; the Create button stays lit while you place a pin.
+- Every toolbar keeps the one layout: what you're looking at on the left, then Options, then zoom and fit, then New.
+
 ### Create, and flags on the map
 - **One Create panel**: the map's *Draw* and *From image* menus are now one **Create** button, opening a panel of picture tiles in sections (Lands, Map making, Lines and notes, Tidy), each tile with its name and what it does. The running tool's tile is lit; *Again* still repeats the last one.
 - **Flags on the map** (*Options › Flags on the map*, off unless chosen, with the Flags or Coats of arms module on): every realm shown whole flies its flag, or its arms, above its name, following the tiers as you zoom. The realm ranking shows them too.

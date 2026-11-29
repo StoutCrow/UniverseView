@@ -494,6 +494,8 @@ export class MapView extends UniverseViewBase {
 			const pickPlace = (title: string, run: (key: string, name: string) => void) => new EntityPickerModal(this.plugin, ["place"], (p) => run(p.key, p.name), title).open();
 			// Everything that makes or changes the map, in one panel of picture tiles (what used to be the Draw and From image menus).
 			const create: CreateTile[] = [
+				{ section: "Places", mode: undefined, icon: "map-pin-plus", label: "Place a pin", hint: "An existing place: click where it goes", start: () => this.setPlacing(true) },
+				{ section: "Places", mode: undefined, icon: "plus", label: "New place", hint: "A new place note, then its pin", start: () => this.plugin.createEntityPrompt({ type: "place", map: o.map !== WORLD_MAP ? idx.get(o.map)?.name : undefined }) },
 				{ section: "Lands", mode: undefined, icon: "palette", label: "Land palette", hint: "Pick a land and paint it; make a new one", start: () => this.renderer?.togglePainter() },
 				{ section: "Lands", mode: "paint", icon: "paintbrush", label: "Paint", hint: "Click corners or drag round a land", start: () => this.paint("paint") },
 				...(image ? [
@@ -542,8 +544,8 @@ export class MapView extends UniverseViewBase {
 			});
 			this.syncRepeat();
 			const pins = subgroup();
-			this.placeBtn = labelled(pins, "map-pin-plus", "Place pin", "Put an existing place on the map: click where it goes", false);
-			this.placeBtn.addEventListener("click", () => this.setPlacing(!this.placing));
+			// Placing a pin starts from the Create panel; the Create button stays lit while it's on.
+			this.placeBtn = createBtn;
 			const move = labelled(pins, "move", "Move pins", "Move pins: drag them, positions are saved", false);
 			move.addEventListener("click", () => {
 				o.editable = !o.editable;
