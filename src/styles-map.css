@@ -431,6 +431,8 @@ body.is-mobile .universeview-map-banner.has-actions .universeview-banner-text { 
 .universeview-map.uv-strategy .universeview-territory-label:not(.is-region) { display: none; }
 /* Terrain mode: no colour, just the borders over the drawn map. */
 .universeview-map.uv-paint-terrain .universeview-territory:not(#uv-strong) { fill-opacity: 0; }
+/* The strategy look's political fill (above) is more specific: in Terrain mode it goes too. */
+.universeview-map.uv-strategy.uv-paint-terrain .universeview-territory:not(.is-tier-hidden):not(.is-tier-outline):not(.is-draft):not(#uv-strong) { fill-opacity: 0; }
 .universeview-map.uv-paint-terrain .uv-realm-name text { fill: rgba(28, 20, 12, 0.7); }
 @media (prefers-reduced-motion: no-preference) { .uv-realm-name { transition: opacity 200ms ease; } }
 

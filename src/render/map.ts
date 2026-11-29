@@ -53,6 +53,8 @@ import { eventAt, locationAt } from "../index/whereabouts";
 import { placesInside } from "../index/placepath";
 import { COVER_KEY, COVER_KINDS, LABELS_KEY, LABEL_KINDS, LABEL_SIZES, MAPMAKING_MODULE, MARKERS_KEY, MARKER_KINDS, applyStroke, coverSummary, markerKind, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers, type CoverArea, type MapLabel, type MapMarker } from "../index/mapmaking";
 import { drawCover, drawLettering, markerIcon, sizeLettering, type DrawnLabel } from "./mapmaking";
+import { blurRaster, matchTemplate } from "./imageread";
+import { CoverImportModal } from "../ui/coverimport";
 
 export const WORLD_MAP = "world";
 
@@ -176,7 +178,7 @@ interface Group {
 	target?: string;
 }
 
-export type MapMode = "none" | "paint" | "expand" | "brush" | "simplify" | "grow" | "fill" | "import" | "edit" | "measure" | "route" | "notes" | "rings" | "journey" | "borders" | "coast" | "trace" | "erase" | "cover" | "lettering" | "markers"
+export type MapMode = "none" | "paint" | "expand" | "brush" | "simplify" | "grow" | "fill" | "import" | "edit" | "measure" | "route" | "notes" | "rings" | "journey" | "borders" | "coast" | "trace" | "erase" | "cover" | "lettering" | "markers" | "symbols"
 	/** Never a running mode: names the border check's menu entry. */
 	| "check";
 type Mode = MapMode;
@@ -6170,6 +6172,24 @@ export class MapRenderer {
 			this.makingSig = "";
 			style();
 		};
+		// Fill by click: the area of the picture that looks like the clicked spot becomes this land cover.
+		let filling = false;
+		let soften = false;
+		const fillAt = async (ll: L.LatLng) => {
+			const raster = await this.loadRaster();
+			if (!raster) return void new Notice("Couldn't read this map picture's pixels.");
+			const img = soften ? this.softRaster(raster.img) : raster.img;
+			const [x, y] = this.fromLatLng(ll);
+			const mask = fillFrom(img, [x / raster.scale, y / raster.scale], { tolerance: this.fillTolerance, seal: 1 });
+			let n = 0;
+			for (const v of mask) n += v;
+			if (n > mask.length * 0.6) return void new Notice("That reached most of the map. Lower the tolerance, or turn on Through texture for a painted area.");
+			const rings = traceOutlines(mask, img.width, img.height, 12).map((r) => simplifyRing(r, 1).map(([a, b]) => [a * raster.scale, b * raster.scale] as Pt)).filter((r) => r.length >= 3);
+			if (!rings.length) return void new Notice("Nothing to fill there.");
+			history.push(working);
+			working = applyStroke(working, kind, rings, false, raster.scale * raster.scale * 12);
+			redraw();
+		};
 		const apply = async (path: L.LatLng[]) => {
 			const k = this.unitsPerPx(path[0]);
 			let shapes = brushShape(path.map((ll) => this.fromLatLng(ll)), size * k);
@@ -6244,12 +6264,40 @@ export class MapRenderer {
 				s.brushSize = v;
 				style();
 			});
+			const fill = el("button", { cls: "universeview-banner-toggle", text: "Fill by click", attr: { title: "Click inside an area drawn on the map (a forest, a desert) and everything that looks like it, up to its edges, becomes this land cover" } }, controls);
+			const tol = this.slider(controls, "Tolerance", "Fill by click: how different a colour can be and still count", 2, 60, this.fillTolerance, (v) => (this.fillTolerance = v));
+			const tex = el("button", { cls: "universeview-banner-toggle", text: "Through texture", attr: { title: "Fill by click on a painted or textured area: the picture is softened first, so the fill follows the area rather than each brush mark" } }, controls);
+			const sync = () => {
+				fill.toggleClass("is-active", filling);
+				tex.toggleClass("is-active", soften);
+				tol.toggleClass("is-hidden", !filling);
+				tex.toggleClass("is-hidden", !filling);
+				this.root.toggleClass("is-brushing", !filling);
+			};
+			fill.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				filling = !filling;
+				if (filling) erase = false;
+				mode.removeClass("is-active");
+				sync();
+				style();
+			});
+			tex.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				soften = !soften;
+				sync();
+			});
+			sync();
 			this.brushSwitch(b, "Stay on land", "Paint over the sea is trimmed to the coast", s.coastLock !== false, (v) => (s.coastLock = v));
 		});
 		style();
 		let path: L.LatLng[] | null = null;
 		this.onPointer({
 			down: (ll) => {
+				if (filling) {
+					void fillAt(ll);
+					return false;
+				}
 				path = [ll];
 				stroke.setLatLngs(path);
 				return true;
@@ -6613,6 +6661,153 @@ export class MapRenderer {
 		const out = el("span", { cls: "universeview-fill-value", text: String(value) }, wrap);
 		range.addEventListener("input", () => out.setText(range.value));
 		range.addEventListener("change", () => onChange(+range.value));
+		return wrap;
+	}
+
+	/** The picture softened for a fill through texture, kept with the raster it came from. */
+	private soft?: { from: Raster; img: Raster };
+	private softRaster(img: Raster): Raster {
+		if (this.soft?.from !== img) this.soft = { from: img, img: blurRaster(img, 3) };
+		return this.soft.img;
+	}
+
+	/** Land cover from the picture's colours: find each flat colour, say what it is in a review window, then add it. */
+	async importCover() {
+		const raster = await this.rasterForTool("Land cover from colours");
+		if (!raster) return;
+		new CoverImportModal(
+			this.plugin,
+			async (o) => {
+				await new Promise((r) => window.setTimeout(r, 30));
+				return findColourAreas(o.soften ? this.softRaster(raster.img) : raster.img, raster.scale, { tolerance: o.tolerance, keepGreys: true, minShare: 0.002 });
+			},
+			async (rows, replace) => {
+				let cover = replace ? [] : this.coverHere();
+				for (const { kind, area } of rows) cover = applyStroke(cover, kind, area.rings, false, raster.scale * raster.scale * 24);
+				await this.saveMaking(COVER_KEY, writeCover(cover), "Land cover from the map's colours");
+				new Notice(`Added land cover for ${rows.length} colour${rows.length === 1 ? "" : "s"}. Undo takes it off; the brush tidies the edges.`);
+			},
+		).open();
+	}
+
+	/**
+	 * Find all like this: drag a box round one symbol drawn on the map (a mountain, a tree, a castle), and every
+	 * place the picture shows the same is found. Untick false finds, then make them markers or land cover.
+	 */
+	async startSymbols() {
+		const map = this.map;
+		if (!map || !this.toolLayer) return;
+		const raster = await this.rasterForTool("Find all like this");
+		if (!raster) return;
+		this.endMode();
+		const layer = this.toolLayer;
+		const s = this.plugin.settings;
+		let box: { x: number; y: number; w: number; h: number } | undefined;
+		let found: { at: Pt; on: boolean }[] = [];
+		let sensitivity = s.symbolMatch ?? 75;
+		let make = "cover:mountains";
+		let status: HTMLElement | undefined;
+		const marks = L.layerGroup().addTo(layer);
+		let drag: { start: L.LatLng; rect: L.Rectangle } | undefined;
+		const draw = () => {
+			marks.clearLayers();
+			found.forEach((f) => {
+				const c = L.circleMarker(this.pointToLatLng(f.at), { radius: 9, className: "uv-match" + (f.on ? "" : " is-off"), weight: 2 }).addTo(marks);
+				c.on("click", (evt: L.LeafletMouseEvent) => {
+					L.DomEvent.stop(evt);
+					f.on = !f.on;
+					draw();
+				});
+			});
+			const n = found.filter((f) => f.on).length;
+			status?.setText(box ? `${n} found${found.length > n ? ` (${found.length - n} left out)` : ""}` : "Drag a box round one symbol");
+		};
+		const run = () => {
+			if (!box) return;
+			const sc = raster.scale;
+			const t0 = performance.now();
+			const ms = matchTemplate(raster.img, { x: box.x / sc, y: box.y / sc, w: box.w / sc, h: box.h / sc }, sensitivity / 100);
+			console.debug(`UniverseView: matched a ${Math.round(box.w / sc)}×${Math.round(box.h / sc)} symbol in ${Math.round(performance.now() - t0)} ms`);
+			found = ms.map((m) => ({ at: [Math.round(m.at[0] * sc), Math.round(m.at[1] * sc)] as Pt, on: true }));
+			if (!found.length) new Notice("Nothing like it found. Draw the box tight round one symbol, or lower the sensitivity.");
+			draw();
+		};
+		const save = async () => {
+			const pts = found.filter((f) => f.on).map((f) => f.at);
+			if (!box || !pts.length) return void new Notice("Nothing to save yet.");
+			const [what, kind] = make.split(":");
+			if (what === "marker") {
+				await this.saveMaking(MARKERS_KEY, writeMarkers([...this.markersHere(), ...pts.map((at) => ({ kind, at }))]), `Add ${pts.length} markers`);
+				new Notice(`Added ${pts.length} marker${pts.length === 1 ? "" : "s"}. Undo takes them off.`);
+			} else {
+				// A circle round each symbol, joined where they crowd together: a range of peaks becomes one area.
+				// Big enough for neighbours at the usual spacing to touch (capped, so a lone far symbol stays a spot).
+				const size = Math.max(box.w, box.h);
+				const gaps = pts.map((p) => Math.min(...pts.filter((q) => q !== p).map((q) => Math.hypot(q[0] - p[0], q[1] - p[1])))).filter(Number.isFinite).sort((a, b) => a - b);
+				const r = Math.min(size * 4, Math.max(size * 1.1, (gaps[Math.floor(gaps.length / 2)] ?? 0) * 0.6));
+				const shapes = pts.flatMap((p) => brushShape([p], r));
+				const cover = applyStroke(this.coverHere(), kind, shapes, false, r * r);
+				await this.saveMaking(COVER_KEY, writeCover(cover), `Land cover from ${pts.length} symbols`);
+				new Notice(`Made ${COVER_KINDS.find((k) => k.id === kind)?.label.toLowerCase() ?? kind} from ${pts.length} symbol${pts.length === 1 ? "" : "s"}. The brush tidies its edges.`);
+			}
+			this.endMode();
+		};
+		this.beginMode("symbols", (evt) => {
+			if (evt.key === "Escape") this.endMode();
+			else if (evt.key === "Enter") void save();
+			else return;
+			evt.stopPropagation();
+		});
+		map.dragging.disable();
+		this.root.addClass("is-measuring");
+		this.showBanner("Find all like this: drag a box tight round one symbol drawn on the map (a mountain, a tree, a castle) · click a find to leave it out · zoom with the wheel or the + and − buttons", [
+			{ label: "Cancel", run: () => this.endMode() },
+			{ label: "Save", cta: true, run: () => void save() },
+		], (b) => {
+			const controls = el("div", { cls: "universeview-fill-controls" }, b);
+			b.addClass("has-fill-controls");
+			status = el("span", { cls: "universeview-fill-status" }, controls);
+			this.slider(controls, "Sensitivity", "Lower finds more (and more wrongly); higher only near-copies", 50, 95, sensitivity, (v) => {
+				sensitivity = v;
+				s.symbolMatch = v;
+				this.saveSoon();
+				run();
+			});
+			const sel = el("select", { cls: "universeview-fill-select", attr: { "aria-label": "Make them" } }, controls);
+			const cover = sel.appendChild(createEl("optgroup", { attr: { label: "Land cover" } }));
+			for (const k of COVER_KINDS) cover.appendChild(new Option(k.label, `cover:${k.id}`));
+			const markers = sel.appendChild(createEl("optgroup", { attr: { label: "Markers" } }));
+			for (const k of MARKER_KINDS) markers.appendChild(new Option(k.label, `marker:${k.id}`));
+			sel.value = make;
+			sel.addEventListener("change", () => (make = sel.value));
+		});
+		draw();
+		this.onPointer({
+			down: (ll) => {
+				drag = { start: ll, rect: L.rectangle(L.latLngBounds(ll, ll), { className: "universeview-erase-box", weight: 2, dashArray: "6 4", fillOpacity: 0.05, interactive: false }).addTo(layer) };
+				return true;
+			},
+			move: (ll, _pt, _evt, pressed) => {
+				if (pressed && drag) drag.rect.setBounds(L.latLngBounds(drag.start, ll));
+			},
+			up: (ll) => {
+				if (!drag) return;
+				const a = this.fromLatLng(drag.start);
+				const z = this.fromLatLng(ll);
+				drag.rect.remove();
+				drag = undefined;
+				const w = Math.abs(z[0] - a[0]);
+				const h = Math.abs(z[1] - a[1]);
+				// A click (not a box) is left to the finds' own click.
+				if (w < 4 || h < 4) return;
+				box = { x: Math.min(a[0], z[0]), y: Math.min(a[1], z[1]), w, h };
+				run();
+			},
+			cancel: () => {
+				drag?.rect.remove();
+				drag = undefined;
+			},
+		});
 	}
 
 	/** The image's pixels for a detection tool, with the usual notices when they can't be read. */
