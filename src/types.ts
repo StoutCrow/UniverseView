@@ -120,6 +120,9 @@ export interface Scene {
 	places: Ref[];
 	/** Flashbacks and dreams aren't held to the timeline. */
 	flashback: boolean;
+	/** Its `chapter:` (its own number, or the chapter it is part of) and `order:`, as written. */
+	chapter?: unknown;
+	order?: unknown;
 }
 
 export interface Entity {

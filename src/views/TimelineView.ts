@@ -102,6 +102,9 @@ export class TimelineView extends UniverseViewBase {
 							this.update();
 						}, "Only what happened in or under which place?").open(),
 					});
+					list.push({ type: "heading", label: "Story" });
+					list.push({ type: "toggle", label: "Chapter labels", hint: "Each event's chapter (chapter: 3, or a link to its chapter note) before its name", get: () => !!o.chapters, set: (v) => { o.chapters = v; this.update(); } });
+					list.push({ type: "toggle", label: "Story order", hint: "The chapters in reading order above the timeline, each event linked to when it happens. Dashed lines go back in time", get: () => !!o.storyOrder, set: (v) => { o.storyOrder = v; this.update(); } });
 					list.push({ type: "action", label: "Shorter rows (Alt + scroll)", icon: "chevrons-down-up", run: () => this.renderer?.zoomRows(1 / 1.25) });
 					list.push({ type: "action", label: "Taller rows (Alt + scroll)", icon: "chevrons-up-down", run: () => this.renderer?.zoomRows(1.25) });
 					list.push({
