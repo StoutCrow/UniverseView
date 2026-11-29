@@ -7,6 +7,7 @@ import { formatDate, formatDay, formatSpan } from "../dates/parser";
 import { rangeOf } from "../index/EntityIndex";
 import { chainOf, holdingsOf } from "../index/realms";
 import { renamings } from "../index/renames";
+import { chapterLookup, chapterOf, ownChapter, shortChapter, storyChapters, type Chapter } from "../index/chapters";
 import { fitRange } from "./layout";
 import { INSPECT_CLICK, bindHover, cssNumber, el, emptyState, entityColor, icon, iconButton, openEntity, showEntityMenu, svg, svgMarkup, TYPE_ICONS, typeColorVar } from "./common";
 import { drawNation, nameFits } from "./nationbar";
@@ -52,6 +53,10 @@ export interface TimelineOptions {
 	laneOrder?: Partial<Record<TimelineGroup, string[]>>;
 	/** How tall the rows are, as a multiple of the row height in settings. */
 	rowZoom?: number;
+	/** Each event's chapter (`chapter:`) beside its name. */
+	chapters?: boolean;
+	/** A strip above the lanes with the chapters in reading order, each event linked to its place in time. */
+	storyOrder?: boolean;
 }
 
 
@@ -93,6 +98,8 @@ interface Item {
 	meta?: string;
 	/** On a nation's bar: what happened to it, as marks along it. */
 	marks?: HistoryMark[];
+	/** The chapter it is told in (events and story notes). */
+	chapter?: Chapter;
 }
 
 
@@ -128,6 +135,7 @@ export class TimelineRenderer {
 	private bodyEl: HTMLElement;
 	private gridEl: HTMLElement;
 	private lanesEl: HTMLElement;
+	private storyEl: HTMLElement;
 	private cursorEl: HTMLElement;
 	private cursorLabel: HTMLElement;
 	private items: Item[] = [];
@@ -163,6 +171,7 @@ export class TimelineRenderer {
 	) {
 		this.root = el("div", { cls: "universeview-timeline" + (embedded ? " is-embedded" : "") }, container);
 		this.axisEl = el("div", { cls: "universeview-tl-axis" }, this.root);
+		this.storyEl = el("div", { cls: "uv-tl-story" }, this.root);
 		this.bodyEl = el("div", { cls: "universeview-tl-body" }, this.root);
 		this.gridEl = el("div", { cls: "universeview-tl-grid" }, this.bodyEl);
 		this.lanesEl = el("div", { cls: "universeview-tl-lanes" }, this.bodyEl);
@@ -214,6 +223,9 @@ export class TimelineRenderer {
 
 	private eventCats: string[] = [];
 
+	/** Everything with a chapter, including events drawn as marks on a bar. */
+	private told: Item[] = [];
+
 	/** Every category on the timeline (for colours), sorted. */
 	private catOrder: string[] = [];
 
@@ -225,9 +237,11 @@ export class TimelineRenderer {
 	/** Every category on the timeline as it's filtered now (hidden ones too), with how many things are in each, commonest first. */
 	categories(): { id: string; label: string; count: number }[] {
 		const hidden = this.options.hiddenCategories;
+		const told = this.told;
 		this.options.hiddenCategories = undefined;
 		const items = this.collectItems();
 		this.options.hiddenCategories = hidden;
+		this.told = told;
 		const out = new Map<string, { id: string; label: string; count: number }>();
 		for (const it of items) {
 			const [id, label] = this.categoryIn(it);
@@ -378,9 +392,18 @@ export class TimelineRenderer {
 				const file = plugin.app.vault.getAbstractFileByPath(s.path);
 				if (!file) continue;
 				// Not a UniverseView note, so it stands in as a light event-shaped entry.
-				const pseudo = { key: s.path, path: s.path, name: s.name, type: "event", importance: 3, cultures: [], places: s.places, participants: s.cast, leads: [], tags: [], props: {} } as unknown as Entity;
+				const pseudo = { key: s.path, path: s.path, name: s.name, type: "event", importance: 3, cultures: [], places: s.places, participants: s.cast, leads: [], tags: [], props: { chapter: s.chapter, order: s.order } } as unknown as Entity;
 				out.push({ id: `scene:${s.path}`, key: s.path, label: s.name, start: s.date.start, end: s.date.start, point: true, approx: s.date.approx, color: "var(--interactive-accent)", kind: "scene", importance: 3, dateText: `Story: ${formatDate(s.date, cal)}${s.flashback ? " (flashback)" : ""}`, entity: pseudo });
 			}
+		}
+		// The chapter each event and story note is told in.
+		const lookup = chapterLookup(idx.scenes, (n) => {
+			const e = idx.findByName(n);
+			return e && { key: e.key, name: e.name, props: e.props };
+		});
+		for (const it of out) {
+			if (it.kind === "scene") it.chapter = ownChapter({ key: it.key, name: it.label, props: it.entity.props }, lookup);
+			else if (it.kind === "event" && it.entity.props.chapter !== undefined) it.chapter = chapterOf(it.entity.props.chapter, lookup);
 		}
 		// Fog of war: only what the chosen person ever learns about, up to their death.
 		if (options.pov) {
@@ -395,6 +418,8 @@ export class TimelineRenderer {
 		// Organised by category, each takes its category's colour, so the kinds of event read at a glance.
 		if (options.group === "category") for (const it of out) if (it.kind !== "culture") it.color = this.colorOf(this.categoryIn(it)[0]);
 		this.eventCats = eventCategories(idx);
+		// Kept before events become marks on a nation's bar, so story order still finds them.
+		this.told = out.filter((it) => it.chapter);
 		this.attachMarks(out);
 		// Index ids are per-kind, but life events produce two items per person.
 		out.forEach((it, i) => (it.id += ":" + i));
@@ -722,6 +747,7 @@ export class TimelineRenderer {
 		}
 		const rowH = cssNumber(this.root, "--universeview-tl-row-height", 28) * (this.options.rowZoom ?? 1);
 		this.renderAxis();
+		this.renderStory();
 
 		const scrollTop = this.bodyEl.scrollTop;
 		this.lanesEl.empty();
@@ -880,6 +906,69 @@ export class TimelineRenderer {
 	}
 
 	/** Curved arrows from each event to the events it led to, where both are on screen. */
+	/** The chapter an item is told in, before its name, when chapter labels are on. */
+	private chapterBadge(label: HTMLElement, it: Item) {
+		if (!this.options.chapters || !it.chapter) return;
+		label.prepend(el("span", { cls: "uv-tl-chapter", text: shortChapter(it.chapter), attr: { title: `Told in ${it.chapter.label}` } }));
+	}
+
+	/**
+	 * Story order: the chapters in reading order across the top, each event a dot in its chapter, with a line
+	 * down to where it happens on the time axis. Lines that go back before an earlier chapter's events are dashed.
+	 */
+	private renderStory() {
+		const box = this.storyEl;
+		box.empty();
+		box.toggleClass("is-on", !!this.options.storyOrder);
+		if (!this.options.storyOrder) return;
+		const told = this.told;
+		const chapters = storyChapters(told.map((it) => ({ key: it.key, chapter: it.chapter!, start: it.start })));
+		if (!chapters.length) {
+			el("div", { cls: "uv-tl-story-empty", text: "No event has a chapter yet. Give one chapter: 3, or a link to its chapter note." }, box);
+			return;
+		}
+		const W = this.width;
+		const H = 84;
+		const top = 30;
+		const root = svg("svg", { class: "uv-tl-story-svg", width: W, height: H }, box);
+		const lines = svg("g", {}, root);
+		const dots = svg("g", {}, root);
+		const slot = W / chapters.length;
+		// On a narrow timeline only every few chapters are named, so the names don't run together.
+		const every = Math.max(1, Math.ceil(56 / slot));
+		const byId = new Map(told.map((it) => [it.key, it]));
+		chapters.forEach((c, i) => {
+			const cx = (i + 0.5) * slot;
+			if (i) svg("line", { x1: i * slot, x2: i * slot, y1: 6, y2: top + 10, class: "uv-tl-story-sep" }, lines);
+			if (i % every === 0) {
+				const t = svg("text", { x: cx, y: 16, "text-anchor": "middle", class: "uv-tl-story-label" }, dots);
+				t.textContent = shortChapter(c);
+				svg("title", {}, t).textContent = c.label;
+			}
+			const k = c.members.length;
+			const gap = Math.min(10, (slot - 6) / Math.max(1, k));
+			c.members.forEach((m, j) => {
+				const it = byId.get(m.key);
+				if (!it) return;
+				const dx = cx + (j - (k - 1) / 2) * gap;
+				const tx = Math.max(-4, Math.min(W + 4, this.x(it.start)));
+				const mid = (top + H) / 2;
+				const line = svg("path", { d: `M${dx},${top} C${dx},${mid} ${tx},${mid} ${tx},${H}`, class: "uv-tl-story-line" + (m.back ? " is-back" : "") }, lines);
+				line.style.setProperty("--item-color", it.color);
+				const dot = svg("circle", { cx: dx, cy: top, r: 4, class: "uv-tl-story-dot" }, dots);
+				dot.style.setProperty("--item-color", it.color);
+				svg("title", {}, dot).textContent = `${c.label}: ${it.label}, ${it.dateText}${m.back ? " (goes back in time)" : ""}`;
+				dot.addEventListener("click", (evt) => {
+					evt.stopPropagation();
+					// A mark on a bar has no card of its own: it opens, as in an embed.
+					const shown = this.items.find((x) => x.key === it.key);
+					if (this.embedded || !shown) return openEntity(this.plugin, it.key, evt);
+					this.select(shown.id);
+				});
+			});
+		});
+	}
+
 	private renderCauses() {
 		this.lanesEl.querySelector(".universeview-tl-causes")?.remove();
 		if (this.options.causes === false) return;
@@ -1057,7 +1146,7 @@ export class TimelineRenderer {
 			const dot = el("span", { cls: "universeview-tl-dot" }, node);
 				shapeDot(dot, this.shapeIn(it));
 			if (battle) icon(dot, "swords");
-			if (!p.noLabel) el("span", { cls: "universeview-tl-label", text: it.label }, node);
+			if (!p.noLabel) this.chapterBadge(el("span", { cls: "universeview-tl-label", text: it.label }, node), it);
 		} else {
 			node.addClass("is-span");
 			const nation = it.kind === "culture";
@@ -1074,6 +1163,7 @@ export class TimelineRenderer {
 			if (nation) node.addClass("is-nation");
 			if (nation) this.nationBar(bar, p, at.height);
 			const label = p.noLabel || nation ? undefined : el("span", { cls: "universeview-tl-label", text: it.label }, p.labelInside ? bar : node);
+			if (label) this.chapterBadge(label, it);
 			if (p.labelInside && label) {
 				label.addClass("is-inside");
 				// Keep the label readable when the bar starts off-screen to the left.

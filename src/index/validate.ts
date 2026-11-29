@@ -1,6 +1,7 @@
 import type { EntityIndex } from "./EntityIndex";
 import type { Entity, Scene } from "../types";
 import { clashes } from "./whereabouts";
+import { chapterDateClashes, chapterLookup } from "./chapters";
 import { chainLoop, orderProblem } from "./placepath";
 import { aliasCandidate } from "./aliases";
 import { days, haversineKm, kmPerUnit, parseScale, SPEED_KM } from "../render/travel";
@@ -50,7 +51,13 @@ export function placeDistanceKm(index: Pick<EntityIndex, "get">, a: Entity, b: E
  * Story notes against the world: characters who appear before they're born or after they die,
  * and journeys between scenes too fast to be possible (on horseback, in a straight line).
  */
-export function continuity(index: Pick<EntityIndex, "get" | "scenes">, push: Push) {
+export function continuity(index: Pick<EntityIndex, "get" | "scenes"> & Partial<Pick<EntityIndex, "all" | "findByName">>, push: Push) {
+	// Events told in a chapter but happening outside its story-date.
+	const resolve = chapterLookup(index.scenes ?? [], (n) => {
+		const e = index.findByName?.(n);
+		return e && { key: e.key, name: e.name, props: e.props };
+	});
+	for (const c of chapterDateClashes(index.all?.("event") ?? [], index.scenes ?? [], resolve)) push(c.path, c.name, "info", c.message);
 	const byPerson = new Map<string, Scene[]>();
 	for (const s of index.scenes ?? []) {
 		if (s.flashback) continue;

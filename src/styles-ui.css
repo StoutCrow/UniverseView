@@ -425,6 +425,59 @@ button.universeview-ov-tile {
 	width: 15px;
 	height: 15px;
 }
+/* ==== Story order on the timeline ============================================================ */
+
+.uv-tl-story {
+	display: none;
+	flex-shrink: 0;
+	border-bottom: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+}
+.uv-tl-story.is-on {
+	display: block;
+}
+.uv-tl-story-svg {
+	display: block;
+	overflow: visible;
+}
+.uv-tl-story-label {
+	font-size: var(--font-ui-smaller);
+	fill: var(--text-muted);
+}
+.uv-tl-story-sep {
+	stroke: var(--background-modifier-border);
+}
+.uv-tl-story-line {
+	fill: none;
+	stroke: var(--item-color);
+	stroke-opacity: 0.55;
+	stroke-width: 1.5;
+}
+.uv-tl-story-line.is-back {
+	stroke-dasharray: 4 3;
+}
+.uv-tl-story-dot {
+	fill: var(--item-color);
+	stroke: var(--background-primary);
+	stroke-width: 1.5;
+	cursor: pointer;
+}
+.uv-tl-story-empty {
+	padding: var(--size-4-2) var(--size-4-3);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.uv-tl-chapter {
+	display: inline-block;
+	margin-right: var(--size-4-1);
+	padding: 0 var(--size-4-1);
+	border-radius: var(--uv-r-sm);
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: 0.85em;
+	font-variant-numeric: tabular-nums;
+}
+
 /* ==== Coats of arms ========================================================================== */
 
 .uv-arms {

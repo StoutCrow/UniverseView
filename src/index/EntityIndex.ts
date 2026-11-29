@@ -203,7 +203,7 @@ export class EntityIndex extends Events {
 			let places = refsOf(SCENE_PLACE_KEYS);
 			if (!places.length && self?.type === "event") places = self.places;
 			const flag = asText(fm.flashback ?? fm.dream ?? fm["out-of-time"]).toLowerCase();
-			out.push({ path: file.path, name: file.basename, date, cast, places, flashback: flag === "true" || flag === "yes" });
+			out.push({ path: file.path, name: file.basename, date, cast, places, flashback: flag === "true" || flag === "yes", chapter: fm.chapter, order: fm.order });
 		}
 		return out.sort((a, b) => a.date.start - b.date.start);
 	}
