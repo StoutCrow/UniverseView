@@ -17,6 +17,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Its own module**: switched off in the dashboard, no shield is drawn anywhere.
 - **Credits and licences**: the code is Armoria's (MIT). Each charge picture keeps its own licence (CC0, CC BY, CC BY-SA, CC BY-NC-SA, Free Art License), credited in the editor and listed in `docs/armoria-charges.md`; many detailed ones (from WappenWiki) are for non-commercial use only. Left out: Armoria's Middle-earth shields, the charges under the GNU FDL, one with no licence, and inscriptions (they need web fonts).
 
+### The forge (the arms and flag editor, rebuilt)
+- **Pictures, not dropdowns**: the design large on the left; beside it its layers as pictures (shield, field, division, each ordinary and charge, then *Divide*, *Ordinary* and *Charge* to add one). Pick a layer and choose from picture tiles (shield shapes, divisions, lines, ordinaries, where a charge stands) and round tincture swatches grouped as metals, colours and stains, plus your own colour. Patterns (ermine, vair, chequy…) are tiles too.
+- **On the shield itself**: click a charge to pick it; drag it to move it to another place.
+- **Export**: the forge's export button saves the design as SVG or PNG in a folder of the vault (or copies the SVG); the *Coats of arms* and *Flags* pages save every design at once, with a *Credits* note listing who drew each charge. Exported SVGs carry their credits inside. Folder and PNG size: *Settings › Realms & tiers › Coats of arms and flags*.
+- **Two looks**: the forge follows *Tool panels*: game style (ink or parchment) or Obsidian style.
+
 ### Flags
 - **A flag for every realm** (*Societies › Flags*): designed in the same editor as coats of arms, on a flag's shape (flag, banner, gonfalon, pennon, pennant, guidon, dovetail), and kept in `flag-coa`. Realms that are societies and the top lands of the realm tree (a place like England) both fly one.
 - A realm's flag stands for it on its timeline bar, its hover card and the inspector (its coat of arms if it has no flag); houses keep showing their arms. The edit form and the New note window (for a realm) have a *Flag* row.

@@ -328,6 +328,9 @@ export interface UniverseViewSettings {
 	fillTolerance?: number;
 	/** How the map's tools are shown: "hud" (unset) docks them on the map as game-style panels; "plain" keeps Obsidian-style bars. */
 	mapToolStyle?: "hud" | "plain";
+	/** Where exported coats of arms and flags go (unset: UniverseView/Emblems), and a PNG's size in pixels (unset: 1024). */
+	armsExportFolder?: string;
+	armsExportSize?: number;
 	/** The game-style panels' tone: dark ink (unset) or light parchment. */
 	mapHudTone?: "ink" | "parchment";
 	/** Map making's Find all like this: how alike a symbol must be (50 loose … 95 near-copies). */

@@ -47,6 +47,10 @@ Give any house (or other society) a coat of arms, drawn with [Armoria](https://g
 - **Switching them off**: turn the *Coats of arms* module off on the dashboard and no shield is drawn anywhere.
 - **Licences**: the charge pictures keep their own licences, shown under each design and listed in [docs/armoria-charges.md](docs/armoria-charges.md). Many detailed ones (from WappenWiki) are for non-commercial use only: fine for your own world, not for a book you sell.
 
+### The forge
+
+The arms and flag editor works with pictures rather than dropdowns: the design large on the left, its layers as pictures beside it, and the chosen layer's choices as tiles (shapes, divisions, lines, ordinaries, places) and tincture swatches, with your own colour too. Click a charge on the shield to pick it, and drag it to move it. **Export** saves the design as SVG or PNG in the vault (*Settings › Realms & tiers › Coats of arms and flags* sets the folder and size), and the *Coats of arms* and *Flags* pages save them all at once, with a *Credits* note for the charges' artists. It follows the *Tool panels* look: game style (ink or parchment) or Obsidian style.
+
 ### Flags
 
 Turn on the *Flags* module, then open *Societies › Flags*: every realm (a society of that kind, or a land at the top of the realm tree) with its flag. Click one to design it in the same editor as coats of arms, on a flag's shape (flag, banner, gonfalon, pennon, pennant, guidon or dovetail). The flag is kept in `flag-coa` and shows on the realm's timeline bar, hover card and inspector. The edit form's *Appearance* group and the New note window (for a realm) have a *Flag* row too.

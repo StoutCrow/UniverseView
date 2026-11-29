@@ -25,6 +25,7 @@ import { inflateRaw } from "../src/armoria/inflate";
 import { applyStroke, coverSummary, labelHeight, labelLine, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers } from "../src/index/mapmaking";
 import { ringArea } from "../src/index/geometry";
 import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
+import { chargeAt, emblemFileName, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import * as fs from "fs";
 import * as zlib from "zlib";
 import * as crypto from "crypto";
@@ -2274,6 +2275,20 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([guessCover([60, 130, 60]), guessCover([220, 190, 120]), guessCover([140, 130, 120]), guessCover([240, 245, 248]), guessCover([90, 140, 210]), guessCover([30, 80, 40])], ["forest", "desert", "mountains", "ice", undefined, "jungle"], "image reading: flat colours guess their land cover");
 	const greys = findColourAreas({ width: 40, height: 20, data: Uint8ClampedArray.from(Array.from({ length: 800 }, (_, p) => (p % 40 < 20 ? [140, 130, 120, 255] : [60, 130, 60, 255])).flat()) }, 1, { keepGreys: true });
 	eq(greys.length, 2, "image reading: colour areas for land cover keep grey mountains");
+}
+{
+	// The forge: clicks on the picture find charges and places; exported files get safe names and carry their credits.
+	const coa = { t1: "azure", shield: "heater", charges: [{ charge: "lionRampant", t: "or", p: "e", size: 1 }, { charge: "mullet", t: "argent", p: "abc", size: 0.5 }] };
+	const [vx, vy, w, h] = viewBoxOf(coa);
+	eq([w, h], [200, 200], "forge: a heater's picture is 200 units square");
+	const mid = toShield(coa, 0.5, 0.5);
+	eq([Math.round(mid[0]), Math.round(mid[1])], [Math.round(vx + w / 2), Math.round(vy + h / 2)], "forge: the middle of the picture is the middle of the shield");
+	const places = placesOf("heater");
+	eq([chargeAt(coa, places.e[0] + 5, places.e[1]), chargeAt(coa, places.c[0], places.c[1] + 3), chargeAt(coa, places.g[0], places.g[1])], [0, 1, -1], "forge: a click finds the lion in the middle, a star in chief, nothing in base");
+	eq([nearestPlace("heater", places.f[0] + 4, places.f[1] - 3), nearestPlace("heater", places.e[0], places.e[1])], ["f", "e"], "forge: a dropped charge lands on the nearest place");
+	eq([emblemFileName("House of York", "arms", "svg"), emblemFileName("A/B: C?", "flag", "png"), emblemFileName("  ", "arms", "png")], ["House of York arms.svg", "A-B- C- flag.png", "Untitled arms.png"], "forge: exported file names are safe");
+	const svgOut = withCredits('<svg viewBox="0 0 1 1"><g/></svg>', ["Lion: someone, CC BY"]);
+	eq([svgOut.startsWith('<svg viewBox="0 0 1 1"><desc>'), svgOut.includes("CC BY"), withCredits("<svg/>", [])], [true, true, "<svg/>"], "forge: an exported SVG carries its charges' credits");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
