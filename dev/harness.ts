@@ -14,7 +14,7 @@ import { validate } from "../src/index/validate";
 import * as trace from "../src/render/trace";
 import * as relations from "../src/ui/relations";
 import * as website from "../src/ui/website";
-import { saveArmsPicture } from "../src/ui/armoria";
+import { saveArmsPicture } from "../src/ui/arms";
 import { renderCoa } from "../src/armoria/render";
 import { generate } from "../src/armoria/generate";
 

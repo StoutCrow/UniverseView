@@ -10,9 +10,8 @@ import { storyPrompts } from "../index/prompts";
 import { CATEGORY_KEYS, kindLabel, linkTarget } from "../index/reader";
 import { settingWords } from "../index/worldsetting";
 import { KindSuggest, kindsFor } from "./kindpicker";
-import { cultureColor, el, icon, importanceControl, openEntity } from "../render/common";
-import { armsChoice, armsProps, readArms } from "../render/heraldry";
-import { ARMS_MODULE, ArmsModal, armsFields } from "./arms";
+import { el, icon, importanceControl, openEntity } from "../render/common";
+import { ARMS_MODULE, armsOf, drawArms, editArms } from "./arms";
 import { LinkList } from "./CreateEntityModal";
 import { REL_KINDS, presetKinds, relKind, REL_GROUP_ORDER, relGroup } from "../index/relkinds";
 import { DEMONYM_KEYS, RULER_TITLE_KEYS, realmWords } from "../index/realmwords";
@@ -376,14 +375,11 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		importanceControl(imp.controlEl, e.importance, (v) => changes.set(impKey, v));
 		new Setting(more).setName("Colour").setDesc(e.color ? "Its own colour" : "From its type or group; pick one to give it its own").addColorPicker((c) => c.setValue(e.color ?? "#7c5cff").onChange((v) => changes.set(colKey, v))).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Use the default colour").onClick(() => changes.set(colKey, "")));
 		for (const k of Object.keys(fm)) if (/^arms[-_]/i.test(k)) used.add(k);
-		if (e.type === "culture" && p.moduleOn(ARMS_MODULE) && (groupKind(p, e) === "house" || readArms(e.props))) {
-			new Setting(more).setName("Coat of arms").setDesc("A shield drawn from these choices, shown on its bars, cards and here. An automatic field takes its colour.").setHeading();
-			armsFields(more, armsChoice(e.props), e.color ?? cultureColor(p, e.key), (c) => {
-				for (const [k, v] of Object.entries(armsProps({ division: "plain", ...c }))) changes.set(k, v);
-			});
-			// A full design, from Armoria or a picture: the arms window holds it.
-			new Setting(more).setName("Full design").setDesc(readArms(e.props)?.image ? "A picture of the arms is drawn instead of this shield." : "Detailed arms drawn in Armoria, or a picture of them.")
-				.addButton((b) => b.setButtonText("Open…").onClick(() => new ArmsModal(p, e).open()));
+		if (e.type === "culture" && p.moduleOn(ARMS_MODULE) && (groupKind(p, e) === "house" || armsOf(p, e))) {
+			const shown = armsOf(p, e);
+			const row = new Setting(more).setName("Coat of arms").setDesc(shown ? "Shown on its bars, cards, hover card and here." : "A shield for its bars and cards, designed in the arms editor.");
+			if (shown) drawArms(row.controlEl, shown, { width: 36, cls: "uv-arms-inline" });
+			row.addButton((b) => b.setButtonText(shown ? "Edit…" : "Design…").onClick(() => editArms(p, e)));
 		}
 		const iconRow = new Setting(more).setName("Icon").setDesc("A lucide icon name or an emoji, for map pins and cards");
 		const preview = el("span", { cls: "universeview-qe-icon-preview" }, iconRow.controlEl);

@@ -6,7 +6,7 @@ import { spacedLabels, yearTicks } from "../dates/calendars";
 import { PanZoom } from "./panzoom";
 import { bindHover, cultureColor, el, emptyState, entityColor, iconButton, openEntity, resourceUrl, showEntityMenu, svg } from "./common";
 import { pickLogo } from "../ui/suggest";
-import { ArmsModal, armsOf, drawArms } from "../ui/arms";
+import { armsOf, drawArms, editArms } from "../ui/arms";
 
 export interface HousesOptions {
 	folder?: string;
@@ -249,7 +249,7 @@ export class HousesRenderer {
 		logoBox.addEventListener("click", (evt) => {
 			evt.stopPropagation();
 			if (this.pz.justPanned) return;
-			if (arms) new ArmsModal(this.plugin, h).open();
+			if (arms) editArms(this.plugin, h);
 			else pickLogo(this.plugin, h.key);
 		});
 		const name = svg("text", { x: 70, y: band.y + 26, class: "universeview-house-name" }, g);

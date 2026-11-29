@@ -18,7 +18,7 @@ import { baseFor, baseMap, baseRoot } from "../src/index/bases";
 import { chargeCredit, isTincture, normalizeCoa, renderCoa } from "../src/armoria/render";
 import { generate } from "../src/armoria/generate";
 import { chapterDateClashes, chapterLookup, chapterOf, numberIn, ownChapter, shortChapter, storyChapters, type ChapterNote } from "../src/index/chapters";
-import { CHARGES, TINCTURES, armoriaUrl, armsChoice, armsProps, armsShapes, contrastOf, isLight, nearestTincture, readArms, readCoa, tincture, toCoa } from "../src/render/heraldry";
+import { CHARGES, TINCTURES, contrastOf, isLight, nearestTincture, readArms, tincture, toCoa } from "../src/render/heraldry";
 import { PLACE_KINDS, PLACE_ROLES, PLACE_STATUSES, STATUS_ICONS, defaultKindsText, setPlaceTraits, groupOfKind, knownKindsText, normaliseKind, resolvePlace, styleKeyOf, usualSize } from "../src/index/placekinds";
 import { ROW_FORMATS, holdersProperty, readHolders, readOccupied, readSides, readTransfers, victorsOf } from "../src/index/periods";
 import { checkBorders, withoutCorners } from "../src/index/bordercheck";
@@ -2114,18 +2114,13 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const pale = readArms({ "arms-field": "or", "arms-division": "per pale", "arms-charge": "a lion", "arms-charge-color": "sable" })!;
 	eq([pale.field, pale.field2 !== pale.field, pale.field2, pale.charge, pale.chargeColour], [TINCTURES.or, true, TINCTURES.gules, "lion", TINCTURES.sable], "arms: a divided field's second half differs from the first; colour and color both read");
 	eq([isLight("#f1efe9"), isLight("#1f1f22"), isLight("hsl(40, 80%, 75%)"), isLight("hsl(220, 60%, 30%)"), contrastOf(TINCTURES.argent)], [true, false, true, false, TINCTURES.sable], "arms: light and dark fields");
-	const shapes = armsShapes(pale);
-	eq([shapes[0].attrs.fill, shapes[1].attrs.fill, shapes.length > 3], [TINCTURES.or, TINCTURES.gules, true], "arms: the field, then its second half, then the charge");
-	eq([armsShapes(plain!).length, ...CHARGES.filter((c) => c !== "none").map((c) => armsShapes({ ...plain!, charge: c }).length > 1)], [1, true, true, true, true, true, true, true, true], "arms: every charge draws something; none draws only the field");
-	eq(armsProps({ field: "gules", charge: "" }), { "arms-field": "gules", "arms-charge": "" }, "arms: choices become properties, automatic removes one");
+	// Older simple arms become an Armoria design, which is what is drawn: every charge reads and draws.
+	eq([toCoa(plain!).t1, toCoa({ ...plain!, field: "#3a6b8c" }).t1, ...CHARGES.map((c) => renderCoa(toCoa({ ...plain!, charge: c })).length > 0)], ["azure", "#3a6b8c", true, true, true, true, true, true, true, true, true], "arms: the older simple arms all draw through Armoria, keeping the house's own colour");
 	// Armoria: UniverseView's arms as its design, and its design read back.
 	eq([nearestTincture(TINCTURES.vert), nearestTincture("#c01010"), nearestTincture("#f8f8f0"), nearestTincture("hsl(220, 60%, 30%)")], ["vert", "gules", "argent", "azure"], "armoria: the nearest heraldic tincture");
 	eq(toCoa(pale), { t1: "or", shield: "heater", division: { division: "perPale", t: "gules", line: "straight" }, charges: [{ charge: "lionRampant", t: "sable", p: "e", size: 1.5 }] }, "armoria: a divided field and a charge");
 	eq([toCoa({ ...plain!, charge: "saltire" }).ordinaries, toCoa({ ...plain!, charge: "star", division: "quarterly" }).division], [[{ ordinary: "saltire", t: "or" }], { division: "perCross", t: "argent", line: "straight" }], "armoria: crosses are ordinaries, quarterly is per cross");
-	eq([readCoa('{"t1":"gules"}'), readCoa({ t1: "or" }), readCoa("not json"), readCoa('{"x":1}')], [{ t1: "gules" }, { t1: "or" }, undefined, undefined], "armoria: a kept design reads back");
-	eq(armoriaUrl({ t1: "gules" }), "https://azgaar.github.io/Armoria/?coa=%7B%22t1%22%3A%22gules%22%7D", "armoria: the editor opened on a design");
 	eq([readArms({ "arms-image": "[[Tudor arms.svg]]" })?.image, readArms({ "arms-image": "![[a.png|40]]" })?.image], ["Tudor arms.svg", "a.png"], "armoria: a picture of the arms, by link");
-	eq(armsChoice({ "arms-field": "#b8282e", "arms-division": "per fess", "arms-charge-colour": "white" }), { field: "gules", field2: "", division: "per-fess", charge: "none", chargeColour: "argent" }, "arms: properties read back as the form's choices");
 }
 {
 	// The story's order: chapters read from numbers, links and names, and lined up in reading order.

@@ -7,7 +7,7 @@ import { tierLabel } from "../index/realms";
 import { TYPE_ICONS, TYPE_LABELS, copyLink, el, entityColor, glyph, icon, openEntity, resourceUrl } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { isFolderNote } from "./foldernotes";
-import { ArmsModal, armsOf, drawArms } from "./arms";
+import { armsOf, drawArms, editArms } from "./arms";
 import { changeNoteIcon, noteIcons } from "./icons";
 
 const YEAR = 365.25;
@@ -35,7 +35,7 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 	const arms = armsOf(p, e);
 	const pic = el("div", { cls: "uv-id-pic" + (arms ? " has-arms" : ""), attr: { "aria-label": arms ? "Change its coat of arms" : "Change its icon", role: "button" } }, box);
 	pic.addEventListener("click", () => {
-		if (arms) return new ArmsModal(p, e).open();
+		if (arms) return editArms(p, e);
 		const f = p.app.vault.getAbstractFileByPath(e.path);
 		if (f instanceof TFile) changeNoteIcon(p, f);
 	});
