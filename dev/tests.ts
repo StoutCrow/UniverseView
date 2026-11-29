@@ -22,6 +22,8 @@ import { inventLanguage } from "../src/language/invented";
 import { namesInStyle, readStyle, styleProps } from "../src/language/style";
 import { CHARGE_NAMES, chargeText } from "../src/armoria/charges/index";
 import { inflateRaw } from "../src/armoria/inflate";
+import { applyStroke, coverSummary, labelHeight, labelLine, markerLink, readCover, readLabels, readMarkers, writeCover, writeLabels, writeMarkers } from "../src/index/mapmaking";
+import { ringArea } from "../src/index/geometry";
 import * as fs from "fs";
 import * as zlib from "zlib";
 import * as crypto from "crypto";
@@ -2210,6 +2212,31 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([inv.length, new Set(inv).size, inv.every((n) => n.length >= 3 && n.length <= 30)], [8, 8, true], "languages: an invented language makes different names");
 	eq([readStyle({ naming: "Elven" }), readStyle({ naming: "invented", "naming-seed": 9 }), readStyle({ naming: "Klingon" }), readStyle({})], [{ kind: "list", base: elven }, { kind: "invented", seed: 9 }, null, null], "languages: a note's style reads back");
 	eq([styleProps({ kind: "list", base: elven }), styleProps(null)], [{ naming: "Elven", "naming-seed": null }, { naming: null, "naming-seed": null }], "languages: a style writes as properties");
+}
+{
+	// Map making: land cover strokes, lettering lines, and the three frontmatter lists reading back.
+	const sq = (x: number, y: number, s: number): [number, number][] => [[x, y], [x + s, y], [x + s, y + s], [x, y + s]];
+	let cover = applyStroke([], "forest", [sq(0, 0, 10)], false);
+	cover = applyStroke(cover, "forest", [sq(5, 0, 10)], false);
+	eq([cover.length, cover[0].kind, Math.round(ringArea(cover[0].ring))], [1, "forest", 150], "map making: two touching forest strokes become one area");
+	cover = applyStroke(cover, "desert", [sq(12, 0, 10)], false);
+	const area = (k: string) => Math.round(cover.filter((a) => a.kind === k).reduce((s, a) => s + ringArea(a.ring), 0));
+	eq([area("forest"), area("desert")], [120, 100], "map making: painting desert over forest takes it off the forest");
+	cover = applyStroke(cover, "forest", [sq(3, 3, 4)], true);
+	eq([cover.find((a) => a.kind === "forest")?.holes.length, area("desert")], [1, 100], "map making: rubbing out the middle leaves a hole");
+	eq(applyStroke(cover, "forest", [sq(100, 100, 1)], true, 0).length, cover.length, "map making: rubbing out nothing changes nothing");
+	const back = readCover(writeCover(cover));
+	eq([back.length, back.find((a) => a.kind === "forest")?.holes.length], [cover.length, 1], "map making: land cover reads back with its holes");
+	eq(readCover([{ kind: "lava", points: "0,0 1,0 1,1" }, { kind: "forest", points: "0,0 1,0" }, "junk", { kind: "Forest", points: "0,0 4,0 4,4" }]).map((a) => a.kind), ["forest"], "map making: unknown kinds and broken areas are skipped");
+	eq(labelLine([[10, 5], [0, 0]], 4), [[0, 0], [10, 5]], "map making: a label drawn right to left still reads left to right");
+	eq(labelLine([[5, 5]], 4), [[3, 5], [7, 5]], "map making: a one-click label is a level line");
+	const curved = labelLine([[0, 0], [5, 5], [10, 0]], 1);
+	eq([curved[0], curved[curved.length - 1], curved.length > 3], [[0, 0], [10, 0], true], "map making: a label's line is smoothed, ends kept");
+	eq([labelHeight({ kind: "sea", size: 1 }, 1000) > labelHeight({ kind: "river", size: 1 }, 1000), labelHeight({ kind: "nope", size: 2 }, 1000)], [true, 22], "map making: seas letter larger than rivers; unknown kinds are other names");
+	eq(readLabels(writeLabels([{ kind: "sea", text: "The Narrow Sea", points: [[1, 2], [3, 4]], size: 1.6 }])), [{ kind: "sea", text: "The Narrow Sea", points: [[1, 2], [3, 4]], size: 1.6 }], "map making: labels read back");
+	eq(readMarkers([...writeMarkers([{ kind: "ruin", at: [10, 20], name: "Old Keep", note: "[[Old Keep]]" }]), { kind: "volcano", at: "1,1" }, { kind: "mine" }]), [{ kind: "ruin", at: [10, 20], name: "Old Keep", note: "[[Old Keep]]" }, { kind: "other", at: [1, 1] }], "map making: markers read back; unknown kinds are other; no place, no marker");
+	eq([markerLink("[[Old Keep|the keep]]"), markerLink("Old Keep"), markerLink("")], ["Old Keep", "Old Keep", undefined], "map making: a marker's note link");
+	eq(coverSummary(cover).map((x) => x.kind.id), ["forest", "desert"], "map making: the legend lists kinds present, in their order");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

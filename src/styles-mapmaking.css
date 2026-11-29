@@ -1,0 +1,55 @@
+/* ---- Map making: land cover, names, markers (index/mapmaking.ts, render/mapmaking.ts) ----
+   Everything drawn on the map uses fixed inks with a paper halo: it sits on the user's own picture,
+   which is the same in light and dark mode. Only the chrome (banner, key) follows the theme. */
+
+/* Land cover: the pattern (wash and symbols) is set on the path; its edge is a soft line of its colour. */
+.uv-cover { stroke: var(--cover-color); stroke-opacity: 0.45; stroke-width: 1; }
+
+/* Names: lettering in the picture's own units, so it grows with the map like printed names. */
+.leaflet-uv-lettering-pane { z-index: 445; pointer-events: none; }
+.uv-lettering { overflow: visible; pointer-events: none; }
+.uv-lettering.is-hidden { display: none; }
+.uv-letter {
+	font-family: var(--universeview-font-map, Georgia, serif);
+	fill: #2d2418;
+	stroke: rgba(250, 244, 230, 0.75);
+	stroke-width: 0.14em;
+	paint-order: stroke;
+	stroke-linejoin: round;
+	pointer-events: visiblePainted;
+	cursor: context-menu;
+}
+.is-tool .uv-letter { pointer-events: none; }
+.uv-lettering.kind-sea .uv-letter { font-style: italic; fill: #1f4a66; stroke: rgba(235, 242, 246, 0.6); letter-spacing: 0.3em; }
+.uv-lettering.kind-range .uv-letter { text-transform: uppercase; font-weight: 600; fill: #4a3a28; letter-spacing: 0.4em; }
+.uv-lettering.kind-region .uv-letter { text-transform: uppercase; fill: #3a2f24; letter-spacing: 0.3em; }
+.uv-lettering.kind-forest .uv-letter { font-style: italic; fill: #234d22; letter-spacing: 0.1em; }
+.uv-lettering.kind-river .uv-letter { font-style: italic; fill: #1f4a66; letter-spacing: 0.1em; }
+
+/* Markers: an icon in a small paper badge, its name beside it. */
+.uv-marker-wrap { background: none; border: none; }
+.uv-marker { position: absolute; transform: translate(-11px, -11px); display: flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
+.uv-marker-badge { width: 22px; height: 22px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #f6efe0; color: #3b3226; border: 1px solid rgba(59, 50, 38, 0.7); }
+.uv-marker-badge svg { width: 13px; height: 13px; stroke-width: 2; }
+.uv-marker-name { font-family: var(--universeview-font-map, Georgia, serif); font-size: 12px; color: #2d2418; text-shadow: 0 0 2px #faf4e6, 0 0 3px #faf4e6; }
+.is-zoomed-out .uv-marker-name { display: none; }
+.is-tool .uv-marker { pointer-events: none; }
+
+/* Borders between cultures or faiths: a dark ink line round each group's lands. */
+.uv-group-edge { stroke: #2d2418; stroke-opacity: 0.75; stroke-width: 2.5; stroke-dasharray: 7 3; fill: none; }
+
+/* The tool banners' kind pickers: a wrapping grid, so ten kinds fit a phone. */
+.uv-making-kinds { order: 4; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 2px 4px; padding: 6px 0 2px; border-top: 1px solid var(--background-modifier-border); }
+.uv-making-kind { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: var(--uv-r-md); background: transparent; box-shadow: none; color: inherit; font-size: var(--font-ui-small); }
+.uv-making-kind.is-active { background: var(--background-primary); color: var(--text-normal); }
+.uv-making-kind .uv-marker-badge { width: 18px; height: 18px; }
+.uv-making-kind .uv-marker-badge svg { width: 11px; height: 11px; }
+.uv-making-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--cover-color); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+
+/* The map key's extra sections: land colours by culture or faith, and land cover. */
+.uv-key-section { padding: 4px 0 2px; border-top: 1px solid var(--background-modifier-border); margin-top: 4px; }
+.uv-key-title { padding: 2px 6px; color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); }
+.universeview-legend.is-collapsed .uv-key-section { display: none; }
+.universeview-legend-row.is-static { display: flex; align-items: center; gap: 8px; padding: 2px 6px; }
+.universeview-legend-swatch.is-land, .universeview-legend-swatch.is-cover { border-radius: 3px; }
+.universeview-legend-swatch.is-cover { opacity: 0.8; }

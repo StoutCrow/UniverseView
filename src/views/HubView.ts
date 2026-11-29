@@ -6,6 +6,7 @@ import { el, icon } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { dragToReorder } from "../ui/cardlayout";
 import { ARMS_MODULE, FLAGS_MODULE, renderArmsGallery, renderFlagsGallery } from "../ui/arms";
+import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { LANGUAGES_MODULE, renderLanguages } from "../ui/languages";
 import { PORTRAITS_MODULE, renderPortraits } from "../ui/portraits";
 import { renderWorldStats } from "../render/stats";
@@ -49,6 +50,8 @@ interface HubModule {
 	draw?: (host: HTMLElement, hub: HubView) => void;
 	/** Lives in Obsidian's sidebar, not on a tab here. */
 	sidebar?: boolean;
+	/** Adds to other pages (tools and layers), with no tab of its own: only its switch in the Modules list. */
+	tabless?: boolean;
 	/** Always there: can't be switched off. */
 	fixed?: boolean;
 	/** A mode of another module: no tab of its own while that one's on. */
@@ -123,6 +126,7 @@ export const HUB_SECTIONS: HubSection[] = [
 	{
 		id: "places", name: "Places", icon: "map", modules: [
 			{ id: VIEW_MAP, name: "Map", icon: "map", desc: "Places, territories and journeys.", view: (l, p) => new MapView(l, p) },
+			{ id: MAPMAKING_MODULE, name: "Map making", icon: "trees", desc: "On image maps: paint land cover (forest, desert, mountains…), name seas and ranges, and place markers for ruins, mines and shrines.", tabless: true },
 		],
 	},
 	{
@@ -392,7 +396,7 @@ export class HubView extends ItemView {
 	}
 
 	private visible(s: HubSection): HubModule[] {
-		return s.modules.filter((m) => !m.sidebar && (m.fixed || this.plugin.moduleOn(m.id)));
+		return s.modules.filter((m) => !m.sidebar && !m.tabless && (m.fixed || this.plugin.moduleOn(m.id)));
 	}
 
 	private activePane() {

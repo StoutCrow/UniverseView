@@ -876,7 +876,7 @@ export default class UniverseViewPlugin extends Plugin {
 		}
 		await this.saveSettings();
 		// Coats of arms show in many views: redraw them all.
-		if (id === "arms" || id === "flags") this.index.trigger("changed");
+		if (id === "arms" || id === "flags" || id === "mapmaking") this.index.trigger("changed");
 	}
 
 	/** Opens the file tree in the left sidebar, beside Obsidian's own. */
@@ -1627,6 +1627,12 @@ export default class UniverseViewPlugin extends Plugin {
 				await this.editFrontmatter(mf, (front) => {
 					if (Array.isArray(front.annotations)) {
 						front.annotations = (front.annotations as Record<string, unknown>[]).map((a) => (typeof a?.points === "string" ? { ...a, points: writePoints(readPoints(a.points).map(fix)) } : a));
+					}
+					// Map making's land cover, names and markers.
+					const move = (v: unknown) => (typeof v === "string" ? writePoints(readPoints(v).map(fix)) : v);
+					for (const key of ["land-cover", "map-labels", "markers"]) {
+						if (!Array.isArray(front[key])) continue;
+						front[key] = (front[key] as Record<string, unknown>[]).map((a) => (a && typeof a === "object" ? { ...a, ...("points" in a ? { points: move(a.points) } : {}), ...("at" in a ? { at: move(a.at) } : {}), ...(Array.isArray(a.holes) ? { holes: a.holes.map(move) } : {}) } : a));
 					}
 					if (newSize) front["image-size"] = newSize;
 				});
