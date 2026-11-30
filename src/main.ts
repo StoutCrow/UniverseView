@@ -24,6 +24,8 @@ import { DEFAULT_REGION_WORDS, realmTree, setTierNames, tierWords, tierWordsWith
 import { absorbGaps, untangle } from "./index/merge";
 import { BUILT_IN_PRESETS, applyLook, type MapPreset } from "./ui/mappresets";
 import { WhatsNewModal } from "./ui/WhatsNew";
+import { WelcomeVideoModal } from "./ui/Welcome";
+import { INTRO_VIDEO_ID, shouldShowIntro } from "./index/intro";
 import { TourModal } from "./ui/Tour";
 import { relativeMenu } from "./ui/AddRelatives";
 import { compareVersions } from "./index/changelog";
@@ -354,7 +356,15 @@ export default class UniverseViewPlugin extends Plugin {
 		const seen = this.settings.lastSeenVersion;
 		if (seen === running) return;
 		this.settings.lastSeenVersion = running;
+		// The welcome video comes first; the tour or What's new opens when it closes, never on top of it.
+		// Marked seen now, so a crash or a reload can't show it twice.
+		const video = shouldShowIntro({ seen: this.settings.introVideoSeen, showVideo: this.settings.showIntroVideo, showWhatsNew: this.settings.showWhatsNew, before: seen });
+		if (video) this.settings.introVideoSeen = INTRO_VIDEO_ID;
 		void this.saveSettings();
+		const then = (open: () => void, delay: number) => {
+			if (video) window.setTimeout(() => new WelcomeVideoModal(this, open).open(), delay);
+			else window.setTimeout(open, delay);
+		};
 		// A first install opens the dashboard, whose Home page shows the ways to begin.
 		if (!seen) {
 			const tour = this.settings.tourSeen === false;
@@ -365,11 +375,13 @@ export default class UniverseViewPlugin extends Plugin {
 			this.app.workspace.onLayoutReady(() => {
 				void this.activateView(VIEW_HUB, {});
 				// A moment after the dashboard, so the look you try on is the one behind the window.
-				if (tour) window.setTimeout(() => new TourModal(this).open(), 800);
+				then(() => { if (tour) new TourModal(this).open(); }, 800);
 			});
+			return;
 		}
-		if (!seen || this.settings.showWhatsNew === false || compareVersions(running, seen) <= 0) return;
-		this.app.workspace.onLayoutReady(() => window.setTimeout(() => new WhatsNewModal(this, seen).open(), 1500));
+		const news = this.settings.showWhatsNew !== false && compareVersions(running, seen) > 0;
+		if (!news && !video) return;
+		this.app.workspace.onLayoutReady(() => then(() => { if (news) new WhatsNewModal(this, seen).open(); }, 1500));
 	}
 
 	onunload() {
@@ -1943,6 +1955,12 @@ export default class UniverseViewPlugin extends Plugin {
 			name: "What's new (version history)",
 			icon: "scroll-text",
 			callback: () => new WhatsNewModal(this).open(),
+		});
+		this.addCommand({
+			id: "watch-trailer",
+			name: "Watch the trailer",
+			icon: "clapperboard",
+			callback: () => new WelcomeVideoModal(this).open(),
 		});
 		this.addCommand({
 			id: "tour",

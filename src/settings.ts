@@ -310,6 +310,10 @@ export interface UniverseViewSettings {
 	lastSeenVersion?: string;
 	/** Show What's new after an update. */
 	showWhatsNew?: boolean;
+	/** The welcome video already shown (`INTRO_VIDEO_ID`), so each trailer is shown once. */
+	introVideoSeen?: string;
+	/** False: no welcome video when UniverseView starts. */
+	showIntroVideo?: boolean;
 	/** Map looks saved by the user (Settings → Maps & realms → Map look → Look presets). */
 	mapPresets?: import("./ui/mappresets").MapPreset[];
 	/** Fill tool: by ground (all the land or water joined to the click) or by the picture's colour. */
