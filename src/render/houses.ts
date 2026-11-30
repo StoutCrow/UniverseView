@@ -62,7 +62,7 @@ export class HousesRenderer {
 	private pz: PanZoom;
 	private bbox = { x: 0, y: 0, width: 1, height: 1 };
 
-	constructor(private container: HTMLElement, private plugin: UniverseViewPlugin, public options: HousesOptions, private embedded = false, private hoverParent: { hoverPopover: unknown } | HTMLElement = container) {
+	constructor(container: HTMLElement, private plugin: UniverseViewPlugin, public options: HousesOptions, private embedded = false, private hoverParent: { hoverPopover: unknown } | HTMLElement = container) {
 		this.root = el("div", { cls: "universeview-houses" + (embedded ? " is-embedded" : "") }, container);
 		this.svgEl = svg("svg", { class: "universeview-canvas" }, this.root);
 		const defs = svg("defs", {}, this.svgEl);

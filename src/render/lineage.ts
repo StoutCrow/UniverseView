@@ -88,7 +88,7 @@ export class LineageRenderer {
 	private pickedByClick?: string;
 
 	constructor(
-		private container: HTMLElement,
+		container: HTMLElement,
 		private plugin: UniverseViewPlugin,
 		public options: LineageOptions,
 		private embedded = false,

@@ -74,7 +74,7 @@ export class CalendarRenderer {
 	/** Set by the view: the options changed (month turned, day picked). */
 	onOptionsChange?: () => void;
 
-	constructor(private container: HTMLElement, private plugin: UniverseViewPlugin, public options: CalendarOptions, private embedded = false, private hoverParent: { hoverPopover: unknown } | HTMLElement = container) {
+	constructor(container: HTMLElement, private plugin: UniverseViewPlugin, public options: CalendarOptions, private embedded = false, private hoverParent: { hoverPopover: unknown } | HTMLElement = container) {
 		this.root = el("div", { cls: "universeview-cal" + (embedded ? " is-embedded" : "") }, container);
 		this.head = el("div", { cls: "universeview-cal-head" }, this.root);
 		const main = el("div", { cls: "universeview-cal-main" }, this.root);

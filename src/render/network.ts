@@ -95,7 +95,7 @@ export class NetworkRenderer {
 	linkMode = false;
 
 	constructor(
-		private container: HTMLElement,
+		container: HTMLElement,
 		private plugin: UniverseViewPlugin,
 		public options: NetworkOptions,
 		private embedded = false,

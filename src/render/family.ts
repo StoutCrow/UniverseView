@@ -109,7 +109,7 @@ export class FamilyTreeRenderer {
 	onRecenter?: (key: string) => void;
 
 	constructor(
-		private container: HTMLElement,
+		container: HTMLElement,
 		private plugin: UniverseViewPlugin,
 		public options: FamilyOptions,
 		private embedded = false,

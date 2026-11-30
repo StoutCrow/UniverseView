@@ -17,7 +17,7 @@ export class ArcRenderer {
 	private root: HTMLElement;
 	private resizeObs: ResizeObserver;
 
-	constructor(private container: HTMLElement, private plugin: UniverseViewPlugin, public person: string | undefined, private hoverParent: { hoverPopover: unknown } | HTMLElement = container) {
+	constructor(container: HTMLElement, private plugin: UniverseViewPlugin, public person: string | undefined, private hoverParent: { hoverPopover: unknown } | HTMLElement = container) {
 		this.root = el("div", { cls: "universeview-arc" }, container);
 		let w = 0;
 		this.resizeObs = new ResizeObserver(() => {
