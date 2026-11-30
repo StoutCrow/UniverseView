@@ -586,4 +586,4 @@ The tag is the bare version (`0.26.1`, no `v`), as Obsidian expects. The workflo
 
 ## Privacy
 
-UniverseView reads and writes only your vault. The only things it loads from the internet are the real-world map's tiles (OpenStreetMap by default, changeable in settings), only when you open that map, and any picture your notes themselves link from the web. It sends nothing anywhere: no accounts, no tracking.
+UniverseView reads and writes only your vault. The only things it loads from the internet are the real-world map's tiles (OpenStreetMap by default, changeable in settings), only when you open that map, any picture your notes themselves link from the web, and the welcome video, streamed from this repository's GitHub releases only while it is shown (once, or when you ask for it; it can be turned off in Settings → About). It sends nothing anywhere: no accounts, no tracking.

@@ -21,6 +21,7 @@ import { BUTTON_STYLES, EDGE_STYLES, FONT_STYLES, HEADING_STYLES, ICON_STYLES, M
 
 import { BUILT_IN_PRESETS, applyLook, currentLook, matchingPreset } from "./mappresets";
 import { builtInChangelog, renderHistory } from "./WhatsNew";
+import { WelcomeVideoModal } from "./Welcome";
 import { REL_KINDS, presetKinds, relLabel } from "../index/relkinds";
 import { CalendarEditorModal } from "./CalendarEditor";
 import { TidyModal } from "./tidy";
@@ -1545,6 +1546,14 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			.setDesc(tr("settings.desc.once-after-universeview-updates-what"))
 			.addToggle((t) => t.setValue(s.showWhatsNew !== false).onChange(async (v) => {
 				s.showWhatsNew = v;
+				await save();
+			}));
+		new Setting(containerEl)
+			.setName(tr("settings.name.welcome-video"))
+			.setDesc(tr("settings.desc.welcome-video"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.watch-the-trailer")).onClick(() => new WelcomeVideoModal(this.plugin).open()))
+			.addToggle((t) => t.setValue(s.showIntroVideo !== false).onChange(async (v) => {
+				s.showIntroVideo = v;
 				await save();
 			}));
 		new Setting(containerEl)

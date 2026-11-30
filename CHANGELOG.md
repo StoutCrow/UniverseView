@@ -4,6 +4,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.0.0 — 2026-11-30
 
+### A welcome video
+- **New users, and everyone updating to 5.0, see the 45-second trailer once**, before the tour or What's new. *Skip* closes it, and a tick turns it off for good. It streams from GitHub only when shown (on a phone it waits for a tap). Watch it again from Settings → About or the *Watch the trailer* action.
+
 ### Every "+" opens the New note window
 - **Every + button opens the New note window** again (toolbars, right-click *New…*, the overview's New buttons, the `New <type>` commands), filled in with what the button knew. In 4.6.1 they opened the Quick creator. The **Quick creator** keeps its own way in: the inspector's **+** and Ctrl+Alt+Q.
 - **The New note window fits each kind**: one button per type with its kinds under it, and each kind asks its own questions and offers only the relationships that make sense for it (a language has no enemies).
