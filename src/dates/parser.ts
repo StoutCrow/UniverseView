@@ -230,7 +230,3 @@ export function yearsBetween(a: number, b: number, cal: Calendar): number {
 	if (y.m < x.m || (y.m === x.m && y.d < x.d)) years--;
 	return years;
 }
-
-export function yearOf(days: number, cal: Calendar): number {
-	return cal.fromDays(days).y;
-}

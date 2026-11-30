@@ -1,5 +1,4 @@
 import type UniverseViewPlugin from "../main";
-import { THEMES } from "../appearance";
 import { SOUND_SETS, THEME_SOUND, makeBus, playVoice, PadPlayer, type Bus, type Kind } from "./soundvoices";
 
 export { SOUND_SETS };
@@ -145,4 +144,3 @@ export class Sounds {
 }
 
 export const themeSoundName = (theme: string) => SOUND_SETS.find((s) => s.id === THEME_SOUND[theme])?.name ?? "Keyboard";
-export const knownThemes = THEMES.length;

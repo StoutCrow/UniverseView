@@ -171,9 +171,6 @@ export function relationship(g: KinGraph, a: string, b: string): Kinship | null 
 	return null;
 }
 
-/** How relationships are named on family tree cards: as worked out, or short. */
-export type KinNames = "exact" | "short";
-
 /**
  * A short name for a long relationship: "husband of a great-uncle" → "distant in-law", "second cousin once removed"
  * → "distant cousin", "3× great-grandfather" → "ancestor". Close relationships stay as they are.

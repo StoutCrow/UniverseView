@@ -2064,7 +2064,7 @@ export default class UniverseViewPlugin extends Plugin {
 		});
 		this.addCommand({
 			id: "add-view-to-board",
-			name: "Add this view to the board",
+			name: "Add this view to Home",
 			icon: "layout-dashboard",
 			checkCallback: (checking) => {
 				const type = this.app.workspace.getActiveViewOfType(ItemView)?.getViewType();

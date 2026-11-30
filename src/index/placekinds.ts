@@ -264,10 +264,5 @@ export const KIND_SCALE: Record<string, { size: PinSizeWord; layer: number }> = 
 	return out;
 })();
 
-/** Kinds worth offering in pickers, by type, in the order of PLACE_GROUPS. */
-export function kindsOfGroup(group: PlaceGroup): string[] {
-	return PLACE_KINDS.filter((d) => d.group === group).map((d) => d.kind);
-}
-
 /** Landform words as tags are written (Mountains, Island…), the ones the tag standard offers. */
 export const LAND_FORMS = ["Continent", "Island", "Archipelago", "Peninsula", "Mountains", "Highlands", "Forest", "Valley", "Plains", "Desert", "Coast", "Marsh", "Sea", "Lake", "Crater", "Canyon"];

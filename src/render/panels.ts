@@ -8,15 +8,6 @@ import { battlesByWar, isBattle, namedAsWar, victorOf } from "../index/wars";
 
 export type ListKind = "events" | "people" | "places" | "cultures" | "recent" | "wars";
 
-export const LIST_INFO: Record<ListKind, { title: string; icon: string }> = {
-	events: { title: "Key events", icon: "calendar-clock" },
-	people: { title: "People", icon: "users" },
-	places: { title: "Places", icon: "map-pin" },
-	cultures: { title: "Houses, nations & groups", icon: "flag" },
-	recent: { title: "Recently edited", icon: "history" },
-	wars: { title: "Wars", icon: "swords" },
-};
-
 const PLURAL: Record<EntityType, string> = { person: "people", event: "events", culture: "societies", place: "places", map: "maps", object: "objects", creature: "creatures" };
 
 export function inScope(e: Entity, scope?: string): boolean {

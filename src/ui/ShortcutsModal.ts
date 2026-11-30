@@ -4,7 +4,7 @@ import { el } from "../render/common";
 
 /** Every key and click UniverseView knows, in one place. Hotkeys that can be changed say so. */
 export class ShortcutsModal extends Modal {
-	constructor(private plugin: UniverseViewPlugin) {
+	constructor(plugin: UniverseViewPlugin) {
 		super(plugin.app);
 	}
 
