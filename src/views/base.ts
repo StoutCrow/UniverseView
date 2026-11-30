@@ -216,7 +216,9 @@ export abstract class UniverseViewBase extends ItemView {
 	protected povChip(parent: HTMLElement, key: string, title: string, clear: () => void) {
 		const b = el("button", { cls: "universeview-chip uv-labelled is-active", attr: { title } }, parent);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "eye");
-		el("span", { text: `Seen by ${this.plugin.index.get(key)?.name ?? key}` }, b);
+		// Right after a reload the index may not have the note yet: show its file name, never the path.
+		const name = this.plugin.index.get(key)?.name ?? (key.split("/").pop() ?? key).replace(/\.md$/, "");
+		el("span", { text: `Seen by ${name}` }, b);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "x");
 		b.addEventListener("click", clear);
 	}

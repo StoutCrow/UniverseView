@@ -101,6 +101,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### Fixes
 - **Add this view to Home** works inside the dashboard: it adds the view on the open tab.
 - **Tidy**: the views' drawers no longer keep an unused reference to their box.
+- **"Seen by" chip** shows the note's name, never its path, right after a reload too; the timeline and the Relationships web redraw it when notes change.
 
 ## 5.0.0 — not released yet
 
