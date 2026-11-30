@@ -245,9 +245,10 @@ body.uv-tools-hud.uv-hud-fixed .uv-tp :is(.uv-tp-foot button, select, input[type
 body.uv-tools-hud.uv-hud-fixed .uv-tp .uv-tp-foot button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); }
 body.uv-tools-hud .uv-tp .clickable-icon { color: var(--uv-tp-muted); }
 
-/* A tool sheet (ui/toolsheet.ts) is a ToolPanel window: in game style it takes the tone like the forge. */
-body.uv-tools-hud .modal.uv-sheet.uv-tp:not(#uv-strong) { background: var(--uv-hud-bg); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
-body.uv-tools-hud .modal.uv-sheet .modal-title { color: var(--uv-hud-text); }
+/* Tool windows (ui/toolsheet.ts, the cover import) are ToolPanel windows: in game style it takes the tone like the forge. */
+body.uv-tools-hud .modal.uv-tp:not(#uv-strong) { background: var(--uv-hud-bg); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
+body.uv-tools-hud .modal.uv-tp .modal-title { color: var(--uv-hud-text); }
+body.uv-tools-hud .modal.uv-tp :is(.universeview-dash-muted, .uv-cimport-share) { color: var(--uv-hud-muted); }
 body.uv-tools-hud .modal.uv-sheet :is(.uv-sheet-intro, .uv-sheet-hint:not(.is-ok):not(.is-bad), .uv-sheet-unit) { color: var(--uv-hud-muted); }
 body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 .uv-sheet-field.has-tiles { align-items: start; }
@@ -262,6 +263,11 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 .uv-tp-across .is-pics > button.uv-tp-tile { width: 64px; height: 54px; min-height: 0; padding: 4px 2px; gap: 3px; }
 .uv-tp-across .is-pics .uv-tp-name { font-size: 11px; white-space: nowrap; }
 .uv-tp-across .uv-tp-icon svg { width: 18px; height: 18px; }
+
+/* Several pickers over the map (Find all like this): each a single strip of tiles that scrolls sideways. */
+.is-strip .uv-tp-grid.is-pics { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
+.is-strip .is-pics > button.uv-tp-tile { flex: none; width: 72px; min-height: 52px; }
+.is-strip .uv-tp-label:not(#uv-strong) { margin: 4px 2px; }
 
 /* The map's Create panel (MapView.toggleCreatePanel): every making tool as a tile, under the Create button. */
 .universeview-view:has(> .uv-create) { position: relative; }

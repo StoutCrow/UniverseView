@@ -33,7 +33,8 @@ export class CoverImportModal extends Modal {
 
 	onOpen() {
 		this.containerEl.addClass("universeview-scope-host");
-		this.modalEl.addClass("universeview-scope", "universeview-tool-modal", "uv-cimport");
+		this.modalEl.addClass("universeview-scope", "universeview-tool-modal", "uv-cimport", "uv-tp");
+		this.titleEl.addClass("uv-tp-title");
 		this.titleEl.setText("Land cover from the map's colours");
 		void this.draw();
 	}
@@ -64,6 +65,7 @@ export class CoverImportModal extends Modal {
 			this.opts.soften = softBox.checked;
 			void this.draw();
 		});
+		el("div", { cls: "uv-tp-label", text: "Colours found" }, contentEl);
 		const list = el("div", { cls: "uv-cimport-list" }, contentEl);
 		if (!this.areas.length) el("p", { text: "No colour covers enough of the picture. Try Loose." }, list);
 		this.areas.forEach((a, i) => {
@@ -81,7 +83,7 @@ export class CoverImportModal extends Modal {
 		box.checked = this.replace;
 		el("span", { text: "Replace the land cover already on this map" }, opt);
 		box.addEventListener("change", () => (this.replace = box.checked));
-		const footer = el("div", { cls: "modal-button-container" }, contentEl);
+		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
 		el("button", { text: "Cancel" }, footer).addEventListener("click", () => this.close());
 		const go = el("button", { cls: "mod-cta", text: "Add land cover" }, footer);
 		go.addEventListener("click", () => void (async () => {

@@ -7124,13 +7124,20 @@ export class MapRenderer {
 				this.saveSoon();
 				run();
 			});
-			const sel = el("select", { cls: "universeview-fill-select", attr: { "aria-label": "Make them" } }, controls);
-			const cover = sel.appendChild(createEl("optgroup", { attr: { label: "Land cover" } }));
-			for (const k of COVER_KINDS) cover.appendChild(new Option(k.label, `cover:${k.id}`));
-			const markers = sel.appendChild(createEl("optgroup", { attr: { label: "Markers" } }));
-			for (const k of MARKER_KINDS) markers.appendChild(new Option(k.label, `marker:${k.id}`));
-			sel.value = make;
-			sel.addEventListener("change", () => (make = sel.value));
+			// What the finds become: the same picture tiles as the land cover and marker tools.
+			const kinds = el("div", { cls: "uv-making-kinds is-strip" }, b);
+			const grids = [panelSection(kinds, "Make them land cover", "pics"), panelSection(kinds, "Or markers", "pics")];
+			const tile = (grid: HTMLElement, value: string, label: string, picture: (box: HTMLElement) => void) => {
+				const t = panelTile(grid, {
+					picture, label, on: value === make,
+					run: () => {
+						make = value;
+						for (const g of grids) lightTile(g, t);
+					},
+				});
+			};
+			for (const k of COVER_KINDS) tile(grids[0], `cover:${k.id}`, k.label, (box) => box.appendChild(coverSwatch(k.id)));
+			for (const k of MARKER_KINDS) tile(grids[1], `marker:${k.id}`, k.label, (box) => icon(el("span", { cls: "uv-marker-badge" }, box), k.icon));
 		});
 		draw();
 		this.onPointer({
