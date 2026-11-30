@@ -29,6 +29,7 @@ import { alongRing, traceMask } from "./follow";
 import { getPyramid, levelFor, type Pyramid } from "./bigimage";
 import { shownAs, visibleTiers, type Tiers } from "./tiers";
 import { chainOf, tierLabel, tierName, type RealmTree } from "../index/realms";
+import { diceButton, placeNameDice } from "../ui/languages";
 import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../ui/territorystyle";
 import { boxOf, gridIn, inRing, labelSpot, mainAxis, nearestOnRing, ringArea, shapeHash, snapToNeighbour, splitRing, unionOutline, type P2 } from "../index/geometry";
 import { checkBorders, spikesOf, withoutCorners, type BorderArea, type BorderIssue, type BorderIssueKind } from "../index/bordercheck";
@@ -4101,10 +4102,12 @@ export class MapRenderer {
 		const addLabel = el("span", { text: "New land" }, add);
 		const form = el("div", { cls: "uv-painter-form is-hidden" }, box);
 		const name = el("input", { attr: { type: "text", placeholder: "Its name", spellcheck: "false", "aria-label": "Name of the new land" } }, form);
+		const roll = placeNameDice(this.plugin, () => (insideBox.checked ? picked : undefined), this.options.at);
 		const colour = el("input", { attr: { type: "color", "aria-label": "Its colour" } }, form);
 		const inside = el("label", { cls: "uv-painter-inside" }, form);
 		const insideBox = el("input", { attr: { type: "checkbox" } }, inside);
 		const insideText = el("span", {}, inside);
+		if (roll) name.after(diceButton(form, name, roll));
 		const make = el("button", { cls: "mod-cta", text: "Make and paint" }, form);
 		const syncForm = () => {
 			addLabel.setText(picked ? `New land (inside ${picked.name}, if you like)` : "New land");
@@ -6325,13 +6328,14 @@ export class MapRenderer {
 	}
 
 	private markerSheet(m: Partial<MapMarker>, isNew: boolean, done: (m: Omit<MapMarker, "at">) => void) {
+		const at = m.at;
 		toolSheet(this.plugin, {
 			title: isNew ? "A new marker" : "Edit the marker",
 			icon: markerKind(m.kind ?? "ruin").icon,
 			intro: "A pin for a spot worth marking (a ruin, a mine, a shrine), with no note of its own needed. It's kept in the map note.",
 			fields: [
 				{ key: "kind", kind: "choice", label: "Kind", value: m.kind ?? "ruin", options: MARKER_KINDS.map((k) => [k.id, k.label] as [string, string]), icons: Object.fromEntries(MARKER_KINDS.map((k) => [k.id, k.icon])) },
-				{ key: "name", kind: "text", label: "Name", value: m.name ?? "", placeholder: "e.g. Bosworth Field" },
+				{ key: "name", kind: "text", label: "Name", value: m.name ?? "", placeholder: "e.g. Bosworth Field", dice: placeNameDice(this.plugin, () => (at ? this.landUnder(at) : undefined), this.options.at) },
 				{ key: "text", kind: "text", label: "Description", value: m.text ?? "", placeholder: "What's there (shown on hover)" },
 				{ key: "note", kind: "text", label: "Linked note", value: markerLink(m.note) ?? "", placeholder: "A note to open on click (optional)", hint: "The name of any note. Clicking the marker opens it." },
 			],
@@ -6351,7 +6355,7 @@ export class MapRenderer {
 	}
 
 	private addMarker(at: P2, kind: string) {
-		this.markerSheet({ kind }, true, (v) => void this.saveMaking(MARKERS_KEY, writeMarkers([...this.markersHere(), { ...v, at }]), "Add a marker"));
+		this.markerSheet({ kind, at }, true, (v) => void this.saveMaking(MARKERS_KEY, writeMarkers([...this.markersHere(), { ...v, at }]), "Add a marker"));
 	}
 
 	private labelSheet(l: Partial<MapLabel>, isNew: boolean, done: (l: Omit<MapLabel, "points">) => void) {
