@@ -130,6 +130,13 @@ export interface CreatePrefill {
 	position?: [number, number];
 	/** For a new place: the land it sits in (its name), e.g. the one painted under it on the map. */
 	locatedIn?: string;
+	/** Everything the Quick creator had, by this window's own keys: dates, text boxes, link lists (`rel:allies`…), importance, arms and flag. */
+	dates?: Record<string, string>;
+	extra?: Record<string, string>;
+	lists?: Record<string, string[]>;
+	importance?: number;
+	arms?: Coa;
+	flag?: Coa;
 }
 
 /** Example date formats written in the given calendar. */
@@ -305,6 +312,11 @@ export class CreateEntityModal extends Modal {
 		if (prefill.date) this.dates.date = prefill.date;
 		if (prefill.map) this.extra.map = prefill.map;
 		if (prefill.position) this.extra.position = prefill.position.join(", ");
+		Object.assign(this.dates, prefill.dates);
+		Object.assign(this.extra, prefill.extra);
+		if (prefill.importance) this.importance = prefill.importance;
+		if (prefill.arms) this.arms = prefill.arms;
+		if (prefill.flag) this.flag = prefill.flag;
 	}
 
 	onOpen() {
@@ -837,7 +849,7 @@ export class CreateEntityModal extends Modal {
 		const p = this.prefill;
 		const prevLists = this.lists;
 		this.lists = {};
-		const keep = (k: string, init: string[] = []) => prevLists[k]?.values ?? init;
+		const keep = (k: string, init: string[] = []) => prevLists[k]?.values ?? p.lists?.[k] ?? init;
 		// The colour comes first, where it is quick to reach (left alone, the note keeps its default).
 		if (this.type !== "map") {
 			new Setting(this.fieldsEl).setName("Colour").setDesc("Used on timelines, cards and maps.").addColorPicker((c) => c.setValue(this.extra.color ?? "#7c5cff").onChange((v) => (this.extra.color = v)));

@@ -800,19 +800,85 @@ export class QuickCreator {
 
 	/** The full window, for what the creator leaves out, with everything so far filled in. */
 	private moreOptions() {
+		// Names typed in a box but not yet picked come along too.
+		for (const [key, list] of this.lists) {
+			const v = list.collect();
+			if (v.length) this.fields[key] = Array.isArray(this.fields[key] ?? this.current().q[key]) ? [...v] : v[0];
+		}
+		for (const [k, list] of this.relLists) if (list.collect().length) this.relations[k] = [...list.values];
 		const { q, kind } = this.current();
 		this.host.close();
-		this.plugin.openFullCreator({
-			type: q.type,
-			groupKind: kind === "realm" || kind === "house" ? kind : undefined,
-			name: q.name,
-			date: q.date,
-			places: q.places,
-			participants: q.participants,
-			parents: q.parents,
-			cultures: q.type === "culture" ? undefined : q.cultures,
-			parentCultures: q.type === "culture" ? q.cultures : undefined,
-			scope: this.host.world,
-		});
+		this.plugin.openFullCreator({ ...fullWindowPrefill(q, kind), scope: this.host.world, arms: kind === "house" ? this.arms : undefined, flag: kind === "realm" ? this.flag : undefined });
 	}
+}
+
+/** Everything the creator holds, in the full window's own keys, so nothing is lost on the way. */
+export function fullWindowPrefill(q: QuickAdd, kind?: string): CreatePrefill {
+	const KINDS = ["realm", "house", "region", "language", "faith", "organisation"] as const;
+	const groupKind = kind === "culture" ? "nationality" : KINDS.find((k) => k === kind);
+	const [from, to] = ({ event: ["date", "end"], person: ["born", "died"], culture: ["founded", "dissolved"], object: ["made", "destroyed"] } as Record<string, [string, string]>)[q.type] ?? [];
+	const dates: Record<string, string> = {};
+	if (from && q.date) dates[from] = q.date;
+	if (to && q.end) dates[to] = q.end;
+	const extra: Record<string, string> = {};
+	const put = (k: string, v: string | string[] | undefined) => {
+		const s = Array.isArray(v) ? v.join(", ") : v;
+		if (s?.trim()) extra[k] = s;
+	};
+	put("gender", q.gender);
+	put("occupation", q.occupation);
+	put("number", q.number);
+	put("nicknames", q.nicknames);
+	put("aliases", q.aliases);
+	put("summary", q.summary);
+	put("population", q.population);
+	put("terrain", q.terrain);
+	put("image", q.image);
+	put("color", q.color);
+	put("logo", q.logo);
+	put("map", q.map);
+	put("position", q.position);
+	if (q.type === "object" || q.type === "creature") put("kind", q.kind);
+	const lists: Record<string, string[]> = {};
+	const add = (k: string, v: string | string[] | undefined) => {
+		const vs = (Array.isArray(v) ? v : v ? [v] : []).filter((x) => x.trim());
+		if (vs.length) lists[k] = vs;
+	};
+	add("places", q.places);
+	add("participants", q.participants);
+	add("parents", q.parents);
+	add("partners", q.partners);
+	add("children", q.children);
+	add("residences", q.residences);
+	add("birthPlace", q.birthPlace);
+	add("deathPlace", q.deathPlace);
+	add("startPlace", q.startPlace);
+	add("endPlace", q.endPlace);
+	add("leads", q.leaders);
+	add("leaders", q.leaders);
+	add("liege", q.liege);
+	add("war", q.war);
+	add("causes", q.causes);
+	add("effects", q.effects);
+	if (q.type === "culture") {
+		add("parentCultures", q.cultures);
+		add("societyPlaces", q.places);
+	} else add("cultures", q.cultures);
+	if (q.type === "place") add("locatedIn", q.places.slice(0, 1));
+	for (const [k, v] of Object.entries(q.relations ?? {})) add(`rel:${k}`, v);
+	return {
+		type: q.type,
+		groupKind,
+		name: q.name,
+		date: q.date,
+		places: q.places,
+		participants: q.participants,
+		parents: q.parents,
+		cultures: q.type === "culture" ? undefined : q.cultures,
+		parentCultures: q.type === "culture" ? q.cultures : undefined,
+		dates,
+		extra,
+		lists,
+		importance: q.importance ? Number(q.importance) : undefined,
+	};
 }
