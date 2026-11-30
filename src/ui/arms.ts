@@ -1,4 +1,4 @@
-import { Menu, Modal, Notice, Setting, TFile, setIcon } from "obsidian";
+import { Menu, Modal, Notice, Setting, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { cultureColor, el, emptyState, iconButton, resourceUrl, svg } from "../render/common";
@@ -13,6 +13,7 @@ import { chargeCredit, isCharge, normalizeCoa, renderCoa } from "../armoria/rend
 import { generate, sizeFor } from "../armoria/generate";
 import { chargeAt, nearestPlace, toShield } from "../armoria/forge";
 import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./armsexport";
+import { panelTile } from "./toolpanel";
 
 /** The modules' ids: switched off, no shield (or flag) is drawn anywhere. */
 export const ARMS_MODULE = "arms";
@@ -238,12 +239,15 @@ const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
 
 /** A grid of picture tiles to choose from (shapes, divisions, ordinaries, places…), the current one lit. */
 function tiles(parent: HTMLElement, items: { value: string; label: string; picture: () => string }[], current: string, onPick: (v: string) => void, cls = "") {
-	const grid = el("div", { cls: "uv-forge-tiles" + (cls ? " " + cls : "") }, parent);
+	const grid = el("div", { cls: "uv-tp-grid is-pics uv-forge-tiles" + (cls ? " " + cls : "") }, parent);
 	for (const it of items) {
-		const b = el("button", { cls: "uv-forge-tile" + (it.value === current ? " is-on" : ""), attr: { "aria-label": it.label, title: it.label, "aria-pressed": String(it.value === current) } }, grid);
-		el("img", { attr: { src: it.picture(), alt: "", loading: "lazy" } }, b);
-		el("span", { text: it.label }, b);
-		b.addEventListener("click", () => onPick(it.value));
+		panelTile(grid, {
+			picture: (box) => el("img", { attr: { src: it.picture(), alt: "", loading: "lazy" } }, box),
+			label: it.label,
+			on: it.value === current,
+			cls: "uv-forge-tile",
+			run: () => onPick(it.value),
+		});
 	}
 	return grid;
 }
@@ -388,7 +392,7 @@ export class ArmsModal extends Modal {
 	onOpen() {
 		const { target } = this;
 		this.titleEl.setText(`${target.kind === "flag" ? "Flag" : "Coat of arms"}: ${target.name}`);
-		this.modalEl.addClass("universeview-scope", "uv-arms-modal", "uv-forge-modal");
+		this.modalEl.addClass("universeview-scope", "uv-arms-modal", "uv-forge-modal", "uv-tp");
 		this.scope.register(["Mod"], "z", () => {
 			this.undo();
 			return false;
@@ -414,7 +418,7 @@ export class ArmsModal extends Modal {
 		iconButton(tools, "download", "Export as a picture", (evt) => this.exportMenu(evt));
 		if (target.pickFile) iconButton(tools, "image", "Use a picture from your files", () => target.pickFile?.());
 		const right = el("div", { cls: "uv-forge-right" }, wrap);
-		this.strip = el("div", { cls: "uv-forge-strip", attr: { role: "tablist", "aria-label": "Layers" } }, right);
+		this.strip = el("div", { cls: "uv-forge-strip uv-tp-grid is-pics", attr: { role: "tablist", "aria-label": "Layers" } }, right);
 		this.panel = el("div", { cls: "uv-forge-panel" }, right);
 		this.credits = el("div", { cls: "uv-arms-credits" }, this.contentEl);
 		const foot = new Setting(this.contentEl);
@@ -528,25 +532,28 @@ export class ArmsModal extends Modal {
 		const shield = coa.shield ?? "heater";
 		const same = (a: Layer) => a.kind === this.layer.kind && (!("i" in a) || ("i" in this.layer && a.i === this.layer.i));
 		const tab = (l: Layer, label: string, picture: string) => {
-			const b = el("button", { cls: "uv-forge-layer" + (same(l) ? " is-on" : ""), attr: { role: "tab", "aria-selected": String(same(l)), title: label } }, s);
-			el("img", { attr: { src: picture, alt: "" } }, b);
-			el("span", { text: label }, b);
-			b.addEventListener("click", () => {
-				this.layer = l;
-				this.draw();
+			const b = panelTile(s, {
+				picture: (box) => el("img", { attr: { src: picture, alt: "" } }, box),
+				label,
+				on: same(l),
+				cls: "uv-forge-layer",
+				run: () => {
+					this.layer = l;
+					this.draw();
+				},
 			});
+			b.setAttribute("role", "tab");
+			b.setAttribute("aria-selected", String(same(l)));
+			b.removeAttribute("aria-pressed");
 		};
 		tab({ kind: "shield" }, this.target.kind === "flag" ? "Shape" : "Shield", armsUrl({ t1: "argent", shield }, false));
 		tab({ kind: "field" }, "Field", armsUrl({ t1: coa.t1, shield }, false));
 		if (coa.division) tab({ kind: "division" }, nameLabel(coa.division.division), armsUrl({ t1: coa.t1, shield, division: coa.division }, false));
 		(coa.ordinaries ?? []).forEach((o, i) => tab({ kind: "ordinary", i }, nameLabel(o.ordinary), armsUrl({ t1: "argent", shield, ordinaries: [{ ...o, t: o.t }] }, false)));
 		(coa.charges ?? []).forEach((c, i) => tab({ kind: "charge", i }, nameLabel(c.charge), armsUrl({ t1: "argent", shield, charges: [{ ...c, p: "e", size: 1.4 }] }, false)));
-		const add = el("div", { cls: "uv-forge-add" }, s);
+		const add = el("div", { cls: "uv-forge-add uv-tp-grid is-pics" }, s);
 		const addBtn = (label: string, ic: string, run: () => void) => {
-			const b = el("button", { cls: "uv-forge-add-btn", attr: { title: label } }, add);
-			setIcon(el("span", {}, b), ic);
-			el("span", { text: label }, b);
-			b.addEventListener("click", run);
+			panelTile(add, { icon: ic, label, cls: "uv-forge-add-btn", run });
 		};
 		if (!coa.division) addBtn("Divide", "split", () => this.change(() => {
 			coa.division = { division: "perPale", t: coa.t1 === "argent" ? "gules" : "argent" };

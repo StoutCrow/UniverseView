@@ -16,6 +16,7 @@ import { EntityPickerModal } from "../ui/suggest";
 import { UniverseViewBase, TimeSlider } from "./base";
 import { exportTimelapse, type ExportExtras } from "../ui/export";
 import { toolSheet } from "../ui/toolsheet";
+import { panelSection, panelTile, toolPanel } from "../ui/toolpanel";
 import { formatDay } from "../dates/parser";
 
 export const VIEW_MAP = "chronicle-map";
@@ -643,25 +644,27 @@ export class MapView extends UniverseViewBase {
 	 */
 	private toggleCreatePanel(anchor: HTMLElement, items: CreateTile[]) {
 		if (this.createPanel) return this.closeCreatePanel();
-		const panel = (this.createPanel = el("div", { cls: "uv-create", attr: { role: "dialog", "aria-label": "Create" } }, this.contentEl));
+		const panel = (this.createPanel = toolPanel(this.contentEl, { cls: "uv-create", float: true, label: "Create" }));
 		const a = anchor.getBoundingClientRect();
 		const host = this.contentEl.getBoundingClientRect();
 		panel.style.setProperty("--top", `${a.bottom - host.top + 6}px`);
-		panel.style.setProperty("--right", `${Math.max(8, host.right - a.right)}px`);
+		// Under the button, but never past the view's left edge in a narrow window.
+		panel.style.setProperty("--right", `${Math.max(8, Math.min(host.right - a.right, host.width - panel.offsetWidth - 8))}px`);
 		const running = this.renderer?.currentMode;
 		for (const section of [...new Set(items.map((t) => t.section))]) {
-			el("div", { cls: "uv-create-head", text: section }, panel);
-			const grid = el("div", { cls: "uv-create-grid" }, panel);
+			const grid = panelSection(panel, section);
 			for (const t of items.filter((x) => x.section === section)) {
-				const b = el("button", { cls: "uv-create-tile" + (t.mode && t.mode === running ? " is-on" : ""), attr: { title: `${t.label}: ${t.hint}` } }, grid);
-				icon(el("span", { cls: "uv-create-icon" }, b), t.icon);
-				el("span", { cls: "uv-create-label", text: t.label }, b);
-				el("span", { cls: "uv-create-hint", text: t.hint }, b);
-				b.addEventListener("click", () => {
-					this.closeCreatePanel();
-					if (this.placing) this.setPlacing(false);
-					this.rememberTool(t.icon, t.label, t.start);
-					t.start();
+				panelTile(grid, {
+					icon: t.icon,
+					label: t.label,
+					hint: t.hint,
+					on: !!t.mode && t.mode === running,
+					run: () => {
+						this.closeCreatePanel();
+						if (this.placing) this.setPlacing(false);
+						this.rememberTool(t.icon, t.label, t.start);
+						t.start();
+					},
 				});
 			}
 		}

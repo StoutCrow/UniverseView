@@ -23,59 +23,24 @@
 }
 .uv-forge-right { display: flex; flex-direction: column; gap: var(--size-4-3); min-width: 0; }
 
-/* The layer strip. */
-.uv-forge-strip { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: var(--size-4-2); border-bottom: 1px solid var(--background-modifier-border); }
-button.uv-forge-layer,
-button.uv-forge-add-btn {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 2px;
-	width: 72px;
-	height: auto;
-	padding: 6px 4px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--uv-r-md);
-	background: transparent;
-	box-shadow: none;
-	color: var(--text-normal);
-	font-size: var(--font-ui-smaller);
-}
+/* The layer strip: ToolPanel picture tiles (ui/toolpanel.ts) in one wrapping row, then the Add tiles, dashed. */
+.uv-forge-strip.uv-tp-grid, .uv-forge-add.uv-tp-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.uv-forge-strip { padding-bottom: var(--size-4-2); border-bottom: 1px solid var(--uv-tp-line, var(--background-modifier-border)); }
+.uv-forge-strip button.uv-tp-tile { flex: none; width: 72px; padding: 6px 4px; }
 button.uv-forge-layer img { width: 44px; height: 44px; }
-button.uv-forge-layer span,
-button.uv-forge-add-btn span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.uv-forge-layer.is-on { border-color: var(--interactive-accent); background: var(--background-modifier-hover); }
-.uv-forge-add { display: flex; gap: 6px; }
-button.uv-forge-add-btn { justify-content: center; border-style: dashed; color: var(--text-muted); }
+.uv-forge-strip .uv-tp-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.uv-tp-tile.uv-forge-add-btn { border-style: dashed; background: transparent; color: var(--uv-tp-muted, var(--text-muted)); }
 button.uv-forge-add-btn svg { width: 18px; height: 18px; }
 
 /* The chosen layer's panel. */
 .uv-forge-panel { display: flex; flex-direction: column; gap: var(--size-4-2); max-height: 58vh; overflow: auto; padding-right: 4px; }
 .uv-forge-head { display: flex; align-items: center; justify-content: space-between; font-weight: var(--font-semibold); font-size: var(--font-ui-medium); }
 .uv-forge-sub { margin-top: var(--size-4-1); color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.uv-forge-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
-.uv-forge-tiles.is-small { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
-button.uv-forge-tile {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 2px;
-	height: auto;
-	padding: 4px;
-	border: 1px solid transparent;
-	border-radius: var(--uv-r-md);
-	background: var(--background-secondary);
-	box-shadow: none;
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller);
-	line-height: 1.2;
-	text-align: center;
-	white-space: normal;
-}
+.uv-forge-tiles.uv-tp-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+.uv-forge-tiles.uv-tp-grid.is-small { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
+.uv-forge-tiles > button.uv-tp-tile { min-height: 0; }
 button.uv-forge-tile img { width: 48px; height: 48px; }
 .uv-forge-tiles.is-small button.uv-forge-tile img { width: 36px; height: 36px; }
-button.uv-forge-tile:hover { color: var(--text-normal); }
-button.uv-forge-tile.is-on { border-color: var(--interactive-accent); color: var(--text-normal); }
 
 /* Tinctures: round swatches in groups (metals, colours, stains, others), then your own colour. */
 .uv-forge-tincture { display: flex; flex-direction: column; gap: var(--size-4-2); }
@@ -113,12 +78,7 @@ body.uv-tools-hud .uv-forge-modal .uv-arms-credits,
 body.uv-tools-hud .uv-forge-modal .uv-charge-credit,
 body.uv-tools-hud .uv-forge-modal .uv-forge-patterns summary { color: var(--uv-hud-muted); }
 body.uv-tools-hud .uv-forge-modal .uv-forge-strip { border-bottom-color: var(--uv-hud-line); }
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-layer,
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-add-btn { border-color: var(--uv-hud-line); color: var(--uv-hud-text); }
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-tile,
 body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-charge-tile { background: var(--uv-hud-raise); color: var(--uv-hud-muted); }
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-tile.is-on,
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-layer.is-on { border-color: var(--uv-hud-accent); color: var(--uv-hud-text); background: color-mix(in srgb, var(--uv-hud-accent) 18%, var(--uv-hud-raise)); }
 body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-chip,
 body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-swap,
 body.uv-tools-hud.uv-hud-fixed .uv-forge-modal input[type="search"] { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
@@ -133,7 +93,7 @@ body.uv-tools-hud .uv-forge-modal .setting-item { border-top-color: var(--uv-hud
 	.uv-forge-stage { width: 200px; height: 200px; }
 	.uv-forge-panel { max-height: none; }
 }
-.uv-forge-tiles.is-small button.uv-forge-tile { font-size: 10px; }
+.uv-forge-tiles.is-small button.uv-forge-tile .uv-tp-name { font-size: 10px; }
 
 /* The Heraldry page: a tab for coats of arms and one for flags (each module that is on). */
 .uv-heraldry-tabs { margin-bottom: var(--size-4-3); }

@@ -43,6 +43,7 @@ import { nameAt } from "../index/renames";
 import { ColourImportModal, findColourAreas } from "./colourimport";
 import { areaDatesSheet, bordersFromSheet, mapNoteSheet, moveMapSheet, newLandSheet, splitNameSheet } from "../ui/territoryactions";
 import { toolSheet } from "../ui/toolsheet";
+import { lightTile, panelHead, panelSection, panelTile, toolPanel } from "../ui/toolpanel";
 import { STAT_NAMES, rankRealms, realmStats, sampleDays, sparkPath, statValue, type StatKey } from "../index/realmstats";
 import { timeBoundaries } from "../index/timesteps";
 import { drawArms, emblemOf } from "../ui/arms";
@@ -2556,25 +2557,19 @@ export class MapRenderer {
 		this.root.querySelector(".uv-terr-editor")?.remove();
 		const area = this.areasHere(e).find((a) => a.n === n);
 		const all = this.areasHere(e).length;
-		const bar = el("div", { cls: "uv-terr-editor" }, this.root);
+		const bar = toolPanel(this.root, { cls: "uv-terr-editor", float: true, label: `Edit ${e.name}` });
 		// The legend and other bottom controls move up out of its way while it's open.
 		this.root.addClass("has-terr-editor");
 		bar.style.setProperty("--terr-color", entityColor(this.plugin, e));
 		L.DomEvent.disableClickPropagation(bar);
 		L.DomEvent.disableScrollPropagation(bar);
-		const head = el("div", { cls: "uv-terr-editor-head" }, bar);
-		el("span", { cls: "uv-terr-editor-swatch" }, head);
-		el("strong", { text: e.name }, head);
 		const when = area?.t.fromText || area?.t.toText ? `${area?.t.fromText ?? "…"} – ${area?.t.toText ?? "…"}` : "always";
-		el("span", { cls: "uv-terr-editor-sub", text: `area ${n + 1} of ${all} · ${when}` }, head);
-		const close = el("button", { cls: "clickable-icon uv-terr-editor-close", attr: { "aria-label": "Close the editor (Esc)" } }, head);
-		icon(close, "x");
 		const shut = () => {
 			this.root.removeClass("has-terr-editor");
 			bar.remove();
 			document.removeEventListener("keydown", onKey, true);
 		};
-		close.addEventListener("click", shut);
+		panelHead(bar, { title: e.name, sub: `area ${n + 1} of ${all} · ${when}`, swatch: true, onClose: shut, closeTip: "Close the editor (Esc)" });
 		// One-key shortcuts for the panel's tools while it's open and no tool is running (shown on each button's tip).
 		const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d" };
 		const keys = new Map<string, () => void>();
@@ -2599,22 +2594,12 @@ export class MapRenderer {
 			run();
 		};
 		document.addEventListener("keydown", onKey, true);
-		const tabs = el("div", { cls: "uv-terr-editor-tabs" }, bar);
-		const group = (label: string) => {
-			const g = el("div", { cls: "uv-terr-editor-group" }, tabs);
-			el("div", { cls: "uv-terr-editor-group-label", text: label }, g);
-			return el("div", { cls: "uv-terr-editor-buttons" }, g);
-		};
+		const tabs = el("div", { cls: "uv-tp-across" }, bar);
+		const group = (label: string) => panelSection(tabs, label, "pics");
 		const tool = (parent: HTMLElement, ic: string, label: string, tip: string, run: () => void, cls = "") => {
 			const key = SHORTCUTS[label];
 			if (key) keys.set(key, run);
-			const b = el("button", { cls: `uv-terr-tool ${cls}`.trim(), attr: { "aria-label": key ? `${tip} (${key.toUpperCase()})` : tip } }, parent);
-			icon(el("span", { cls: "uv-terr-tool-icon" }, b), ic);
-			el("span", { cls: "uv-terr-tool-label", text: label }, b);
-			b.addEventListener("click", (evt) => {
-				evt.stopPropagation();
-				run();
-			});
+			panelTile(parent, { icon: ic, label, tip: key ? `${tip} (${key.toUpperCase()})` : tip, danger: cls === "is-danger", run });
 		};
 		const shape = group("Shape");
 		tool(shape, "pencil", "Reshape", "Drag its corners; shared corners move both borders", () => this.startEdit(e.key, n));
@@ -3560,7 +3545,8 @@ export class MapRenderer {
 
 	private showBanner(text: string, buttons: { label: string; cta?: boolean; run: () => void }[] = [], extra?: (b: HTMLElement) => void) {
 		this.banner?.remove();
-		const b = el("div", { cls: "universeview-map-banner universeview-map-toolbar-banner" + (buttons.length ? " has-actions" : "") }, this.root);
+		// A ToolPanel surface (uv-tp), so its tiles and colours are the editors' own.
+		const b = el("div", { cls: "universeview-map-banner universeview-map-toolbar-banner uv-tp" + (buttons.length ? " has-actions" : "") }, this.root);
 		// The tool's name (before the first colon or ·) leads; the how-to follows it, and in the game-style
 		// dock folds behind a ? so the panel stays small over the map.
 		const full = Platform.isMobile ? touchHelp(text) : text;
@@ -6344,7 +6330,7 @@ export class MapRenderer {
 			icon: markerKind(m.kind ?? "ruin").icon,
 			intro: "A pin for a spot worth marking (a ruin, a mine, a shrine), with no note of its own needed. It's kept in the map note.",
 			fields: [
-				{ key: "kind", kind: "choice", label: "Kind", value: m.kind ?? "ruin", options: MARKER_KINDS.map((k) => [k.id, k.label] as [string, string]) },
+				{ key: "kind", kind: "choice", label: "Kind", value: m.kind ?? "ruin", options: MARKER_KINDS.map((k) => [k.id, k.label] as [string, string]), icons: Object.fromEntries(MARKER_KINDS.map((k) => [k.id, k.icon])) },
 				{ key: "name", kind: "text", label: "Name", value: m.name ?? "", placeholder: "e.g. Bosworth Field" },
 				{ key: "text", kind: "text", label: "Description", value: m.text ?? "", placeholder: "What's there (shown on hover)" },
 				{ key: "note", kind: "text", label: "Linked note", value: markerLink(m.note) ?? "", placeholder: "A note to open on click (optional)", hint: "The name of any note. Clicking the marker opens it." },
@@ -6426,16 +6412,16 @@ export class MapRenderer {
 		this.root.addClass("is-measuring");
 		this.showBanner("Markers: pick a kind, then click the map where it goes · right-click a marker to edit, move or delete it", [{ label: "Done", cta: true, run: () => this.endMode() }], (b) => {
 			b.addClass("has-fill-controls");
-			const grid = el("div", { cls: "uv-making-kinds" }, b);
+			const grid = panelSection(el("div", { cls: "uv-making-kinds" }, b), undefined, "pics");
 			for (const k of MARKER_KINDS) {
-				const s = el("button", { cls: "uv-making-kind" + (k.id === kind ? " is-active" : ""), attr: { "aria-label": k.label, title: k.label } }, grid);
-				icon(el("span", { cls: "uv-marker-badge" }, s), k.icon);
-				el("span", { text: k.label }, s);
-				s.addEventListener("click", (evt) => {
-					evt.stopPropagation();
-					kind = k.id;
-					grid.querySelectorAll(".is-active").forEach((x) => x.removeClass("is-active"));
-					s.addClass("is-active");
+				const s = panelTile(grid, {
+					picture: (box) => icon(el("span", { cls: "uv-marker-badge" }, box), k.icon),
+					label: k.label,
+					on: k.id === kind,
+					run: () => {
+						kind = k.id;
+						lightTile(grid, s);
+					},
 				});
 			}
 		});
@@ -6601,19 +6587,19 @@ export class MapRenderer {
 			{ label: "Done", cta: true, run: () => void done() },
 		], (b) => {
 			b.addClass("has-fill-controls");
-			const grid = el("div", { cls: "uv-making-kinds" }, b);
+			const grid = panelSection(el("div", { cls: "uv-making-kinds" }, b), undefined, "pics");
 			for (const k of COVER_KINDS) {
-				const btn = el("button", { cls: "uv-making-kind" + (k.id === kind ? " is-active" : ""), attr: { "aria-label": k.label } }, grid);
-				btn.appendChild(coverSwatch(k.id));
-				el("span", { text: k.label }, btn);
-				btn.addEventListener("click", (evt) => {
-					evt.stopPropagation();
-					kind = k.id;
-					erase = false;
-					grid.querySelectorAll(".is-active").forEach((x) => x.removeClass("is-active"));
-					btn.addClass("is-active");
-					mode.removeClass("is-active");
-					style();
+				const btn = panelTile(grid, {
+					picture: (box) => box.appendChild(coverSwatch(k.id)),
+					label: k.label,
+					on: k.id === kind,
+					run: () => {
+						kind = k.id;
+						erase = false;
+						lightTile(grid, btn);
+						mode.removeClass("is-active");
+						style();
+					},
 				});
 			}
 			const controls = el("div", { cls: "universeview-fill-controls" }, b);
@@ -7138,13 +7124,20 @@ export class MapRenderer {
 				this.saveSoon();
 				run();
 			});
-			const sel = el("select", { cls: "universeview-fill-select", attr: { "aria-label": "Make them" } }, controls);
-			const cover = sel.appendChild(createEl("optgroup", { attr: { label: "Land cover" } }));
-			for (const k of COVER_KINDS) cover.appendChild(new Option(k.label, `cover:${k.id}`));
-			const markers = sel.appendChild(createEl("optgroup", { attr: { label: "Markers" } }));
-			for (const k of MARKER_KINDS) markers.appendChild(new Option(k.label, `marker:${k.id}`));
-			sel.value = make;
-			sel.addEventListener("change", () => (make = sel.value));
+			// What the finds become: the same picture tiles as the land cover and marker tools.
+			const kinds = el("div", { cls: "uv-making-kinds is-strip" }, b);
+			const grids = [panelSection(kinds, "Make them land cover", "pics"), panelSection(kinds, "Or markers", "pics")];
+			const tile = (grid: HTMLElement, value: string, label: string, picture: (box: HTMLElement) => void) => {
+				const t = panelTile(grid, {
+					picture, label, on: value === make,
+					run: () => {
+						make = value;
+						for (const g of grids) lightTile(g, t);
+					},
+				});
+			};
+			for (const k of COVER_KINDS) tile(grids[0], `cover:${k.id}`, k.label, (box) => box.appendChild(coverSwatch(k.id)));
+			for (const k of MARKER_KINDS) tile(grids[1], `marker:${k.id}`, k.label, (box) => icon(el("span", { cls: "uv-marker-badge" }, box), k.icon));
 		});
 		draw();
 		this.onPointer({

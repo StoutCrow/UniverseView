@@ -2,6 +2,7 @@ import { Modal } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { formatSpan } from "../dates/parser";
 import { el, icon } from "../render/common";
+import { lightTile, panelSection, panelTile } from "./toolpanel";
 
 /**
  * One form for every map and territory tool: a titled sheet with an icon, a line on what it does,
@@ -13,7 +14,7 @@ export type SheetField =
 	| { key: string; kind: "text"; label: string; value?: string; placeholder?: string; hint?: string }
 	| { key: string; kind: "date"; label: string; value?: string; calendar: string; optional?: boolean; hint?: string }
 	| { key: string; kind: "number"; label: string; value: number; min: number; max: number; step: number; unit?: string; hint?: string }
-	| { key: string; kind: "choice"; label: string; value: string; options: [string, string][]; hint?: string };
+	| { key: string; kind: "choice"; label: string; value: string; options: [string, string][]; hint?: string; /** Icons by value: the options become picture tiles. */ icons?: Record<string, string> };
 
 export interface SheetOptions {
 	title: string;
@@ -41,15 +42,16 @@ export class ToolSheet extends Modal {
 	onOpen() {
 		const { contentEl, modalEl } = this;
 		this.containerEl.addClass("universeview-scope-host");
-		modalEl.addClass("universeview-scope", "uv-sheet");
+		// A ToolPanel surface, so it takes the editors' tone and tiles.
+		modalEl.addClass("universeview-scope", "uv-sheet", "uv-tp");
 		this.titleEl.empty();
 		const head = el("div", { cls: "uv-sheet-head" }, this.titleEl);
 		icon(el("span", { cls: "uv-sheet-icon" + (this.o.danger ? " is-danger" : "") }, head), this.o.icon);
-		el("span", { text: this.o.title }, head);
+		el("span", { cls: "uv-tp-title", text: this.o.title }, head);
 		el("p", { cls: "uv-sheet-intro", text: this.o.intro }, contentEl);
 		const form = el("div", { cls: "uv-sheet-fields" }, contentEl);
 		const previewEl = el("div", { cls: "uv-sheet-preview" }, contentEl);
-		const footer = el("div", { cls: "uv-sheet-footer" }, contentEl);
+		const footer = el("div", { cls: "uv-sheet-footer uv-tp-foot" }, contentEl);
 		el("button", { text: "Cancel" }, footer).addEventListener("click", () => this.close());
 		const go = el("button", { cls: this.o.danger ? "mod-warning" : "mod-cta", text: this.o.submit }, footer);
 		const refresh = () => {
@@ -101,6 +103,23 @@ export class ToolSheet extends Modal {
 				range.addEventListener("input", () => set(range.value));
 				box.addEventListener("input", () => set(box.value));
 				firstInput ??= box;
+			} else if (f.icons) {
+				// Picture tiles: one per option, the picked one lit.
+				row.addClass("has-tiles");
+				const grid = panelSection(control, undefined, "pics");
+				for (const [v, label] of f.options) {
+					const tile = panelTile(grid, {
+						picture: (box) => icon(el("span", { cls: "uv-marker-badge" }, box), f.icons?.[v] ?? "circle"),
+						label,
+						on: this.values[f.key] === v,
+						run: (evt) => {
+							evt.preventDefault();
+							this.values[f.key] = v;
+							lightTile(grid, tile);
+							refresh();
+						},
+					});
+				}
 			} else if (f.options.length > 5) {
 				// Too many for a row of buttons (they'd run off a phone): a dropdown.
 				const sel = el("select", { cls: "dropdown" }, control);
