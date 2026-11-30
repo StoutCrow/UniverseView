@@ -43,6 +43,7 @@ import { nameAt } from "../index/renames";
 import { ColourImportModal, findColourAreas } from "./colourimport";
 import { areaDatesSheet, bordersFromSheet, mapNoteSheet, moveMapSheet, newLandSheet, splitNameSheet } from "../ui/territoryactions";
 import { toolSheet } from "../ui/toolsheet";
+import { panelHead, panelSection, panelTile, toolPanel } from "../ui/toolpanel";
 import { STAT_NAMES, rankRealms, realmStats, sampleDays, sparkPath, statValue, type StatKey } from "../index/realmstats";
 import { timeBoundaries } from "../index/timesteps";
 import { drawArms, emblemOf } from "../ui/arms";
@@ -2556,25 +2557,19 @@ export class MapRenderer {
 		this.root.querySelector(".uv-terr-editor")?.remove();
 		const area = this.areasHere(e).find((a) => a.n === n);
 		const all = this.areasHere(e).length;
-		const bar = el("div", { cls: "uv-terr-editor" }, this.root);
+		const bar = toolPanel(this.root, { cls: "uv-terr-editor", float: true, label: `Edit ${e.name}` });
 		// The legend and other bottom controls move up out of its way while it's open.
 		this.root.addClass("has-terr-editor");
 		bar.style.setProperty("--terr-color", entityColor(this.plugin, e));
 		L.DomEvent.disableClickPropagation(bar);
 		L.DomEvent.disableScrollPropagation(bar);
-		const head = el("div", { cls: "uv-terr-editor-head" }, bar);
-		el("span", { cls: "uv-terr-editor-swatch" }, head);
-		el("strong", { text: e.name }, head);
 		const when = area?.t.fromText || area?.t.toText ? `${area?.t.fromText ?? "…"} – ${area?.t.toText ?? "…"}` : "always";
-		el("span", { cls: "uv-terr-editor-sub", text: `area ${n + 1} of ${all} · ${when}` }, head);
-		const close = el("button", { cls: "clickable-icon uv-terr-editor-close", attr: { "aria-label": "Close the editor (Esc)" } }, head);
-		icon(close, "x");
 		const shut = () => {
 			this.root.removeClass("has-terr-editor");
 			bar.remove();
 			document.removeEventListener("keydown", onKey, true);
 		};
-		close.addEventListener("click", shut);
+		panelHead(bar, { title: e.name, sub: `area ${n + 1} of ${all} · ${when}`, swatch: true, onClose: shut, closeTip: "Close the editor (Esc)" });
 		// One-key shortcuts for the panel's tools while it's open and no tool is running (shown on each button's tip).
 		const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d" };
 		const keys = new Map<string, () => void>();
@@ -2599,22 +2594,12 @@ export class MapRenderer {
 			run();
 		};
 		document.addEventListener("keydown", onKey, true);
-		const tabs = el("div", { cls: "uv-terr-editor-tabs" }, bar);
-		const group = (label: string) => {
-			const g = el("div", { cls: "uv-terr-editor-group" }, tabs);
-			el("div", { cls: "uv-terr-editor-group-label", text: label }, g);
-			return el("div", { cls: "uv-terr-editor-buttons" }, g);
-		};
+		const tabs = el("div", { cls: "uv-tp-across" }, bar);
+		const group = (label: string) => panelSection(tabs, label, "pics");
 		const tool = (parent: HTMLElement, ic: string, label: string, tip: string, run: () => void, cls = "") => {
 			const key = SHORTCUTS[label];
 			if (key) keys.set(key, run);
-			const b = el("button", { cls: `uv-terr-tool ${cls}`.trim(), attr: { "aria-label": key ? `${tip} (${key.toUpperCase()})` : tip } }, parent);
-			icon(el("span", { cls: "uv-terr-tool-icon" }, b), ic);
-			el("span", { cls: "uv-terr-tool-label", text: label }, b);
-			b.addEventListener("click", (evt) => {
-				evt.stopPropagation();
-				run();
-			});
+			panelTile(parent, { icon: ic, label, tip: key ? `${tip} (${key.toUpperCase()})` : tip, danger: cls === "is-danger", run });
 		};
 		const shape = group("Shape");
 		tool(shape, "pencil", "Reshape", "Drag its corners; shared corners move both borders", () => this.startEdit(e.key, n));
