@@ -3,6 +3,7 @@ import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { el, emptyState, icon } from "../render/common";
 import { groupKind } from "../render/houses";
+import { chainOf } from "../index/realms";
 import { nameBases } from "../language/markov";
 import { namesInStyle, readStyle, styleLabel, styleProps, type NamingStyle } from "../language/style";
 
@@ -24,6 +25,42 @@ export function styleOf(p: UniverseViewPlugin, e: Entity | undefined): NamingSty
 		if (s) return s;
 	}
 	return null;
+}
+
+/**
+ * A dice for a place's name box: a name in the language of `land` (its own style, else its cultures', else
+ * the nearest liege's), skipping names a note already has. Undefined when the Languages module is off.
+ */
+export function placeNameDice(p: UniverseViewPlugin, land: () => Entity | undefined, at?: number): (() => string | undefined) | undefined {
+	if (!p.moduleOn(LANGUAGES_MODULE)) return undefined;
+	return () => {
+		const e = land();
+		const tree = e && p.realms(at);
+		const keys = e ? (tree?.nodes.has(e.key) ? chainOf(tree, e.key).reverse() : [e.key]) : [];
+		for (const k of keys) {
+			const s = styleOf(p, p.index.get(k));
+			if (!s) continue;
+			const names = namesInStyle(s, 5, Math.random, "place");
+			return names.find((n) => !p.index.findByName(n)) ?? names[0];
+		}
+		new Notice(e ? `No language for ${e.name} yet: give it or its realm a naming style in Languages.` : "Pick the land it's inside to name it in that land's language.");
+		return undefined;
+	};
+}
+
+/** A dice button after a name box: fills it with `roll`'s name. */
+export function diceButton(parent: HTMLElement, input: HTMLInputElement, roll: () => string | undefined, onFill?: () => void) {
+	const b = el("button", { cls: "clickable-icon uv-name-dice", attr: { "aria-label": "Name idea", type: "button" } }, parent);
+	icon(b, "dices");
+	b.addEventListener("click", (evt) => {
+		evt.preventDefault();
+		const n = roll();
+		if (!n) return;
+		input.value = n;
+		onFill?.();
+		input.focus();
+	});
+	return b;
 }
 
 /** Writes a note's naming style (undoable); `null` removes it. */

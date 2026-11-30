@@ -3,6 +3,7 @@ import type UniverseViewPlugin from "../main";
 import { formatSpan } from "../dates/parser";
 import { el, icon } from "../render/common";
 import { lightTile, panelSection, panelTile } from "./toolpanel";
+import { diceButton } from "./languages";
 
 /**
  * One form for every map and territory tool: a titled sheet with an icon, a line on what it does,
@@ -11,7 +12,7 @@ import { lightTile, panelSection, panelTile } from "./toolpanel";
  */
 
 export type SheetField =
-	| { key: string; kind: "text"; label: string; value?: string; placeholder?: string; hint?: string }
+	| { key: string; kind: "text"; label: string; value?: string; placeholder?: string; hint?: string; /** A name idea for a dice button beside the box. */ dice?: () => string | undefined }
 	| { key: string; kind: "date"; label: string; value?: string; calendar: string; optional?: boolean; hint?: string }
 	| { key: string; kind: "number"; label: string; value: number; min: number; max: number; step: number; unit?: string; hint?: string }
 	| { key: string; kind: "choice"; label: string; value: string; options: [string, string][]; hint?: string; /** Icons by value: the options become picture tiles. */ icons?: Record<string, string> };
@@ -89,6 +90,7 @@ export class ToolSheet extends Modal {
 					refresh();
 				};
 				input.addEventListener("input", check);
+				if (f.kind === "text" && f.dice) diceButton(control, input, f.dice, check);
 				check();
 			} else if (f.kind === "number") {
 				const range = el("input", { attr: { type: "range", min: String(f.min), max: String(f.max), step: String(f.step) } }, control);
