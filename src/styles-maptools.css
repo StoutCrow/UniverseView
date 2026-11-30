@@ -73,13 +73,13 @@ body.uv-tools-hud .has-terr-editor .universeview-map-banner.has-actions:not(#uv-
 body.uv-tools-hud .universeview-map-banner .uv-banner-title { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); font-weight: 600; }
 body.uv-tools-hud .universeview-map-banner .uv-banner-help { display: none; }
 body.uv-tools-hud .universeview-map-banner.is-help-open .uv-banner-help { display: block; margin-top: 4px; color: var(--uv-hud-muted); font-size: var(--font-ui-smaller); }
-body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button,
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button:not(.uv-tp-tile),
 body.uv-tools-hud.uv-hud-fixed .universeview-map-banner select.universeview-fill-select {
 	background: var(--uv-hud-raise);
 	color: var(--uv-hud-text);
 	border: 1px solid var(--uv-hud-line);
 }
-body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button:hover { background: color-mix(in srgb, var(--uv-hud-raise) 70%, var(--uv-hud-text)); }
+body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button:not(.uv-tp-tile):hover { background: color-mix(in srgb, var(--uv-hud-raise) 70%, var(--uv-hud-text)); }
 body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); border-color: transparent; }
 body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button.universeview-banner-toggle.is-active { background: color-mix(in srgb, var(--uv-hud-accent) 30%, var(--uv-hud-raise)); border-color: var(--uv-hud-accent); }
 body.uv-tools-hud .universeview-map-banner.has-actions button.uv-banner-more { background: none; border: none; color: var(--uv-hud-muted); padding: 0 4px; }
@@ -91,20 +91,10 @@ body.uv-tools-hud.uv-hud-fixed .universeview-map-banner .universeview-fill-contr
 body:not(.uv-tools-hud) .uv-banner-more { display: none; }
 body:not(.uv-tools-hud) .uv-banner-title { font-weight: 600; }
 
-/* Kind pickers (land cover, markers) as tiles: the picture over its name. */
-body.uv-tools-hud .universeview-map-banner .uv-making-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
-body.uv-tools-hud .universeview-map-banner.has-actions button.uv-making-kind {
-	flex-direction: column;
-	justify-content: center;
-	gap: 4px;
-	height: 60px;
-	padding: 4px;
-	font-size: var(--font-ui-smaller);
-}
-body.uv-tools-hud.uv-hud-fixed .universeview-map-banner.has-actions button.uv-making-kind.is-active { border-color: var(--uv-hud-accent); background: color-mix(in srgb, var(--uv-hud-accent) 22%, var(--uv-hud-raise)); }
-body.uv-tools-hud .uv-making-kind .uv-cover-swatch { width: 40px; height: 28px; }
-body.uv-tools-hud .uv-making-kind .uv-marker-badge { width: 26px; height: 26px; }
-body.uv-tools-hud .uv-making-kind .uv-marker-badge svg { width: 15px; height: 15px; }
+/* Kind pickers (land cover, markers): picture tiles (ToolPanel); the pictures a little larger than in the Obsidian style. */
+body.uv-tools-hud .uv-making-kinds .uv-cover-swatch { width: 40px; height: 28px; }
+body.uv-tools-hud .uv-making-kinds .uv-marker-badge { width: 26px; height: 26px; }
+body.uv-tools-hud .uv-making-kinds .uv-marker-badge svg { width: 15px; height: 15px; }
 
 /* The land palette: a ranked list of realms (swatch, name, share of the map) with New land on top. */
 .uv-cover-swatch { flex: none; border-radius: 3px; }
@@ -281,4 +271,3 @@ body.uv-tools-hud .uv-tp .clickable-icon { color: var(--uv-tp-muted); }
 .uv-map-flag svg { display: block; }
 .is-zoomed-out .uv-map-flag { transform: translate(-50%, -160%) scale(0.8); }
 /* The picked kind, in any tone: a ring in the accent colour (the theme's own buttons keep their look otherwise). */
-body.uv-tools-hud .universeview-map-banner.has-actions button.uv-making-kind.is-active { box-shadow: inset 0 0 0 2px var(--uv-hud-accent); }

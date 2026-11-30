@@ -188,7 +188,7 @@
 	.universeview-toolbar select, .universeview-toolbar input { min-height: 36px; }
 	.universeview-chip, .uv-lin-chip, .uv-quickadd-chip { min-height: 32px; }
 	.uv-today-row, .uv-tidy-row, .uv-names-row input { min-height: 34px; }
-	.universeview-map-banner button, .uv-map-picked-actions button, .uv-notice-actions button { min-height: 36px; padding: 0 12px; }
+	.universeview-map-banner button:not(.uv-tp-tile), .uv-map-picked-actions button, .uv-notice-actions button { min-height: 36px; padding: 0 12px; }
 	/* No hovering on a touch screen: the timer ring would never show anything useful. */
 	.universeview-hover-ring { display: none; }
 	.uv-map-picked { left: 8px; right: 8px; top: auto; bottom: 12px; max-width: none; }
