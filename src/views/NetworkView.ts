@@ -169,6 +169,11 @@ export class NetworkView extends UniverseViewBase {
 	}
 
 	protected onIndexChanged() {
+		// The "Seen by" chip names a note, which may only now be in the index (or renamed).
+		if (this.options.pov) {
+			this.slider?.stop();
+			this.fillToolbar();
+		}
 		this.slider?.updateRange();
 		this.renderer?.refresh();
 	}
