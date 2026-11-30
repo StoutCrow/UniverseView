@@ -15,19 +15,46 @@ Turn ordinary notes into **timelines, family trees, maps, calendars, organisatio
 
 Your notes stay plain Markdown: UniverseView only reads properties (frontmatter, and Dataview inline fields if you use Dataview), and writes back only when you edit through it.
 
-<p>
-<img src="docs/media/full/04-timeline.jpg" width="32%" alt="Timeline: lifespans, events and societies as bars">
-<img src="docs/media/full/07-family-tree.jpg" width="32%" alt="Family tree: ancestors, descendants and partners">
-<img src="docs/media/full/11-map.jpg" width="32%" alt="Map: places, journeys, battles and a time slider">
-</p>
-
 ![Scroll to zoom from centuries to years, drag along the timeline, then switch to Lineage](docs/media/demo-timeline.gif)
 
-**Every feature, with pictures:** the [showcase](docs/SHOWCASE.md).
+### What it draws
+
+<table>
+<tr>
+<td width="33%"><a href="docs/SHOWCASE.md#time"><img src="docs/media/grid/04-timeline.jpg" alt="Timeline of the Tudors"></a><br><b>Timeline</b><br>Events, lives and realms from millennia down to days.</td>
+<td width="33%"><a href="docs/SHOWCASE.md#people-and-societies"><img src="docs/media/grid/07-family-tree.jpg" alt="Family tree of Henry VIII"></a><br><b>Family tree</b><br>Every partner, half-sibling and adoption, and how any two people are related.</td>
+<td width="33%"><a href="docs/SHOWCASE.md#places"><img src="docs/media/grid/11-map.jpg" alt="Map of Tudor England with a journey and battles"></a><br><b>Map</b><br>The real world or your own image, with borders, journeys, battles and a time slider.</td>
+</tr>
+<tr>
+<td><a href="docs/SHOWCASE.md#time"><img src="docs/media/grid/05-lineage.jpg" alt="Lineage of houses and realms"></a><br><b>Lineage</b><br>Houses, realms and faiths from founding to fall, with their splits.</td>
+<td><a href="docs/SHOWCASE.md#people-and-societies"><img src="docs/media/grid/10-houses.jpg" alt="Houses over time"></a><br><b>Houses</b><br>Dynasties across the generations, with marriages and successions.</td>
+<td><a href="docs/SHOWCASE.md#time"><img src="docs/media/grid/06-calendar.jpg" alt="Calendar month view"></a><br><b>Calendar</b><br>Your world's own months, weekdays, moons and holidays.</td>
+</tr>
+<tr>
+<td><a href="docs/SHOWCASE.md#people-and-societies"><img src="docs/media/grid/08-inspector.jpg" alt="Inspector panel for Henry VIII"></a><br><b>Inspector</b><br>One side panel to read and edit the note you are on, in any view.</td>
+<td><a href="docs/SHOWCASE.md#writing-notes"><img src="docs/media/grid/12-new-note.jpg" alt="New note window for a realm"></a><br><b>New note</b><br>A form for each kind of note: <i>Kingdom of England</i> is read as a realm.</td>
+<td><a href="docs/SHOWCASE.md#library-and-tools"><img src="docs/media/grid/16-table.jpg" alt="Table of people"></a><br><b>Table</b><br>Any kind of note as a spreadsheet you edit in place.</td>
+</tr>
+<tr>
+<td><a href="docs/SHOWCASE.md#find-your-way"><img src="docs/media/grid/01-overview.jpg" alt="Home: the world at a glance"></a><br><b>One dashboard</b><br>Every view behind big tabs, in one Obsidian tab.</td>
+<td><a href="docs/SHOWCASE.md#writing-notes"><img src="docs/media/grid/14-embeds.jpg" alt="Views embedded in a note"></a><br><b>Embeds</b><br>Any view inside a note, from a short code block.</td>
+<td><a href="docs/SHOWCASE.md#make-it-yours"><img src="docs/media/grid/25-themes.jpg" alt="Theme picker"></a><br><b>Themes</b><br>Ten looks, light and dark, that leave the rest of Obsidian alone.</td>
+</tr>
+</table>
+
+**Every feature, with pictures:** the [showcase](docs/SHOWCASE.md). **How it compares** with World Anvil, Campfire, LegendKeeper, Kanka and others: [an honest table](docs/COMPARE.md).
+
+### Install
+
+1. In Obsidian, install **BRAT** from Settings → Community plugins.
+2. In BRAT, choose *Add beta plugin* and paste `StoutCrow/universe-view`.
+3. Turn on UniverseView in Community plugins. The dashboard opens.
+
+Or by hand: see [Installing](#installing).
 
 ### Try it in two minutes
 
-1. Install it [with BRAT or by hand](#installing).
+1. Install it (above).
 2. The dashboard opens by itself (later: the UniverseView mark, a star with an orbit, in the left ribbon).
 3. On Home, pick **Add a sample world**: the Tudors, with a family tree, a map and a timeline to click through.
 4. Press **+** on any view to add a note of your own. **Undo** takes back anything UniverseView changed.
@@ -157,6 +184,7 @@ UniverseView isn't in Obsidian's community plugin list yet. Until it is:
 - **By hand:** from the latest release, download `main.js`, `manifest.json` and `styles.css` into a folder `.obsidian/plugins/universe-view/` inside your vault, then turn UniverseView on in Settings → Community plugins.
 
 It works on desktop and on phones and tablets. Very large map pictures (over 4,096 px across) are shown on phones from a smaller copy the desktop app saves in `UniverseView/Map copies/`, so open such a map once on a computer.
+
 
 ## Quick start
 
@@ -588,4 +616,4 @@ The tag is the bare version (`0.26.1`, no `v`), as Obsidian expects. The workflo
 
 ## Privacy
 
-UniverseView reads and writes only your vault. The only things it loads from the internet are the real-world map's tiles (OpenStreetMap by default, changeable in settings), only when you open that map, any picture your notes themselves link from the web, and the welcome video, streamed from this repository's GitHub releases only while it is shown (once, or when you ask for it; it can be turned off in Settings → About). It sends nothing anywhere: no accounts, no tracking.
+UniverseView reads and writes only your vault. The only things it loads from the internet are the real-world map's tiles (OpenStreetMap by default, changeable in settings), only when you open that map, any picture your notes themselves link from the web, and the welcome video, streamed from this repository's GitHub releases only while it is shown (once, or when you ask for it; it can be turned off in Settings → About). Exporting a real-world map as a picture fetches its tiles again, through Obsidian, to draw them into the file. It sends nothing anywhere: no accounts, no tracking.
