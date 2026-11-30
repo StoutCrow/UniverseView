@@ -250,7 +250,7 @@ export class OrgChartRenderer {
 	onOptionsChange?: () => void;
 
 	constructor(
-		private container: HTMLElement,
+		container: HTMLElement,
 		private plugin: UniverseViewPlugin,
 		public options: OrgOptions,
 		private embedded = false,

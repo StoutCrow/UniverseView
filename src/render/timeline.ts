@@ -162,7 +162,7 @@ export class TimelineRenderer {
 	private nationSeq = 0;
 
 	constructor(
-		private container: HTMLElement,
+		container: HTMLElement,
 		private plugin: UniverseViewPlugin,
 		public options: TimelineOptions,
 		private embedded = false,
