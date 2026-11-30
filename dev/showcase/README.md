@@ -42,6 +42,10 @@ There are two tours, and both are kept up to date:
 - **Stems**: `render.mjs trailer --mix music` (or `sfx`) saves only that part as `out/trailer/trailer-stem-<mix>.wav`, unnormalised, to compare levels; no video.
 - **Beside another render**: set `UV_HTTP_PORT` and `UV_CDP_PORT` (for example 5191 and 9334) to run with a server and headless browser of its own, so it never takes over another run's page.
 
+## Vertical shorts
+
+`node dev/showcase/shorts.mjs [name]` cuts 9:16 shorts (1080 × 1920, 15–22 s) for YouTube Shorts and TikTok from the recorded clips in `raw/clips/`, into `out/shorts/<name>.mp4`. Each has a title band, the clip cropped to what matters, captions in Segoe UI timed to the clip, and a three-second end card (logo, "Free plugin for Obsidian", "Coded by Claude, Anthropic's AI", the repository). The shorts, their crops and captions are the `SHORTS` list at the top of the script; frame times come from each clip's `frames.json`, so a clip plays at its recorded speed. No sound: add music in the app you post from. Needs ffmpeg and the Windows fonts.
+
 ## Themes in the video
 
 Each chapter of `tours/full.js` names a `theme`, which sets three things together: the look of its pictures and clips, the sound set (`THEME_SOUND` in `src/ui/soundvoices.ts`), and the key of the pad. `node dev/showcase/themed.mjs <tour> [theme]` shoots and records what a tour needs in each chapter's theme (stills in `raw/<theme>/`, clips in `raw/clips/<theme>--<name>/`); the default pictures in `raw/` are untouched, so `docs/` pictures keep the default look (open `annotate.html` as before; `video.html` adds `?plain` to ignore themes). A scene not yet shot in its theme shows in the default look, and `render.mjs check` lists it. Scenes about the looks themselves (`OWN_LOOK` in `tour.js`) keep the look they set up. A theme moves things about, so check each pin by eye, and nudge any that drift with `themePoints` on the scene in `scenes.js`.
