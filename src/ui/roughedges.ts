@@ -1,4 +1,5 @@
 /** Hand-drawn edges, each one different: every frame the Hand-drawn edge style draws gets its own random wobble. */
+import { allDocuments, onEachDocument } from "./windows";
 const SEL = ".universeview-module, .universeview-ov-panel, button.universeview-ov-tile, .universeview-dash-card, .uv-options, .universeview-hovercard";
 const rnd = (lo: number, hi: number) => Math.round((lo + Math.random() * (hi - lo)) * 10) / 10;
 
@@ -22,7 +23,7 @@ function scan(root: Element) {
 export function setRoughEdges(on: boolean) {
 	if (on) {
 		if (observer) return;
-		scan(document.body);
+		allDocuments().forEach((doc) => scan(doc.body));
 		observer = new MutationObserver((changes) => {
 			for (const c of changes) c.addedNodes.forEach((n) => n.instanceOf(Element) && waiting.add(n));
 			if (queued) return;
@@ -33,13 +34,13 @@ export function setRoughEdges(on: boolean) {
 				waiting.clear();
 			});
 		});
-		observer.observe(document.body, { childList: true, subtree: true });
+		onEachDocument((doc) => observer?.observe(doc.body, { childList: true, subtree: true }));
 		return;
 	}
 	observer?.disconnect();
 	observer = undefined;
 	waiting.clear();
-	document.querySelectorAll<HTMLElement>("[data-uv-rough]").forEach((node) => {
+	allDocuments().flatMap((doc) => Array.from(doc.querySelectorAll<HTMLElement>("[data-uv-rough]"))).forEach((node) => {
 		delete node.dataset.uvRough;
 		node.setCssProps({ "--uve-bimg": "" });
 	});

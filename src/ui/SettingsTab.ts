@@ -38,7 +38,7 @@ import { t as tr } from "../i18n";
 /** The color a CSS variable currently resolves to, for the color pickers. */
 function resolveColor(key: string): string {
 	const name = key === "accent" ? "--universeview-accent" : `--universeview-${key}-color`;
-	const probe = document.body.createDiv();
+	const probe = activeDocument.body.createDiv();
 	probe.style.color = `var(${name})`;
 	const rgb = getComputedStyle(probe).color;
 	probe.remove();
@@ -1285,8 +1285,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		}));		// Fonts: any font installed on your computer, or one of the suggestions; empty keeps the theme's.
 		this.foldHeading(containerEl, "Fonts");
 		const fontList = "universeview-font-suggestions";
-		if (!document.getElementById(fontList)) {
-			const dl = document.body.createEl("datalist", { attr: { id: fontList } });
+		if (!activeDocument.getElementById(fontList)) {
+			const dl = activeDocument.body.createEl("datalist", { attr: { id: fontList } });
 			for (const f of ["Cinzel", "Garamond", "EB Garamond", "Palatino Linotype", "Book Antiqua", "Georgia", "Libre Baskerville", "Cormorant Garamond", "Merriweather", "Inter", "Segoe UI", "Roboto", "Open Sans", "Lato", "Trebuchet MS", "Verdana", "Consolas", "Cascadia Code", "Orbitron", "Uncial Antiqua", "MedievalSharp", "IM Fell English"]) dl.createEl("option", { attr: { value: f } });
 		}
 		const fontField = (name: string, desc: string, get: () => string | undefined, put: (v: string) => void) =>

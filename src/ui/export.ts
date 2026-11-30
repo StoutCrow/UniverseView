@@ -1,4 +1,5 @@
 import { Menu, Notice, TFile, normalizePath, requestUrl, type App } from "obsidian";
+import { mainBody } from "./windows";
 import { clickNotice } from "../render/common";
 import type UniverseViewPlugin from "../main";
 import { resourcePaths } from "../index/text";
@@ -144,7 +145,7 @@ export async function viewToSvg(app: App, target: HTMLElement): Promise<{ svg: s
 }
 
 async function snapshot(app: App, target: HTMLElement): Promise<{ svg: string; width: number; height: number }> {
-	const bg = getComputedStyle(document.body).getPropertyValue("--background-primary").trim() || "#ffffff";
+	const bg = getComputedStyle(mainBody()).getPropertyValue("--background-primary").trim() || "#ffffff";
 	const canvas = target.querySelector<SVGSVGElement>("svg.universeview-canvas");
 	const layer = canvas?.querySelector(":scope > g:not(defs)") as SVGGElement | null;
 	if (canvas && layer && layer.getBBox().width > 0) {
@@ -158,7 +159,7 @@ async function snapshot(app: App, target: HTMLElement): Promise<{ svg: string; w
 		target.querySelectorAll<HTMLElement>(".uv-card-html").forEach((slot) => {
 			const card = slot.firstElementChild;
 			if (!card || !cl) return;
-			const fo = document.createElementNS(SVG_NS, "foreignObject");
+			const fo = activeDocument.createElementNS(SVG_NS, "foreignObject");
 			for (const [k, v] of Object.entries({ x: parseFloat(slot.style.left), y: parseFloat(slot.style.top), width: parseFloat(slot.style.width), height: parseFloat(slot.style.height) })) fo.setAttribute(k, String(v));
 			const copy = card.cloneNode(true) as HTMLElement;
 			inlineStyles(card, copy, true);
@@ -172,7 +173,7 @@ async function snapshot(app: App, target: HTMLElement): Promise<{ svg: string; w
 		clone.setAttribute("width", String(w));
 		clone.setAttribute("height", String(h));
 		clone.style.background = bg;
-		const rect = document.createElementNS(SVG_NS, "rect");
+		const rect = activeDocument.createElementNS(SVG_NS, "rect");
 		for (const [k, v] of Object.entries({ x: box.x - pad, y: box.y - pad, width: w, height: h, fill: bg })) rect.setAttribute(k, String(v));
 		clone.insertBefore(rect, clone.firstChild);
 		clone.querySelectorAll("foreignObject > *").forEach((n) => n.setAttribute("xmlns", XHTML_NS));
@@ -192,12 +193,12 @@ async function snapshot(app: App, target: HTMLElement): Promise<{ svg: string; w
 	clone.style.background = bg;
 	clone.setAttribute("xmlns", XHTML_NS);
 	await embedImages(app, clone);
-	const svg = document.createElementNS(SVG_NS, "svg");
+	const svg = activeDocument.createElementNS(SVG_NS, "svg");
 	svg.setAttribute("xmlns", SVG_NS);
 	svg.setAttribute("width", String(w));
 	svg.setAttribute("height", String(h));
 	svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-	const fo = document.createElementNS(SVG_NS, "foreignObject");
+	const fo = activeDocument.createElementNS(SVG_NS, "foreignObject");
 	fo.setAttribute("width", "100%");
 	fo.setAttribute("height", "100%");
 	fo.appendChild(clone);
@@ -263,8 +264,8 @@ ${body}
 
 /** A band under the picture with a line of text (the map's date, say). */
 export function withCaption(snap: { svg: string; width: number; height: number }, caption: string): { svg: string; width: number; height: number } {
-	const bg = getComputedStyle(document.body).getPropertyValue("--background-primary").trim() || "#ffffff";
-	const fg = getComputedStyle(document.body).getPropertyValue("--text-normal").trim() || "#222222";
+	const bg = getComputedStyle(mainBody()).getPropertyValue("--background-primary").trim() || "#ffffff";
+	const fg = getComputedStyle(mainBody()).getPropertyValue("--text-normal").trim() || "#222222";
 	const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 	const band = 38;
 	const body = snap.svg.replace(/^<\?xml[^>]*>/, "").replace(/^<svg\b/, `<svg x="0" y="0"`);
@@ -364,7 +365,7 @@ export async function exportTimelapse(plugin: UniverseViewPlugin, target: HTMLEl
 		c.width = cols * tw + (cols + 1) * gap;
 		c.height = rows * th + (rows + 1) * gap;
 		const ctx = c.getContext("2d")!;
-		ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--background-secondary").trim() || "#f2f2f2";
+		ctx.fillStyle = getComputedStyle(mainBody()).getPropertyValue("--background-secondary").trim() || "#f2f2f2";
 		ctx.fillRect(0, 0, c.width, c.height);
 		thumbs.forEach((t, i) => ctx.drawImage(t.img, gap + (i % cols) * (tw + gap), gap + Math.floor(i / cols) * (th + gap), tw, th));
 		thumbs.forEach((t) => URL.revokeObjectURL(t.img.src));

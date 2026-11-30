@@ -12,7 +12,7 @@ import { el } from "./common";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}): SVGElementTagNameMap[K] => {
-	const e = document.createElementNS(SVG_NS, tag);
+	const e = activeDocument.createElementNS(SVG_NS, tag);
 	for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
 	return e;
 };

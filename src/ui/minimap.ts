@@ -47,12 +47,12 @@ export function miniMap(plugin: UniverseViewPlugin, parent: HTMLElement, e: Enti
 	const h = y1 - y0;
 
 	const box = el("div", { cls: "uv-minimap" }, parent);
-	const svg = document.createElementNS(SVG, "svg");
+	const svg = activeDocument.createElementNS(SVG, "svg");
 	svg.setAttribute("viewBox", `${x0} ${y0} ${w} ${h}`);
 	svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
 	box.appendChild(svg);
 	const path = (t: Territory, cls: string, colour: string) => {
-		const pl = document.createElementNS(SVG, "polygon");
+		const pl = activeDocument.createElementNS(SVG, "polygon");
 		pl.setAttribute("points", t.points.map(xy).map((p) => p.join(",")).join(" "));
 		pl.setAttribute("class", cls);
 		pl.style.setProperty("--c", colour);
@@ -63,7 +63,7 @@ export function miniMap(plugin: UniverseViewPlugin, parent: HTMLElement, e: Enti
 	for (const t of mine) path(t, "uv-mm-own", colour);
 	for (const t of vassals) path(t, "uv-mm-vassal", colour);
 	if (dot) {
-		const c = document.createElementNS(SVG, "circle");
+		const c = activeDocument.createElementNS(SVG, "circle");
 		const [cx, cy] = xy(dot);
 		c.setAttribute("cx", String(cx));
 		c.setAttribute("cy", String(cy));

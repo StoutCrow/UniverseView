@@ -1,4 +1,5 @@
 import { SuggestModal, TFile, debounce, getIconIds } from "obsidian";
+import { allDocuments } from "./windows";
 import type UniverseViewPlugin from "../main";
 import type { EntityType } from "../types";
 import { TYPE_ICONS, el, entityColor, glyph, icon } from "../render/common";
@@ -178,8 +179,8 @@ export function decorateFileLists(plugin: UniverseViewPlugin) {
 	plugin.registerEvent(plugin.index.on("changed", later));
 	plugin.register(() => {
 		observer.disconnect();
-		document.querySelectorAll(".uv-file-icons").forEach((x) => x.remove());
-		document.querySelectorAll(".uv-file-tinted").forEach((x) => x.removeClasses(["uv-file-tinted", "uv-tint-text", "uv-tint-bar"]));
+		for (const doc of allDocuments()) doc.querySelectorAll(".uv-file-icons").forEach((x) => x.remove());
+		for (const doc of allDocuments()) doc.querySelectorAll(".uv-file-tinted").forEach((x) => x.removeClasses(["uv-file-tinted", "uv-tint-text", "uv-tint-bar"]));
 	});
 	return all;
 }

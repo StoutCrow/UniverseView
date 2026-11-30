@@ -1,4 +1,5 @@
 import { setRoughEdges } from "./ui/roughedges";
+import { mainBody } from "./ui/windows";
 import type { SavedTheme, ButtonStyle, UniverseViewSettings, EdgeStyle, FontStyle, HeadingStyle, IconStyle, MotionId, TabStyle, TactilePart, ThemeId } from "./settings";
 export const BUTTON_STYLES: { id: ButtonStyle; name: string }[] = [
 	{ id: "quiet", name: "Quiet (text, fills on hover)" },
@@ -407,7 +408,7 @@ export function surfaceOf(s: UniverseViewSettings): { tactile: boolean; off: Tac
 export function applyAppearance(s: UniverseViewSettings) {
 	// Parchment was folded into Manuscript.
 	if ((s.theme as string) === "parchment") s.theme = "manuscript";
-	const body = document.body;
+	const body = mainBody();
 	for (const c of Array.from(body.classList)) if (c.startsWith("universeview-theme-") || c.startsWith("universeview-motion-")) body.classList.remove(c);
 	body.classList.add(`universeview-theme-${s.theme}`, `universeview-motion-${s.motion}`);
 	// Buttons, tabs, edges, icons, headings and fonts: your pick, else the theme's own.
@@ -482,7 +483,7 @@ export function applyAppearance(s: UniverseViewSettings) {
 
 export function clearAppearance() {
 	setRoughEdges(false);
-	const body = document.body;
+	const body = mainBody();
 	for (const c of Array.from(body.classList)) if (c.startsWith("universeview-theme-") || c.startsWith("universeview-motion-") || /^uv-(btn|tabs|edge|font|icons|head)-/.test(c) || c.startsWith("uv-map-") || c.startsWith("uv-border-") || c === "uv-map-frame" || c === "uv-map-compass" || c === "uv-no-region-labels" || c === "uv-insp-compact" || c === "uv-ink" || c === "universeview-gender-tint" || c === "universeview-flat" || c === "uv-tactile" || c.startsWith("uv-t-") || c.startsWith("uv-band-")) body.classList.remove(c);
 	for (const v of BODY_VARS) body.style.removeProperty(v);
 }

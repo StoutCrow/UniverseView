@@ -249,7 +249,7 @@ export class ExplorerView extends UniverseViewBase {
 			return;
 		}
 		// Never redraw under someone typing (from Born on to Died, say): wait until they leave the field.
-		const active = document.activeElement as HTMLElement | null;
+		const active = activeDocument.activeElement as HTMLElement | null;
 		if (active && this.containerEl.contains(active) && active.matches("input, textarea, select, [contenteditable='true']")) {
 			if (!this.waitingForBlur) {
 				this.waitingForBlur = true;

@@ -1,4 +1,5 @@
 import { debounce } from "obsidian";
+import { allDocuments, mainBody, mainDocument } from "./windows";
 import type UniverseViewPlugin from "../main";
 import { TAG_TYPES } from "../index/reader";
 import { tierWordsWith } from "../index/realms";
@@ -13,8 +14,8 @@ import { entityColor } from "../render/common";
 export function styleTags(plugin: UniverseViewPlugin) {
 	// The rules depend on the tags the vault uses, so they can't sit in styles.css: they go in a
 	// constructed stylesheet (where a phone's browser lacks those, tags just keep their usual look).
-	const sheet = typeof CSSStyleSheet !== "undefined" && "replaceSync" in CSSStyleSheet.prototype && "adoptedStyleSheets" in document ? new CSSStyleSheet() : undefined;
-	if (sheet) document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+	const sheet = typeof CSSStyleSheet !== "undefined" && "replaceSync" in CSSStyleSheet.prototype && "adoptedStyleSheets" in mainDocument() ? new CSSStyleSheet() : undefined;
+	if (sheet) mainDocument().adoptedStyleSheets = [...mainDocument().adoptedStyleSheets, sheet];
 	const style = {
 		set textContent(css: string) {
 			sheet?.replaceSync(css);
@@ -79,7 +80,7 @@ body .cm-hashtag-end:is(${[...colours.keys()].map((t) => `.cm-tag-${cls(t)}`).jo
 	plugin.registerEvent(plugin.index.on("changed", later));
 	// Tags in the Properties panel are pills with no tag name on them: label them so they can be styled.
 	const label = () => {
-		for (const pill of Array.from(document.querySelectorAll<HTMLElement>('.metadata-property[data-property-key="tags"] .multi-select-pill, .metadata-property[data-property-key="tag"] .multi-select-pill'))) {
+		for (const pill of allDocuments().flatMap((doc) => Array.from(doc.querySelectorAll<HTMLElement>('.metadata-property[data-property-key="tags"] .multi-select-pill, .metadata-property[data-property-key="tag"] .multi-select-pill')))) {
 			const text = pill.querySelector(".multi-select-pill-content")?.textContent?.trim().replace(/^#/, "").toLowerCase();
 			if (text && pill.dataset.uvTag !== text) pill.dataset.uvTag = text;
 		}
@@ -87,12 +88,12 @@ body .cm-hashtag-end:is(${[...colours.keys()].map((t) => `.cm-tag-${cls(t)}`).jo
 	const labelLater = debounce(label, 150, true);
 	const observer = new MutationObserver(() => labelLater());
 	plugin.app.workspace.onLayoutReady(() => {
-		observer.observe(document.querySelector(".workspace") ?? document.body, { childList: true, subtree: true });
+		observer.observe(mainDocument().querySelector(".workspace") ?? mainBody(), { childList: true, subtree: true });
 		label();
 	});
 	plugin.register(() => {
 		observer.disconnect();
-		if (sheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+		if (sheet) mainDocument().adoptedStyleSheets = mainDocument().adoptedStyleSheets.filter((s) => s !== sheet);
 	});
 	return build;
 }

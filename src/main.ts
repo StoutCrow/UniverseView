@@ -1,4 +1,5 @@
 import { keepWrittenOnce } from "./ui/inkonce";
+import { mainBody, mainDocument, onEachDocument, trackWindows } from "./ui/windows";
 import { Sounds } from "./ui/sounds";
 import { metadataEvents, templater } from "./internals";
 import { UndoHistoryModal } from "./ui/undohistory";
@@ -139,6 +140,7 @@ export default class UniverseViewPlugin extends Plugin {
 	hoverCards?: HoverCards;
 
 	async onload() {
+		trackWindows(this);
 		setLocale((window as unknown as { moment?: { locale(): string } }).moment?.locale());
 		await this.loadSettings();
 		void this.loadHistory().catch((err) => console.error("UniverseView: couldn't read the undo history", err));
@@ -302,10 +304,10 @@ export default class UniverseViewPlugin extends Plugin {
 	 */
 	private trackBottomBar() {
 		const measure = () => {
-			const bar = document.querySelector(".mobile-navbar");
+			const bar = mainDocument().querySelector(".mobile-navbar");
 			const top = bar?.getBoundingClientRect().top;
 			const covered = top !== undefined && top > 0 ? Math.max(0, Math.round(window.innerHeight - top)) : 0;
-			document.body.style.setProperty("--uv-bottom-inset", `${covered}px`);
+			mainBody().style.setProperty("--uv-bottom-inset", `${covered}px`);
 		};
 		measure();
 		this.registerDomEvent(window, "resize", measure);
@@ -347,7 +349,7 @@ export default class UniverseViewPlugin extends Plugin {
 		};
 		this.app.workspace.onLayoutReady(() => window.setTimeout(() => void check(), 4000));
 		this.registerInterval(window.setInterval(() => void check(), 60000));
-		this.registerDomEvent(document, "visibilitychange", () => document.visibilityState === "visible" && void check());
+		this.registerDomEvent(mainDocument(), "visibilitychange", () => mainDocument().visibilityState === "visible" && void check());
 	}
 
 	/**
@@ -391,8 +393,8 @@ export default class UniverseViewPlugin extends Plugin {
 		this.saveHistorySoon.run();
 		// Views are detached by Obsidian; only the body classes and variables need removing.
 		clearAppearance();
-		document.body.removeClass("uv-tools-hud", "uv-hud-fixed", "uv-hud-ink", "uv-hud-parchment");
-		document.body.style.removeProperty("--uv-bottom-inset");
+		mainBody().removeClass("uv-tools-hud", "uv-hud-fixed", "uv-hud-ink", "uv-hud-parchment");
+		mainBody().style.removeProperty("--uv-bottom-inset");
 	}
 
 	async loadSettings() {
@@ -536,7 +538,7 @@ export default class UniverseViewPlugin extends Plugin {
 			for (const r of records) {
 				for (const node of Array.from(r.addedNodes)) {
 					if (!(node.instanceOf(HTMLElement)) || !node.classList.contains("modal-container")) continue;
-					const others = Array.from(document.body.querySelectorAll(":scope > .modal-container")).filter((c) => c !== node);
+					const others = Array.from(node.doc.body.querySelectorAll(":scope > .modal-container")).filter((c) => c !== node);
 					if (!others.length) continue;
 					// Themes may raise the container or the window inside it: beat both.
 					let top = 0;
@@ -548,7 +550,7 @@ export default class UniverseViewPlugin extends Plugin {
 				}
 			}
 		});
-		observer.observe(document.body, { childList: true });
+		onEachDocument((doc) => observer.observe(doc.body, { childList: true }));
 		this.register(() => observer.disconnect());
 	}
 
@@ -877,11 +879,11 @@ export default class UniverseViewPlugin extends Plugin {
 	/** Whether a module of the dashboard is switched on. */
 	/** Game-style or Obsidian-style tool panels on maps: one class on the body, read by styles-maptools.css. */
 	applyMapToolStyle() {
-		document.body.toggleClass("uv-tools-hud", this.settings.mapToolStyle !== "plain");
+		mainBody().toggleClass("uv-tools-hud", this.settings.mapToolStyle !== "plain");
 		const tone = this.settings.mapHudTone ?? "theme";
-		document.body.toggleClass("uv-hud-fixed", tone !== "theme");
-		document.body.toggleClass("uv-hud-ink", tone === "ink");
-		document.body.toggleClass("uv-hud-parchment", tone === "parchment");
+		mainBody().toggleClass("uv-hud-fixed", tone !== "theme");
+		mainBody().toggleClass("uv-hud-ink", tone === "ink");
+		mainBody().toggleClass("uv-hud-parchment", tone === "parchment");
 	}
 
 	moduleOn(id: string): boolean {
@@ -1841,7 +1843,7 @@ export default class UniverseViewPlugin extends Plugin {
 
 	/** Hover cards for links in notes, when enabled (with Alt held, or always). */
 	private registerLinkHover() {
-		this.registerDomEvent(document, "mouseover", (evt: MouseEvent) => {
+		onEachDocument((doc) => this.registerDomEvent(doc, "mouseover", (evt: MouseEvent) => {
 			const mode = this.settings.hoverInNotes;
 			if (mode === "off" || !this.settings.hoverCards) return;
 			if (mode === "alt" && !evt.altKey) return;
@@ -1855,7 +1857,7 @@ export default class UniverseViewPlugin extends Plugin {
 			const dest = this.app.metadataCache.getFirstLinkpathDest(path, source);
 			if (!dest || !this.index.get(dest.path)) return;
 			this.hoverCards?.hoverOnce(link, dest.path, evt);
-		});
+		}));
 	}
 
 	// ---- Commands & menus ----------------------------------------------------------------------------

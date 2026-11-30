@@ -1,4 +1,5 @@
 import { setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { allDocuments } from "../ui/windows";
 import type UniverseViewPlugin from "../main";
 import { el } from "../render/common";
 import { ExplorerView } from "./ExplorerView";
@@ -21,7 +22,7 @@ export function explorerButton(plugin: UniverseViewPlugin) {
 	};
 	plugin.app.workspace.onLayoutReady(sync);
 	plugin.registerEvent(plugin.app.workspace.on("layout-change", sync));
-	plugin.register(() => document.querySelectorAll(".uv-open-files").forEach((b) => b.remove()));
+	plugin.register(() => allDocuments().forEach((doc) => doc.querySelectorAll(".uv-open-files").forEach((b) => b.remove())));
 	return sync;
 }
 

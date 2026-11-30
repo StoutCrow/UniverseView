@@ -1,4 +1,5 @@
 import type UniverseViewPlugin from "../main";
+import { mainBody, onEachDocument } from "./windows";
 
 /** The headings the hand-writing animations write out (the same list as styles-ink.css). */
 const HEADINGS = ".universeview-ov-title, .universeview-ov-panel-head h3, .universeview-module-title, .uv-id-name, .universeview-ov-tile-title, .universeview-tl-lane-label, .universeview-insp-section-head span:last-child, .universeview-ep-section-head span:last-child";
@@ -24,9 +25,9 @@ export function keepWrittenOnce(plugin: UniverseViewPlugin) {
 		node.querySelectorAll<HTMLElement>(HEADINGS).forEach(seen);
 	};
 	const observer = new MutationObserver((changes) => {
-		if (!document.body.hasClass("uv-ink")) return;
+		if (!mainBody().hasClass("uv-ink")) return;
 		for (const c of changes) c.addedNodes.forEach(visit);
 	});
-	observer.observe(document.body, { childList: true, subtree: true });
+	onEachDocument((doc) => observer.observe(doc.body, { childList: true, subtree: true }));
 	plugin.register(() => observer.disconnect());
 }

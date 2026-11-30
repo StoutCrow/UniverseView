@@ -359,7 +359,7 @@ export class InspectorView extends ItemView {
 		// Leaving a field, a picked chip or a dropdown saves at once.
 		form.addEventListener("change", () => void flush());
 		form.addEventListener("focusout", () => window.setTimeout(() => {
-			if (!form.contains(document.activeElement)) void flush();
+			if (!form.contains(activeDocument.activeElement)) void flush();
 		}, 0));
 	}
 
@@ -368,7 +368,7 @@ export class InspectorView extends ItemView {
 
 	/** Whether someone is typing in the panel (a redraw now would take their cursor away). */
 	private typing(): boolean {
-		const a = document.activeElement as HTMLElement | null;
+		const a = activeDocument.activeElement as HTMLElement | null;
 		return !!a && this.bodyEl?.contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
 	}
 

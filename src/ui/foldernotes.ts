@@ -1,4 +1,5 @@
 import { expandFolder, pluginEnabled } from "../internals";
+import { allDocuments, onEachDocument } from "./windows";
 import { Keymap, Menu, Notice, TAbstractFile, TFile, TFolder, debounce, normalizePath } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity, EntityType } from "../types";
@@ -301,7 +302,7 @@ export function folderNotes(plugin: UniverseViewPlugin) {
 		later();
 	};
 	plugin.register(() => observer.disconnect());
-	plugin.registerDomEvent(document, "click", onCrumb, { capture: true });
+	onEachDocument((doc) => plugin.registerDomEvent(doc, "click", onCrumb, { capture: true }));
 	// Hover cards in the file explorer too, for UniverseView notes and folders with one.
 	const onHover = (evt: MouseEvent) => {
 		if (plugin.settings.explorerHover === false) return;
@@ -316,7 +317,7 @@ export function folderNotes(plugin: UniverseViewPlugin) {
 		plugin.hoverCards?.hoverOnce(title, key, evt);
 	};
 	let hovered: HTMLElement | undefined;
-	plugin.registerDomEvent(document, "mouseover", onHover);
+	onEachDocument((doc) => plugin.registerDomEvent(doc, "mouseover", onHover));
 	app.workspace.onLayoutReady(hook);
 	plugin.registerEvent(app.workspace.on("layout-change", hook));
 	plugin.registerEvent(app.workspace.on("file-open", later));
@@ -422,7 +423,7 @@ export function folderNotes(plugin: UniverseViewPlugin) {
 	});
 
 	plugin.register(() => {
-		document.querySelectorAll(".uv-has-folder-note, .uv-folder-note-active, .uv-folder-note-hidden").forEach((x) => x.removeClasses(["uv-has-folder-note", "uv-folder-note-active", "uv-folder-note-hidden"]));
+		for (const doc of allDocuments()) doc.querySelectorAll(".uv-has-folder-note, .uv-folder-note-active, .uv-folder-note-hidden").forEach((x) => x.removeClasses(["uv-has-folder-note", "uv-folder-note-active", "uv-folder-note-hidden"]));
 	});
 	return paint;
 }

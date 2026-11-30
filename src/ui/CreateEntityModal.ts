@@ -189,7 +189,7 @@ export class LinkList {
 
 	/** Whether the cursor is in this list's box, where a name may still be being typed. */
 	isTyping(): boolean {
-		return document.activeElement === this.input && !!this.input.value.trim();
+		return this.input.doc.activeElement === this.input && !!this.input.value.trim();
 	}
 
 	/** Includes text typed but not yet confirmed (`withPending`, the default), which autosave must not do while someone is mid-word. */

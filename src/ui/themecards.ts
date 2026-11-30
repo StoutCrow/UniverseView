@@ -1,4 +1,5 @@
 import type { SavedTheme, ThemeId } from "../settings";
+import { mainBody } from "./windows";
 import { el, icon } from "../render/common";
 import { THEMES, THEME_FONTS, THEME_GROUPS, THEME_SELECT, savedLooks, themeRadius, type ThemeInfo } from "../appearance";
 
@@ -21,7 +22,7 @@ interface SampleOverrides {
 function palette(set: (k: string, v: string) => void, th: ThemeInfo) {
 	const [bg, panel, text, accent] = th.swatches;
 	if (th.id === "obsidian") {
-		const body = getComputedStyle(document.body);
+		const body = getComputedStyle(mainBody());
 		for (const v of OBSIDIAN_VARS) set(v, body.getPropertyValue(v));
 		set("--universeview-accent", body.getPropertyValue("--interactive-accent"));
 		set("--uv-tc-font", "var(--font-interface)");

@@ -1,4 +1,5 @@
 import { journeyOf } from "../index/journey";
+import { onEachDocument } from "./windows";
 import { partnersInOrder } from "../index/ties";
 import { Keymap, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
@@ -83,7 +84,7 @@ export class HoverCards {
 			if (!this.card?.contains(evt.target as Node)) hideNow();
 		});
 		// Alt+click on anything with a hover card (a card, a pin, a bar, a row…) opens it in the inspector: one way in, everywhere.
-		plugin.registerDomEvent(document, "click", (evt) => {
+		onEachDocument((doc) => plugin.registerDomEvent(doc, "click", (evt) => {
 			if (!evt.altKey || evt.ctrlKey || evt.metaKey || evt.shiftKey) return;
 			let node = (evt.target as Node | null)?.instanceOf(Element) ? (evt.target as Element) : null;
 			if (node?.closest(".is-tool, .universeview-hovercard, input, textarea, select")) return;
@@ -98,7 +99,7 @@ export class HoverCards {
 				}
 				node = node.parentElement;
 			}
-		}, { capture: true });
+		}, { capture: true }));
 		plugin.registerDomEvent(window, "pointermove", (evt) => {
 			this.px = evt.clientX;
 			this.py = evt.clientY;
@@ -236,7 +237,7 @@ export class HoverCards {
 	private startRing(target: Element, evt: MouseEvent, delay: number) {
 		this.stopRing();
 		if (delay < 200 || this.plugin.settings.hoverRing === false) return;
-		const ring = document.body.createDiv({ cls: "universeview-hover-ring" });
+		const ring = activeDocument.body.createDiv({ cls: "universeview-hover-ring" });
 		const ringSvg = svg("svg", { viewBox: "0 0 20 20" }, ring);
 		svg("circle", { class: "universeview-hover-ring-track", cx: 10, cy: 10, r: 7 }, ringSvg);
 		svg("circle", { class: "universeview-hover-ring-fill", cx: 10, cy: 10, r: 7 }, ringSvg);
@@ -337,7 +338,7 @@ export class HoverCards {
 		this.hide(true);
 		this.anchor = target;
 		this.key = key;
-		const card = el("div", { cls: "universeview-hovercard universeview-scope" }, document.body);
+		const card = el("div", { cls: "universeview-hovercard universeview-scope" }, activeDocument.body);
 		card.style.setProperty("--card-accent", entityColor(this.plugin, e));
 		this.card = card;
 		try {

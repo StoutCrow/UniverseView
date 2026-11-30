@@ -32,9 +32,9 @@ export interface RowEditorOptions<T> {
 /** A shared list of the vault's folders for folder fields to suggest from. */
 function folderList(app: App): string {
 	const id = "universeview-folder-list";
-	let dl = document.getElementById(id);
+	let dl = activeDocument.getElementById(id);
 	if (!dl) {
-		dl = document.body.createEl("datalist", { attr: { id } });
+		dl = activeDocument.body.createEl("datalist", { attr: { id } });
 		const folders = new Set<string>();
 		const all = typeof app.vault.getAllLoadedFiles === "function" ? app.vault.getAllLoadedFiles() : [];
 		for (const f of all) if (f instanceof TFolder && f.path !== "/") folders.add(f.path);

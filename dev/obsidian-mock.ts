@@ -45,6 +45,11 @@ E.setAttr = function (k: string, v: string) {
 N.instanceOf = function (type: abstract new (...args: never[]) => unknown) {
 	return this instanceof type;
 };
+// Popout-window helpers: the harness has one window, so these are always it.
+Object.defineProperty(N, "doc", { get() { return this.ownerDocument ?? document; }, configurable: true });
+Object.defineProperty(N, "win", { get() { return (this.ownerDocument ?? document).defaultView ?? window; }, configurable: true });
+(globalThis as any).activeDocument = document;
+(globalThis as any).activeWindow = window;
 E.hide = function () {
 	this.style.display = "none";
 };

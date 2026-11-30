@@ -75,7 +75,7 @@ export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[],
 			return;
 		}
 		open?.close();
-		const pop = el("div", { cls: "uv-options universeview-scope", attr: { role: "dialog", "aria-label": "Options" } }, document.body);
+		const pop = el("div", { cls: "uv-options universeview-scope", attr: { role: "dialog", "aria-label": "Options" } }, btn.doc.body);
 		for (const e of entries()) {
 			if (e.type === "heading") {
 				el("div", { cls: "uv-options-heading", text: e.label }, pop);
@@ -130,12 +130,12 @@ export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[],
 		function close() {
 			pop.remove();
 			btn.setAttribute("aria-expanded", "false");
-			document.removeEventListener("pointerdown", away, true);
-			document.removeEventListener("keydown", esc, true);
+			btn.doc.removeEventListener("pointerdown", away, true);
+			btn.doc.removeEventListener("keydown", esc, true);
 			if (open?.close === close) open = undefined;
 		}
-		document.addEventListener("pointerdown", away, true);
-		document.addEventListener("keydown", esc, true);
+		btn.doc.addEventListener("pointerdown", away, true);
+		btn.doc.addEventListener("keydown", esc, true);
 		open = { close };
 	});
 	return btn;

@@ -13,7 +13,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 export function svgMarkup(markup: string): Element[] {
 	const doc = new DOMParser().parseFromString(`<svg xmlns="${SVG_NS}">${markup}</svg>`, "image/svg+xml");
 	if (doc.getElementsByTagName("parsererror").length) return [];
-	return Array.from(doc.documentElement.children).map((c) => document.importNode(c, true));
+	return Array.from(doc.documentElement.children).map((c) => activeDocument.importNode(c, true));
 }
 
 export function svg<K extends keyof SVGElementTagNameMap>(
@@ -21,7 +21,7 @@ export function svg<K extends keyof SVGElementTagNameMap>(
 	attrs: Record<string, string | number | undefined> = {},
 	parent?: Element,
 ): SVGElementTagNameMap[K] {
-	const el = document.createElementNS(SVG_NS, tag);
+	const el = activeDocument.createElementNS(SVG_NS, tag);
 	for (const [k, v] of Object.entries(attrs)) if (v !== undefined) el.setAttribute(k, String(v));
 	parent?.appendChild(el);
 	return el;
@@ -181,13 +181,13 @@ export function helpTip(parent: HTMLElement, text: string, delay?: number): HTML
 		window.clearTimeout(timer);
 		timer = window.setTimeout(() => {
 			pop?.remove();
-			const box = el("div", { cls: "universeview-help-pop universeview-scope" }, document.body);
+			const box = el("div", { cls: "universeview-help-pop universeview-scope" }, activeDocument.body);
 			pop = box;
 			for (const para of text.split(/\n\s*\n/)) {
 				const p = el("p", {}, box);
 				for (const part of para.split(/(`[^`]+`)/)) {
 					if (part.startsWith("`") && part.endsWith("`") && part.length > 1) el("code", { text: part.slice(1, -1) }, p);
-					else if (part) p.append(document.createTextNode(part));
+					else if (part) p.append(activeDocument.createTextNode(part));
 				}
 			}
 			const r = q.getBoundingClientRect();

@@ -1,4 +1,5 @@
 import type UniverseViewPlugin from "../main";
+import { mainBody } from "./windows";
 import { svgMarkup } from "../render/common";
 import { tierName } from "../index/realms";
 
@@ -60,7 +61,7 @@ export function tierClass(rank: number | undefined, nature?: "realm" | "region")
 export function styleTerritories(plugin: UniverseViewPlugin) {
 	// The rules are fixed, in styles.css (one set per tier, 0–7); the settings only fill in their
 	// values, as CSS variables on the body, and a class for tiers drawn with a glow or a shadow.
-	const body = document.body;
+	const body = mainBody();
 	const set: string[] = [];
 	const classes: string[] = [];
 	const build = () => {

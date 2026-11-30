@@ -2568,7 +2568,7 @@ export class MapRenderer {
 		const shut = () => {
 			this.root.removeClass("has-terr-editor");
 			bar.remove();
-			document.removeEventListener("keydown", onKey, true);
+			this.root.doc.removeEventListener("keydown", onKey, true);
 		};
 		panelHead(bar, { title: e.name, sub: `area ${n + 1} of ${all} · ${when}`, swatch: true, onClose: shut, closeTip: "Close the editor (Esc)" });
 		// One-key shortcuts for the panel's tools while it's open and no tool is running (shown on each button's tip).
@@ -2577,10 +2577,10 @@ export class MapRenderer {
 		const onKey = (evt: KeyboardEvent) => {
 			// Replaced by another area's panel (it now opens on every click): this one's listener goes too.
 			if (!bar.isConnected) {
-				document.removeEventListener("keydown", onKey, true);
+				this.root.doc.removeEventListener("keydown", onKey, true);
 				return;
 			}
-			if (this.mode !== "none" || document.querySelector(".modal-container")) return;
+			if (this.mode !== "none" || this.root.doc.querySelector(".modal-container")) return;
 			if (evt.key === "Escape") {
 				evt.stopPropagation();
 				shut();
@@ -2594,7 +2594,7 @@ export class MapRenderer {
 			evt.stopPropagation();
 			run();
 		};
-		document.addEventListener("keydown", onKey, true);
+		this.root.doc.addEventListener("keydown", onKey, true);
 		const tabs = el("div", { cls: "uv-tp-across" }, bar);
 		const group = (label: string) => panelSection(tabs, label, "pics");
 		const tool = (parent: HTMLElement, ic: string, label: string, tip: string, run: () => void, cls = "") => {
@@ -2751,17 +2751,17 @@ export class MapRenderer {
 			});
 			const onKey = (evt: KeyboardEvent) => {
 				if (!card.isConnected) {
-					document.removeEventListener("keydown", onKey, true);
+					this.root.doc.removeEventListener("keydown", onKey, true);
 					return;
 				}
 				if ((evt.key !== "Delete" && evt.key !== "Backspace") || this.mode !== "none") return;
-				if ((evt.target as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']") || document.querySelector(".modal-container")) return;
+				if ((evt.target as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']") || this.root.doc.querySelector(".modal-container")) return;
 				evt.preventDefault();
 				evt.stopPropagation();
-				document.removeEventListener("keydown", onKey, true);
+				this.root.doc.removeEventListener("keydown", onKey, true);
 				remove();
 			};
-			document.addEventListener("keydown", onKey, true);
+			this.root.doc.addEventListener("keydown", onKey, true);
 		}
 		// Zooming in or out through the realm's tiers (the Split tool, which cuts a land off along a line, is in the toolbar).
 		if (this.canSplit(e.key)) act("zoom-in", "Zoom in", () => this.drillTo(e.key));
@@ -3227,20 +3227,20 @@ export class MapRenderer {
 			const ys = [c.from[1], c.ctrl[1], c.to[1]];
 			const box = { x0: Math.min(...xs) - pad, y0: Math.min(...ys) - pad * 1.8, x1: Math.max(...xs) + pad, y1: Math.max(...ys) + pad };
 			const ns = "http://www.w3.org/2000/svg";
-			const svgEl = document.createElementNS(ns, "svg");
+			const svgEl = activeDocument.createElementNS(ns, "svg");
 			svgEl.setAttribute("xmlns", ns);
 			svgEl.setAttribute("viewBox", `${box.x0} ${box.y0} ${box.x1 - box.x0} ${box.y1 - box.y0}`);
 			svgEl.setAttribute("class", `uv-realm-name depth-${Math.min(depth, 3)}`);
 			const id = `uv-name-${++this.terrSeq}`;
-			const path = document.createElementNS(ns, "path");
+			const path = activeDocument.createElementNS(ns, "path");
 			path.setAttribute("id", id);
 			path.setAttribute("d", `M${c.from[0]},${c.from[1]} Q${c.ctrl[0]},${c.ctrl[1]} ${c.to[0]},${c.to[1]}`);
 			path.setAttribute("fill", "none");
 			svgEl.appendChild(path);
-			const text = document.createElementNS(ns, "text");
+			const text = activeDocument.createElementNS(ns, "text");
 			text.setAttribute("font-size", String(size));
 			text.setAttribute("dy", String(size * 0.35));
-			const tp = document.createElementNS(ns, "textPath");
+			const tp = activeDocument.createElementNS(ns, "textPath");
 			tp.setAttribute("href", `#${id}`);
 			tp.setAttribute("startOffset", "50%");
 			tp.setAttribute("text-anchor", "middle");
@@ -3257,7 +3257,7 @@ export class MapRenderer {
 			const logo = resourceUrl(this.plugin, e.logo);
 			if (logo) {
 				const mid: P2 = [0.25 * c.from[0] + 0.5 * c.ctrl[0] + 0.25 * c.to[0], 0.25 * c.from[1] + 0.5 * c.ctrl[1] + 0.25 * c.to[1]];
-				const img = document.createElementNS(ns, "image");
+				const img = activeDocument.createElementNS(ns, "image");
 				const s = size * 1.3;
 				img.setAttribute("href", logo);
 				img.setAttribute("x", String(mid[0] - s / 2));
@@ -3597,11 +3597,11 @@ export class MapRenderer {
 			// A form or dialog open over the map (naming a split land, say), or typing in a field:
 			// its keys are its own, not the tool's (Enter isn't "cut", Backspace isn't "undo a point").
 			const target = evt.target as HTMLElement | null;
-			if (document.querySelector(".modal-container") || target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+			if (this.root.doc.querySelector(".modal-container") || target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
 			onKey(evt);
 		};
-		document.addEventListener("keydown", key, true);
-		this.modeCleanup.push(() => document.removeEventListener("keydown", key, true));
+		this.root.doc.addEventListener("keydown", key, true);
+		this.modeCleanup.push(() => this.root.doc.removeEventListener("keydown", key, true));
 		this.plugin.hoverCards?.hide(true);
 		this.onModeChange?.(mode);
 	}
@@ -4644,7 +4644,7 @@ export class MapRenderer {
 			} else return;
 			evt.stopPropagation();
 		});
-		document.addEventListener("keyup", onKeyUp, true);
+		this.root.doc.addEventListener("keyup", onKeyUp, true);
 		this.root.addClass("is-painting", "is-brushing");
 		map.dragging.disable();
 		map.doubleClickZoom.disable();
@@ -4705,7 +4705,7 @@ export class MapRenderer {
 			},
 		});
 		this.modeCleanup.push(() => {
-			document.removeEventListener("keyup", onKeyUp, true);
+			this.root.doc.removeEventListener("keyup", onKeyUp, true);
 			this.root.removeClass("is-brushing", "is-brush-panning");
 			this.saveSoon();
 		});

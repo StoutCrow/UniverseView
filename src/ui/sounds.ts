@@ -1,4 +1,5 @@
 import type UniverseViewPlugin from "../main";
+import { mainDocument, onEachDocument } from "./windows";
 import { THEMES } from "../appearance";
 import { SOUND_SETS, THEME_SOUND, makeBus, playVoice, PadPlayer, type Bus, type Kind } from "./soundvoices";
 
@@ -25,7 +26,7 @@ export class Sounds {
 	private last = 0;
 
 	constructor(private plugin: UniverseViewPlugin) {
-		const on = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void) => plugin.registerDomEvent(document, type, fn, true);
+		const on = <K extends keyof DocumentEventMap>(type: K, fn: (e: DocumentEventMap[K]) => void) => onEachDocument((doc) => plugin.registerDomEvent(doc, type, fn, true));
 		on("keydown", (e) => this.onKey(e));
 		on("pointerdown", (e) => this.onPointer(e));
 		on("animationstart", (e) => this.onAnimation(e));
@@ -115,7 +116,7 @@ export class Sounds {
 	/** Starts, retunes or stops the pad to match the settings. The first start waits for a press or key (browsers insist). */
 	syncPad() {
 		const s = this.plugin.settings;
-		const want = !!s.soundPad && document.visibilityState === "visible";
+		const want = !!s.soundPad && mainDocument().visibilityState === "visible";
 		if (want && !this.pad?.playing) {
 			this.pad ??= new PadPlayer(this.context());
 			this.pad.start(this.interfaceSet(), this.padLevel());

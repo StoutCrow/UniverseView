@@ -674,11 +674,11 @@ export class MapView extends UniverseViewBase {
 		const esc = (evt: KeyboardEvent) => {
 			if (evt.key === "Escape") this.closeCreatePanel();
 		};
-		window.setTimeout(() => document.addEventListener("pointerdown", outside, true), 0);
-		document.addEventListener("keydown", esc, true);
+		window.setTimeout(() => panel.doc.addEventListener("pointerdown", outside, true), 0);
+		panel.doc.addEventListener("keydown", esc, true);
 		this.closeCreate = () => {
-			document.removeEventListener("pointerdown", outside, true);
-			document.removeEventListener("keydown", esc, true);
+			panel.doc.removeEventListener("pointerdown", outside, true);
+			panel.doc.removeEventListener("keydown", esc, true);
 		};
 		(panel.querySelector("button") as HTMLElement | null)?.focus();
 	}
