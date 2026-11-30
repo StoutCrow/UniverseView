@@ -270,25 +270,10 @@
 .uv-banner-switch input:focus-visible + .uv-banner-switch-track { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
 
 /* ---- Territory editor: one bar of tools for an area ---- */
-.uv-terr-editor { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 24px); padding: 8px 10px 10px; border-radius: var(--uv-r-lg); background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-top: 3px solid var(--terr-color); box-shadow: var(--shadow-l, 0 8px 24px rgba(0, 0, 0, 0.18)); }
-.uv-terr-editor-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: var(--font-ui-small); }
-.uv-terr-editor-swatch { width: 12px; height: 12px; border-radius: var(--uv-r-sm); background: color-mix(in srgb, var(--terr-color) 35%, transparent); border: 2px solid var(--terr-color); }
-.uv-terr-editor-sub { color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.uv-terr-editor-close { margin-left: auto; padding: 2px 4px; }
-.uv-terr-editor-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
-.uv-terr-editor-group { display: flex; flex-direction: column; gap: 3px; padding: 0 6px; border-left: 1px solid var(--background-modifier-border); }
-.uv-terr-editor-group:first-child { border-left: none; padding-left: 0; }
-.uv-terr-editor-group-label { font-size: var(--font-ui-smaller); color: var(--text-faint); padding-left: 2px; }
-.uv-terr-editor-buttons { display: flex; gap: 3px; }
-.uv-terr-tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 64px; height: 54px; padding: 4px 2px; border-radius: var(--uv-r-md); background: transparent; box-shadow: none; border: 1px solid transparent; color: var(--text-normal); font-size: 11px; cursor: pointer; }
-.uv-terr-tool:hover { background: color-mix(in srgb, var(--terr-color) 12%, var(--background-secondary)); border-color: color-mix(in srgb, var(--terr-color) 35%, transparent); }
-.uv-terr-tool:active { transform: translateY(1px); }
-.uv-terr-tool-icon { display: flex; }
-.uv-terr-tool-icon svg { width: 18px; height: 18px; color: color-mix(in srgb, var(--terr-color) 70%, var(--text-normal)); }
-.uv-terr-tool-label { white-space: nowrap; }
-.uv-terr-tool.is-danger .uv-terr-tool-icon svg { color: var(--color-red); }
-.uv-terr-tool.is-danger:hover { background: color-mix(in srgb, var(--color-red) 10%, var(--background-secondary)); border-color: color-mix(in srgb, var(--color-red) 30%, transparent); }
-@media (pointer: coarse) { .uv-terr-tool { width: 72px; height: 60px; } }
+/* The territory editor (MapRenderer.openTerritoryEditor): a ToolPanel docked at the foot of the map, edged in the land's own colour. */
+.uv-terr-editor.uv-tp.is-float { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 24px); padding: 8px 10px 10px; border-top: 3px solid var(--terr-color); --uv-tp-icon: color-mix(in srgb, var(--terr-color) 70%, currentColor); }
+.uv-terr-editor .uv-tp-swatch { background: color-mix(in srgb, var(--terr-color) 35%, transparent); border-color: var(--terr-color); }
+@media (pointer: coarse) { .uv-terr-editor .uv-tp-across .is-pics > button.uv-tp-tile { width: 72px; height: 60px; } }
 /* ---- Brushing and expanding a territory ---- */
 .uv-brush-stroke { stroke: var(--terr-color, var(--interactive-accent)); stroke-opacity: 0.45; fill: none; }
 .uv-brush-stroke.is-erasing { stroke: var(--background-primary); stroke-opacity: 0.7; stroke-dasharray: 2 6; }
@@ -303,7 +288,7 @@
 /* ---- Phones: Obsidian's bar floats over the bottom of the view (--uv-bottom-inset, measured in main.ts) ---- */
 body.is-mobile .leaflet-bottom { bottom: var(--uv-bottom-inset, 0px); }
 body.is-mobile .uv-terr-editor { left: 8px; right: 8px; transform: none; max-width: none; bottom: calc(var(--uv-bottom-inset, 0px) + 8px); padding: 6px 8px 8px; }
-body.is-mobile .uv-terr-tool { width: 62px; height: 54px; }
+body.is-mobile .uv-terr-editor .uv-tp-across .is-pics > button.uv-tp-tile { width: 62px; height: 54px; }
 /* While the tools are open the legend steps aside: there's no room for both on a phone. */
 body.is-mobile .has-terr-editor .leaflet-bottom { display: none; }
 body.is-mobile .uv-map-picked { bottom: calc(var(--uv-bottom-inset, 0px) + 12px); }

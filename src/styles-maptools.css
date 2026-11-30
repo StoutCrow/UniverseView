@@ -43,8 +43,7 @@ body.uv-tools-hud.uv-hud-parchment .modal.uv-forge-modal {
 body.uv-tools-hud .universeview-map-banner.has-actions,
 body.uv-tools-hud .uv-painter,
 body.uv-tools-hud .universeview-legend,
-body.uv-tools-hud .uv-map-picked,
-body.uv-tools-hud .uv-terr-editor {
+body.uv-tools-hud .uv-map-picked {
 	background: var(--uv-hud-bg);
 	color: var(--uv-hud-text);
 	border: 1px solid var(--uv-hud-line);
@@ -70,7 +69,7 @@ body.uv-tools-hud .universeview-map-banner.has-actions:not(#uv-strong) {
 	border-radius: var(--uv-r-lg);
 }
 body.uv-tools-hud .is-tool .universeview-map-hint { display: none; }
-body.uv-tools-hud .has-terr-editor .universeview-map-banner.has-actions:not(#uv-strong) { bottom: 128px; }
+body.uv-tools-hud .has-terr-editor .universeview-map-banner.has-actions:not(#uv-strong) { bottom: 156px; }
 body.uv-tools-hud .universeview-map-banner .uv-banner-title { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); font-weight: 600; }
 body.uv-tools-hud .universeview-map-banner .uv-banner-help { display: none; }
 body.uv-tools-hud .universeview-map-banner.is-help-open .uv-banner-help { display: block; margin-top: 4px; color: var(--uv-hud-muted); font-size: var(--font-ui-smaller); }
@@ -252,6 +251,16 @@ button.uv-tp-tile.is-danger:hover { border-color: var(--color-red); }
 body.uv-tools-hud.uv-hud-fixed .uv-tp :is(.uv-tp-foot button, select, input[type="text"], input[type="search"]):not(.mod-cta) { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
 body.uv-tools-hud.uv-hud-fixed .uv-tp .uv-tp-foot button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); }
 body.uv-tools-hud .uv-tp .clickable-icon { color: var(--uv-tp-muted); }
+
+/* Sections side by side in one strip (the territory editor's dock): small tiles, a line between sections. */
+.uv-tp-across { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+.uv-tp-across > .uv-tp-section { padding: 0 6px; border-left: 1px solid var(--uv-tp-line); }
+.uv-tp-across > .uv-tp-section:first-child { padding-left: 0; border-left: none; }
+.uv-tp-across .uv-tp-label:not(#uv-strong) { margin: 0 2px 3px; }
+.uv-tp-across .uv-tp-grid.is-pics { display: flex; gap: 3px; }
+.uv-tp-across .is-pics > button.uv-tp-tile { width: 64px; height: 54px; min-height: 0; padding: 4px 2px; gap: 3px; }
+.uv-tp-across .is-pics .uv-tp-name { font-size: 11px; white-space: nowrap; }
+.uv-tp-across .uv-tp-icon svg { width: 18px; height: 18px; }
 
 /* The map's Create panel (MapView.toggleCreatePanel): every making tool as a tile, under the Create button. */
 .universeview-view:has(> .uv-create) { position: relative; }
