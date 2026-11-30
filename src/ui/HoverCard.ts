@@ -100,10 +100,10 @@ export class HoverCards {
 				node = node.parentElement;
 			}
 		}, { capture: true }));
-		plugin.registerDomEvent(window, "pointermove", (evt) => {
+		onEachDocument((doc) => plugin.registerDomEvent(doc, "pointermove", (evt) => {
 			this.px = evt.clientX;
 			this.py = evt.clientY;
-		}, { passive: true });
+		}, { passive: true }));
 		plugin.register(() => {
 			this.hide(true);
 			this.pinned.splice(0).forEach((c) => c.remove());
