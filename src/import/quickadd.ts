@@ -1,3 +1,4 @@
+import { relKind } from "../index/relkinds";
 import { societySpec } from "../index/societies";
 import type { EntityType } from "../types";
 
@@ -52,6 +53,13 @@ export interface QuickAdd {
 	/** The war an event was part of. */
 	war?: string;
 	importance?: string;
+	/** Relationships by kind ("allies", "mentors"…), written as properties of that name. */
+	relations?: Record<string, string[]>;
+	/** A society's logo (an image file name). */
+	logo?: string;
+	/** A place's image map, and where it sits: x, y on that map, or lat, lng without one. */
+	map?: string;
+	position?: string;
 	/** Parts that weren't understood (shown so the user can fix them). */
 	unknown: string[];
 }
@@ -172,12 +180,12 @@ export interface CreatorField {
 	key: keyof QuickAdd;
 	label: string;
 	/** words: a few short names, separated by commas. image: a file from the vault. color: a colour or none. */
-	input: "date" | "text" | "links" | "link" | "choice" | "words" | "image" | "color" | "number";
+	input: "date" | "text" | "links" | "link" | "choice" | "words" | "image" | "color" | "number" | "map" | "position";
 	/** What a link can point at. */
 	types?: EntityType[];
 	options?: [string, string][];
-	/** Tucked under "More about it" until asked for. */
-	more?: boolean;
+	/** The part of the form it sits in. */
+	section: CreatorSection;
 	/** Takes the whole row, even where the form has several columns. */
 	wide?: boolean;
 	/** A hint inside the empty box. */
@@ -187,93 +195,120 @@ export interface CreatorField {
 const IMPORTANCE: [string, string][] = [["", "Normal"], ["5", "Key event"], ["4", "Major"], ["2", "Minor"], ["1", "Footnote"]];
 const GENDER: [string, string][] = [["", "Not set"], ["female", "Female"], ["male", "Male"], ["other", "Other"]];
 
-/** The important things to know when making each kind of note, most useful first. */
+/** The parts of the creator's form, in order, with their headings. */
+export type CreatorSection = "identity" | "when" | "ties" | "look";
+export const CREATOR_SECTIONS: [CreatorSection, string][] = [["identity", "Identity"], ["when", "Dates and places"], ["ties", "Family and ties"], ["look", "Look and links"]];
+
+const aliases: CreatorField = { key: "aliases", label: "Also called", input: "words", hint: "Other names", section: "identity" };
+const summary: CreatorField = { key: "summary", label: "Summary", input: "text", wide: true, section: "identity" };
+const picture = (label = "Picture"): CreatorField => ({ key: "image", label, input: "image", section: "look" });
+const colour: CreatorField = { key: "color", label: "Colour", input: "color", section: "look" };
+
+/** Everything worth knowing when making each kind of note, by section, most useful first. */
 export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 	event: [
-		{ key: "date", label: "Date", input: "date" },
-		{ key: "end", label: "End", input: "date" },
-		{ key: "kind", label: "Kind", input: "text" },
-		{ key: "places", label: "Where", input: "links", types: ["place"] },
-		{ key: "leaders", label: "Led by", input: "links", types: ["person"] },
-		{ key: "participants", label: "Who", input: "links", types: ["person"] },
-		{ key: "summary", label: "Summary", input: "text", wide: true },
-		{ key: "startPlace", label: "Starts at", input: "link", types: ["place"], more: true },
-		{ key: "endPlace", label: "Ends at", input: "link", types: ["place"], more: true },
-		{ key: "cultures", label: "Societies", input: "links", types: ["culture"], more: true },
-		{ key: "war", label: "Part of", input: "link", types: ["event"], more: true },
-		{ key: "causes", label: "Caused by", input: "links", types: ["event"], more: true },
-		{ key: "effects", label: "Led to", input: "links", types: ["event"], more: true },
-		{ key: "importance", label: "Importance", input: "choice", options: IMPORTANCE, more: true },
-		{ key: "aliases", label: "Also called", input: "words", hint: "Other names, separated by commas", more: true },
-		{ key: "image", label: "Picture", input: "image", more: true },
-		{ key: "color", label: "Colour", input: "color", more: true },
+		{ key: "kind", label: "Kind", input: "text", section: "identity" },
+		{ key: "importance", label: "Importance", input: "choice", options: IMPORTANCE, section: "identity" },
+		aliases,
+		summary,
+		{ key: "date", label: "Date", input: "date", section: "when" },
+		{ key: "end", label: "End", input: "date", section: "when" },
+		{ key: "places", label: "Where", input: "links", types: ["place"], section: "when" },
+		{ key: "startPlace", label: "Starts at", input: "link", types: ["place"], section: "when" },
+		{ key: "endPlace", label: "Ends at", input: "link", types: ["place"], section: "when" },
+		{ key: "leaders", label: "Led by", input: "links", types: ["person"], section: "ties" },
+		{ key: "participants", label: "Who", input: "links", types: ["person"], section: "ties" },
+		{ key: "cultures", label: "Societies", input: "links", types: ["culture"], section: "ties" },
+		{ key: "war", label: "Part of", input: "link", types: ["event"], section: "ties" },
+		{ key: "causes", label: "Caused by", input: "links", types: ["event"], section: "ties" },
+		{ key: "effects", label: "Led to", input: "links", types: ["event"], section: "ties" },
+		picture(),
+		colour,
 	],
 	person: [
-		{ key: "date", label: "Born", input: "date" },
-		{ key: "end", label: "Died", input: "date" },
-		{ key: "gender", label: "Gender", input: "choice", options: GENDER },
-		{ key: "occupation", label: "Occupation", input: "text" },
-		{ key: "number", label: "Number", input: "text", hint: "II, 3rd…" },
-		{ key: "nicknames", label: "Nicknames", input: "words", hint: "The Bold, Red…" },
-		{ key: "parents", label: "Parents", input: "links", types: ["person"] },
-		{ key: "cultures", label: "House and groups", input: "links", types: ["culture"] },
-		{ key: "birthPlace", label: "Born at", input: "link", types: ["place"] },
-		{ key: "summary", label: "Summary", input: "text", wide: true },
-		{ key: "aliases", label: "Also called", input: "words", hint: "Other names, separated by commas", more: true },
-		{ key: "deathPlace", label: "Died at", input: "link", types: ["place"], more: true },
-		{ key: "residences", label: "Lives at", input: "links", types: ["place"], more: true },
-		{ key: "partners", label: "Partners", input: "links", types: ["person"], more: true },
-		{ key: "children", label: "Children", input: "links", types: ["person"], more: true },
-		{ key: "image", label: "Portrait", input: "image", more: true },
-		{ key: "color", label: "Colour", input: "color", more: true },
+		{ key: "gender", label: "Gender", input: "choice", options: GENDER, section: "identity" },
+		{ key: "occupation", label: "Occupation", input: "text", section: "identity" },
+		{ key: "number", label: "Number", input: "text", hint: "II, 3rd…", section: "identity" },
+		{ key: "nicknames", label: "Nicknames", input: "words", hint: "The Bold, Red…", section: "identity" },
+		aliases,
+		summary,
+		{ key: "date", label: "Born", input: "date", section: "when" },
+		{ key: "end", label: "Died", input: "date", section: "when" },
+		{ key: "birthPlace", label: "Born at", input: "link", types: ["place"], section: "when" },
+		{ key: "deathPlace", label: "Died at", input: "link", types: ["place"], section: "when" },
+		{ key: "residences", label: "Lives at", input: "links", types: ["place"], section: "when" },
+		{ key: "parents", label: "Parents", input: "links", types: ["person"], section: "ties" },
+		{ key: "partners", label: "Partners", input: "links", types: ["person"], section: "ties" },
+		{ key: "children", label: "Children", input: "links", types: ["person"], section: "ties" },
+		{ key: "cultures", label: "House and groups", input: "links", types: ["culture"], section: "ties" },
+		picture("Portrait"),
+		colour,
 	],
 	culture: [
-		{ key: "date", label: "Founded", input: "date" },
-		{ key: "end", label: "Dissolved", input: "date" },
-		{ key: "leaders", label: "Led by", input: "links", types: ["person"] },
-		{ key: "liege", label: "Liege", input: "link", types: ["culture"] },
-		{ key: "cultures", label: "Descends from", input: "links", types: ["culture"] },
-		{ key: "places", label: "Seat", input: "links", types: ["place"] },
-		{ key: "summary", label: "Summary", input: "text", wide: true },
-		{ key: "aliases", label: "Also called", input: "words", hint: "Other names, separated by commas", more: true },
-		{ key: "image", label: "Logo or picture", input: "image", more: true },
-		{ key: "color", label: "Colour", input: "color", more: true },
+		aliases,
+		summary,
+		{ key: "date", label: "Founded", input: "date", section: "when" },
+		{ key: "end", label: "Dissolved", input: "date", section: "when" },
+		{ key: "places", label: "Seat", input: "links", types: ["place"], section: "when" },
+		{ key: "leaders", label: "Led by", input: "links", types: ["person"], section: "ties" },
+		{ key: "liege", label: "Liege", input: "link", types: ["culture"], section: "ties" },
+		{ key: "cultures", label: "Descends from", input: "links", types: ["culture"], section: "ties" },
+		{ key: "logo", label: "Logo", input: "image", section: "look" },
+		picture(),
+		colour,
 	],
 	place: [
-		{ key: "kind", label: "Kind", input: "text" },
-		{ key: "places", label: "Located in", input: "link", types: ["place"] },
-		{ key: "cultures", label: "Held by", input: "links", types: ["culture"] },
-		{ key: "date", label: "Founded", input: "date" },
-		{ key: "end", label: "Abandoned", input: "date" },
-		{ key: "summary", label: "Summary", input: "text", wide: true },
-		{ key: "aliases", label: "Also called", input: "words", hint: "Other names, separated by commas", more: true },
-		{ key: "population", label: "Population", input: "number", more: true },
-		{ key: "terrain", label: "Terrain", input: "text", hint: "Mountains, forest, marsh…", more: true },
-		{ key: "image", label: "Picture", input: "image", more: true },
-		{ key: "color", label: "Colour", input: "color", more: true },
+		{ key: "kind", label: "Kind", input: "text", section: "identity" },
+		{ key: "population", label: "Population", input: "number", section: "identity" },
+		{ key: "terrain", label: "Terrain", input: "text", hint: "Mountains, marsh…", section: "identity" },
+		aliases,
+		summary,
+		{ key: "date", label: "Founded", input: "date", section: "when" },
+		{ key: "end", label: "Abandoned", input: "date", section: "when" },
+		{ key: "places", label: "Located in", input: "link", types: ["place"], section: "when" },
+		{ key: "map", label: "Map", input: "map", section: "when" },
+		{ key: "position", label: "Coordinates", input: "position", section: "when" },
+		{ key: "cultures", label: "Held by", input: "links", types: ["culture"], section: "ties" },
+		picture(),
+		colour,
 	],
-	map: [{ key: "summary", label: "Summary", input: "text", wide: true }],
+	map: [summary, picture("Map image")],
 	object: [
-		{ key: "kind", label: "Kind", input: "text" },
-		{ key: "date", label: "Made", input: "date" },
-		{ key: "end", label: "Lost or destroyed", input: "date" },
-		{ key: "cultures", label: "Held by", input: "links", types: ["person", "culture"] },
-		{ key: "places", label: "Kept at", input: "links", types: ["place"] },
-		{ key: "summary", label: "Summary", input: "text", wide: true },
-		{ key: "aliases", label: "Also called", input: "words", hint: "Other names, separated by commas", more: true },
-		{ key: "image", label: "Picture", input: "image", more: true },
-		{ key: "color", label: "Colour", input: "color", more: true },
+		{ key: "kind", label: "Kind", input: "text", section: "identity" },
+		aliases,
+		summary,
+		{ key: "date", label: "Made", input: "date", section: "when" },
+		{ key: "end", label: "Lost or destroyed", input: "date", section: "when" },
+		{ key: "places", label: "Kept at", input: "links", types: ["place"], section: "when" },
+		{ key: "cultures", label: "Held by", input: "links", types: ["person", "culture"], section: "ties" },
+		picture(),
+		colour,
 	],
 	creature: [
-		{ key: "kind", label: "Kind", input: "text" },
-		{ key: "places", label: "Found in", input: "links", types: ["place"] },
-		{ key: "cultures", label: "Kept or feared by", input: "links", types: ["culture"] },
-		{ key: "summary", label: "Summary", input: "text", wide: true },
-		{ key: "aliases", label: "Also called", input: "words", hint: "Other names, separated by commas", more: true },
-		{ key: "image", label: "Picture", input: "image", more: true },
-		{ key: "color", label: "Colour", input: "color", more: true },
+		{ key: "kind", label: "Kind", input: "text", section: "identity" },
+		aliases,
+		summary,
+		{ key: "places", label: "Found in", input: "links", types: ["place"], section: "when" },
+		{ key: "cultures", label: "Kept or feared by", input: "links", types: ["culture"], section: "ties" },
+		picture(),
+		colour,
 	],
 };
+
+/** What each type's own fields already write; a relationship of the same name would clash with them. */
+const TIES_COVERED: Partial<Record<EntityType, string[]>> = {
+	person: ["parents", "partners", "children", "residences", "cultures"],
+	culture: ["leader", "liege", "parent-cultures", "places"],
+};
+
+/**
+ * The relationships the creator offers for a note: the vault's (or world's) preset kinds, only those
+ * that suit the society's kind, and none its own fields already write.
+ */
+export function creatorTieKinds(type: EntityType, presets: string[], fits?: string[]): string[] {
+	const covered = new Set((TIES_COVERED[type] ?? []).map((k) => relKind(k)?.key ?? k));
+	return presets.filter((k) => !covered.has(relKind(k)?.key ?? k) && (!fits || fits.includes(relKind(k)?.key ?? k)));
+}
 
 /** The questions for one kind of note; a society's own kind (language, house, faith…) words them, and drops the ones that do not apply (a language has no ruler). */
 export function creatorFieldsFor(type: EntityType, kind?: string): CreatorField[] {
@@ -349,25 +384,39 @@ export function quickAddFrontmatter(q: QuickAdd, link = (n: string) => `[[${n}]]
 			if (q.leaders.length) fm.leader = list(q.leaders);
 			if (q.liege) fm.liege = link(q.liege);
 			if (q.cultures.length) fm["parent-cultures"] = list(q.cultures);
+			if (q.logo?.trim()) fm.logo = link(q.logo.trim().replace(/^!?\[\[|\]\]$/g, ""));
 			break;
-		case "place":
+		case "place": {
 			if (q.date) fm.founded = q.date;
 			if (q.end) fm.dissolved = q.end;
 			if (q.places.length) fm["located-in"] = link(q.places[0]);
 			if (q.cultures.length) fm.cultures = list(q.cultures);
 			if (q.population && Number.isFinite(Number(q.population.replace(/[,_\s]/g, "")))) fm.population = Number(q.population.replace(/[,_\s]/g, ""));
 			if (q.terrain) fm.terrain = q.terrain.trim().toLowerCase();
+			// On an image map: x, y there; without one: lat, lng on the world map.
+			const pair = (q.position ?? "").split(/[,;\s]+/).filter(Boolean).map(Number);
+			const at = pair.length === 2 && pair.every((n) => Number.isFinite(n)) ? pair : undefined;
+			if (q.map) fm.map = link(q.map);
+			if (at) fm[q.map ? "position" : "coordinates"] = at;
 			break;
-			case "object":
-				if (q.date) fm.made = q.date;
-				if (q.end) fm.destroyed = q.end;
-				if (q.cultures.length) fm.cultures = list(q.cultures);
-				if (q.places.length) fm.places = list(q.places);
-				break;
-			case "creature":
-				if (q.cultures.length) fm.cultures = list(q.cultures);
-				if (q.places.length) fm.places = list(q.places);
-				break;
+		}
+		case "object":
+			if (q.date) fm.made = q.date;
+			if (q.end) fm.destroyed = q.end;
+			if (q.cultures.length) fm.cultures = list(q.cultures);
+			if (q.places.length) fm.places = list(q.places);
+			break;
+		case "creature":
+			if (q.cultures.length) fm.cultures = list(q.cultures);
+			if (q.places.length) fm.places = list(q.places);
+			break;
+	}
+	// Relationships: filled ones only, and never over a property the form already wrote.
+	if (q.type === "person" || q.type === "culture") {
+		for (const [k, v] of Object.entries(q.relations ?? {})) {
+			const vs = v.map((x) => x.trim()).filter(Boolean);
+			if (vs.length && !Object.keys(fm).some((have) => (relKind(have)?.key ?? have) === (relKind(k)?.key ?? k))) fm[k] = list(vs);
+		}
 	}
 	// What every note can have.
 	const names = [...(q.aliases ?? []), ...(q.type === "person" ? q.nicknames ?? [] : [])].map((a) => a.trim()).filter(Boolean);
