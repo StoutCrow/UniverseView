@@ -126,7 +126,7 @@ export class LineageRenderer {
 
 	destroy() {
 		this.resizeObs.disconnect();
-		cancelAnimationFrame(this.frame);
+		window.cancelAnimationFrame(this.frame);
 		this.root.remove();
 	}
 
@@ -210,7 +210,7 @@ export class LineageRenderer {
 	private schedule() {
 		// Redraws while zooming or panning don't replay the bars' fade-in.
 		this.root.addClass("is-settled");
-		cancelAnimationFrame(this.frame);
+		window.cancelAnimationFrame(this.frame);
 		this.frame = window.requestAnimationFrame(() => this.draw());
 	}
 
