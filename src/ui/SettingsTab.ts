@@ -1560,6 +1560,11 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			.setName(tr("settings.name.tour"))
 			.setDesc(tr("settings.desc.a-short-walk-through-what"))
 			.addButton((b) => b.setButtonText(tr("settings.btn.take-the-tour")).onClick(() => new TourModal(this.plugin).open()));
+		new Setting(containerEl)
+			.setName(tr("settings.name.guide"))
+			.setDesc(tr("settings.desc.guide"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.open-the-guide")).onClick(() => window.open("https://stoutcrow.github.io/universe-view/")))
+			.addButton((b) => b.setButtonText(tr("settings.btn.report-a-problem")).onClick(() => window.open("https://github.com/StoutCrow/universe-view/issues/new/choose")));
 		// Every version, newest first, right here (there is nothing else on this page to click through to).
 		const historyHead = el("h4", { cls: "uv-history-head", text: `Version ${buildLabel(this.plugin.manifest.version).long}: what changed in every version` }, containerEl);
 		const history = el("div", { cls: "uv-whatsnew-list" }, containerEl);

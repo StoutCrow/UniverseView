@@ -134,13 +134,13 @@ down: 1
 
 **Only what you use**: switch off any view or group of tools; your notes aren't touched.
 
-![Ten themes as live cards](media/full/25-themes.jpg)
+![The themes as live cards](media/full/25-themes.jpg)
 
 ![Button and tab styles as live previews](media/full/26-build-a-look.jpg)
 
 ![The timeline in the Cosmos theme](media/full/27-cosmos.jpg)
 
-**Ten themes and your own look.** A theme restyles only UniverseView. Mix any theme's buttons, tabs, edges, icons and headings with your own fonts, roundness, surface, motion and sounds, then copy the look into another vault.
+**Seventeen themes and your own look.** A theme restyles only UniverseView. Mix any theme's buttons, tabs, edges, icons and headings with your own fonts, roundness, surface, motion and sounds, then copy the look into another vault.
 
 **Light and dark**: every view follows Obsidian's mode.
 

@@ -316,16 +316,27 @@ The **Board** (Ctrl+Alt+B) is a dashboard of modules you arrange yourself: timel
 
 ## Themes and appearance
 
-Settings → UniverseView → **Appearance**, or the action *Switch theme*. Themes restyle only UniverseView's views, boards, embeds, hover cards and dialogs; the rest of Obsidian keeps your theme. Each has a light and a dark variant (Cosmos is always dark).
+Settings → UniverseView → **Appearance**, or the action *Switch theme*. Themes restyle only UniverseView's views, boards, embeds, hover cards and dialogs; the rest of Obsidian keeps your theme. There are seventeen. Most have a light and a dark variant; Cosmos, Journal, Neon, Glass and Synth are dark in both modes.
 
-| Theme | Made for |
-|---|---|
-| **Obsidian** | Any vault: follows your theme and accent |
-| **Parchment** | Fantasy worldbuilding and campaigns: aged paper, ink, wax red, engraved headings |
-| **Archive** | Genealogy and family history: archival cream, photo-album portraits |
-| **Cosmos** | Science fiction: deep-space navy, neon glow, a star field behind every view |
-| **Scholar** | History and research: crisp paper white, navy and burgundy, fine rules |
-| **Atelier** | Novels and story planning: frosted glass, soft gradients, pastels |
+| Group | Theme | Look |
+|---|---|---|
+| Plain | **Obsidian** | Follows your Obsidian theme and accent, light or dark |
+| Paper & ink | **Archive** | Archival cream, photo-album cards, calm greens: a family record |
+| | **Scholar** | Paper white, navy and burgundy, fine rules, book type: for dense timelines |
+| | **Manuscript** | Vellum, oxblood, lapis and gold, blackletter titles, ornate corners |
+| | **Notebook** | Ruled paper with a red margin, hand-lettered titles, pinned index cards |
+| | **Journal** | Tooled leather, brass rules, cream pages stitched in |
+| | **Typewriter** | Yellowed paper, monospace type, rubber-stamp headings, tape on cards |
+| | **Woodcut** | Black ink on cream, hatching, block lettering |
+| | **Watercolor** | Washes of blue, rose and green, script titles |
+| Modern interfaces | **Atelier** | Frosted glass, soft gradients, muted pastels |
+| | **Glass** | Translucent panels over a glowing colour mesh, pill controls |
+| | **Soft** | Neumorphic: everything pressed up from or into the page |
+| | **Brutal** | Thick black lines, hard shadows, loud pink and yellow |
+| Dark & electric | **Cosmos** | Deep-space navy, neon lines, a star field behind every view |
+| | **Neon** | Black glass, magenta and cyan tubes on a perspective grid |
+| | **Synth** | Brushed metal, screws, chunky keys and amber LEDs |
+| Retro | **Desktop** | A 1-bit 1980s windowed desktop, dithered and pixelated |
 
 Beyond the theme itself, **Settings → Look → Surface & motion** has a card grid for each of these, and a switch ("Themes set buttons, tabs, edges, icons and headings") that decides whether the theme chooses them for you:
 

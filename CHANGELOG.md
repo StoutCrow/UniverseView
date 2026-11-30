@@ -2,6 +2,10 @@
 
 What changed in each version of UniverseView. The [README](README.md) describes every feature in full.
 
+## 5.0.1 — not released yet
+
+- **Settings → About has a Guide and help row**: *Open the guide* opens the new UniverseView website (getting started, properties, making maps, embeds), and *Report a problem* opens GitHub's issue forms.
+
 ## 5.0.0 — 2026-11-30
 
 ### A welcome video
