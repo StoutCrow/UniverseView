@@ -630,7 +630,8 @@ export class HubView extends ItemView {
 
 	/** Pages that show the vault's data follow it; settings pages keep what you're typing. */
 	private redrawPages = debounce(() => {
-		for (const p of this.panes.values()) if (p.module.id === "stats") this.drawPage(p.el, p.module);
+		// (Heraldry and Portraits too: drawn before the index had loaded, they stayed empty.)
+		for (const p of this.panes.values()) if (["stats", "heraldry", PORTRAITS_MODULE].includes(p.module.id)) this.drawPage(p.el, p.module);
 	}, 400, true);
 
 	run(id: string) {
