@@ -200,7 +200,7 @@ export class TimelineRenderer {
 
 	destroy() {
 		this.resizeObs.disconnect();
-		cancelAnimationFrame(this.frame);
+		window.cancelAnimationFrame(this.frame);
 		this.root.remove();
 	}
 
@@ -712,7 +712,7 @@ export class TimelineRenderer {
 	}
 
 	private schedule() {
-		cancelAnimationFrame(this.frame);
+		window.cancelAnimationFrame(this.frame);
 		this.frame = window.requestAnimationFrame(() => this.render());
 	}
 

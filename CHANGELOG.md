@@ -2,11 +2,11 @@
 
 What changed in each version of UniverseView. The [README](README.md) describes every feature in full.
 
-**Which versions are out**: every version with a date is published on GitHub. A version marked *development build* is installed for testing and not released yet; planned versions are not listed here.
+**Which versions are out**: every version with a date is published on GitHub. A version marked *internal build* or *development build* is installed for testing and not released yet; planned versions are not listed here.
 
 **The eras**: versions 1 to 4 built the plugin itself (the index, the views, the editors). The 5 line is for seeing and growing a world you already have: visualisation, with smaller everyday features added along the way, for a long time. The 6 line will be about looks and about making a world from nothing (a blank map, generated places and names, starter worlds).
 
-## 5.1.0 — development build, not released yet
+## 5.1.0 — internal build, ready to publish, not released yet
 
 ### The Quick creator holds everything, compactly
 - **Every field for the type in one card**, in four short sections (Identity · Dates and places · Family and ties · Look and links), labels above the boxes, in two or more columns wherever the inspector is wide enough. Nothing is folded under *More about it* any more: a person shows every field, relationships included, in the height the old form took with *More about it* open, and a fifth less from a medium-width inspector up.
@@ -119,7 +119,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ### Also in this release (planned as 5.0.1, which was not released on its own)
 - **Settings → About has a Guide and help row**: *Open the guide* opens the new UniverseView website (getting started, properties, making maps, embeds), and *Report a problem* opens GitHub's issue forms.
-- **Dependency updates** for building and testing (esbuild, minimatch, moment), from Dependabot.
+- **Dependency updates** for building and testing (esbuild 0.28, minimatch 11, moment, tslib, Obsidian's review rules 0.6) and the release workflow (build provenance v4), from Dependabot.
 
 ## 5.0.0 — 2026-11-30
 

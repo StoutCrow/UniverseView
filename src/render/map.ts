@@ -447,7 +447,7 @@ export class MapRenderer {
 		window.clearTimeout(this.watchdog);
 		this.endMode();
 		this.resizeObs.disconnect();
-		cancelAnimationFrame(this.declutterFrame);
+		window.cancelAnimationFrame(this.declutterFrame);
 		this.map?.remove();
 		this.root.remove();
 	}
@@ -538,7 +538,7 @@ export class MapRenderer {
 		// zooming, and on a redraw (each step of the time slider) every land would visibly morph into
 		// its state. On for two frames, past the name sorting that runs on the next one.
 		this.root.addClass("uv-settling");
-		cancelAnimationFrame(this.settleFrame);
+		window.cancelAnimationFrame(this.settleFrame);
 		this.settleFrame = window.requestAnimationFrame(() => {
 			this.settleFrame = window.requestAnimationFrame(() => this.root.removeClass("uv-settling"));
 		});
@@ -1258,7 +1258,7 @@ export class MapRenderer {
 	private settleFrame = 0;
 
 	private scheduleDeclutter() {
-		cancelAnimationFrame(this.declutterFrame);
+		window.cancelAnimationFrame(this.declutterFrame);
 		this.declutterFrame = window.requestAnimationFrame(() => this.declutter());
 	}
 
