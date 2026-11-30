@@ -5,6 +5,8 @@
 <img src="docs/media/hero.jpg" alt="UniverseView: timelines, family trees and maps, drawn from your Obsidian notes">
 </picture>
 
+**[▶ Watch the 45-second trailer](https://www.youtube.com/watch?v=tZlRwxArkrU)** · [Take the tour](docs/SHOWCASE.md) · [What's new in 5.0](docs/whats-new/5.0.0.md)
+
 
 > Full disclosure, **this was completely made with AI**. I 'dictated' it, but know jack about coding. It was coded completely by Claude, using different models: Opus 5.5, and Sonnet 5.5 advised by Opus.
 > According to the AI, this plugin has over 550 unit tests and was exercised in a browser test harness. However it has not been reviewed line by line by a human developer. Back up your vault, and use Undo freely: every change UniverseView makes to your notes can be undone (the clock button on any view lists them all).
