@@ -212,6 +212,15 @@ export abstract class UniverseViewBase extends ItemView {
 		el("div", { cls: "universeview-toolbar-spacer" }, this.toolbar);
 	}
 
+	/** "Seen by …" while a view shows only what one person knew (fog of war); a click shows everything again. */
+	protected povChip(parent: HTMLElement, key: string, title: string, clear: () => void) {
+		const b = el("button", { cls: "universeview-chip uv-labelled is-active", attr: { title } }, parent);
+		icon(el("span", { cls: "universeview-chip-icon" }, b), "eye");
+		el("span", { text: `Seen by ${this.plugin.index.get(key)?.name ?? key}` }, b);
+		icon(el("span", { cls: "universeview-chip-icon" }, b), "x");
+		b.addEventListener("click", clear);
+	}
+
 	protected searchBox(parent: HTMLElement, value: string, placeholder: string, onChange: (v: string) => void): HTMLInputElement {
 		const wrap = el("div", { cls: "universeview-search search-input-container" }, parent);
 		const input = el("input", { attr: { type: "search", placeholder, spellcheck: "false" } }, wrap);

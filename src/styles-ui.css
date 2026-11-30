@@ -2116,6 +2116,13 @@ body.uv-t-panels .uv-options {
 	padding: 0 7px;
 }
 .universeview-toolbar .universeview-chip.uv-has-count > span:not(.universeview-chip-icon):not(.universeview-chip-count) { display: none; }
+/* A chip whose words matter (a state worth seeing at a glance, like "Seen by …") keeps them. */
+.universeview-toolbar .universeview-chip.uv-labelled {
+	width: auto;
+	max-width: 260px;
+	gap: 4px;
+	padding: 0 8px;
+}
 .universeview-chip-count {
 	display: inline-block;
 	min-width: 2ch;
