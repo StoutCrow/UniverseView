@@ -9,6 +9,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Relationships in the creator**: *Add a tie* picks a kind (allies, rivals, mentors… or, for a society, allies, enemies, vassals…) and adds a box for it. Only the kinds your vault or world uses, and only those that suit the society's kind.
 - **More from the full window**: a society's logo, a house's coat of arms and a realm's flag (*Design…*), and a place's map with its position (x, y on an image map, lat, lng on the world map).
 - **A live list of the properties to be written**, under the tags: what the note gets besides the mark of its type.
+- *Name forms in the full window…* takes everything filled in so far along: dates, every box, links, relationships, arms and flag.
 - Dates show how they read beside their label; the type chips are one row of icon squares, the chosen one with its name.
 
 ### UniverseView views in Bases
