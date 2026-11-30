@@ -59,6 +59,13 @@ function mod(kind: ModuleKind, x: number, y: number, w: number, h: number, sourc
 /** Ready-made boards for common kinds of project. */
 export const PRESETS: { id: string; name: string; icon: string; desc: string; make: (p: UniverseViewPlugin, scope: string) => BoardModule[] }[] = [
 	{
+		id: "home",
+		name: "Home",
+		icon: "library",
+		desc: "Key events, groups, people and places, and what changed lately.",
+		make: () => [mod("events", 0, 0, 6, 7), mod("cultures", 6, 0, 6, 7), mod("people", 0, 7, 6, 7), mod("places", 6, 7, 6, 7), mod("recent", 0, 14, 12, 6)],
+	},
+	{
 		id: "world",
 		name: "World overview",
 		icon: "globe",
@@ -110,6 +117,49 @@ export class DashboardView extends UniverseViewBase {
 	private placeholder?: HTMLElement;
 	private resizeObs?: ResizeObserver;
 	private saveSoon = debounce(() => void this.plugin.saveSettings(), 600, true);
+	/** Drawn on Home below the world's summary, rather than as a tab of its own. */
+	private embedded = false;
+	/** Home's board before it's changed: kept out of the settings until the first edit. */
+	private draft?: Board;
+	private homeScope?: string;
+
+	/** Makes this the board on Home, for the world `scope`; call before mount(). */
+	embed(scope: string | undefined) {
+		this.embedded = true;
+		this.toolbarExtras = false;
+		this.locked = true;
+		this.homeScope = scope;
+	}
+
+	/** Home's world changed: show that world's board (or the shared one). */
+	setHomeScope(scope: string | undefined) {
+		this.homeScope = scope;
+		if (!this.isBuilt) return;
+		this.pickHomeBoard();
+		this.renderBoard();
+	}
+
+	/** Customise on Home: the board can be moved, resized and added to. */
+	setEditing(on: boolean) {
+		this.locked = !on;
+		this.containerEl.parentElement?.toggleClass("is-editing", on);
+		this.boardEl?.toggleClass("is-locked", this.locked);
+		if (this.isBuilt) this.layout(false);
+	}
+
+	private pickHomeBoard() {
+		const s = this.plugin.settings;
+		const scope = this.homeScope ?? "";
+		const b = s.boards.find((x) => x.scope === scope) ?? s.boards.find((x) => x.id === s.activeBoard) ?? s.boards[0];
+		if (b) {
+			this.draft = undefined;
+			this.boardId = b.id;
+		} else {
+			if (!this.draft) this.draft = this.newBoard("Home", scope, "home");
+			this.draft.scope = scope;
+			this.boardId = this.draft.id;
+		}
+	}
 
 	getViewType() {
 		return VIEW_DASHBOARD;
@@ -138,13 +188,16 @@ export class DashboardView extends UniverseViewBase {
 	}
 
 	private get board(): Board | undefined {
-		return this.plugin?.settings.boards.find((b) => b.id === this.boardId);
+		return this.plugin?.settings.boards.find((b) => b.id === this.boardId) ?? (this.draft?.id === this.boardId ? this.draft : undefined);
 	}
 
 	protected build() {
 		const s = this.plugin.settings;
-		if (!s.boards.length) s.boards.push(this.newBoard("My board", this.defaultScope() ?? "", "world"));
-		if (!this.board) this.boardId = s.boards.find((b) => b.id === s.activeBoard)?.id ?? s.boards[0].id;
+		if (this.embedded) this.pickHomeBoard();
+		else {
+			if (!s.boards.length) s.boards.push(this.newBoard("My board", this.defaultScope() ?? "", "world"));
+			if (!this.board) this.boardId = s.boards.find((b) => b.id === s.activeBoard)?.id ?? s.boards[0].id;
+		}
 		this.scroller = el("div", { cls: "universeview-board-scroll" }, this.body);
 		this.boardEl = el("div", { cls: "universeview-board" }, this.scroller);
 		this.bindLinking();
@@ -175,9 +228,8 @@ export class DashboardView extends UniverseViewBase {
 			const s = this.plugin.settings;
 			const board = this.board!;
 			const left = this.group();
-			this.modeSwitch(left, this.getViewType());
 			const select = el("select", { cls: "dropdown universeview-select", attr: { "aria-label": "Board" } }, left);
-			for (const b of s.boards) {
+			for (const b of this.draft ? [...s.boards, this.draft] : s.boards) {
 				const o = el("option", { text: b.name }, select);
 				o.value = b.id;
 			}
@@ -191,7 +243,8 @@ export class DashboardView extends UniverseViewBase {
 				}
 				this.switchTo(select.value);
 			});
-			this.scopePicker(left, board.scope, (v) => {
+			// On Home, the world is the page's: chosen once, at the top.
+			if (!this.embedded) this.scopePicker(left, board.scope, (v) => {
 				board.scope = v;
 				this.save();
 				this.renderBoard();
@@ -205,13 +258,7 @@ export class DashboardView extends UniverseViewBase {
 				this.boardEl.toggleClass("is-linked", v);
 				if (v) new Notice("Linked: click a person, place, group or event in any module to focus the whole board on it. Ctrl-click still opens it.");
 			}).setAttribute("title", "Picking something in one module focuses every module on it");
-			const mid = this.group();
-			const add = el("button", { cls: "universeview-chip mod-cta-chip" }, mid);
-			const ic = el("span", { cls: "universeview-chip-icon" }, add);
-			icon(ic, "plus");
-			el("span", { text: "Add module" }, add);
-			add.addEventListener("click", (evt) => this.addMenu(evt));
-			toggleChip(mid, "Lock layout", "lock", this.locked, (v) => {
+			if (!this.embedded) toggleChip(this.group(), "Lock layout", "lock", this.locked, (v) => {
 				this.locked = v;
 				this.boardEl.toggleClass("is-locked", v);
 			});
@@ -219,6 +266,7 @@ export class DashboardView extends UniverseViewBase {
 			const right = this.group();
 			iconButton(right, "layout-template", "Start from a template", (evt) => this.templateMenu(evt));
 			iconButton(right, "more-horizontal", "Board options", (evt) => this.boardMenu(evt));
+			iconButton(right, "plus", "Add module", (evt) => this.addMenu(evt)).addClass("mod-cta-icon");
 		});
 	}
 
@@ -315,6 +363,11 @@ export class DashboardView extends UniverseViewBase {
 	}
 
 	save() {
+		// Home's board joins the saved boards the first time it's changed.
+		if (this.draft && this.draft.id === this.boardId) {
+			this.plugin.settings.boards.push(this.draft);
+			this.draft = undefined;
+		}
 		this.saveSoon();
 	}
 
@@ -323,7 +376,7 @@ export class DashboardView extends UniverseViewBase {
 	private renderBoard() {
 		const board = this.board;
 		if (!board) return;
-		this.plugin.settings.activeBoard = board.id;
+		if (board !== this.draft) this.plugin.settings.activeBoard = board.id;
 		this.fillToolbar();
 		for (const h of this.hosts.values()) h.destroy();
 		this.hosts.clear();
@@ -396,7 +449,8 @@ export class DashboardView extends UniverseViewBase {
 				if (m.id !== skip) this.hosts.get(m.id)?.place(b);
 			}
 		}
-		this.boardEl.style.height = `${bottom + PAD + (this.stacked ? 0 : ROW * 3)}px`;
+		// Room below to drag a module into, unless the board can't be arranged just now.
+		this.boardEl.style.height = `${bottom + PAD + (this.stacked || (this.embedded && this.locked) ? 0 : ROW * 3)}px`;
 	}
 
 	get isStacked() {

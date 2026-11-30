@@ -4,12 +4,12 @@ import { rangeOf } from "../index/EntityIndex";
 import { validate } from "../index/validate";
 import { TYPE_ICONS, TYPE_LABELS, el, icon, iconButton, setPressed } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
-import { LIST_INFO, ListKind, kinCount, listRows, renderList } from "../render/panels";
-import { VIEW_DASHBOARD } from "./DashboardView";
+import { kinCount } from "../render/panels";
+import { DashboardView } from "./DashboardView";
+import type { ModuleKind } from "../settings";
 import { ValidateModal } from "../ui/ValidateModal";
 import { DetectModal } from "../ui/DetectModal";
 import { addSampleWorld, sampleBlurb } from "../ui/sample";
-import { CardLayout } from "../ui/cardlayout";
 import { UniverseViewBase } from "./base";
 import { VIEW_TIMELINE } from "./TimelineView";
 import { VIEW_FAMILY } from "./FamilyTreeView";
@@ -26,7 +26,11 @@ export class OverviewView extends UniverseViewBase {
 	/** Top-level folder (one world) to summarise; empty for the whole vault. */
 	private world?: string;
 	private page?: HTMLElement;
-	private layout = new CardLayout(this.plugin, () => this.fillToolbar());
+	/** The world's summary, drawn again on every change. */
+	private top?: HTMLElement;
+	/** The board under it, built once: its maps and timelines keep their place across edits. */
+	private board?: DashboardView;
+	private editing = false;
 
 	getViewType() {
 		return VIEW_OVERVIEW;
@@ -49,6 +53,7 @@ export class OverviewView extends UniverseViewBase {
 			if (this.isBuilt) {
 				this.fillToolbar();
 				this.render();
+				this.board?.setHomeScope(this.world);
 			}
 		}
 		await super.setState(state, result);
@@ -56,28 +61,58 @@ export class OverviewView extends UniverseViewBase {
 
 	protected build() {
 		this.world ??= this.defaultScope();
-		this.register(() => this.layout.destroy());
 		this.fillToolbar();
 		this.page = el("div", { cls: "universeview-overview" }, this.body);
+		this.top = el("div", {}, this.page);
 		this.render();
+		if (this.plugin.index.all().length) void this.mountBoard();
+	}
+
+	private async mountBoard() {
+		if (this.board || !this.page) return;
+		const host = el("div", { cls: "universeview-ov-board" }, this.page);
+		this.board = new DashboardView(this.leaf, this.plugin);
+		this.board.embed(this.world);
+		await this.board.mount(host);
+		this.board.setEditing(this.editing);
+	}
+
+	async onClose() {
+		await this.board?.unmount();
+		this.board = undefined;
+	}
+
+	/** Adds a module to Home's board ("Add to board" from any view), with the board open for arranging. */
+	addModule(kind: ModuleKind) {
+		void this.mountBoard().then(() => {
+			this.setEditing(true);
+			this.board?.addModule(kind);
+		});
+	}
+
+	private setEditing(on: boolean) {
+		this.editing = on;
+		this.board?.setEditing(on);
+		this.fillToolbar();
 	}
 
 	protected onIndexChanged() {
 		this.fillToolbar();
 		this.render();
+		if (this.plugin.index.all().length) void this.mountBoard();
 	}
 
 	private fillToolbar() {
 		this.rebuildToolbar(() => {
 			const left = this.group();
-			this.modeSwitch(left, this.getViewType());
 			this.scopePicker(left, this.world, (v) => {
 				this.world = v;
 				(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
 				this.app.workspace.requestSaveLayout();
 				this.render();
+				this.board?.setHomeScope(v);
 			});
-			setPressed(iconButton(left, "layout-grid", "Customise this page: hide, move and resize its cards", () => this.layout.toggle()), this.layout.editing);
+			setPressed(iconButton(left, "layout-grid", "Customise this page: add, move and resize its cards, or show another board", () => this.setEditing(!this.editing)), this.editing);
 		});
 	}
 
@@ -110,9 +145,9 @@ export class OverviewView extends UniverseViewBase {
 	}
 
 	private render() {
-		const page = this.page;
-		if (!page) return;
-		const scrollTop = page.scrollTop;
+		const page = this.top;
+		if (!page || !this.page) return;
+		const scrollTop = this.page.scrollTop;
 		page.empty();
 		const idx = this.plugin.index;
 		const all = idx.all().filter((e) => this.inScope(e));
@@ -173,15 +208,12 @@ export class OverviewView extends UniverseViewBase {
 				menu.addItem((i) => i.setTitle("Open").setIcon(iconName).onClick(() => void p.activateView(type, state)));
 				menu.addItem((i) => i.setTitle("Open in new tab").setIcon("plus-square").onClick(() => void p.activateView(type, state, "tab")));
 				menu.addItem((i) => i.setTitle("Open to the right").setIcon("separator-vertical").onClick(() => void p.activateView(type, state, "split")));
-				if (type !== VIEW_DASHBOARD) {
-					menu.addItem((i) => i.setTitle("Add to board").setIcon("layout-dashboard").onClick(() => void p.addToBoard(type, this.world)));
-				}
+				menu.addItem((i) => i.setTitle("Add to this page").setIcon("layout-dashboard").onClick(() => void p.addToBoard(type, this.world)));
 				menu.showAtMouseEvent(evt);
 			});
 		};
 		const mapState = { options: { folder: this.world ?? "", ...(of("map")[0] && !of("place").some((x) => x.coords) ? { map: of("map")[0].key } : {}) } };
 		tile("chronicle-explorer", "panels-top-left", "Library", "Every folder and note with its relationships, basics to edit, and folder settings.", `${p.app.vault.getMarkdownFiles().length} notes`, "H", {});
-		tile(VIEW_DASHBOARD, "layout-dashboard", "Board", "Your own dashboard: arrange timelines, maps, trees and lists side by side.", `${p.settings.boards.length || 1} board${p.settings.boards.length > 1 ? "s" : ""}`, "B", { scope: this.world ?? "" });
 		tile(VIEW_TIMELINE, "calendar-range", "Timeline", "Every dated event, lifespan and era, zoomable from millennia to days.", `${of("event").length} events`, "T", options());
 		tile(VIEW_FAMILY, "git-fork", "Family tree", biggestFamily ? `Ancestors and descendants, starting with ${biggestFamily.name}.` : "Ancestors, descendants and marriages.", `${of("person").length} people`, "F",
 			biggestFamily ? { options: { root: biggestFamily.key } } : {});
@@ -191,7 +223,7 @@ export class OverviewView extends UniverseViewBase {
 		tile(VIEW_MAP, "map", "Map", "Places, territories and journeys on your maps, with what happened where.", `${of("place").filter((x) => x.position || x.coords).length} of ${of("place").length} places placed`, "M", mapState);
 		// ---- Actions ----
 		const grid = el("div", { cls: "universeview-ov-grid" }, page);
-		const actions = el("div", { cls: "universeview-ov-actions", attr: { "data-card": "actions", "data-title": "Quick actions", "data-span": "full" } }, grid);
+		const actions = el("div", { cls: "universeview-ov-actions" }, grid);
 		const action = (iconName: string, label: string, run: () => void, badge?: number, cls = "") => {
 			const b = el("button", { cls: `universeview-ov-action ${cls}`.trim() }, actions);
 			const ic = el("span", {}, b);
@@ -206,29 +238,7 @@ export class OverviewView extends UniverseViewBase {
 		const issues = validate(idx).filter((i) => i.severity !== "info" && (!this.world || i.key.startsWith(this.world + "/")));
 		action("wand-2", "Detect types", () => new DetectModal(p).open());
 		action("shield-check", "Check data", () => new ValidateModal(p).open(), issues.length, issues.length ? "has-issues" : "");
-
-		// ---- Panels ----
-		const panel = (kind: ListKind, i: number, more?: () => void) => {
-			const box = el("section", { cls: "universeview-ov-panel", attr: { "data-card": kind, "data-title": LIST_INFO[kind].title } }, grid);
-			box.style.setProperty("--i", String(i));
-			const head = el("div", { cls: "universeview-ov-panel-head" }, box);
-			const ic = el("span", {}, head);
-			icon(ic, LIST_INFO[kind].icon);
-			el("h3", { text: LIST_INFO[kind].title }, head);
-			if (more) {
-				const m = el("a", { cls: "universeview-ov-more", text: "Open view" }, head);
-				m.addEventListener("click", more);
-			}
-			const { rows, detail } = listRows(p, kind, this.world || undefined);
-			renderList(p, box, rows, detail, this.hoverHost);
-		};
-		const people = listRows(p, "people", this.world || undefined).rows;
-		panel("events", 0, () => void p.activateView(VIEW_TIMELINE, options()));
-		panel("cultures", 1, () => void p.activateView(VIEW_LINEAGE, { options: { folder: this.world ?? "" } }));
-		panel("people", 2, () => void p.activateView(VIEW_FAMILY, people[0] ? { options: { root: people[0].key } } : {}));
-		panel("places", 3, () => void p.activateView(VIEW_MAP, { options: { folder: this.world ?? "" } }));
-		panel("recent", 4);
-		this.layout.apply(grid, "overview");
-		page.scrollTop = scrollTop;
+		// The lists of key events, groups, people and places are the board's cards, below.
+		this.page.scrollTop = scrollTop;
 	}
 }
