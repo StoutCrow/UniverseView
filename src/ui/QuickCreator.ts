@@ -5,7 +5,11 @@ import { formatDate } from "../dates/parser";
 import { EVENT_KINDS } from "../index/eventkinds";
 import { namesOf } from "../index/aliases";
 import { societyKindOf } from "../index/nameforms";
-import { creatorFieldsFor, parseQuickAdd, quickAddFrontmatter, withFields, type CreatorField, type QuickAdd } from "../import/quickadd";
+import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, parseQuickAdd, quickAddFrontmatter, withFields, type CreatorField, type QuickAdd } from "../import/quickadd";
+import type { Coa } from "../armoria/types";
+import { presetKinds, relLabel } from "../index/relkinds";
+import { societySpec } from "../index/societies";
+import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms";
 import { factsFromPath, standardTag, standardTagsFor, type TagSample } from "../index/tagrules";
 import { factTag, kindTag, parseTag, tidyKinds } from "../index/tagscheme";
 import { TYPE_ICONS, TYPE_LABELS, el, icon } from "../render/common";
@@ -62,8 +66,15 @@ export class QuickCreator {
 	private tagsOwn: string[] = [];
 	private std: TagChoice = { nature: "realm", tier: "6", settlement: "City", landform: "", size: "" };
 	private stdUsed = false;
-	/** "More about it" stays open between notes once opened. */
-	private moreOpen = false;
+	/** Relationships by kind, the kinds added to the form, and their boxes. */
+	private relations: Record<string, string[]> = {};
+	private tieKinds: string[] = [];
+	private relLists = new Map<string, LinkList>();
+	/** A house's arms or a realm's flag, designed here. */
+	private arms?: Coa;
+	private flag?: Coa;
+	/** The properties preview stays as it was left. */
+	private propsOpen = true;
 	private samples: TagSample[] = [];
 	private known: string[] = [];
 
@@ -72,6 +83,7 @@ export class QuickCreator {
 	private formEl!: HTMLElement;
 	private batchEl!: HTMLElement;
 	private tagsEl!: HTMLElement;
+	private propsEl!: HTMLElement;
 	private whereHint!: HTMLElement;
 	private folderInput!: HTMLInputElement;
 	private unknownEl!: HTMLElement;
@@ -133,7 +145,7 @@ export class QuickCreator {
 	/** The note being made: the line, with the form on top. */
 	private current() {
 		const { q, kind } = this.parseLine(this.lines()[0] ?? "");
-		return { q: withFields(q, this.fields), kind };
+		return { q: { ...withFields(q, this.fields), relations: this.relations }, kind };
 	}
 
 	private placement(q: QuickAdd) {
@@ -186,10 +198,11 @@ export class QuickCreator {
 
 		const chips = el("div", { cls: "uv-quickadd-chips" }, root);
 		this.chipEls.clear();
+		// One row of icon squares; the chosen one says its name.
 		for (const [id, ic, label] of CHOICES) {
-			const b = el("button", { cls: "uv-quickadd-chip" }, chips);
+			const b = el("button", { cls: "uv-quickadd-chip uv-creator-typechip", attr: { "aria-label": label, title: label } }, chips);
 			icon(el("span", {}, b), ic);
-			el("span", { text: label }, b);
+			el("span", { cls: "uv-creator-chip-label", text: label }, b);
 			b.addEventListener("click", () => {
 				this.choice = id;
 				if (id === "realm") {
@@ -209,6 +222,7 @@ export class QuickCreator {
 		this.batchEl = el("div", { cls: "uv-quickadd-card" }, root);
 		this.formEl = el("div", { cls: "uv-creator-form" }, root);
 		this.tagsEl = el("div", { cls: "uv-creator-tags" }, root);
+		this.propsEl = el("div", {}, root);
 
 		// Where it goes: inside what it belongs to, or a folder typed here.
 		const where = el("div", { cls: "uv-quickadd-where" }, root);
@@ -235,7 +249,7 @@ export class QuickCreator {
 			this.plugin.settings.quickAddOpen = openBox.checked;
 			void this.plugin.saveSettings();
 		});
-		const more = el("a", { cls: "uv-creator-more", text: "Relationships, colour, logo and more…" }, footer);
+		const more = el("a", { cls: "uv-creator-more", text: "Name forms in the full window…" }, footer);
 		more.addEventListener("click", () => this.moreOptions());
 		this.madeEl = el("div", { cls: "uv-quickadd-made" }, root);
 		create.addEventListener("click", () => void this.make(false));
@@ -263,7 +277,8 @@ export class QuickCreator {
 		};
 		const showKeys = () => {
 			const c = completion();
-			keys.setText(c ? `Tab: ${c.name}` : "Enter creates · Ctrl/Cmd+Enter creates and stays here · Shift+Enter for another line (one note each; “all: …” applies to every line) · ↑ for earlier lines");
+			keys.setText(c ? `Tab: ${c.name}` : "Enter creates · Ctrl+Enter stays · Shift+Enter: another note");
+			keys.setAttribute("title", "Enter creates · Ctrl/Cmd+Enter creates and stays here · Shift+Enter for another line (one note each; “all: …” applies to every line) · ↑ for earlier lines");
 			keys.toggleClass("has-completion", !!c);
 		};
 		const typed = () => {
@@ -320,33 +335,20 @@ export class QuickCreator {
 		const { q, kind } = this.current();
 		this.formEl.empty();
 		this.lists.clear();
-		// The fields that matter come first, in columns that follow the width of the pane; the rest fold under "More about it".
-		const grid = el("div", { cls: "uv-creator-grid" }, this.formEl);
-		const name = this.row("Name", grid, true);
-		const nameInput = el("input", { attr: { type: "text", "aria-label": "Name" } }, name);
-		nameInput.value = q.name;
-		const exists = el("div", { cls: "uv-quickadd-warn" }, name);
-		const checkName = (v: string) => {
-			const hit = v ? this.plugin.index.findByName(v) : undefined;
-			exists.setText(!hit ? "" : hit.name.toLowerCase() === v.trim().toLowerCase() ? "A note with this name exists" : `${hit.name} also goes by this name`);
-		};
-		checkName(q.name);
-		nameInput.addEventListener("input", () => {
-			this.fields.name = nameInput.value;
-			checkName(nameInput.value);
-			this.refresh();
-		});
+		this.relLists.clear();
+		// Every field for the type in four short sections, labels above boxes, in as many columns as the pane allows.
 		const fields = creatorFieldsFor(q.type, kind);
-		for (const f of fields.filter((x) => !x.more)) this.field(f, q, grid);
-		const extra = fields.filter((x) => x.more);
-		if (extra.length) {
-			const more = el("details", { cls: "universeview-create-relations uv-creator-moredetails" }, this.formEl);
-			// Open when asked for, or when something in it is already filled in.
-			more.open = this.moreOpen || extra.some((f) => { const v = this.fields[f.key] ?? q[f.key]; return Array.isArray(v) ? v.length > 0 : !!v; });
-			el("summary", { text: "More about it" }, more);
-			more.addEventListener("toggle", () => (this.moreOpen = more.open));
-			const moreGrid = el("div", { cls: "uv-creator-grid" }, more);
-			for (const f of extra) this.field(f, q, moreGrid);
+		const ties = this.tieKindsFor(q.type, kind);
+		for (const [id, heading] of CREATOR_SECTIONS) {
+			const mine = fields.filter((f) => f.section === id);
+			if (!mine.length && id !== "identity" && !(id === "ties" && ties.length)) continue;
+			const sec = el("div", { cls: "uv-creator-section" }, this.formEl);
+			el("div", { cls: "uv-creator-section-head", text: heading }, sec);
+			const grid = el("div", { cls: "uv-creator-grid" }, sec);
+			if (id === "identity") this.nameField(q.name, grid);
+			for (const f of mine) this.field(f, q, grid);
+			if (id === "ties") this.tieFields(q.type, ties, grid);
+			if (id === "look") this.coaField(q.name, kind, grid);
 		}
 		if (q.type === "place" || kind === "realm") {
 			const box = el("details", { cls: "universeview-create-relations uv-create-land" }, this.formEl);
@@ -365,9 +367,87 @@ export class QuickCreator {
 		}
 	}
 
+	private nameField(start: string, grid: HTMLElement) {
+		const name = this.row("Name", grid, true);
+		const nameInput = el("input", { attr: { type: "text", "aria-label": "Name" } }, name);
+		nameInput.value = start;
+		const exists = el("div", { cls: "uv-quickadd-warn" }, name);
+		const checkName = (v: string) => {
+			const hit = v ? this.plugin.index.findByName(v) : undefined;
+			exists.setText(!hit ? "" : hit.name.toLowerCase() === v.trim().toLowerCase() ? "A note with this name exists" : `${hit.name} also goes by this name`);
+		};
+		checkName(start);
+		nameInput.addEventListener("input", () => {
+			this.fields.name = nameInput.value;
+			checkName(nameInput.value);
+			this.refresh();
+		});
+	}
+
+	/** The relationships offered for a person or a society: the vault's or world's presets that suit it. */
+	private tieKindsFor(type: EntityType, kind?: string): string[] {
+		if (type !== "person" && type !== "culture") return [];
+		const p = this.plugin;
+		const presets = presetKinds(type, p.index.worldFor(this.host.world ?? "")?.presets[type] || p.settings.relationPresets[type]);
+		return creatorTieKinds(type, presets, type === "culture" ? societySpec(kind).relations : undefined);
+	}
+
+	/** A box for each relationship being filled in, and a picker that adds another. */
+	private tieFields(type: EntityType, all: string[], grid: HTMLElement) {
+		const shown = all.filter((k) => this.tieKinds.includes(k) || (this.relations[k]?.length ?? 0) > 0);
+		for (const k of shown) {
+			const cell = this.row(relLabel(k), grid);
+			// Leaders and founders are people; a group's other ties are groups; a person's liege or employer can be either.
+			const types: EntityType[] | undefined = type === "person" ? (k === "liege" || k === "employer" ? undefined : ["person"]) : k === "leader" || k === "founder" ? ["person"] : ["culture"];
+			const list = new LinkList(cell, this.plugin, types, this.relations[k] ?? [], "Type to search…");
+			list.onChange = () => {
+				this.relations[k] = [...list.values];
+				this.refresh();
+			};
+			this.relLists.set(k, list);
+		}
+		const rest = all.filter((k) => !shown.includes(k));
+		if (!rest.length) return;
+		const cell = this.row("Add a tie", grid);
+		const select = el("select", { cls: "dropdown", attr: { "aria-label": "Add a relationship" } }, cell);
+		el("option", { text: type === "person" ? "Ally, rival, mentor…" : "Ally, enemy, vassal…", attr: { value: "" } }, select);
+		for (const k of rest) el("option", { text: relLabel(k), attr: { value: k } }, select);
+		select.addEventListener("change", () => {
+			const k = select.value;
+			if (!k) return;
+			this.tieKinds.push(k);
+			this.renderForm();
+			this.relLists.get(k)?.focus();
+		});
+	}
+
+	/** A house's coat of arms or a realm's flag, when that module is on. */
+	private coaField(name: string, kind: string | undefined, grid: HTMLElement) {
+		const flag = kind === "realm" && this.plugin.moduleOn(FLAGS_MODULE);
+		if (!flag && !(kind === "house" && this.plugin.moduleOn(ARMS_MODULE))) return;
+		const cell = this.row(flag ? "Flag" : "Coat of arms", grid);
+		const wrap = el("div", { cls: "uv-creator-coa" }, cell);
+		const coa = flag ? this.flag : this.arms;
+		if (coa) drawArms(wrap, { coa }, flag ? { width: 30, height: 30, cls: "uv-arms-inline" } : { width: 26, cls: "uv-arms-inline" });
+		const b = el("button", { text: coa ? "Edit…" : "Design…" }, wrap);
+		b.addEventListener("click", () => new ArmsModal(this.plugin, {
+			name: name.trim() || (flag ? "New realm" : "New house"),
+			...(flag ? { kind: "flag" as const } : {}),
+			coa: coa ?? null,
+			save: (c: Coa) => {
+				if (flag) this.flag = c;
+				else this.arms = c;
+				this.renderForm();
+				this.refresh();
+			},
+		}).open());
+	}
+
+	/** A field: its label above, with room beside it for a short note (how a date reads). */
 	private row(label: string, into: HTMLElement, wide = false): HTMLElement {
 		const r = el("div", { cls: "uv-creator-row" + (wide ? " is-wide" : "") }, into);
-		el("label", { text: label }, r);
+		const head = el("label", { cls: "uv-creator-label" }, r);
+		el("span", { text: label }, head);
 		return el("div", { cls: "uv-creator-value" }, r);
 	}
 
@@ -377,8 +457,23 @@ export class QuickCreator {
 	}
 
 	private field(f: CreatorField, q: QuickAdd, into: HTMLElement) {
+		// A position reads x, y on an image map, lat, lng on the world map.
+		if (f.input === "position") f = { ...f, label: q.map ? "Position (x, y)" : "Coordinates (lat, lng)", hint: q.map ? "512, 300" : "51.5, -0.12" };
 		const cell = this.row(f.label, into, f.wide);
-		const value = q[f.key];
+		const raw = q[f.key];
+		const value: string | string[] | undefined = typeof raw === "string" || Array.isArray(raw) ? raw : undefined;
+		if (f.input === "map") {
+			const select = el("select", { cls: "dropdown", attr: { "aria-label": f.label } }, cell);
+			el("option", { text: "World map", attr: { value: "" } }, select);
+			for (const m of this.plugin.index.all("map")) el("option", { text: m.name, attr: { value: m.name } }, select);
+			select.value = String(value ?? "");
+			select.addEventListener("change", () => {
+				this.fields.map = select.value;
+				this.renderForm();
+				this.refresh();
+			});
+			return;
+		}
 		const set = (v: string | string[]) => {
 			this.fields[f.key] = v;
 			this.refresh();
@@ -432,12 +527,15 @@ export class QuickCreator {
 			const dl = el("datalist", { attr: { id } }, cell);
 			for (const c of new Set([...(q.type === "event" ? EVENT_KINDS.map((k) => k.key) : []), ...this.plugin.index.all(q.type).flatMap((e) => e.category ?? [])])) el("option", { attr: { value: c } }, dl);
 		}
-		const hint = f.input === "date" ? el("div", { cls: "uv-creator-hint" }, cell) : undefined;
+		// How the date reads, beside its label.
+		const label = cell.parentElement?.querySelector<HTMLElement>(".uv-creator-label");
+		const hint = f.input === "date" && label ? el("span", { cls: "uv-creator-hint" }, label) : undefined;
 		const check = () => {
 			if (!hint) return;
 			const v = input.value.trim();
 			const d = v ? this.plugin.parseDate(v, this.cal.id) : null;
 			hint.setText(!v ? "" : d ? formatDate(d, this.cal) : "Not a date yet");
+			hint.setAttribute("title", hint.getText());
 			hint.toggleClass("is-bad", !!v && !d);
 		};
 		check();
@@ -509,6 +607,45 @@ export class QuickCreator {
 			commit();
 		});
 		add.addEventListener("change", commit);
+		this.renderProps(q, kind);
+	}
+
+	/** Every property the note gets, exactly as written: the form, the tags left on, its kind, its arms or flag. */
+	private noteProps(q: QuickAdd, kind?: string): Record<string, unknown> {
+		const fm = quickAddFrontmatter(q);
+		const tags = this.tagsFor(q, kind).filter((t) => !this.tagsOff.has(t.toLowerCase()));
+		if (tags.length) fm.tags = tags;
+		else delete fm.tags;
+		if (q.type === "culture" && kind === "house" && this.arms) fm["arms-coa"] = JSON.stringify(this.arms);
+		if (q.type === "culture" && kind === "realm" && this.flag) fm[FLAG_KEY] = JSON.stringify(this.flag);
+		if (kind) fm.__kind = kind;
+		return fm;
+	}
+
+	/** A small live list of the properties to be written (the type mark is added on top, the vault's way). */
+	private renderProps(q: QuickAdd, kind?: string) {
+		const box = this.propsEl;
+		box.empty();
+		if (this.lines().length > 1) return;
+		const fm = this.noteProps(q, kind);
+		const rows: [string, string][] = [];
+		for (const [k, v] of Object.entries(fm)) {
+			if (k === "__kind") {
+				// A tag vault marks the kind with a tag, already in the list; others get `kind:`.
+				if (!("kind" in fm) && this.plugin.settings.typeStyle !== "tag") rows.push(["kind", String(v)]);
+				continue;
+			}
+			rows.push([k, /-coa$/.test(k) ? "(designed here)" : Array.isArray(v) ? v.map(String).join(", ") : String(v)]);
+		}
+		const d = el("details", { cls: "uv-creator-props" }, box);
+		d.open = this.propsOpen;
+		d.addEventListener("toggle", () => (this.propsOpen = d.open));
+		el("summary", { text: rows.length ? `Properties to write (${rows.length})` : "Properties to write: none yet" }, d);
+		const list = el("div", { cls: "uv-creator-props-list" }, d);
+		for (const [k, v] of rows) {
+			el("span", { cls: "uv-creator-props-key", text: k }, list);
+			el("span", { cls: "uv-creator-props-val", text: v, attr: { title: v } }, list);
+		}
 	}
 
 	/** Several at once: one row each, with its links, where it goes, and a box to leave it out. */
@@ -569,6 +706,10 @@ export class QuickCreator {
 		this.fields = {};
 		this.tagsOff.clear();
 		this.tagsOwn = [];
+		this.relations = {};
+		this.tieKinds = [];
+		this.arms = undefined;
+		this.flag = undefined;
 		this.stdUsed = false;
 		this.skipped.clear();
 		this.rowType.clear();
@@ -581,11 +722,7 @@ export class QuickCreator {
 	/** Writes one note, with its tags in the standard. */
 	private async write(q: QuickAdd, kind: string | undefined, folder: string) {
 		const p = this.plugin;
-		const fm = quickAddFrontmatter(q);
-		const tags = this.tagsFor(q, kind).filter((t) => !this.tagsOff.has(t.toLowerCase()));
-		if (tags.length) fm.tags = tags;
-		else delete fm.tags;
-		if (kind) fm.__kind = kind;
+		const fm = this.noteProps(q, kind);
 		return p.createEntityNote(fileName(q.name), folder, fm, q.type, p.settings.quickAddOpen === true, true);
 	}
 
@@ -597,6 +734,10 @@ export class QuickCreator {
 			const cur = this.current();
 			const many = creatorFieldsFor(cur.q.type, cur.kind).find((f) => f.key === key)?.input === "links";
 			if (typedIn.length) this.fields[key] = many ? [...typedIn] : typedIn[0];
+		}
+		for (const [k, list] of this.relLists) {
+			const typedIn = list.collect();
+			if (typedIn.length) this.relations[k] = [...typedIn];
 		}
 		const { q, kind } = this.current();
 		if (!q.name.trim()) {

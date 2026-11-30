@@ -2,7 +2,7 @@ import { societySpec } from "../src/index/societies";
 import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
-import { creatorFieldsFor } from "../src/import/quickadd";
+import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds } from "../src/import/quickadd";
 import { journeyOf, whereAt } from "../src/index/journey";
 import { findColourAreas } from "../src/render/colours";
 import { kindFix, knownKindWords } from "../src/index/kindcheck";
@@ -2037,6 +2037,21 @@ eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), cr
 		eq([house.liege, house["parent-cultures"]], ["[[Realm Oak]]", ["[[House Elm]]"]], "quick add: a group's liege and what it descends from are separate");
 		const place = quickAddFrontmatter({ ...parseQuickAdd("Rome", ctx), type: "place", population: "1,200", terrain: "Hills" });
 		eq([place.population, place.terrain], [1200, "hills"], "quick add: population and terrain");
+		// The creator's own extras: ties by kind, a logo, a place on a map.
+		const tudor = quickAddFrontmatter({ ...parseQuickAdd("Henry VIII", ctx), type: "person", parents: ["Henry VII"], relations: { allies: ["Charles V"], rivals: [" "], parents: ["Someone Else"] } });
+		eq([tudor.allies, "rivals" in tudor, tudor.parents], [["[[Charles V]]"], false, ["[[Henry VII]]"]], "creator: ties written when filled, never over the form's own");
+		const crown = quickAddFrontmatter({ ...parseQuickAdd("House Tudor", ctx), type: "culture", logo: "rose.png", leaders: ["Henry VII"], relations: { leader: ["Nobody"], enemies: ["House York"] } });
+		eq([crown.logo, crown.leader, crown.enemies], ["[[rose.png]]", ["[[Henry VII]]"], ["[[House York]]"]], "creator: a logo, and a tie that the leader field already writes is skipped");
+		const onMap = quickAddFrontmatter({ ...parseQuickAdd("London", ctx), type: "place", map: "England", position: "512, 300" });
+		const onWorld = quickAddFrontmatter({ ...parseQuickAdd("London", ctx), type: "place", position: "51.5 -0.12" });
+		const badPos = quickAddFrontmatter({ ...parseQuickAdd("London", ctx), type: "place", position: "north" });
+		eq([onMap.map, onMap.position, onWorld.coordinates, "map" in onWorld, Object.keys(badPos)], ["[[England]]", [512, 300], [51.5, -0.12], false, []], "creator: a position on an image map, coordinates without one, nothing for words");
+		eq(creatorTieKinds("person", ["parents", "allies", "mentors", "partners"]), ["allies", "mentors"], "creator: ties the form already asks are not offered again");
+		eq(creatorTieKinds("culture", ["allies", "leader", "liege", "vassals", "rivals"], ["allies", "rivals", "liege"]), ["allies", "rivals"], "creator: a society's ties follow its kind");
+		const sections = new Set(CREATOR_SECTIONS.map((s) => s[0]));
+		const kinds = [undefined, "realm", "house", "faith", "language", "culture", "organisation"];
+		const loose = (Object.keys(CREATOR_FIELDS) as (keyof typeof CREATOR_FIELDS)[]).flatMap((t) => kinds.flatMap((k) => creatorFieldsFor(t, k))).filter((f) => !sections.has(f.section)).map((f) => f.key);
+		eq(loose, [], "creator: every field of every type and kind sits in a section");
 	}
 	// ---- The place hierarchy (index/placepath.ts) ----
 	{
