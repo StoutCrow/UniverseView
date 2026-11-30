@@ -276,6 +276,7 @@ export class ExplorerView extends UniverseViewBase {
 	private fillToolbar() {
 		this.rebuildToolbar(() => {
 			const left = this.group();
+			this.modeSwitch(left, this.getViewType());
 			iconButton(left, "home", "Library home (problems, recent notes, statistics)", () => {
 				this.state.selected = undefined;
 				this.tree.render();

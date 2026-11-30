@@ -167,9 +167,14 @@ export abstract class UniverseViewBase extends ItemView {
 	 * from one to the other keeps the same years in view.
 	 */
 	protected modeSwitch(parent: HTMLElement, current: string) {
+		// Views that show the same things in different ways share one dashboard tab, switched here (HUB_SECTIONS' modeOf).
 		const SETS: [string, string, string][][] = [
-			[["chronicle-timeline", "Events", "calendar-range"], ["chronicle-lineage", "Lineage", "git-branch"]],
-			[["chronicle-network", "Connections", "waypoints"], ["chronicle-family", "Family tree", "git-fork"], ["chronicle-orgchart", "Organisation", "network"]],
+			[["chronicle-timeline", "Events", "calendar-range"], ["chronicle-lineage", "Lineage", "git-branch"], ["chronicle-houses", "Houses", "castle"]],
+			[["chronicle-network", "Connections", "waypoints"], ["chronicle-family", "Family tree", "git-fork"]],
+			[["chronicle-realms", "Realms", "crown"], ["chronicle-orgchart", "Chart", "network"]],
+			[["chronicle-explorer", "Browse", "panels-top-left"], ["chronicle-table", "Table", "table"]],
+			[["chronicle-calendar", "Calendar", "calendar-days"], ["chronicle-today", "Today", "sunrise"]],
+			[["chronicle-overview", "Overview", "library"], ["chronicle-dashboard", "Board", "layout-dashboard"]],
 		];
 		const modes = SETS.find((s) => s.some(([id]) => id === current)) ?? SETS[0];
 		if (!modes.every(([id]) => this.plugin.moduleOn(id))) return;

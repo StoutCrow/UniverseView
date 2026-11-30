@@ -749,3 +749,32 @@ export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 		card.addEventListener("click", () => editArms(p, r, () => host.isConnected && renderFlagsGallery(p, host), "flag"));
 	}
 }
+
+/** Which Heraldry tab was last open (for the session). */
+let heraldryTab: EmblemKind = "arms";
+
+/**
+ * The Heraldry page: coats of arms and flags on one page, a tab for each module that is on (each module
+ * keeps its own switch). Each tab is the gallery it used to be a page for.
+ */
+export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
+	host.empty();
+	const kinds = ([["arms", "Coats of arms", "shield", ARMS_MODULE], ["flag", "Flags", "flag", FLAGS_MODULE]] as const).filter(([, , , m]) => p.moduleOn(m));
+	if (!kinds.length) return;
+	if (!kinds.some(([k]) => k === heraldryTab)) heraldryTab = kinds[0][0];
+	if (kinds.length > 1) {
+		const bar = el("div", { cls: "universeview-segmented uv-heraldry-tabs", attr: { role: "tablist" } }, host);
+		for (const [k, label, ic] of kinds) {
+			const b = el("button", { cls: "universeview-segment" + (k === heraldryTab ? " is-active" : ""), attr: { role: "tab", "aria-selected": String(k === heraldryTab) } }, bar);
+			setIcon(el("span", { cls: "universeview-chip-icon" }, b), ic);
+			el("span", { text: label }, b);
+			b.addEventListener("click", () => {
+				heraldryTab = k;
+				renderHeraldry(p, host);
+			});
+		}
+	}
+	const page = el("div", { cls: "uv-heraldry-page" }, host);
+	if (heraldryTab === "flag") renderFlagsGallery(p, page);
+	else renderArmsGallery(p, page);
+}

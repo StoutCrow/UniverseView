@@ -175,6 +175,7 @@ export class DashboardView extends UniverseViewBase {
 			const s = this.plugin.settings;
 			const board = this.board!;
 			const left = this.group();
+			this.modeSwitch(left, this.getViewType());
 			const select = el("select", { cls: "dropdown universeview-select", attr: { "aria-label": "Board" } }, left);
 			for (const b of s.boards) {
 				const o = el("option", { text: b.name }, select);

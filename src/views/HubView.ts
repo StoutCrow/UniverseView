@@ -5,7 +5,7 @@ import type UniverseViewPlugin from "../main";
 import { el, icon } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { dragToReorder } from "../ui/cardlayout";
-import { ARMS_MODULE, FLAGS_MODULE, renderArmsGallery, renderFlagsGallery } from "../ui/arms";
+import { ARMS_MODULE, FLAGS_MODULE, renderHeraldry } from "../ui/arms";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { LANGUAGES_MODULE, renderLanguages } from "../ui/languages";
 import { PORTRAITS_MODULE, renderPortraits } from "../ui/portraits";
@@ -52,6 +52,9 @@ interface HubModule {
 	sidebar?: boolean;
 	/** Adds to other pages (tools and layers), with no tab of its own: only its switch in the Modules list. */
 	tabless?: boolean;
+	/** A page with no switch of its own (it shows other modules), and when it has a tab. */
+	unlisted?: boolean;
+	when?: (p: UniverseViewPlugin) => boolean;
 	/** Always there: can't be switched off. */
 	fixed?: boolean;
 	/** A mode of another module: no tab of its own while that one's on. */
@@ -101,8 +104,7 @@ export const HUB_SECTIONS: HubSection[] = [
 	{
 		id: "home", name: "Home", icon: "layout-grid", modules: [
 			{ id: VIEW_OVERVIEW, name: "Overview", icon: "library", desc: "A world at a glance, with ways into everything.", view: (l, p) => new OverviewView(l, p) },
-			{ id: VIEW_TODAY, name: "Today", icon: "sunrise", desc: "What is happening on the world's current date.", view: (l, p) => new TodayView(l, p) },
-			{ id: VIEW_DASHBOARD, name: "Board", icon: "layout-dashboard", desc: "Your own arrangement of timelines, maps and lists.", view: (l, p) => new DashboardView(l, p) },
+			{ id: VIEW_DASHBOARD, name: "Board", icon: "layout-dashboard", desc: "Your own arrangement of timelines, maps and lists: Home's second mode.", view: (l, p) => new DashboardView(l, p), modeOf: VIEW_OVERVIEW },
 			{ id: "stats", name: "Statistics", icon: "bar-chart-3", desc: "People alive over time, group balance, lifespans, names.", draw: (host, hub) => renderWorldStats(hub.owner, host) },
 		],
 	},
@@ -116,10 +118,11 @@ export const HUB_SECTIONS: HubSection[] = [
 	{
 		id: "groups", name: "Societies", icon: "crown", modules: [
 			{ id: VIEW_REALMS, name: "Realms", icon: "crown", desc: "Realms and groups, tier by tier.", view: (l, p) => new RealmsView(l, p) },
-			{ id: VIEW_ORG, name: "Organisation", icon: "network", desc: "Who leads and serves, over time.", view: (l, p) => new OrgChartView(l, p), modeOf: VIEW_NETWORK },
-			{ id: VIEW_HOUSES, get name() { return GROUP_KINDS.house.plural; }, get icon() { return GROUP_KINDS.house.icon; }, get desc() { return `${GROUP_KINDS.house.plural} as bands over the generations.`; }, view: (l, p) => new HousesView(l, p) },
-			{ id: ARMS_MODULE, name: "Coats of arms", icon: "shield", desc: "Each house's shield, drawn from its properties, on cards, bars and the inspector.", draw: (host, hub) => renderArmsGallery(hub.owner, host) },
-			{ id: FLAGS_MODULE, name: "Flags", icon: "flag", desc: "Each realm's flag, designed like its arms, on its bars, cards and the inspector.", draw: (host, hub) => renderFlagsGallery(hub.owner, host) },
+			{ id: VIEW_ORG, name: "Organisation", icon: "network", desc: "Who leads and serves, over time.", view: (l, p) => new OrgChartView(l, p), modeOf: VIEW_REALMS },
+			// Coats of arms and flags are two modules (two switches) shown on one page, Heraldry, with a tab for each that is on.
+			{ id: "heraldry", name: "Heraldry", icon: "shield", desc: "Coats of arms and flags, designed in the forge.", draw: (host, hub) => renderHeraldry(hub.owner, host), unlisted: true, when: (p) => p.moduleOn(ARMS_MODULE) || p.moduleOn(FLAGS_MODULE) },
+			{ id: ARMS_MODULE, name: "Coats of arms", icon: "shield", desc: "Each house's shield, drawn from its properties, on cards, bars and the inspector.", tabless: true },
+			{ id: FLAGS_MODULE, name: "Flags", icon: "flag", desc: "Each realm's flag, designed like its arms, on its bars, cards and the inspector.", tabless: true },
 			{ id: LANGUAGES_MODULE, name: "Languages", icon: "languages", desc: "How each language sounds (an invented one, or like Elven, Nordic…) and names in it.", draw: (host, hub) => renderLanguages(hub.owner, host) },
 		],
 	},
@@ -134,12 +137,14 @@ export const HUB_SECTIONS: HubSection[] = [
 			{ id: VIEW_TIMELINE, name: "Timeline", icon: "calendar-range", desc: "Every dated event and lifespan, zoomable.", view: (l, p) => new TimelineView(l, p) },
 			{ id: VIEW_LINEAGE, name: "Lineage", icon: "git-branch", desc: "How groups rise, split and fall: the timeline's second mode.", view: (l, p) => new LineageView(l, p), modeOf: VIEW_TIMELINE },
 			{ id: VIEW_CALENDAR, name: "Calendar", icon: "calendar-days", desc: "Months and years in your world's calendar.", view: (l, p) => new CalendarView(l, p) },
+			{ id: VIEW_TODAY, name: "Today", icon: "sunrise", desc: "What is happening on the world's current date: the calendar's second mode.", view: (l, p) => new TodayView(l, p), modeOf: VIEW_CALENDAR },
+			{ id: VIEW_HOUSES, get name() { return GROUP_KINDS.house.plural; }, get icon() { return GROUP_KINDS.house.icon; }, get desc() { return `${GROUP_KINDS.house.plural} as bands over the generations: the timeline's third mode.`; }, view: (l, p) => new HousesView(l, p), modeOf: VIEW_TIMELINE },
 		],
 	},
 	{
 		id: "library", name: "Library", icon: "folder-tree", modules: [
 			{ id: VIEW_EXPLORER, name: "Browse", icon: "panels-top-left", desc: "Every folder and note, with details to edit.", view: (l, p) => new ExplorerView(l, p) },
-			{ id: VIEW_TABLE, name: "Table", icon: "table", desc: "Notes as a sortable, editable table.", view: (l, p) => new TableView(l, p) },
+			{ id: VIEW_TABLE, name: "Table", icon: "table", desc: "Notes as a sortable, editable table: the library's second mode.", view: (l, p) => new TableView(l, p), modeOf: VIEW_EXPLORER },
 			{ id: VIEW_FILES, name: "Files panel", icon: "folder-tree", desc: "The file tree in Obsidian's sidebar, beside Files.", sidebar: true },
 		],
 	},
@@ -396,7 +401,7 @@ export class HubView extends ItemView {
 	}
 
 	private visible(s: HubSection): HubModule[] {
-		return s.modules.filter((m) => !m.sidebar && !m.tabless && (m.fixed || this.plugin.moduleOn(m.id)));
+		return s.modules.filter((m) => !m.sidebar && !m.tabless && (m.when ? m.when(this.plugin) : m.fixed || this.plugin.moduleOn(m.id)));
 	}
 
 	private activePane() {
@@ -662,7 +667,7 @@ export class HubView extends ItemView {
 		// Every page as one switch: name beside it, what it does on hover.
 		const list = el("div", { cls: "uv-mod-list" }, host);
 		for (const s of HUB_SECTIONS) {
-			const mods = s.modules.filter((m) => !m.fixed);
+			const mods = s.modules.filter((m) => !m.fixed && !m.unlisted);
 			if (!mods.length) continue;
 			const group = el("div", { cls: "uv-mod-group" }, list);
 			el("h3", { cls: "uv-mod-head", text: hubText(s.id, s.name) }, group);

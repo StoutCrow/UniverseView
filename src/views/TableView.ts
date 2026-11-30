@@ -159,6 +159,7 @@ export class TableView extends UniverseViewBase {
 		this.rebuildToolbar(() => {
 			const s = this.state;
 			const left = this.group();
+			this.modeSwitch(left, this.getViewType());
 			dropdown(left, [["person", "People"], ["place", "Places"], ["event", "Events"], ["culture", "Societies"], ["map", "Maps"]], s.type, (v) => {
 				s.type = v as EntityType;
 				s.sort = undefined;
