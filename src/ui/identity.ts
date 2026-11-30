@@ -7,7 +7,7 @@ import { tierLabel } from "../index/realms";
 import { TYPE_ICONS, TYPE_LABELS, copyLink, el, entityColor, glyph, icon, openEntity, resourceUrl } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { isFolderNote } from "./foldernotes";
-import { drawArms, editArms, emblemOf } from "./arms";
+import { addCrest, drawArms, editArms, emblemOf } from "./arms";
 import { changeNoteIcon, noteIcons } from "./icons";
 
 const YEAR = 365.25;
@@ -46,6 +46,7 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 		const { type, kind } = noteIcons(p, e.key);
 		if (!(kind && glyph(pic, kind))) icon(pic, type ?? TYPE_ICONS[e.type]);
 	}
+	addCrest(p, pic, e, 16);
 
 	const main = el("div", { cls: "uv-id-main" }, box);
 	el("div", { cls: "uv-id-name", text: e.name }, main);

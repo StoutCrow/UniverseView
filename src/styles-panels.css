@@ -871,7 +871,14 @@
 .uv-minimap-caption { position: absolute; right: 10px; bottom: 6px; font-size: var(--font-ui-smaller); color: var(--text-faint); }
 
 /* ---- Inspector: more tabs ---- */
-.universeview-insp-tabs { flex-wrap: wrap; }
+/* The inspector's tabs stay on one line: in a narrow panel the others show their icon only (the active one keeps its name). */
+.universeview-insp-head { container-type: inline-size; }
+.universeview-insp-tabs { flex-wrap: nowrap; overflow: hidden; }
+@container (max-width: 460px) {
+	.universeview-insp-tab:not(.is-active) > span:last-child:not(:first-child) { display: none; }
+	/* The icon, hidden while names show (styles-tools.css), stands in for the name. */
+	.universeview-insp-tab:not(.is-active) > span:first-child:not(:last-child):not(#uv-strong) { display: inline-flex; }
+}
 .uv-insp-span { font-size: var(--font-ui-medium); }
 .uv-insp-timeline { display: flex; flex-direction: column; }
 .uv-insp-tl-row { display: grid; grid-template-columns: minmax(90px, max-content) 1fr auto; gap: 8px; padding: 3px 4px; border-radius: var(--uv-r-sm); cursor: pointer; font-size: var(--font-ui-small); }
@@ -1026,4 +1033,19 @@ body.uv-t-panels .universeview-inspector :is(.universeview-insp-section, .univer
 	margin-right: -10px;
 	padding-left: 10px;
 	padding-right: 10px;
+}
+
+/* ---- A person's crest: their house's arms on the corner of their picture (ui/arms.ts addCrest) ---- */
+.uv-id-pic, .universeview-hc-thumb, .universeview-ep .universeview-ep-pic { position: relative; }
+.uv-crest { position: absolute; right: 1px; bottom: 1px; display: flex; pointer-events: none; filter: drop-shadow(0 0 1px var(--background-primary)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.uv-id-pic .uv-crest svg, .universeview-hc-thumb .uv-crest svg, .universeview-ep-pic .uv-crest svg { display: block; width: var(--crest, 16px); height: calc(var(--crest, 16px) * 1.2); }
+
+/* ---- Section help: the ? stays out of sight until you point at (or tab to) its heading; always shown on touch screens ---- */
+.universeview-ep-section-head .universeview-help,
+.universeview-insp-section-head .universeview-help { opacity: 0; transition: opacity var(--universeview-fast, 120ms) var(--universeview-ease, ease-out); }
+.universeview-ep-section-head:is(:hover, :focus-within) .universeview-help,
+.universeview-insp-section-head:is(:hover, :focus-within) .universeview-help { opacity: 1; }
+@media (hover: none) {
+	.universeview-ep-section-head .universeview-help,
+	.universeview-insp-section-head .universeview-help { opacity: 1; }
 }
