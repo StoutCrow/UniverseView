@@ -490,11 +490,6 @@ export function chainOf(tree: RealmTree, key: string): string[] {
 	return out;
 }
 
-/** The top title a note is under (itself when it's on top). */
-export function topOf(tree: RealmTree, key: string): string | undefined {
-	return tree.nodes.has(key) ? chainOf(tree, key)[0] : undefined;
-}
-
 /** Every title below one, nearest first. */
 export function descendantsOf(tree: RealmTree, key: string): string[] {
 	const out: string[] = [];

@@ -146,7 +146,6 @@ export class TimelineRenderer {
 	private measureCtx: CanvasRenderingContext2D | null = null;
 	private measureCache = new Map<string, number>();
 	private resizeObs: ResizeObserver;
-	private hasFitted = false;
 	/** Until the user pans or zooms, the view keeps fitting the data as the pane resizes. */
 	private userMoved = false;
 	private highlight?: string;
@@ -532,7 +531,6 @@ export class TimelineRenderer {
 		this.userMoved = false;
 		this.width = this.root.clientWidth || this.width;
 		if (!this.items.length) {
-			this.hasFitted = this.width > 0;
 			this.schedule();
 			return;
 		}
@@ -547,7 +545,6 @@ export class TimelineRenderer {
 		this.pxPerDay = this.fitScale([min, max]);
 		this.viewStart = min - span * 0.06;
 		if (max - min < 60) this.viewStart = (min + max) / 2 - this.width / 2 / this.pxPerDay;
-		this.hasFitted = this.width > 0;
 		this.schedule();
 	}
 
@@ -658,7 +655,6 @@ export class TimelineRenderer {
 		const span = Math.max(r[1] - r[0], 365 * 20);
 		this.pxPerDay = this.width / (span * 1.6);
 		this.viewStart = (r[0] + r[1]) / 2 - this.width / 2 / this.pxPerDay;
-		this.hasFitted = true;
 		this.userMoved = true;
 		this.options.focus = undefined;
 		this.schedule();

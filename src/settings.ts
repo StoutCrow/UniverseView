@@ -1,7 +1,7 @@
 import type { CardPrefs } from "./ui/cardlayout";
 import { PIN_SIZES } from "./types";
 import { relPropertyNames } from "./index/relkinds";
-import { KIND_SCALE, PLACE_KINDS, defaultKindsText, knownKindsText } from "./index/placekinds";
+import { KIND_SCALE, defaultKindsText, knownKindsText } from "./index/placekinds";
 import type { CalendarDef, EntityType, PinSize } from "./types";
 import type { TierName } from "./index/realms";
 import type { WorldSetting } from "./index/worldsetting";
@@ -639,9 +639,6 @@ export function placeCategories(text: string): Map<string, MapCategory> {
 	for (const [k, c] of parseMapCategories(text)) out.set(k, c);
 	return out;
 }
-
-/** Common kinds of place offered in pickers (plus whatever the vault already uses). */
-export const COMMON_PLACE_KINDS = PLACE_KINDS.filter((d) => d.core).map((d) => d.kind);
 
 const normFolder = (f: string) => f.trim().replace(/^\/|\/$/g, "").toLowerCase();
 

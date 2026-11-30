@@ -24,7 +24,7 @@ export class CoverImportModal extends Modal {
 	private areas: ColourArea[] = [];
 
 	constructor(
-		private plugin: UniverseViewPlugin,
+		plugin: UniverseViewPlugin,
 		private read: (o: CoverReadOptions) => Promise<ColourArea[]>,
 		private onAdd: (rows: { kind: string; area: ColourArea }[], replace: boolean) => Promise<void>,
 	) {

@@ -83,7 +83,6 @@ export class ExplorerView extends UniverseViewBase {
 	private layout = new CardLayout(this.plugin, () => this.fillToolbar());
 	private mainEl!: HTMLElement;
 	private detailEl!: HTMLElement;
-	private searchInput?: HTMLInputElement;
 	private sortBy: { col: string; dir: 1 | -1 } = { col: "name", dir: 1 };
 	private arc?: ArcRenderer;
 
@@ -118,7 +117,7 @@ export class ExplorerView extends UniverseViewBase {
 		const main = (this.mainEl = el("div", { cls: "universeview-dash-main" }, root));
 		this.treeEl = el("div", { cls: "universeview-dash-tree" }, main);
 		const head = el("div", { cls: "universeview-dash-tree-head" }, this.treeEl);
-		this.searchInput = this.searchBox(head, this.state.search, "Find a note or folder…", (v) => {
+		this.searchBox(head, this.state.search, "Find a note or folder…", (v) => {
 			this.state.search = v;
 			this.tree.render();
 			this.save();

@@ -47,8 +47,3 @@ export function namesInStyle(s: NamingStyle, count: number, rand: () => number =
 	}
 	return [...out];
 }
-
-/** The name lists, as [index, name], real-world ones first (as FMG lists them), for pickers. */
-export function styleChoices(): [number, string][] {
-	return nameBases().map((b, i): [number, string] => [i, b.name]);
-}

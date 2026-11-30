@@ -80,13 +80,6 @@ export const PARENT_KINDS = ["birth", "adoptive", "step", "foster", "guardian"] 
 /** Ways two people can be partners. */
 export const PARTNER_KINDS = ["spouse", "betrothed", "lover", "ex", "widowed", "concubine", "consort"] as const;
 
-/** A label for a kind word, as shown: "step" → "Step-parent" (parents) or "Spouse". */
-export function tieLabel(kind: string, role: "parent" | "partner"): string {
-	const word = kind.replace(/-/g, " ");
-	if (role === "parent") return kind === "birth" ? "Parent" : `${word.charAt(0).toUpperCase()}${word.slice(1)} ${kind === "guardian" ? "" : "parent"}`.trim();
-	return word.charAt(0).toUpperCase() + word.slice(1);
-}
-
 /** What sort of tie: to a parent, to a partner, or any other relationship (allies, a house…). */
 export type TieRole = "parent" | "partner" | "relation";
 

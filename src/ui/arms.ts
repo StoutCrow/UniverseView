@@ -309,7 +309,7 @@ function tincturePicker(parent: HTMLElement, value: string, onChange: (v: string
 /** Picks a charge from Armoria's pictures, a category at a time, each with its author and licence. */
 class ChargePickModal extends Modal {
 	private cat = "conventional";
-	constructor(private plugin: UniverseViewPlugin, private onPick: (charge: string) => void) {
+	constructor(plugin: UniverseViewPlugin, private onPick: (charge: string) => void) {
 		super(plugin.app);
 	}
 

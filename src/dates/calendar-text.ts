@@ -90,10 +90,6 @@ export function parseMoons(text: string): MoonDef[] {
 	return out;
 }
 
-export function formatMoons(moons: MoonDef[]): string {
-	return moons.map((m) => `${m.name} = ${m.cycle} days${m.offset ? `, offset ${m.offset}` : ""}${m.color ? `, ${m.color}` : ""}`).join("\n");
-}
-
 export function parseSeasons(text: string, months: CalendarMonth[]): SeasonDef[] {
 	const out: SeasonDef[] = [];
 	for (const l of lines(text)) {
@@ -104,10 +100,6 @@ export function parseSeasons(text: string, months: CalendarMonth[]): SeasonDef[]
 		out.push({ name, ...md, ...(c ? { color: c } : {}) });
 	}
 	return out;
-}
-
-export function formatSeasons(seasons: SeasonDef[], months: CalendarMonth[]): string {
-	return seasons.map((s) => `${s.name} = ${months[s.month - 1]?.name ?? s.month} ${s.day}${s.color ? `, ${s.color}` : ""}`).join("\n");
 }
 
 export function parseHolidays(text: string, months: CalendarMonth[]): HolidayDef[] {
@@ -121,10 +113,6 @@ export function parseHolidays(text: string, months: CalendarMonth[]): HolidayDef
 		out.push({ name, ...md, ...(every && every > 1 ? { every } : {}), ...(c ? { color: c } : {}) });
 	}
 	return out;
-}
-
-export function formatHolidays(hs: HolidayDef[], months: CalendarMonth[]): string {
-	return hs.map((h) => `${h.name} = ${months[h.month - 1]?.name ?? h.month} ${h.day}${h.every ? `, every ${h.every}` : ""}${h.color ? `, ${h.color}` : ""}`).join("\n");
 }
 
 /** Starting points for a new calendar (generic shapes, not anyone's published setting). */

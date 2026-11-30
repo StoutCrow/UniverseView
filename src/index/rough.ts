@@ -9,7 +9,6 @@
 type P2 = [number, number];
 
 export const ROUGHNESS = { off: 0, light: 0.09, medium: 0.15, strong: 0.22 } as const;
-export type Roughness = keyof typeof ROUGHNESS;
 
 /** A repeatable number in [-1, 1) from a seed. */
 function noise(seed: number): number {
