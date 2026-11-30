@@ -38,7 +38,7 @@ Your notes stay plain Markdown: UniverseView only reads properties (frontmatter,
 <tr>
 <td><a href="docs/SHOWCASE.md#find-your-way"><img src="docs/media/grid/01-overview.jpg" alt="Home: the world at a glance"></a><br><b>One dashboard</b><br>Every view behind big tabs, in one Obsidian tab.</td>
 <td><a href="docs/SHOWCASE.md#writing-notes"><img src="docs/media/grid/14-embeds.jpg" alt="Views embedded in a note"></a><br><b>Embeds</b><br>Any view inside a note, from a short code block.</td>
-<td><a href="docs/SHOWCASE.md#make-it-yours"><img src="docs/media/grid/25-themes.jpg" alt="Theme picker"></a><br><b>Themes</b><br>Ten looks, light and dark, that leave the rest of Obsidian alone.</td>
+<td><a href="docs/SHOWCASE.md#make-it-yours"><img src="docs/media/grid/25-themes.jpg" alt="Theme picker"></a><br><b>Themes</b><br>Seventeen looks that leave the rest of Obsidian alone.</td>
 </tr>
 </table>
 
@@ -167,7 +167,7 @@ Or by hand: see [Installing](#installing).
 - **Normalise all tags** (Tools → Tidy): brings every note to the tags your vault already uses. Each spelling becomes the usual one, and a note gains the tags its folders, realm, kind and dates justify (`#Character_Dead` for someone with a death date, `#Event_War` for a war). You review every change, and one Undo reverses it.
 - **Tidying**: duplicates (with merge), loose ends (including notes that share a name), moving notes into the folder notes they belong in, Living/Dead moves on a death date, tags updated when a note is renamed, tag clean-up, how complete a world is, text that contradicts the properties, and data checks.
 - **Export**: PNG or SVG pictures, decorated maps, a world book, a whole website, and GEDCOM. GEDCOM import too.
-- **Looks**: six themes, light and dark, and every view embeddable in a note.
+- **Looks**: seventeen themes, and every view embeddable in a note.
 - **Long lives and unknown dates**: `max-age: 750` on a person says how long they can live (the default is 110 years), so a long-lived elf with no death date is drawn as still alive, not as a dot. Brackets mark what you don't know: `]` before a date is "that or earlier", `[` after one is "that or later", so `lifespan: "]1800 - 1888 ["` means neither date is known, and a death written `1888 [` is an open end that fades out. Works for every date (born, died, founded, dissolved). Quote the value in YAML.
 - **Quick note creation that fits the kind**: the New note window has one button per type with the kinds under it (a realm, house, people, language, faith or organisation each ask their own questions). Tick a name form (*Kingdom of …*, *House …*, *The … people*), or type a name already dressed and it is read back; *King Henry I the Bold* offers *Henry I Whitmore the Bold* from the house you chose.
 - **Explained as you go**: "?" marks, tooltips and links into the right settings page in the New note window, the inspector and each view's Options panel.
