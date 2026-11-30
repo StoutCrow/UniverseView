@@ -432,14 +432,14 @@ button.universeview-dash-stat.is-active {
 	gap: 10px;
 	padding: 4px 0 12px;
 }
-.uv-tier-card {
+.uv-tier-card.uv-tp {
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
 	padding: 12px;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-m);
-	background: var(--background-primary);
+	border: 1px solid var(--uv-tp-line);
+	border-radius: min(var(--uve-r, var(--radius-m)), 12px);
+	background: var(--uv-hud-bg, var(--background-primary));
 }
 .uv-tier-head {
 	display: flex;
@@ -455,7 +455,7 @@ button.universeview-dash-stat.is-active {
 	width: 68px;
 	height: 48px;
 	border-radius: var(--radius-s);
-	background: var(--background-secondary);
+	background: var(--uv-tp-raise);
 }
 .uv-tier-prev-land {
 	fill: var(--interactive-accent);
@@ -476,39 +476,9 @@ button.universeview-dash-stat.is-active {
 .uv-tier-title {
 	min-width: 0;
 }
-.uv-tier-name {
-	font-weight: var(--font-semibold);
-}
-.uv-tier-note {
-	font-size: var(--font-ui-smaller);
-	color: var(--text-muted);
-}
 .uv-tier-controls {
 	display: grid;
 	gap: 6px;
-}
-.uv-tier-row {
-	display: grid;
-	grid-template-columns: 92px minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 8px;
-	font-size: var(--font-ui-small);
-}
-.uv-tier-row select {
-	grid-column: 2 / 4;
-	width: 100%;
-}
-.uv-tier-row .slider {
-	width: 100%;
-}
-.uv-tier-label {
-	color: var(--text-muted);
-}
-.uv-tier-value {
-	min-width: 36px;
-	text-align: right;
-	font-variant-numeric: tabular-nums;
-	color: var(--text-muted);
 }
 /* What a note is: type and kind side by side. */
 .uv-identity {
