@@ -203,7 +203,7 @@
 /* ---- Colour import ---- */
 .uv-cimport-list { max-height: 55vh; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
 .uv-cimport-row { display: grid; grid-template-columns: 28px 110px 1fr 14px; gap: 8px; align-items: center; }
-.uv-cimport-swatch { width: 28px; height: 22px; border-radius: var(--uv-r-sm); border: 1px solid var(--background-modifier-border); }
+.uv-cimport-swatch { width: 28px; height: 22px; border-radius: var(--uv-r-sm); border: 1px solid var(--uv-tp-line, var(--background-modifier-border)); }
 .uv-cimport-share { font-size: var(--font-ui-smaller); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .uv-cimport-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--background-modifier-border); }
 .uv-cimport-opt { display: flex; gap: 6px; align-items: center; font-size: var(--font-ui-small); }
