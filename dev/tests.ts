@@ -3,6 +3,7 @@ import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds } from "../src/import/quickadd";
+import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
 import { journeyOf, whereAt } from "../src/index/journey";
 import { findColourAreas } from "../src/render/colours";
 import { kindFix, knownKindWords } from "../src/index/kindcheck";
@@ -148,6 +149,14 @@ for (const [y, m, d] of [[1970, 1, 1], [2000, 2, 29], [1, 1, 1], [-349, 3, 15], 
 	eq(civilFromDays(daysFromCivil(y, m, d)), { y, m, d }, `civil round trip ${y}-${m}-${d}`);
 }
 eq(daysFromCivil(1970, 1, 1), 0, "epoch");
+
+// Welcome video: once per trailer, for new users and the update that brings it
+eq(shouldShowIntro({}), true, "intro: first install");
+eq(shouldShowIntro({ before: "4.6.1" }), true, "intro: update to 5.0");
+eq(shouldShowIntro({ before: "5.0.0", seen: INTRO_VIDEO_ID }), false, "intro: not again on 5.0.1");
+eq(shouldShowIntro({ before: "4.6.1", showVideo: false }), false, "intro: turned off");
+eq(shouldShowIntro({ before: "4.6.1", showWhatsNew: false }), false, "intro: no windows after updates");
+eq(shouldShowIntro({ showWhatsNew: false }), true, "intro: first install ignores What's new switch");
 
 const fmt = (s: string, cal = g) => {
 	const d = parseDate(s, cal);

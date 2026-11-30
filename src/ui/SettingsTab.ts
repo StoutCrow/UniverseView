@@ -21,6 +21,7 @@ import { BUTTON_STYLES, EDGE_STYLES, FONT_STYLES, HEADING_STYLES, ICON_STYLES, M
 
 import { BUILT_IN_PRESETS, applyLook, currentLook, matchingPreset } from "./mappresets";
 import { builtInChangelog, renderHistory } from "./WhatsNew";
+import { WelcomeVideoModal } from "./Welcome";
 import { REL_KINDS, presetKinds, relLabel } from "../index/relkinds";
 import { CalendarEditorModal } from "./CalendarEditor";
 import { TidyModal } from "./tidy";
@@ -1586,9 +1587,22 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				await save();
 			}));
 		new Setting(containerEl)
+			.setName(tr("settings.name.welcome-video"))
+			.setDesc(tr("settings.desc.welcome-video"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.watch-the-trailer")).onClick(() => new WelcomeVideoModal(this.plugin).open()))
+			.addToggle((t) => t.setValue(s.showIntroVideo !== false).onChange(async (v) => {
+				s.showIntroVideo = v;
+				await save();
+			}));
+		new Setting(containerEl)
 			.setName(tr("settings.name.tour"))
 			.setDesc(tr("settings.desc.a-short-walk-through-what"))
 			.addButton((b) => b.setButtonText(tr("settings.btn.take-the-tour")).onClick(() => new TourModal(this.plugin).open()));
+		new Setting(containerEl)
+			.setName(tr("settings.name.guide"))
+			.setDesc(tr("settings.desc.guide"))
+			.addButton((b) => b.setButtonText(tr("settings.btn.open-the-guide")).onClick(() => window.open("https://stoutcrow.github.io/UniverseView/")))
+			.addButton((b) => b.setButtonText(tr("settings.btn.report-a-problem")).onClick(() => window.open("https://github.com/StoutCrow/universe-view/issues/new/choose")));
 		// Every version, newest first, right here (there is nothing else on this page to click through to).
 		const historyHead = el("h4", { cls: "uv-history-head", text: `Version ${buildLabel(this.plugin.manifest.version).long}: what changed in every version` }, containerEl);
 		const history = el("div", { cls: "uv-whatsnew-list" }, containerEl);

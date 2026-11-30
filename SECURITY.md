@@ -2,7 +2,7 @@
 
 ## What UniverseView does with your data
 
-UniverseView runs inside Obsidian on your own device. It reads and writes the notes in your vault, and it keeps its own settings in the vault's plugin folder. It does not send your notes anywhere and has no account or server. It makes no network requests of its own beyond what Obsidian provides.
+UniverseView runs inside Obsidian on your own device. It reads and writes the notes in your vault, and it keeps its own settings in the vault's plugin folder. It does not send your notes anywhere and has no account, server or tracking. It goes online only to load real-world map tiles (OpenStreetMap by default, or the tile address you set), pictures your notes themselves link from the web, and the welcome video from this repository's GitHub releases, and to fetch map tiles again when you export a real-world map as a picture. The README's [Privacy](README.md#privacy) section has the details.
 
 ## Supported versions
 
