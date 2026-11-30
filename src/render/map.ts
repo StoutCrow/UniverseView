@@ -6330,7 +6330,7 @@ export class MapRenderer {
 			icon: markerKind(m.kind ?? "ruin").icon,
 			intro: "A pin for a spot worth marking (a ruin, a mine, a shrine), with no note of its own needed. It's kept in the map note.",
 			fields: [
-				{ key: "kind", kind: "choice", label: "Kind", value: m.kind ?? "ruin", options: MARKER_KINDS.map((k) => [k.id, k.label] as [string, string]) },
+				{ key: "kind", kind: "choice", label: "Kind", value: m.kind ?? "ruin", options: MARKER_KINDS.map((k) => [k.id, k.label] as [string, string]), icons: Object.fromEntries(MARKER_KINDS.map((k) => [k.id, k.icon])) },
 				{ key: "name", kind: "text", label: "Name", value: m.name ?? "", placeholder: "e.g. Bosworth Field" },
 				{ key: "text", kind: "text", label: "Description", value: m.text ?? "", placeholder: "What's there (shown on hover)" },
 				{ key: "note", kind: "text", label: "Linked note", value: markerLink(m.note) ?? "", placeholder: "A note to open on click (optional)", hint: "The name of any note. Clicking the marker opens it." },

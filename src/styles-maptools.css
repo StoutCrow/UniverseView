@@ -245,6 +245,14 @@ body.uv-tools-hud.uv-hud-fixed .uv-tp :is(.uv-tp-foot button, select, input[type
 body.uv-tools-hud.uv-hud-fixed .uv-tp .uv-tp-foot button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); }
 body.uv-tools-hud .uv-tp .clickable-icon { color: var(--uv-tp-muted); }
 
+/* A tool sheet (ui/toolsheet.ts) is a ToolPanel window: in game style it takes the tone like the forge. */
+body.uv-tools-hud .modal.uv-sheet.uv-tp:not(#uv-strong) { background: var(--uv-hud-bg); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
+body.uv-tools-hud .modal.uv-sheet .modal-title { color: var(--uv-hud-text); }
+body.uv-tools-hud .modal.uv-sheet :is(.uv-sheet-intro, .uv-sheet-hint:not(.is-ok):not(.is-bad), .uv-sheet-unit) { color: var(--uv-hud-muted); }
+body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
+.uv-sheet-field.has-tiles { align-items: start; }
+.uv-sheet-field.has-tiles .uv-sheet-control { display: block; }
+
 /* Sections side by side in one strip (the territory editor's dock): small tiles, a line between sections. */
 .uv-tp-across { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
 .uv-tp-across > .uv-tp-section { padding: 0 6px; border-left: 1px solid var(--uv-tp-line); }
