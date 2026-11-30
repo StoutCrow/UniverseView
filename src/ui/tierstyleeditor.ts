@@ -1,4 +1,5 @@
 import { el, svg } from "../render/common";
+import { panelRow, panelSlider, toolPanel } from "./toolpanel";
 import { DEFAULT_TIER_STYLES, EDGE_NAMES, PATTERN_NAMES, ensureTerritoryDefs, tierStyleNames, type TierStyle } from "./territorystyle";
 
 /** What each tier is for, under its name. */
@@ -43,14 +44,14 @@ export function tierStyleEditor(parent: HTMLElement, current: TierStyle[] | unde
 	const names = tierStyleNames();
 	const grid = el("div", { cls: "uv-tier-styles" }, parent);
 	for (const s of styles) {
-		const card = el("div", { cls: "uv-tier-card" }, grid);
+		const card = toolPanel(grid, { cls: "uv-tier-card" });
 		const head = el("div", { cls: "uv-tier-head" }, card);
 		const pics = el("div", { cls: "uv-tier-pics" }, head);
 		const whole = svg("svg", { viewBox: "0 0 68 48", class: "uv-tier-prev", "aria-hidden": "true" }, pics);
 		const split = svg("svg", { viewBox: "0 0 68 48", class: "uv-tier-prev", "aria-hidden": "true" }, pics);
 		const title = el("div", { cls: "uv-tier-title" }, head);
-		el("div", { cls: "uv-tier-name", text: names[s.tier] ?? `Tier ${s.tier}` }, title);
-		if (TIER_NOTES[s.tier]) el("div", { cls: "uv-tier-note", text: TIER_NOTES[s.tier] }, title);
+		el("div", { cls: "uv-tp-title", text: names[s.tier] ?? `Tier ${s.tier}` }, title);
+		if (TIER_NOTES[s.tier]) el("div", { cls: "uv-tp-sub", text: TIER_NOTES[s.tier] }, title);
 		const redraw = () => {
 			drawPreview(whole, s, false);
 			drawPreview(split, s, true);
@@ -60,28 +61,18 @@ export function tierStyleEditor(parent: HTMLElement, current: TierStyle[] | unde
 			save(styles.map((x) => ({ ...x })));
 		};
 		const controls = el("div", { cls: "uv-tier-controls" }, card);
-		const row = (label: string, hint: string) => {
-			const r = el("label", { cls: "uv-tier-row", attr: { title: hint } }, controls);
-			el("span", { cls: "uv-tier-label", text: label }, r);
-			return r;
-		};
 		const slider = (label: string, hint: string, key: "width" | "fill" | "outline", max: number, step: number, unit: string) => {
-			const r = row(label, hint);
-			const input = el("input", { cls: "slider", attr: { type: "range", min: "0", max: String(max), step: String(step), "aria-label": `${names[s.tier]}: ${label}` } }, r);
-			const value = el("span", { cls: "uv-tier-value" }, r);
-			input.value = String(s[key]);
-			const show = () => value.setText(`${s[key]}${unit}`);
-			show();
-			input.addEventListener("input", () => {
-				s[key] = Number(input.value);
-				show();
-				redraw();
+			panelSlider(controls, {
+				label, hint, min: 0, max, step, unit, value: s[key], aria: `${names[s.tier]}: ${label}`,
+				input: (v) => {
+					s[key] = v;
+					redraw();
+				},
+				change: changed,
 			});
-			input.addEventListener("change", changed);
 		};
 		const choice = <K extends "line" | "edge" | "pattern">(label: string, hint: string, key: K, options: [TierStyle[K], string][]) => {
-			const r = row(label, hint);
-			const sel = el("select", { cls: "dropdown", attr: { "aria-label": `${names[s.tier]}: ${label}` } }, r);
+			const sel = el("select", { cls: "dropdown", attr: { "aria-label": `${names[s.tier]}: ${label}` } }, panelRow(controls, label, hint));
 			for (const [v, text] of options) sel.createEl("option", { value: String(v), text });
 			sel.value = String(s[key] ?? options[0][0]);
 			sel.addEventListener("change", () => {
