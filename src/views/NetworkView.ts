@@ -3,7 +3,7 @@ import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { EntityPickerModal } from "../ui/suggest";
 import type { EntityType } from "../types";
 import { DEFAULT_NETWORK_OPTIONS, LINK_GROUPS, NetworkOptions, NetworkRenderer } from "../render/network";
-import { el, icon, iconButton } from "../render/common";
+import { iconButton } from "../render/common";
 import { UniverseViewBase, TimeSlider } from "./base";
 
 export const VIEW_NETWORK = "chronicle-network";
@@ -140,17 +140,11 @@ export class NetworkView extends UniverseViewBase {
 						},
 					})),
 				], "Show", { icon: "eye", title: "What the web shows: kinds of note and kinds of link", count: this.showCount() });
-				if (o.pov) {
-					const pov = el("button", { cls: "universeview-chip is-active", attr: { title: "The web as this person knows it: click to show everything again" } }, chips);
-					icon(el("span", { cls: "universeview-chip-icon" }, pov), "eye");
-					el("span", { text: `Seen by ${this.plugin.index.get(o.pov)?.name ?? o.pov}` }, pov);
-					icon(el("span", { cls: "universeview-chip-icon" }, pov), "x");
-					pov.addEventListener("click", () => {
-						o.pov = undefined;
-						this.fillToolbar();
-						this.update();
-					});
-				}
+				if (o.pov) this.povChip(chips, o.pov, "The web as this person knows it: click to show everything again", () => {
+					o.pov = undefined;
+					this.fillToolbar();
+					this.update();
+				});
 				const time = this.group();
 				this.slider = new TimeSlider(
 					time,

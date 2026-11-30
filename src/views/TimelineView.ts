@@ -213,17 +213,11 @@ export class TimelineView extends UniverseViewBase {
 				menu.showAtMouseEvent(evt);
 			});
 				// Fog of war: shown only while on (it is set from Options), so it can be seen and turned off.
-				if (o.pov) {
-					const pov = el("button", { cls: "universeview-chip universeview-overlay-btn is-active", attr: { title: "History as this person knew it: click to show everything again" } }, chips);
-					icon(el("span", { cls: "universeview-chip-icon" }, pov), "eye");
-					el("span", { text: `Seen by ${this.plugin.index.get(o.pov)?.name ?? o.pov}` }, pov);
-					icon(el("span", { cls: "universeview-chip-icon" }, pov), "x");
-					pov.addEventListener("click", () => {
-						o.pov = undefined;
-						this.fillToolbar();
-						this.update();
-					});
-				}
+				if (o.pov) this.povChip(chips, o.pov, "History as this person knew it: click to show everything again", () => {
+					o.pov = undefined;
+					this.fillToolbar();
+					this.update();
+				});
 
 			this.spacer();
 			const right = this.group();
