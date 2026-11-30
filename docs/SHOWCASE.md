@@ -1,6 +1,6 @@
 # UniverseView 5.0: a tour
 
-UniverseView turns ordinary Obsidian notes into timelines, family trees, maps, calendars, organisation charts and more. Every picture below is the real plugin, drawn live on the example world that ships with it (the Tudors), with numbered points explained beside it. What changed in the latest version has its own page: [What's new in 4.6.1](whats-new/4.6.1.md).
+UniverseView turns ordinary Obsidian notes into timelines, family trees, maps, calendars, organisation charts and more. Every picture below is the real plugin, drawn live on the example world that ships with it (the Tudors), with numbered points explained beside it. What changed in the latest version has its own page: [What's new in 5.0](whats-new/5.0.0.md). In a hurry? [Watch the 45-second trailer](https://www.youtube.com/watch?v=tZlRwxArkrU).
 
 <!-- Replace FULL_VIDEO_URL with the link GitHub gives the narrated full tour once it is uploaded. -->
 [![Watch the full tour](media/full/poster.png)](FULL_VIDEO_URL)
@@ -134,13 +134,13 @@ down: 1
 
 **Only what you use**: switch off any view or group of tools; your notes aren't touched.
 
-![Ten themes as live cards](media/full/25-themes.jpg)
+![The themes as live cards](media/full/25-themes.jpg)
 
 ![Button and tab styles as live previews](media/full/26-build-a-look.jpg)
 
 ![The timeline in the Cosmos theme](media/full/27-cosmos.jpg)
 
-**Ten themes and your own look.** A theme restyles only UniverseView. Mix any theme's buttons, tabs, edges, icons and headings with your own fonts, roundness, surface, motion and sounds, then copy the look into another vault.
+**Seventeen themes and your own look.** A theme restyles only UniverseView. Mix any theme's buttons, tabs, edges, icons and headings with your own fonts, roundness, surface, motion and sounds, then copy the look into another vault.
 
 **Light and dark**: every view follows Obsidian's mode.
 
