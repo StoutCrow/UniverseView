@@ -16,7 +16,7 @@ const LOGO = resolve(HERE, "../../docs/brand/logo.png");
 const FFMPEG = process.env.FFMPEG || "ffmpeg";
 const W = 1080, H = 1920, FPS = 30, END = 3;
 const INK = "0x14120f", PAPER = "0xf1eee6", MUTED = "0x6b665c", ACCENT = "0x5b3fe0";
-const BOLD = "C\\:/Windows/Fonts/segoeuib.ttf", REGULAR = "C\\:/Windows/Fonts/segoeui.ttf";
+const BLACK = "C\\:/Windows/Fonts/seguibl.ttf", BOLD = "C\\:/Windows/Fonts/segoeuib.ttf", REGULAR = "C\\:/Windows/Fonts/segoeui.ttf";
 
 // crop: the part of the 1920 x 1200 clip to show, scaled to the full width.
 // notes: captions under the clip, each until the next (times in the clip's seconds).
@@ -78,9 +78,9 @@ function make(s) {
 
 	const total = clipDur + END;
 	const ch = Math.round((s.crop.h * W) / s.crop.w / 2) * 2;
-	const top = 470; // title band
-	const cy = top + Math.max(0, Math.round((H - top - 520 - ch) / 2)); // clip between the bands
-	const capY = cy + ch + 72;
+	// Title, then caption, then the clip: TikTok and Shorts cover the bottom ~450 px and the right edge.
+	const capY = 420;
+	const cy = 610;
 	const card = `gte(t,${clipDur.toFixed(3)})`;
 
 	const f = [];
@@ -91,8 +91,8 @@ function make(s) {
 	const add = (filter) => { const o = `v${++n}`; f.push(`[${v}]${filter}[${o}]`); v = o; };
 	add(`drawbox=x=0:y=${cy - 1}:w=${W}:h=1:color=0xd9d4c7:t=fill`);
 	add(`drawbox=x=0:y=${cy + ch}:w=${W}:h=1:color=0xd9d4c7:t=fill`);
-	add(`drawtext=fontfile='${BOLD}':textfile='${textFile(dir, "kicker.txt", s.kicker)}':fontsize=40:fontcolor=${ACCENT}:x=72:y=120`);
-	add(`drawtext=fontfile='${BOLD}':textfile='${textFile(dir, "title.txt", s.title)}':fontsize=88:line_spacing=6:fontcolor=${INK}:x=72:y=180`);
+	add(`drawtext=fontfile='${BOLD}':textfile='${textFile(dir, "kicker.txt", s.kicker)}':fontsize=40:fontcolor=${ACCENT}:x=72:y=96`);
+	add(`drawtext=fontfile='${BLACK}':textfile='${textFile(dir, "title.txt", s.title)}':fontsize=84:line_spacing=6:fontcolor=${INK}:x=72:y=150`);
 	s.notes.forEach((note, i) => {
 		const end = i + 1 < s.notes.length ? s.notes[i + 1].at : clipDur;
 		add(`drawtext=fontfile='${REGULAR}':textfile='${textFile(dir, `note${i}.txt`, note.text)}':fontsize=54:line_spacing=10:fontcolor=${INK}:x=72:y=${capY}:enable='between(t,${note.at},${end.toFixed(3)})'`);
@@ -106,7 +106,7 @@ function make(s) {
 	v = "e0";
 	const centre = (file, text, size, colour, y, font = BOLD) =>
 		add(`drawtext=fontfile='${font}':textfile='${textFile(dir, file, text)}':fontsize=${size}:fontcolor=${colour}:x=(w-text_w)/2:y=${y}:enable='${card}'`);
-	centre("end1.txt", "UniverseView", 96, INK, 940);
+	centre("end1.txt", "UniverseView", 96, INK, 940, BLACK);
 	centre("end2.txt", "Free plugin for Obsidian", 52, INK, 1080, REGULAR);
 	centre("end3.txt", "Coded by Claude, Anthropic's AI", 44, MUTED, 1170, REGULAR);
 	centre("end4.txt", "github.com/StoutCrow/universe-view", 44, ACCENT, 1290, REGULAR);
