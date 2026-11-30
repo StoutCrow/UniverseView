@@ -2067,8 +2067,10 @@ export default class UniverseViewPlugin extends Plugin {
 			name: "Add this view to Home",
 			icon: "layout-dashboard",
 			checkCallback: (checking) => {
-				const type = this.app.workspace.getActiveViewOfType(ItemView)?.getViewType();
-				if (!type || !type.startsWith("chronicle-") || type === VIEW_DASHBOARD) return false;
+				const view = this.app.workspace.getActiveViewOfType(ItemView);
+				// Inside the dashboard, the view to add is the one on its open tab (Home itself can't be added).
+				const type = view instanceof HubView ? view.place().tab : view?.getViewType();
+				if (!type || !type.startsWith("chronicle-") || type === VIEW_DASHBOARD || type === VIEW_HUB || (view instanceof HubView && type === VIEW_OVERVIEW)) return false;
 				if (!checking) void this.addToBoard(type);
 				return true;
 			},

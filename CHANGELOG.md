@@ -98,6 +98,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Story order**: *Options › Story order* puts the chapters in reading order above the timeline, each event a dot in its chapter with a line down to when it happens. Lines that go back before an earlier chapter's events are dashed, so flashbacks and stories told out of order stand out. Events drawn as marks on a house's or realm's bar are included.
 - **Continuity**: the story continuity check also flags an event told in a chapter but happening outside that chapter's `story-date:`, unless the chapter is a flashback.
 
+### Fixes
+- **Add this view to Home** works inside the dashboard: it adds the view on the open tab.
+
 ## 5.0.0 — not released yet
 
 ### Every "+" opens the New note window
