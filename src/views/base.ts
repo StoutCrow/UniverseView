@@ -179,8 +179,9 @@ export abstract class UniverseViewBase extends ItemView {
 			[["chronicle-explorer", "Browse", "panels-top-left"], ["chronicle-table", "Table", "table"]],
 			[["chronicle-calendar", "Calendar", "calendar-days"], ["chronicle-today", "Today", "sunrise"]],
 		];
-		const modes = SETS.find((s) => s.some(([id]) => id === current)) ?? SETS[0];
-		if (!modes.every(([id]) => this.plugin.moduleOn(id))) return;
+		// A view in no set (the Files panel shares the Library's toolbar) gets no switch.
+		const modes = SETS.find((s) => s.some(([id]) => id === current));
+		if (!modes || !modes.every(([id]) => this.plugin.moduleOn(id))) return;
 		const box = el("div", { cls: "universeview-segmented", attr: { role: "group", "aria-label": "View mode" } }, parent);
 		for (const [id, label, ic] of modes) {
 			const b = el("button", { cls: "universeview-segment" + (id === current ? " is-active" : ""), attr: { "aria-pressed": String(id === current) } }, box);
