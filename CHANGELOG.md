@@ -2,7 +2,7 @@
 
 What changed in each version of UniverseView. The [README](README.md) describes every feature in full.
 
-## 5.0.0 — not released yet
+## 5.0.0 — 2026-11-30
 
 ### Every "+" opens the New note window
 - **Every + button opens the New note window** again (toolbars, right-click *New…*, the overview's New buttons, the `New <type>` commands), filled in with what the button knew. In 4.6.1 they opened the Quick creator. The **Quick creator** keeps its own way in: the inspector's **+** and Ctrl+Alt+Q.
