@@ -298,7 +298,7 @@ body.uv-edge-neu:not(#uv-strong) :is(.universeview-module, .universeview-ov-pane
 	box-shadow: 7px 7px 14px var(--neu-d, rgba(0, 0, 0, 0.18)), -7px -7px 14px var(--neu-l, rgba(255, 255, 255, 0.7));
 }
 body.uv-edge-pixel:not(#uv-strong) :is(.universeview-module, .universeview-ov-panel, button.universeview-ov-tile, .universeview-dash-card, .uv-options, .universeview-hovercard):not(.uv-pv *) { box-shadow: 3px 3px 0 var(--text-normal); }/* Cards, the map's banner and popups: the shape and inner line, never the border (they keep their coloured edge). */
-body[class*="uv-edge-"]:not(#uv-strong) :is(.universeview-card:not(.is-found), .universeview-map-banner, .uv-map-picked, .leaflet-popup-content-wrapper):not(.uv-pv *) {
+body[class*="uv-edge-"]:not(#uv-strong) :is(.universeview-card:not(.is-found), .universeview-map-banner, .uv-map-picked, .uv-tp.is-float, .leaflet-popup-content-wrapper):not(.uv-pv *) {
 	border-radius: var(--uve-r);
 	outline: var(--uve-o);
 	outline-offset: var(--uve-oo);
