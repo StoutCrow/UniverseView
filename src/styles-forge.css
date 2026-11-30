@@ -134,3 +134,6 @@ body.uv-tools-hud .uv-forge-modal .setting-item { border-top-color: var(--uv-hud
 	.uv-forge-panel { max-height: none; }
 }
 .uv-forge-tiles.is-small button.uv-forge-tile { font-size: 10px; }
+
+/* The Heraldry page: a tab for coats of arms and one for flags (each module that is on). */
+.uv-heraldry-tabs { margin-bottom: var(--size-4-3); }

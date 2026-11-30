@@ -90,6 +90,7 @@ export class RealmsView extends UniverseViewBase {
 		this.rebuildToolbar(() => {
 			const s = this.state;
 			const left = this.group();
+			this.modeSwitch(left, this.getViewType());
 			const tabs = el("div", { cls: "universeview-segmented" }, left);
 			for (const [id, label, ic] of [["realms", "Realms", "crown"], ["houses", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon], ["cultures", "Peoples & groups", "flag"]] as const) {
 				const b = el("button", { cls: "universeview-segment" + (s.tab === id ? " is-active" : "") }, tabs);

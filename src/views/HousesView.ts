@@ -52,6 +52,7 @@ export class HousesView extends UniverseViewBase {
 		this.rebuildToolbar(() => {
 			const o = this.options;
 			const left = this.group();
+			this.modeSwitch(left, this.getViewType());
 			this.scopePicker(left, o.folder, (v) => {
 				o.folder = v;
 				this.update();

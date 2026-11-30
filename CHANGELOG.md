@@ -53,6 +53,13 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### A map for the Tudors
 - The example vault has an image map at last: Christopher Saxton's *Anglia*, England and Wales in 1579 (*Tudors/Maps/England and Wales, 1579*), public domain (CC0) from the University of Exeter's Special Collections via Wikimedia Commons. It is where the map-making tools can be tried on a real old map.
 
+### Fewer tabs: views merged
+- **Library**: *Browse* and *Table* are one tab with a switch.
+- **Time**: *Calendar* and *Today* are one tab; the timeline's switch is now *Events*, *Lineage* and *Houses*.
+- **Societies**: *Realms* and its *Chart* are one tab; Coats of arms and Flags are one **Heraldry** tab with a tab for each (shown while either module is on).
+- **Home**: *Overview* and *Board* are one tab with a switch.
+- Each switch keeps the view's own state; old layouts, hotkeys and links to the separate views still open them.
+
 ### Inspector and hover cards
 - **A person's crest**: with the Coats of arms module on, a person wears their house's arms as a small badge on the corner of their picture, in the inspector and on their hover card.
 - **Tabs on one line**: in a narrow inspector the tabs you're not on show as icons, so they never wrap onto a second row.
