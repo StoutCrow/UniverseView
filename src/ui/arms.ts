@@ -79,6 +79,30 @@ export function emblemOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArm
 	return groupKind(p, e) === "realm" ? flagOf(p, e) ?? armsOf(p, e) : armsOf(p, e) ?? flagOf(p, e);
 }
 
+/**
+ * A person's crest: the coat of arms of the first house they belong to that has one, worn as a small badge on
+ * their picture (inspector, cards), so you see whose house they are at a glance. Null for anyone else.
+ */
+export function crestOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArms | null {
+	if (e?.type !== "person" || !p.moduleOn(ARMS_MODULE)) return null;
+	for (const c of e.cultures) {
+		const g = p.index.get(c.ref.key);
+		if (g?.type !== "culture" || groupKind(p, g) !== "house") continue;
+		const a = armsOf(p, g);
+		if (a) return a;
+	}
+	return null;
+}
+
+/** Puts a person's crest on the corner of their picture box, when they have one. */
+export function addCrest(p: UniverseViewPlugin, pic: HTMLElement, e: Entity, size = 16) {
+	const crest = crestOf(p, e);
+	if (!crest) return;
+	const badge = el("span", { cls: "uv-crest", attr: { "aria-hidden": "true" } }, pic);
+	badge.style.setProperty("--crest", `${size}px`);
+	drawArms(badge, crest, { width: size, height: size * 1.2 });
+}
+
 /** Each design drawn once, as a picture (which keeps its ids and styles to itself). */
 const pictures = new Map<string, string>();
 export function armsUrl(coa: Coa, gradient = true): string {

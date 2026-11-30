@@ -53,6 +53,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### A map for the Tudors
 - The example vault has an image map at last: Christopher Saxton's *Anglia*, England and Wales in 1579 (*Tudors/Maps/England and Wales, 1579*), public domain (CC0) from the University of Exeter's Special Collections via Wikimedia Commons. It is where the map-making tools can be tried on a real old map.
 
+### Inspector and hover cards
+- **A person's crest**: with the Coats of arms module on, a person wears their house's arms as a small badge on the corner of their picture, in the inspector and on their hover card.
+- **Tabs on one line**: in a narrow inspector the tabs you're not on show as icons, so they never wrap onto a second row.
+- **Quicker family**: a person's Parents, Partners, Children and Siblings each have **+ Add**, opening Add relatives on that kind.
+- **Quieter headings**: each section's **?** stays out of sight until you point at (or tab to) its heading; on touch screens it always shows.
+
 ### Tidier toolbars
 - **Connections**: the six kind chips (People, Societies, Places…) and the Links menu are one **Show** button with a count (kinds of note shown · kinds of link shown), opening a panel of switches that stays open while you change several.
 - **Map**: *Place a pin* and *New place* are in the Create panel, under Places; the Create button stays lit while you place a pin.

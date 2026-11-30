@@ -1,3 +1,4 @@
+import { AddRelativesModal, type RelativeKind } from "./AddRelatives";
 import { societySpec } from "../index/societies";
 import { partnersInOrder, partnerWord } from "../index/ties";
 import { TFile } from "obsidian";
@@ -21,7 +22,7 @@ import { DEMONYM_KEYS, RULER_TITLE_KEYS } from "../index/realmwords";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
 import { changeNoteIcon, noteIcons } from "./icons";
-import { drawArms, editArms, emblemOf } from "./arms";
+import { drawArms, editArms, emblemOf , addCrest } from "./arms";
 import { TYPE_ICONS, TYPE_LABELS, bindHover, el, entityColor, glyph, helpTip, icon, openEntity, resourceUrl } from "../render/common";
 
 export interface PanelOptions {
@@ -105,6 +106,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		drawArms(pic, arms, { width: 40 });
 	} else if (img) el("img", { attr: { src: img, alt: "" } }, pic);
 	else if (!(icons.kind && glyph(pic, icons.kind))) icon(pic, TYPE_ICONS[e.type]);
+	addCrest(p, pic, e, 16);
 	// Its type's icon as a badge when the picture shows something more exact (a castle on a fort's pin).
 	if (!img && !arms && icons.kind && icons.type) icon(el("span", { cls: "universeview-ep-pic-badge" }, pic), icons.type);
 	// Click the picture to give it an icon of its own.
@@ -252,9 +254,12 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		return el("div", { cls: "universeview-ep-people" }, s);
 	};
 	const person = (into: HTMLElement, r: { key: string; name: string; resolved?: boolean }, sub?: string, tone?: string) => noteChip(p, into, r, opts, sub, tone);
+	// A person's family sections each take a new relative in place (the Add relatives window, on that kind).
+	const ADD_KIND: Record<string, RelativeKind> = { Parents: "parents", Partners: "partners", Children: "children", Siblings: "siblings" };
 	const list = (title: string, ic: string, refs: { key: string; name: string; resolved?: boolean; sub?: string; tone?: string }[], max = 12) => {
 		if (!refs.length) return;
-		const s = section(`${title} (${refs.length})`, ic, title === "Relationships" && opts.tab ? ["Kinds…", () => p.openSettings("notes")] : undefined);
+		const add = e.type === "person" && ADD_KIND[title] ? (["+ Add", () => new AddRelativesModal(p, e, ADD_KIND[title]).open()] as [string, () => void]) : undefined;
+		const s = section(`${title} (${refs.length})`, ic, title === "Relationships" && opts.tab ? ["Kinds…", () => p.openSettings("notes")] : add);
 		for (const r of refs.slice(0, max)) person(s, r, r.sub, r.tone);
 		if (refs.length > max) el("span", { cls: "universeview-ep-more", text: `+${refs.length - max} more` }, s);
 	};
