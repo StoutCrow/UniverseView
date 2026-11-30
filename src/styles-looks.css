@@ -46,7 +46,7 @@ body.uv-btn-neu { --uvb-bg: var(--background-primary); --uvb-bd: transparent; --
 body.uv-btn-pixel { --uvb-bg: var(--background-primary); --uvb-bd: var(--text-normal); --uvb-bw: 2px; --uvb-fg: var(--text-normal); --uvb-sh: 2px 2px 0 var(--text-normal); --uvb-r: 0; --uvb-px: 10px;
 	--uvb-hbg: var(--background-secondary); --uvb-hbd: var(--text-normal); --uvb-hfg: var(--text-normal);
 	--uvb-obg: var(--text-normal); --uvb-obd: var(--text-normal); --uvb-ofg: var(--background-primary); --uvb-osh: none; --uvb-ot: translate(1px, 1px); }
-body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip), .universeview-icon-btn:not(.mod-cta-icon), .universeview-ov-action, .uv-lin-chip):not(.uv-pv *) {
+body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip), .universeview-icon-btn:not(.mod-cta-icon), .universeview-ov-action, .uv-lin-chip, .uv-quickadd-chip):not(.uv-pv *) {
 	background: var(--uvb-bg);
 	border: var(--uvb-bw, 1px) var(--uvb-bs, solid) var(--uvb-bd);
 	border-radius: var(--uvb-r);
@@ -56,21 +56,43 @@ body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip)
 	letter-spacing: var(--uvb-ls, normal);
 	transform: none;
 }
-body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip), .universeview-icon-btn:not(.mod-cta-icon), .universeview-ov-action, .uv-lin-chip):not(.uv-pv *):hover {
+body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip), .universeview-icon-btn:not(.mod-cta-icon), .universeview-ov-action, .uv-lin-chip, .uv-quickadd-chip):not(.uv-pv *):hover {
 	background: var(--uvb-hbg);
 	border-color: var(--uvb-hbd);
 	box-shadow: var(--uvb-hsh, var(--uvb-sh));
 	color: var(--uvb-hfg);
 }
-body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip), .universeview-icon-btn:not(.mod-cta-icon), .uv-lin-chip):not(.uv-pv *):is(.is-active, :active):not(.uv-pv *) {
+body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip), .universeview-icon-btn:not(.mod-cta-icon), .uv-lin-chip, .uv-quickadd-chip):not(.uv-pv *):is(.is-active, :active):not(.uv-pv *) {
 	background: var(--uvb-obg);
 	border-color: var(--uvb-obd);
 	box-shadow: var(--uvb-osh, var(--uvb-sh));
 	color: var(--uvb-ofg);
 	transform: var(--uvb-ot, none);
 }
-body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip), .uv-lin-chip):not(.uv-pv *) {
+body[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip:not(.mod-cta-chip), .uv-lin-chip, .uv-quickadd-chip):not(.uv-pv *) {
 	padding-inline: var(--uvb-px);
+}
+/* A mode switch (Events · Lineage · Houses) is one strip in the button style: its edge outside, the "on" fill for the mode shown. Tactile keys style it their own way. */
+body[class*="uv-btn-"]:not(.uv-t-keys):not(#uv-strong) .universeview-segmented:not(.uv-pv *) {
+	background: var(--uvb-bg);
+	border: var(--uvb-bw, 1px) var(--uvb-bs, solid) var(--uvb-bd);
+	border-radius: var(--uvb-r);
+	box-shadow: var(--uvb-sh);
+}
+body[class*="uv-btn-"]:not(.uv-t-keys):not(#uv-strong) .universeview-segmented .universeview-segment:not(.uv-pv *) {
+	border-radius: max(0px, calc(var(--uvb-r) - 2px));
+	color: var(--uvb-fg);
+	font-variant: var(--uvb-fv, normal);
+	letter-spacing: var(--uvb-ls, normal);
+}
+body[class*="uv-btn-"]:not(.uv-t-keys):not(#uv-strong) .universeview-segmented .universeview-segment:not(.uv-pv *):hover {
+	background: var(--uvb-hbg);
+	color: var(--uvb-hfg);
+}
+body[class*="uv-btn-"]:not(.uv-t-keys):not(#uv-strong) .universeview-segmented .universeview-segment.is-active:not(.uv-pv *) {
+	background: var(--uvb-obg);
+	box-shadow: var(--uvb-osh, none);
+	color: var(--uvb-ofg);
 }
 
 /* ---- Tabs: the dashboard's, the inspector's and the sub-tabs ---- */

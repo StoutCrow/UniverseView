@@ -763,11 +763,10 @@ export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
 	if (!kinds.length) return;
 	if (!kinds.some(([k]) => k === heraldryTab)) heraldryTab = kinds[0][0];
 	if (kinds.length > 1) {
-		const bar = el("div", { cls: "universeview-segmented uv-heraldry-tabs", attr: { role: "tablist" } }, host);
-		for (const [k, label, ic] of kinds) {
-			const b = el("button", { cls: "universeview-segment" + (k === heraldryTab ? " is-active" : ""), attr: { role: "tab", "aria-selected": String(k === heraldryTab) } }, bar);
-			setIcon(el("span", { cls: "universeview-chip-icon" }, b), ic);
-			el("span", { text: label }, b);
+		// The dashboard's own sub-tabs (as in Settings), so every tab style in Appearance applies.
+		const bar = el("div", { cls: "uv-subtabs uv-heraldry-tabs", attr: { role: "tablist" } }, host);
+		for (const [k, label] of kinds) {
+			const b = el("button", { cls: "uv-subtab" + (k === heraldryTab ? " is-on" : ""), text: label, attr: { role: "tab", "aria-selected": String(k === heraldryTab) } }, bar);
 			b.addEventListener("click", () => {
 				heraldryTab = k;
 				renderHeraldry(p, host);
