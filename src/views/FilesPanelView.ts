@@ -39,7 +39,7 @@ export class FilesPanelView extends ExplorerView {
 		return VIEW_FILES;
 	}
 	getDisplayText() {
-		return "Universeview files";
+		return "UniverseView files";
 	}
 	getIcon() {
 		return "folder-tree";

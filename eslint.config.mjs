@@ -9,9 +9,9 @@ export default defineConfig([
 	// The plugin's own name keeps its capitals in sentence-case text.
 	{
 		rules: {
-			"obsidianmd/ui/sentence-case": ["warn", { enforceCamelCaseLower: true, brands: [...DEFAULT_BRANDS, "UniverseView"] }],
+			"obsidianmd/ui/sentence-case": ["warn", { enforceCamelCaseLower: true, brands: [...DEFAULT_BRANDS, "UniverseView"], ignoreRegex: ["the Bold|Bold, Red"] }],
 			// The English translation file (src/i18n/en.ts) too, where the tag scheme's tags (#Place_County) keep their capitals.
-			"obsidianmd/ui/sentence-case-locale-module": ["warn", { brands: [...DEFAULT_BRANDS, "UniverseView", "Templater", "Dataview"], ignoreRegex: ["#[A-Z]\\w*"] }],
+			"obsidianmd/ui/sentence-case-locale-module": ["warn", { brands: [...DEFAULT_BRANDS, "UniverseView", "Templater", "Dataview"], ignoreRegex: ["#[A-Z]\\w*", "James II", "House Whitmore", "Whitmore", "People/", "Los Angeles County", "California"] }],
 		},
 	},
 	{

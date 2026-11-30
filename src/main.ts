@@ -173,7 +173,7 @@ export default class UniverseViewPlugin extends Plugin {
 		this.registerView(VIEW_HOUSES, (leaf) => new HousesView(leaf, this));
 		this.registerView(VIEW_REALMS, (leaf) => new RealmsView(leaf, this));
 		this.registerView(VIEW_INSPECTOR, (leaf) => new InspectorView(leaf, this));
-		if (this.settings.ribbonViews) this.addRibbonIcon("panel-right", "Universeview: inspector", () => void this.inspect(this.app.workspace.getActiveFile()?.path));
+		if (this.settings.ribbonViews) this.addRibbonIcon("panel-right", "UniverseView: inspector", () => void this.inspect(this.app.workspace.getActiveFile()?.path));
 		this.registerHoverLinkSource(HOVER_SOURCE, { display: "UniverseView", defaultMod: true });
 		// Each extra below starts on its own: one that can't run here (a phone, an unusual theme or
 		// layout) switches only itself off, instead of stopping the plugin from enabling.
@@ -2084,7 +2084,7 @@ export default class UniverseViewPlugin extends Plugin {
 		});
 		this.addCommand({
 			id: "add-view-to-board",
-			name: "Add this view to Home",
+			name: "Add this view to the home page",
 			icon: "layout-dashboard",
 			checkCallback: (checking) => {
 				const view = this.app.workspace.getActiveViewOfType(ItemView);

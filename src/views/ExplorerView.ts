@@ -90,7 +90,7 @@ export class ExplorerView extends UniverseViewBase {
 		return VIEW_EXPLORER;
 	}
 	getDisplayText() {
-		return "Universeview library";
+		return "UniverseView library";
 	}
 	getIcon() {
 		return "panels-top-left";
@@ -948,7 +948,7 @@ export class ExplorerView extends UniverseViewBase {
 			d.onChange((v) => void this.setSetting(() => (s.folderCalendars = setMapping(s.folderCalendars, path, v || null)), true));
 		});
 		const ignored = s.ignoreFolders.split(/[\n,]/).map((f) => f.trim().replace(/^\/|\/$/g, "")).filter(Boolean);
-		new Setting(fs).setName("Leave this folder out").setDesc("Universeview ignores its notes (like a templates folder).").addToggle((t) =>
+		new Setting(fs).setName("Leave this folder out").setDesc("UniverseView ignores its notes (like a templates folder).").addToggle((t) =>
 			t.setValue(ignored.includes(path)).onChange((v) =>
 				void this.setSetting(() => {
 					const next = ignored.filter((f) => f !== path);

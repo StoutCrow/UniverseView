@@ -264,7 +264,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		helpTip(head.nameEl, "Export a design from the forge (its Export button), or every house's arms or every realm's flag from their pages. Pictures are written into the vault, replacing ones of the same name.");
 		new Setting(containerEl)
 			.setName("Export folder")
-			.setDesc("Where exported pictures go, with a Credits note listing who drew each charge.")
+			.setDesc("Where exported pictures go, with a credits note listing who drew each charge.")
 			.addText((t) => t.setPlaceholder("UniverseView/Emblems").setValue(s.armsExportFolder ?? "").onChange(async (v) => {
 				s.armsExportFolder = v.trim() || undefined;
 				await this.save(false);

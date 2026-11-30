@@ -6538,7 +6538,7 @@ export class MapRenderer {
 			const mask = fillFrom(img, [x / raster.scale, y / raster.scale], { tolerance: this.fillTolerance, seal: 1 });
 			let n = 0;
 			for (const v of mask) n += v;
-			if (n > mask.length * 0.6) return void new Notice("That reached most of the map. Lower the tolerance, or turn on Through texture for a painted area.");
+			if (n > mask.length * 0.6) return void new Notice("That reached most of the map. Lower the tolerance, or turn on through texture for a painted area.");
 			const rings = traceOutlines(mask, img.width, img.height, 12).map((r) => simplifyRing(r, 1).map(([a, b]) => [a * raster.scale, b * raster.scale] as Pt)).filter((r) => r.length >= 3);
 			if (!rings.length) return void new Notice("Nothing to fill there.");
 			history.push(working);
