@@ -1797,16 +1797,16 @@ export default class UniverseViewPlugin extends Plugin {
 		}, `Borders for ${file.basename}`);
 	}
 
-	/** Adds a view to the active board (creating one if needed) and opens the board. */
+	/** Adds a view to Home's board (saving it as a board of its own if it was the default) and opens Home. */
 	async addToBoard(viewType: string, scope?: string) {
 		const kinds: Record<string, ModuleKind> = {
 			[VIEW_TIMELINE]: "timeline", [VIEW_FAMILY]: "family", [VIEW_NETWORK]: "graph", [VIEW_LINEAGE]: "lineage", [VIEW_ORG]: "org", [VIEW_MAP]: "map", [VIEW_OVERVIEW]: "stats", [VIEW_CALENDAR]: "calendar", [VIEW_HOUSES]: "houses",
 		};
 		const kind = kinds[viewType];
 		if (!kind) return;
-		const leaf = await this.activateView(VIEW_DASHBOARD, scope !== undefined ? { scope } : {});
-		window.setTimeout(() => (leaf.view as DashboardView).addModule?.(kind), 50);
-		new Notice(`Added ${MODULE_KINDS[kind].name.toLowerCase()} to the board. Drag its header to move it, its corner to resize.`);
+		const leaf = await this.activateView(VIEW_OVERVIEW, scope !== undefined ? { scope } : {});
+		window.setTimeout(() => (leaf.view as unknown as { addModule?: (k: ModuleKind) => void }).addModule?.(kind), 50);
+		new Notice(`Added ${MODULE_KINDS[kind].name.toLowerCase()} to Home. Drag its header to move it, its corner to resize; Customise again to finish.`);
 	}
 
 	showThemeMenu(evt: MouseEvent) {

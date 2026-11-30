@@ -1609,6 +1609,38 @@ button.universeview-ov-tile:focus-visible .universeview-ov-tile-title {
 	line-height: 18px;
 	text-align: center;
 }
+/* Home's board: drawn in the page, which does the scrolling; its own bar only while customising. */
+.universeview-ov-board {
+	margin: 10px -14px 0;
+}
+.universeview-ov-board .view-header {
+	display: none;
+}
+.universeview-ov-board .workspace-leaf-content,
+.universeview-ov-board .view-content,
+.universeview-ov-board .universeview-view-body,
+.universeview-ov-board .universeview-view-body > .universeview-board-scroll {
+	position: static;
+	display: block;
+	height: auto;
+	padding: 0;
+	overflow: visible;
+	background: none;
+}
+.universeview-ov-board .universeview-board {
+	min-height: 0;
+}
+.universeview-ov-board .universeview-chip {
+	flex-shrink: 0;
+}
+.universeview-ov-board .universeview-toolbar {
+	margin: 0 14px;
+	border-radius: var(--uv-r-md, 8px);
+}
+.universeview-ov-board:not(.is-editing) .universeview-toolbar,
+.universeview-ov-board:not(.is-editing) .universeview-module-tools {
+	display: none;
+}
 .universeview-ov-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

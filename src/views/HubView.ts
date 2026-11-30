@@ -12,7 +12,6 @@ import { PORTRAITS_MODULE, renderPortraits } from "../ui/portraits";
 import { renderWorldStats } from "../render/stats";
 import type { UniverseViewBase } from "./base";
 import { CalendarView, VIEW_CALENDAR } from "./CalendarView";
-import { DashboardView, VIEW_DASHBOARD } from "./DashboardView";
 import { ExplorerView, VIEW_EXPLORER } from "./ExplorerView";
 import { VIEW_FILES } from "./FilesPanelView";
 import { FamilyTreeView, VIEW_FAMILY } from "./FamilyTreeView";
@@ -104,7 +103,6 @@ export const HUB_SECTIONS: HubSection[] = [
 	{
 		id: "home", name: "Home", icon: "layout-grid", modules: [
 			{ id: VIEW_OVERVIEW, name: "Overview", icon: "library", desc: "A world at a glance, with ways into everything.", view: (l, p) => new OverviewView(l, p) },
-			{ id: VIEW_DASHBOARD, name: "Board", icon: "layout-dashboard", desc: "Your own arrangement of timelines, maps and lists: Home's second mode.", view: (l, p) => new DashboardView(l, p), modeOf: VIEW_OVERVIEW },
 			{ id: "stats", name: "Statistics", icon: "bar-chart-3", desc: "People alive over time, group balance, lifespans, names.", draw: (host, hub) => renderWorldStats(hub.owner, host) },
 		],
 	},

@@ -94,12 +94,16 @@ export abstract class UniverseViewBase extends ItemView {
 	protected abstract build(): void;
 	protected abstract onIndexChanged(): void;
 
+	/** Undo history and the More menu end the toolbar; off for a view drawn inside another (Home's board). */
+	protected toolbarExtras = true;
+
 	/** Re-creates the toolbar (e.g. when the list of folders changed). */
 	protected rebuildToolbar(fill: () => void) {
 		this.toolbar.empty();
 		this.toolbar.dataset.uvSettings = this.settingsTab;
 		setOptionsSettingsOpener((tab) => this.plugin.openSettings(tab));
 		fill();
+		if (!this.toolbarExtras) return;
 		const last = this.toolbar.lastElementChild as HTMLElement | null;
 		const g = last?.hasClass("universeview-toolbar-group") ? last : this.group();
 		// What UniverseView changed lately, to undo back to any point.
@@ -174,7 +178,6 @@ export abstract class UniverseViewBase extends ItemView {
 			[["chronicle-realms", "Realms", "crown"], ["chronicle-orgchart", "Chart", "network"]],
 			[["chronicle-explorer", "Browse", "panels-top-left"], ["chronicle-table", "Table", "table"]],
 			[["chronicle-calendar", "Calendar", "calendar-days"], ["chronicle-today", "Today", "sunrise"]],
-			[["chronicle-overview", "Overview", "library"], ["chronicle-dashboard", "Board", "layout-dashboard"]],
 		];
 		const modes = SETS.find((s) => s.some(([id]) => id === current)) ?? SETS[0];
 		if (!modes.every(([id]) => this.plugin.moduleOn(id))) return;
