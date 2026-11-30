@@ -2,7 +2,7 @@
 
 What changed in each version of UniverseView. The [README](README.md) describes every feature in full.
 
-## 5.1.0 — not released yet
+## 5.1.0 — development build, not released (planned next)
 
 ### The Quick creator holds everything, compactly
 - **Every field for the type in one card**, in four short sections (Identity · Dates and places · Family and ties · Look and links), labels above the boxes, in two or more columns wherever the inspector is wide enough. Nothing is folded under *More about it* any more: a person shows every field, relationships included, in the height the old form took with *More about it* open, and a fifth less from a medium-width inspector up.
@@ -113,7 +113,11 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Tidy**: the views' drawers no longer keep an unused reference to their box.
 - **"Seen by" chip** shows the note's name, never its path, right after a reload too; the timeline and the Relationships web redraw it when notes change.
 
-## 5.0.0 — not released yet
+## 5.0.1 — on main, not released yet
+
+Dependency updates and the guide link in Settings → About; see the main branch.
+
+## 5.0.0 — 2026-11-30 (published)
 
 ### Every "+" opens the New note window
 - **Every + button opens the New note window** again (toolbars, right-click *New…*, the overview's New buttons, the `New <type>` commands), filled in with what the button knew. In 4.6.1 they opened the Quick creator. The **Quick creator** keeps its own way in: the inspector's **+** and Ctrl+Alt+Q.
