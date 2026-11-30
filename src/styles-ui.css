@@ -1500,7 +1500,7 @@ button.universeview-ov-tile {
 	left: 0;
 	right: 0;
 }
-.universeview-map-banner.has-actions button {
+.universeview-map-banner.has-actions button:not(.uv-tp-tile) {
 	height: 26px;
 	padding: 0 12px;
 	border-radius: var(--uv-r-md);
@@ -1510,7 +1510,7 @@ button.universeview-ov-tile {
 	box-shadow: none;
 	flex-shrink: 0;
 }
-.universeview-map-banner.has-actions button:hover {
+.universeview-map-banner.has-actions button:not(.uv-tp-tile):hover {
 	background: var(--background-modifier-active-hover);
 }
 .universeview-map-banner.has-actions button.mod-cta {
