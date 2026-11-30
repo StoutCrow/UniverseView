@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Properties · UniverseView for Obsidian</title>
+<meta name="description" content="The note properties UniverseView reads: types, dates, family, groups, places and relationships.">
+<link rel="icon" href="brand/logo.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav>
+	<a class="brand" href="index.html"><img src="brand/logo.svg" alt="">UniverseView</a>
+	<p class="label">Guide</p>
+	<ul>
+		<li><a href="index.html">Getting started</a></li>
+		<li><a href="properties.html" aria-current="page">Properties</a></li>
+		<li><a href="maps.html">Making maps</a></li>
+		<li><a href="embeds.html">Embeds</a></li>
+	</ul>
+	<p class="label">More</p>
+	<ul>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/docs/SHOWCASE.md">Tour with pictures</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/docs/COMPARE.md">How it compares</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/README.md">Full reference</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view">GitHub</a></li>
+	</ul>
+</nav>
+<main>
+<h1>Properties</h1>
+<p class="lead">Everything UniverseView draws comes from ordinary note properties. You rarely need to type them: the New note window, the inspector and the Quick creator write them for you. This page is for when you want to know what they mean.</p>
+
+<h2>Types</h2>
+<p>A note's <code>type</code> says what it is: <code>event</code>, <code>person</code>, <code>culture</code> (any group: realm, house, faith, people, organisation), <code>place</code>, <code>map</code> or <code>world</code>. Synonyms work (<code>character</code>, <code>faction</code>, <code>nation</code>, <code>city</code>), and so do type tags such as <code>#Character_Person</code> or <code>#Place_County</code>, or folder rules in the settings.</p>
+<p>A <code>kind</code> narrows it down: <code>kind: house</code>, <code>kind: town</code>, <code>kind: era</code>. Kinds pick icons, colours, map pin sizes and timeline lanes.</p>
+
+<h2>Dates</h2>
+<p>Dates are read the way you write them:</p>
+<pre><code>date: 22 August 1485      # or 1485-08-22, August 1485, c. 1485, 350 BCE, 1480..1485
+end: 22 August 1485
+born: 1457-01-28
+died: 1509-04-21
+lifespan: 1262 - 1294 C.E.  # one line for both</code></pre>
+<p>Brackets mark what you don't know: <code>]</code> before a date means "that or earlier", <code>[</code> after one means "that or later". <code>lifespan: "]1800 - 1888 ["</code> says neither date is certain; quote such values in YAML. <code>max-age: 750</code> lets a long-lived character with no death date be drawn as still alive.</p>
+<p>Dates in your own calendar (<code>14 Highsun SE 3</code>) work once the calendar is set up in Settings → Calendars. A note uses its <code>calendar:</code>, then its world's, then the folder's, then the default.</p>
+
+<h2>Family</h2>
+<pre><code># People/Henry VII.md
+type: person
+parents: ["[[Edmund Tudor]]", "[[Margaret Beaufort]]"]
+partners:
+  - person: "[[Elizabeth of York]]"
+    from: 1486-01-18</code></pre>
+<p>Write each tie once. Children, siblings and the other side of a partnership are worked out. Relatives without notes of their own can go in a <code>relatives:</code> line on a note that mentions them: <code>Bob + Mary &gt; Carol, Dan</code> is a couple and their children.</p>
+
+<h2>What someone belongs to</h2>
+<p>A person (or a place) answers five questions separately: their <b>realm</b>, their <b>house</b>, their <b>culture</b>, their <b>faith</b> and any <b>organisations</b>. Each answer comes from the kind of the group note it links to, so you can use whichever property name you like.</p>
+<pre><code>allegiance: "[[England]]"          # realm (also realm:)
+family: "[[House of Tudor]]"       # house (also house:)
+faith: "[[Church of England]]"     # faith (also religion:)
+cultures:                          # anything else, with dates and roles
+  - culture: "[[House of Tudor]]"
+    from: 1485-08-22
+    role: Founder</code></pre>
+
+<h2>Places</h2>
+<pre><code># Places/London.md
+type: place
+coordinates: [51.507, -0.128]     # on the real-world map
+located-in: "[[England]]"</code></pre>
+<p>Write only <code>located-in:</code> on each place and UniverseView reads the whole chain (Oklahoma City, Oklahoma County, Oklahoma, United States). Pins on image maps and painted territories are on <a href="maps.html">Making maps</a>.</p>
+
+<h2>Events</h2>
+<pre><code>participants: ["[[Henry VII]]"]
+places: ["[[Bosworth Field]]"]
+lead: "[[Henry VII]]"
+caused-by: "[[Wars of the Roses]]"   # or led-to: on the earlier event
+importance: 5                       # 1 to 5</code></pre>
+<p>A battle's <code>sides:</code> and <code>war:</code> put it on the map in the winner's colour. Short forms keep these to one line:</p>
+<pre><code>sides: "[[Union]], [[Kansas]] vs [[Confederacy]]"
+transfers: "[[Texas]]: [[Mexico]] &gt; [[United States]]"
+occupied: "[[Virginia]] by [[United States]] (1861 – 1865)"</code></pre>
+<p>A journey, march or voyage takes <code>start-place:</code> and <code>end-place:</code>, and the map draws its path along your roads, rivers and sea lanes.</p>
+
+<h2>Relationships</h2>
+<p>Write one side; the other note shows the inverse. Add dates with <code>- { name: "[[House of Tudor]]", from: 1485, to: 1603 }</code>.</p>
+<table>
+	<tr><th>Property</th><th>For</th><th>Meaning</th></tr>
+	<tr><td><code>allies</code></td><td>people, groups</td><td>On the same side</td></tr>
+	<tr><td><code>friends</code></td><td>people</td><td>Close personal ties</td></tr>
+	<tr><td><code>rivals</code></td><td>people, groups</td><td>Competing, not (yet) at war</td></tr>
+	<tr><td><code>enemies</code></td><td>people, groups</td><td>Open hostility or war</td></tr>
+	<tr><td><code>mentors</code> / <code>students</code></td><td>people</td><td>Who taught whom</td></tr>
+	<tr><td><code>liege</code> / <code>vassals</code></td><td>people, groups</td><td>Who answers to whom</td></tr>
+	<tr><td><code>employer</code> / <code>employees</code></td><td>people</td><td>Who works for whom</td></tr>
+	<tr><td><code>leader</code></td><td>groups</td><td>Who leads it</td></tr>
+	<tr><td><code>trade-partners</code></td><td>groups</td><td>Trade and commerce</td></tr>
+	<tr><td><code>founder</code></td><td>groups</td><td>Who founded it</td></tr>
+</table>
+<p>Any other property that lists links (<code>sworn-brother: "[[X]]"</code>) is a relationship of that name.</p>
+
+<h2>World notes</h2>
+<p>A note with <code>type: world</code> sets up everything in its folder:</p>
+<pre><code>type: world
+calendar: julian
+today: 16 Highsun SE 3
+map: "[[Tudor Map]]"
+travel: foot 30, horse 60, ship 150
+succession: male-preference</code></pre>
+
+<h2>Vaults you already have</h2>
+<p>UniverseView also reads Charted Roots properties, tag-typed vaults (<code>#Character</code>, <code>#Realm</code>, <code>#City</code>), Dataview inline fields (<code>born:: 1210</code>), Obsidian's <code>aliases:</code>, and <code>location: [lat, lng]</code> from Map View and Obsidian Leaflet notes. <i>Detect note types and relationships</i> suggests types for untyped notes, for you to review.</p>
+
+<footer>The <a href="https://github.com/StoutCrow/universe-view/blob/main/README.md">full reference</a> has every property. UniverseView is coded entirely by Claude, Anthropic's AI. MIT licence.</footer>
+</main>
+</body>
+</html>

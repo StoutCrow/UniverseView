@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Embeds · UniverseView for Obsidian</title>
+<meta name="description" content="Put any UniverseView view inside a note with a short code block.">
+<link rel="icon" href="brand/logo.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav>
+	<a class="brand" href="index.html"><img src="brand/logo.svg" alt="">UniverseView</a>
+	<p class="label">Guide</p>
+	<ul>
+		<li><a href="index.html">Getting started</a></li>
+		<li><a href="properties.html">Properties</a></li>
+		<li><a href="maps.html">Making maps</a></li>
+		<li><a href="embeds.html" aria-current="page">Embeds</a></li>
+	</ul>
+	<p class="label">More</p>
+	<ul>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/docs/SHOWCASE.md">Tour with pictures</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/docs/COMPARE.md">How it compares</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/README.md">Full reference</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view">GitHub</a></li>
+	</ul>
+</nav>
+<main>
+<h1>Embeds</h1>
+<p class="lead">Any view can sit inside a note, from a short code block. The command <i>Insert embedded view</i> writes one for you.</p>
+
+<img class="shot" src="media/grid/14-embeds.jpg" alt="A timeline and a family tree inside a note">
+<figcaption>A timeline and a family tree inside a note about the Tudors.</figcaption>
+
+<p>Each block is named <code>universeview-</code> and the view. Embedded views scroll with the note; hold Ctrl (Cmd on Mac) to zoom with the wheel. Notes written with the older <code>chronicle-</code> names still work.</p>
+
+<h2>Timeline</h2>
+<pre><code>```universeview-timeline
+folder: Tudors        # filters: tags, cultures, people, places, from, to, importance, search
+group: culture
+lifespans: true
+height: 360
+```</code></pre>
+
+<h2>Family tree</h2>
+<pre><code>```universeview-family
+root: Henry VIII      # defaults to the current note
+up: 2
+down: 2
+```</code></pre>
+
+<h2>Map</h2>
+<pre><code>```universeview-map
+map: Tudor Map        # or "world"
+trace: Henry VIII
+color-by: category    # culture | category | region | type
+territories: true
+```</code></pre>
+
+<h2>Organisation chart</h2>
+<pre><code>```universeview-org
+root: House of Tudor  # defaults to the current note
+at: 1500              # the organisation on that date
+timeline: true
+relations: true       # alliances, rivalries, vassals between the groups
+ties: true            # relationships between the people on the cards
+depth: 3
+```</code></pre>
+
+<h2>Connections, lineage, houses, calendar</h2>
+<pre><code>```universeview-graph
+focus: Henry VIII
+depth: 2
+types: people, cultures
+```
+
+```universeview-lineage
+folder: Tudors
+```
+
+```universeview-houses
+```
+
+```universeview-calendar
+folder: Tudors
+mode: month           # month | year | agenda
+```</code></pre>
+
+<h2>Facts, a life, statistics</h2>
+<pre><code>```universeview-facts
+note: Henry VIII      # an infobox of the note's key facts
+```
+
+```universeview-arc
+person: Henry VIII    # a life on one strip: roles, partners, children, places, events
+```
+
+```universeview-stats
+folder: Tudors        # people alive over time, balance of groups, lifespans, names
+```</code></pre>
+
+<h2>Inline helpers</h2>
+<p>In reading view, short inline code works out a fact from your notes: <code>`age: Henry VIII @ 1520`</code>, <code>`born: Elizabeth I`</code>, <code>`span: Battle of Bosworth Field`</code>.</p>
+
+<h2>Boards</h2>
+<p>For several views side by side outside a note, use a Board: its modules take the same <code>key: value</code> lines as these blocks, in each module's options.</p>
+
+<footer>UniverseView is coded entirely by Claude, Anthropic's AI. MIT licence. <a href="https://github.com/StoutCrow/universe-view/issues/new/choose">Report a problem</a>.</footer>
+</main>
+</body>
+</html>
