@@ -7,7 +7,7 @@
 
 /* The theme's tone (the default): worked out on each panel, so the UV theme's colours inside its views apply. */
 body.uv-tools-hud .universeview-scope,
-body.uv-tools-hud .uv-create,
+body.uv-tools-hud .uv-tp,
 body.uv-tools-hud .modal.uv-forge-modal {
 	--uv-hud-bg: var(--background-primary);
 	--uv-hud-raise: var(--background-secondary);
@@ -19,7 +19,7 @@ body.uv-tools-hud .modal.uv-forge-modal {
 	--uv-hud-font: var(--universeview-font-display, var(--universeview-font-map, var(--font-interface)));
 }
 body.uv-tools-hud.uv-hud-ink .universeview-scope,
-body.uv-tools-hud.uv-hud-ink .uv-create,
+body.uv-tools-hud.uv-hud-ink .uv-tp,
 body.uv-tools-hud.uv-hud-ink .modal.uv-forge-modal {
 	--uv-hud-bg: #1d1a15;
 	--uv-hud-raise: #2b261f;
@@ -29,7 +29,7 @@ body.uv-tools-hud.uv-hud-ink .modal.uv-forge-modal {
 	--uv-hud-font: var(--universeview-font-map, Georgia, serif);
 }
 body.uv-tools-hud.uv-hud-parchment .universeview-scope,
-body.uv-tools-hud.uv-hud-parchment .uv-create,
+body.uv-tools-hud.uv-hud-parchment .uv-tp,
 body.uv-tools-hud.uv-hud-parchment .modal.uv-forge-modal {
 	--uv-hud-font: var(--universeview-font-map, Georgia, serif);
 	--uv-hud-bg: #f1e7cf;
@@ -188,9 +188,74 @@ body.uv-tools-hud .is-tool .uv-ranking { display: none; }
 /* Stamp-style buttons (Woodcut and others) cast a shadow to the right: room for it before the next group's line. */
 body.uv-btn-stamp .universeview-toolbar-group + .universeview-toolbar-group:not(.uv-map-tools):not(.is-line-start) { margin-left: 3px; }
 
-/* ---- The map's Create panel (MapView.toggleCreatePanel): every making tool as a tile, under the Create button ---- */
+/* ---- Tool panels (ui/toolpanel.ts): one look for the map's Create panel and every editor ----
+   Colours come from the Theme tone (--uv-hud-*, set above under game style) and fall back to the theme's
+   own, so Obsidian style looks the same as Theme tone. The surface's shape follows Appearance's edge style
+   (styles-looks.css, shape only); tiles take its corner radius, capped, and keep their tone line. */
+.uv-tp {
+	--uv-tp-accent: var(--uv-hud-accent, var(--interactive-accent));
+	--uv-tp-line: var(--uv-hud-line, var(--background-modifier-border));
+	--uv-tp-raise: var(--uv-hud-raise, var(--background-secondary));
+	--uv-tp-muted: var(--uv-hud-muted, var(--text-muted));
+	color: var(--uv-hud-text, var(--text-normal));
+}
+.uv-tp.is-float {
+	padding: 10px 12px 12px;
+	border-radius: var(--uv-r-lg);
+	background: var(--uv-hud-bg, var(--background-primary));
+	border: 1px solid var(--uv-tp-line);
+	box-shadow: var(--shadow-l);
+	animation: universeview-fade var(--universeview-fast) var(--universeview-ease) backwards;
+}
+.uv-tp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: var(--font-ui-small); }
+.uv-tp-title { font-size: var(--font-ui-medium); font-weight: var(--font-semibold); }
+.uv-tp-sub { color: var(--uv-tp-muted); font-size: var(--font-ui-smaller); }
+.uv-tp-close { margin-left: auto; padding: 2px 4px; }
+.uv-tp-swatch { flex: none; width: 12px; height: 12px; border-radius: var(--uv-r-sm); background: color-mix(in srgb, var(--uv-tp-accent) 35%, transparent); border: 2px solid var(--uv-tp-accent); }
+.uv-tp-label { margin: 8px 2px 6px; color: var(--uv-tp-muted); font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); }
+.uv-tp-section:first-child > .uv-tp-label,
+.uv-tp-head + .uv-tp-section > .uv-tp-label { margin-top: 0; }
+body.uv-tools-hud :is(.uv-tp-title, .uv-tp-label) { font-family: var(--uv-hud-font); }
+body.uv-tools-hud .uv-tp-label { font-size: var(--font-ui-small); }
+.uv-tp-grid.is-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+.uv-tp-grid.is-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+button.uv-tp-tile {
+	height: auto;
+	padding: 8px;
+	white-space: normal;
+	border: 1px solid var(--uv-tp-line);
+	border-radius: min(var(--uve-r, var(--uv-r-md)), 10px);
+	background: var(--uv-tp-raise);
+	box-shadow: none;
+	color: inherit;
+	cursor: pointer;
+}
+button.uv-tp-tile:hover { border-color: var(--uv-tp-accent); }
+button.uv-tp-tile.is-on { border-color: var(--uv-tp-accent); background: color-mix(in srgb, var(--uv-tp-accent) 18%, var(--uv-tp-raise)); box-shadow: inset 0 0 0 1px var(--uv-tp-accent); }
+button.uv-tp-tile:active { transform: translateY(1px); }
+.uv-tp-icon { display: flex; align-items: center; justify-content: center; color: var(--uv-tp-icon, inherit); }
+.uv-tp-icon svg { width: 20px; height: 20px; }
+.uv-tp-name { font-size: var(--font-ui-small); font-weight: var(--font-semibold); }
+.uv-tp-hint { grid-column: 2; font-size: var(--font-ui-smaller); color: var(--uv-tp-muted); line-height: 1.25; }
+.is-rows > button.uv-tp-tile { display: grid; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; }
+.is-rows > button.uv-tp-tile .uv-tp-icon { grid-row: 1 / 3; }
+.is-pics > button.uv-tp-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 4px; text-align: center; line-height: 1.2; }
+.is-pics > button.uv-tp-tile .uv-tp-name { font-size: var(--font-ui-smaller); font-weight: var(--font-normal); }
+button.uv-tp-tile.is-danger .uv-tp-icon { color: var(--color-red); }
+button.uv-tp-tile.is-danger:hover { border-color: var(--color-red); }
+.uv-tp-slider { display: grid; grid-template-columns: minmax(80px, auto) minmax(0, 1fr) 44px; align-items: center; gap: 8px; min-height: 30px; font-size: var(--font-ui-small); }
+.uv-tp-slider > .dropdown,
+.uv-tp-slider > select { grid-column: 2 / 4; }
+.uv-tp-value { color: var(--uv-tp-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.uv-tp input[type="range"] { accent-color: var(--uv-tp-accent); }
+.uv-tp-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+body.uv-tools-hud.uv-hud-fixed .uv-tp :is(.uv-tp-foot button, select, input[type="text"], input[type="search"]):not(.mod-cta) { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
+body.uv-tools-hud.uv-hud-fixed .uv-tp .uv-tp-foot button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); }
+body.uv-tools-hud .uv-tp .clickable-icon { color: var(--uv-tp-muted); }
+
+/* The map's Create panel (MapView.toggleCreatePanel): every making tool as a tile, under the Create button. */
 .universeview-view:has(> .uv-create) { position: relative; }
-.uv-create {
+.uv-create.uv-tp {
 	position: absolute;
 	top: var(--top);
 	right: var(--right);
@@ -198,46 +263,8 @@ body.uv-btn-stamp .universeview-toolbar-group + .universeview-toolbar-group:not(
 	width: min(600px, calc(100% - 16px));
 	max-height: 72vh;
 	overflow: auto;
-	padding: 10px 12px 12px;
-	border-radius: var(--uv-r-lg);
-	background: var(--background-primary);
-	color: var(--text-normal);
-	border: 1px solid var(--background-modifier-border);
-	box-shadow: var(--shadow-l);
-	animation: universeview-fade var(--universeview-fast) var(--universeview-ease) backwards;
 }
-.uv-create-head { margin: 8px 2px 6px; color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); }
-.uv-create-head:first-child { margin-top: 0; }
-.uv-create-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
-button.uv-create-tile {
-	display: grid;
-	grid-template-columns: 22px minmax(0, 1fr);
-	grid-template-rows: auto auto;
-	column-gap: 8px;
-	align-items: center;
-	height: auto;
-	padding: 8px;
-	text-align: left;
-	white-space: normal;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--uv-r-md);
-	background: var(--background-secondary);
-	box-shadow: none;
-	color: inherit;
-}
-button.uv-create-tile:hover { border-color: var(--interactive-accent); }
-button.uv-create-tile.is-on { border-color: var(--interactive-accent); background: var(--background-modifier-hover); }
-.uv-create-icon { grid-row: 1 / 3; display: flex; }
-.uv-create-icon svg { width: 20px; height: 20px; }
-.uv-create-label { font-size: var(--font-ui-small); font-weight: var(--font-semibold); }
-.uv-create-hint { grid-column: 2; font-size: var(--font-ui-smaller); color: var(--text-muted); line-height: 1.25; }
-body.uv-tools-hud .uv-create { background: var(--uv-hud-bg); color: var(--uv-hud-text); border-color: var(--uv-hud-line); }
-body.uv-tools-hud .uv-create-head { font-family: var(--uv-hud-font); font-size: var(--font-ui-small); color: var(--uv-hud-muted); }
-body.uv-tools-hud.uv-hud-fixed button.uv-create-tile { background: var(--uv-hud-raise); border-color: var(--uv-hud-line); color: var(--uv-hud-text); }
-body.uv-tools-hud.uv-hud-fixed button.uv-create-tile:hover,
-body.uv-tools-hud.uv-hud-fixed button.uv-create-tile.is-on { border-color: var(--uv-hud-accent); }
-body.uv-tools-hud .uv-create-hint { color: var(--uv-hud-muted); }
-@media (max-width: 600px) { .uv-create-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .uv-tp-grid.is-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---- Flags on the map (Options › Flags on the map): each realm shown whole flies its flag (or arms) above its name ---- */
 .uv-map-flag-wrap { background: none; border: none; }
