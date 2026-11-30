@@ -2,11 +2,11 @@
 
 What changed in each version of UniverseView. The [README](README.md) describes every feature in full.
 
-## 5.0.1 — not released yet
+## 5.0.1 — committed on main, not released yet
 
 - **Settings → About has a Guide and help row**: *Open the guide* opens the new UniverseView website (getting started, properties, making maps, embeds), and *Report a problem* opens GitHub's issue forms.
 
-## 5.0.0 — 2026-11-30
+## 5.0.0 — 2026-11-30 (published)
 
 ### A welcome video
 - **New users, and everyone updating to 5.0, see the 45-second trailer once**, before the tour or What's new. *Skip* closes it, and a tick turns it off for good. It streams from GitHub only when shown (on a phone it waits for a tap). Watch it again from Settings → About or the *Watch the trailer* action.
