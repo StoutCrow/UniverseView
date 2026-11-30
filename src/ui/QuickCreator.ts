@@ -145,7 +145,11 @@ export class QuickCreator {
 	/** The note being made: the line, with the form on top. */
 	private current() {
 		const { q, kind } = this.parseLine(this.lines()[0] ?? "");
-		return { q: { ...withFields(q, this.fields), relations: this.relations }, kind };
+		const merged = withFields(q, this.fields);
+		// Only the ties this type and kind offers: one filled before a switch of type stays out of the note.
+		const offered = this.tieKindsFor(merged.type, kind);
+		const relations = Object.fromEntries(Object.entries(this.relations).filter(([k]) => offered.includes(k)));
+		return { q: { ...merged, relations }, kind };
 	}
 
 	private placement(q: QuickAdd) {
@@ -616,8 +620,10 @@ export class QuickCreator {
 		const tags = this.tagsFor(q, kind).filter((t) => !this.tagsOff.has(t.toLowerCase()));
 		if (tags.length) fm.tags = tags;
 		else delete fm.tags;
-		if (q.type === "culture" && kind === "house" && this.arms) fm["arms-coa"] = JSON.stringify(this.arms);
-		if (q.type === "culture" && kind === "realm" && this.flag) fm[FLAG_KEY] = JSON.stringify(this.flag);
+		// Arms and flags are designed for the one note in the form, never spread over a batch.
+		const single = this.lines().length <= 1;
+		if (single && q.type === "culture" && kind === "house" && this.arms) fm["arms-coa"] = JSON.stringify(this.arms);
+		if (single && q.type === "culture" && kind === "realm" && this.flag) fm[FLAG_KEY] = JSON.stringify(this.flag);
 		if (kind) fm.__kind = kind;
 		return fm;
 	}
