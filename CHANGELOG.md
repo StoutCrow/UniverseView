@@ -5,10 +5,10 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ## 5.1.0 — not released yet
 
 ### The Quick creator holds everything, compactly
-- **Every field for the type in one card**, in four short sections (Identity · Dates and places · Family and ties · Look and links), labels above the boxes, in two or more columns wherever the inspector is wide enough. Nothing is folded under *More about it* any more: a person is about a third shorter while showing partners, children, where they died and lived, the portrait and the colour.
+- **Every field for the type in one card**, in four short sections (Identity · Dates and places · Family and ties · Look and links), labels above the boxes, in two or more columns wherever the inspector is wide enough. Nothing is folded under *More about it* any more: a person shows every field, relationships included, in the height the old form took with *More about it* open, and a fifth less from a medium-width inspector up.
 - **Relationships in the creator**: *Add a tie* picks a kind (allies, rivals, mentors… or, for a society, allies, enemies, vassals…) and adds a box for it. Only the kinds your vault or world uses, and only those that suit the society's kind.
 - **More from the full window**: a society's logo, a house's coat of arms and a realm's flag (*Design…*), and a place's map with its position (x, y on an image map, lat, lng on the world map).
-- **A live list of the properties to be written**, under the tags, exactly as they will land in the note.
+- **A live list of the properties to be written**, under the tags: what the note gets besides the mark of its type.
 - Dates show how they read beside their label; the type chips are one row of icon squares, the chosen one with its name.
 
 ### UniverseView views in Bases

@@ -49,6 +49,9 @@
 .uv-creator .uv-quickadd-chips { gap: 3px; margin-bottom: 8px; }
 .uv-creator .uv-quickadd-chip.uv-creator-typechip { justify-content: center; min-width: 26px; height: 26px; min-height: 26px; padding: 0 5px; }
 .uv-creator .uv-creator-typechip:not(.is-active) .uv-creator-chip-label { display: none; }
+@media (pointer: coarse) {
+	.uv-creator .uv-quickadd-chip.uv-creator-typechip { min-width: 32px; height: 32px; min-height: 32px; }
+}
 /* Button looks pad chips for words; an icon square keeps its size. */
 body[class*="uv-btn-"]:not(#uv-strong) .uv-creator .uv-quickadd-chip.uv-creator-typechip:not(.is-active):not(.uv-pv *) { padding-inline: 0; }
 .uv-creator-coa { display: flex; align-items: center; gap: 8px; min-height: 30px; }
