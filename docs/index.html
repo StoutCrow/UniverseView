@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started · UniverseView for Obsidian</title>
+<meta name="description" content="Timelines, family trees and maps, drawn from your Obsidian notes.">
+<meta property="og:image" content="https://stoutcrow.github.io/universe-view/media/hero.jpg">
+<link rel="icon" href="brand/logo.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav>
+	<a class="brand" href="index.html"><img src="brand/logo.svg" alt="">UniverseView</a>
+	<p class="label">Guide</p>
+	<ul>
+		<li><a href="index.html" aria-current="page">Getting started</a></li>
+		<li><a href="properties.html">Properties</a></li>
+		<li><a href="maps.html">Making maps</a></li>
+		<li><a href="embeds.html">Embeds</a></li>
+	</ul>
+	<p class="label">More</p>
+	<ul>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/docs/SHOWCASE.md">Tour with pictures</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/docs/COMPARE.md">How it compares</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/README.md">Full reference</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view">GitHub</a></li>
+	</ul>
+</nav>
+<main>
+<h1>Getting started</h1>
+<p class="lead">UniverseView is a free plugin for Obsidian that draws your notes as a world: timelines, family trees, maps, calendars and organisation charts, for history, genealogy, worldbuilding, fiction and tabletop campaigns.</p>
+
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="media/hero-dark.jpg">
+<img class="shot" src="media/hero.jpg" alt="UniverseView: timelines, family trees and maps, drawn from your Obsidian notes">
+</picture>
+
+<p>Your notes stay plain Markdown. UniverseView reads their properties (and Dataview inline fields, if you use Dataview), and writes back only when you edit through it. Every change it makes can be undone.</p>
+
+<p class="note">UniverseView is coded entirely by Claude, Anthropic's AI, directed by its author, who is not a programmer. It has over 550 unit tests but has not been reviewed line by line by a human developer. Back up your vault, and use Undo freely.</p>
+
+<h2>Install</h2>
+<p>UniverseView isn't in Obsidian's community plugin list yet. Until it is, install it with BRAT:</p>
+<ol>
+	<li>In Obsidian, install <b>BRAT</b> from Settings → Community plugins.</li>
+	<li>In BRAT, choose <i>Add beta plugin</i> and paste <code>StoutCrow/universe-view</code>.</li>
+	<li>Turn on UniverseView in Community plugins. The dashboard opens.</li>
+</ol>
+<p>Or by hand: from the <a href="https://github.com/StoutCrow/universe-view/releases/latest">latest release</a>, download <code>main.js</code>, <code>manifest.json</code> and <code>styles.css</code> into <code>.obsidian/plugins/universe-view/</code> inside your vault, then turn UniverseView on.</p>
+<p>It works on desktop, phones and tablets. Obsidian 1.13 or later is needed.</p>
+
+<h2>Try the sample world</h2>
+<ol>
+	<li>The dashboard opens by itself after installing. Later, open it from the UniverseView mark (a star with an orbit) in the left ribbon.</li>
+	<li>On Home, pick <b>Add a sample world</b>: the Tudors, with a family tree, a map and a timeline to click through.</li>
+	<li>Press <b>+</b> on any view to add a note of your own. <b>Undo</b> takes back anything UniverseView changed.</li>
+</ol>
+<img class="shot" src="media/demo-timeline.gif" alt="Zooming the timeline from centuries to years, then switching to Lineage">
+<figcaption>The timeline: scroll to zoom, drag to move, then switch to Lineage with the same years in view.</figcaption>
+
+<h2>Your first notes</h2>
+<p>Give a note a <code>type</code> property (<code>event</code>, <code>person</code>, <code>culture</code>, <code>place</code> or <code>map</code>) and a few dates and links. Synonyms such as <code>character</code>, <code>faction</code>, <code>nation</code> or <code>city</code> work too, as do tags like <code>#person</code>.</p>
+<pre><code># People/Henry VII.md
+type: person
+born: 1457-01-28
+died: 1509-04-21
+parents: ["[[Edmund Tudor]]", "[[Margaret Beaufort]]"]
+partners:
+  - person: "[[Elizabeth of York]]"
+    from: 1486-01-18</code></pre>
+<pre><code># Events/Battle of Bosworth Field.md
+type: event
+date: 22 August 1485
+participants: ["[[Henry VII]]"]
+places: ["[[Bosworth Field]]"]</code></pre>
+<p>Write each relationship once: UniverseView works out children, siblings, the other side of a partnership, members of a group and events at a place. <a href="properties.html">Properties</a> lists what it reads.</p>
+<p>In a vault with nothing for it yet, Home offers to read your notes, add the sample world, or start from scratch. You can also use the <b>New note</b> window (Ctrl+Alt+N with suggested shortcuts on), which has a form for each kind of note.</p>
+
+<h2>Finding your way</h2>
+<ul>
+	<li><b>The dashboard</b> holds every view behind big tabs: Home, People, Societies, Places, Time, Library, Tools and Settings.</li>
+	<li><b>Actions…</b> in the command palette finds every view and tool by name.</li>
+	<li><b>Right-click</b> any note, link or item for <i>Show on timeline</i>, <i>Show family tree</i>, <i>Show on map</i> and more.</li>
+	<li><b>The inspector</b> (Ctrl+Alt+I) shows and edits the note you are on, in any view.</li>
+	<li><b>Shortcuts</b> are off until you turn on <i>Suggested shortcuts</i> in Settings → UniverseView → Look &amp; cards, so they never clash with yours.</li>
+</ul>
+
+<h2>Privacy</h2>
+<p>UniverseView has no account, no server and no tracking, and sends nothing anywhere. It goes online only to load real-world map tiles (OpenStreetMap, or the tile address you set), pictures your notes link from the web, and the welcome video from GitHub (which can be turned off in Settings → About).</p>
+
+<footer>UniverseView is a community plugin for Obsidian, not made by or affiliated with Obsidian. MIT licence. <a href="https://github.com/StoutCrow/universe-view/issues/new/choose">Report a problem</a>.</footer>
+</main>
+</body>
+</html>

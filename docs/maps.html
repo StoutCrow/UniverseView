@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Making maps · UniverseView for Obsidian</title>
+<meta name="description" content="Real-world and image maps in UniverseView: pins, territories, routes, journeys and a time slider.">
+<link rel="icon" href="brand/logo.svg">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<nav>
+	<a class="brand" href="index.html"><img src="brand/logo.svg" alt="">UniverseView</a>
+	<p class="label">Guide</p>
+	<ul>
+		<li><a href="index.html">Getting started</a></li>
+		<li><a href="properties.html">Properties</a></li>
+		<li><a href="maps.html" aria-current="page">Making maps</a></li>
+		<li><a href="embeds.html">Embeds</a></li>
+	</ul>
+	<p class="label">More</p>
+	<ul>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/docs/SHOWCASE.md">Tour with pictures</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/docs/COMPARE.md">How it compares</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view/blob/main/README.md">Full reference</a></li>
+		<li><a href="https://github.com/StoutCrow/universe-view">GitHub</a></li>
+	</ul>
+</nav>
+<main>
+<h1>Making maps</h1>
+<p class="lead">A map in UniverseView is the real world or a picture of your own, with your places pinned on it, territories painted over it, and a time slider that plays history across it.</p>
+
+<img class="shot" src="media/grid/11-map.jpg" alt="Map of Tudor England: the Bosworth Crown's journey, battles, grouped pins and a realms legend">
+<figcaption>The example world's map: an object's journey, battles, grouped pins and the realms legend.</figcaption>
+
+<h2>The real world</h2>
+<p>Give a place coordinates and it appears on the world map (OpenStreetMap by default; the tile address can be changed in Settings).</p>
+<pre><code># Places/London.md
+type: place
+coordinates: [51.507, -0.128]</code></pre>
+
+<h2>A map of your own</h2>
+<p>Make a map note that points at an image in your vault, then place notes on it in pixels from its top-left corner. You rarely type positions: right-click the map to create a place there, or use <i>Place an existing note</i> and <i>Move pins</i>.</p>
+<pre><code># Tudor Map.md
+type: map
+image: "[[tudor-map.png]]"
+scale: 100 px = 5 km           # for the ruler and travel times</code></pre>
+<pre><code># Places/Hampton Court Palace.md
+type: place
+map: "[[Tudor Map]]"
+position: [330, 520]</code></pre>
+<p>Images over 4,096 px across are drawn as tiles, so they stay smooth. On phones, such a map is shown from a smaller copy the desktop app saves, so open it once on a computer first. A map can also change with the era: give the map note a list of <code>images:</code> with <code>from:</code> and <code>to:</code> dates.</p>
+
+<h2>Territories</h2>
+<p><i>Draw → Paint</i> paints an area for a realm, house, faith or region: click corners, or hold and drag to draw freehand. Click a territory for its panel of tools:</p>
+<ul>
+	<li><b>Fill</b> works like a paint bucket over land or sea, up to coasts, rivers and other territories.</li>
+	<li><b>Brush</b> and <b>Expand</b> grow the same area; <i>Rub out</i> takes land away.</li>
+	<li><b>Reshape</b> drags corners; <b>Simplify</b> takes out needless ones while shared borders stay matched.</li>
+	<li><b>Split</b> cuts a land off by drawing a line; <b>New land</b> draws one inside.</li>
+	<li><b>Check borders</b> finds overlaps, gaps and slivers, each with a fix.</li>
+</ul>
+<p>Corners snap onto neighbours' borders and, on image maps, onto coasts and rivers in the picture, and lines between two snapped corners follow that border or coast. Hold Alt to place freely. Areas are saved in the note:</p>
+<pre><code>territory:
+  - map: "[[Tudor Map]]"
+    points: "120,330 300,180 520,120 760,150 790,330"</code></pre>
+
+<h2>Realms and tiers</h2>
+<p>From afar each realm is one block of colour. Zoom in, or click it, and it splits into its duchies, then those into their counties, with a trail at the top to step back out. A place's realm comes from <code>located-in:</code> or its liege. Tier names can follow your world: kingdom, duchy and county, or the <i>Modern</i> set of country, state and county.</p>
+
+<h2>Routes, journeys and travel</h2>
+<p>The route button draws a road, river, sea lane, trade route or railway for any note. With a map <code>scale:</code>, the ruler and routes show travel time on foot, by horse, wagon, boat or ship. A journey (<code>start-place:</code> and <code>end-place:</code>) follows your routes, and <i>Travel rings</i> shows how far you get in 1, 3, 7 and 14 days.</p>
+<p>From an image, <i>Find coasts</i> reads where sea meets land, and <i>Trace roads and rivers</i> follows a drawn line round bends and across dashes.</p>
+
+<h2>History on the map</h2>
+<p>The time slider filters pins, borders, occupations and battles by date. Battles show as crossed swords in the winner's colour, joined in order as their war's campaign; <i>Play on the map</i> runs the slider through a war. <i>Seen by</i> shows only what one character knows by that date.</p>
+
+<h2>Looks</h2>
+<p>Six map looks (Grand strategy, Old atlas, Hand-drawn fantasy, Clean political, Terrain first, Standard), or your own saved looks. <i>Roughen borders</i> draws a few clicked corners as a natural-looking frontier, while the note keeps only the corners you placed. Map modes colour lands by realm, title, ruling house, culture or faith.</p>
+
+<footer>Every map tool, with shortcuts: the <a href="https://github.com/StoutCrow/universe-view/blob/main/README.md#map-features">full reference</a>. UniverseView is coded entirely by Claude, Anthropic's AI. MIT licence.</footer>
+</main>
+</body>
+</html>
