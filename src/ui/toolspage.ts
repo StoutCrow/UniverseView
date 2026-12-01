@@ -16,6 +16,6 @@ export function drawToolsPage(host: HTMLElement, plugin: UniverseViewPlugin, sec
 	}
 	const page = SETTINGS_FOR[section as keyof typeof TYPE_TOOLS];
 	if (!page) return;
-	const grid = panelSection(panel, undefined, "rows");
+	const grid = panelSection(panel, "Settings", "rows");
 	panelTile(grid, { icon: "settings", label: `Settings for ${hubText(section, section).toLowerCase()}`, hint: pageLabel(page), run: () => plugin.openSettings(page) });
 }

@@ -8,6 +8,15 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.1.0 — development build, not released yet
 
+### Find everything by type
+- **Every big tab is one kind of thing, with its tools.** People, Societies, Places, Time, Library and Home each end with a **Tools** sub-tab: what you can make, ask and check about that type, as tiles (New person, Add relatives, How are two people related?, Land palette, Check borders, Line of succession, Why did this happen?…), and a link to that type's settings. The old Tools tab is gone; every tool is in the tab it is about, and the Actions… picker still finds each one.
+- **The same tools inside every view**: a **Tools** button on each toolbar opens that type's list, the tools that fit the view first.
+- **One toolbar layout for every view**: what you look at (mode, subject), when (time), Tools, Options, undo, zoom, then New and ⋯, always in that order, so a button is where you expect it. Keys, when you are not typing: **N** new, **/** search, **T** tools, **O** options, **F** fit.
+- **The map's toolbar is grouped**: one **Create** button holds the drawing tools (move pins, routes and the rest), and travel and the trace and *seen by* menus are under ⋯.
+- **One entry for the tag tools**: *Tidy tags and kinds* offers the four (normalise, fix kinds, standardise land tags, tidy kinds) with a line on each. New actions: *Land palette*, *Check borders*, *Add relatives* and *Coats of arms and flags*.
+- **Map panels keep to their corners**: the ranking, the picked realm's card and the land palette no longer sit on top of each other.
+- **Right-click menus** on a note read the same on every view.
+
 ### The Quick creator holds everything, compactly
 - **Every field for the type in one card**, in four short sections (Identity · Dates and places · Family and ties · Look and links), labels above the boxes, in two or more columns wherever the inspector is wide enough. Nothing is folded under *More about it* any more: a person shows every field, relationships included, in the height the old form took with *More about it* open, and a fifth less from a medium-width inspector up.
 - **Relationships in the creator**: *Add a tie* picks a kind (allies, rivals, mentors… or, for a society, allies, enemies, vassals…) and adds a box for it. Only the kinds your vault or world uses, and only those that suit the society's kind.
