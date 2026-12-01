@@ -250,9 +250,11 @@ if (process.argv[2] === "youtube") {
 	await c.send("Page.navigate", { url: `http://localhost:${HTTP}/video.html?record&tour=${encodeURIComponent(TOUR)}` });
 	await sleep(500);
 	await until(`window.videoState === "ready"`);
+	// A finished cut (levelled for upload) wins over the plain join when a take has one: UniverseView-<version>-showcase.mp4.
 	const name = `universeview-${TOUR}${process.argv.includes("--narrated") ? "-narrated" : ""}.mp4`;
 	const takes = readdirSync(tourDir, { withFileTypes: true }).filter((e) => e.isDirectory() && /^\d{4}-\d{2}-\d{2}/.test(e.name)).map((e) => e.name).sort().reverse();
-	const src = takes.map((t) => join(tourDir, t, name)).find((p) => existsSync(p));
+	const finished = takes.map((t) => readdirSync(join(tourDir, t)).find((f) => /^UniverseView-.*-showcase\.mp4$/.test(f)) && join(tourDir, t, readdirSync(join(tourDir, t)).find((f) => /^UniverseView-.*-showcase\.mp4$/.test(f)))).find(Boolean);
+	const src = finished ?? takes.map((t) => join(tourDir, t, name)).find((p) => existsSync(p));
 	if (!src) throw new Error(`No ${name} yet: run "join ${TOUR}${process.argv.includes("--narrated") ? " --narrated" : ""}" first.`);
 	const out = join(tourDir, "youtube");
 	mkdirSync(out, { recursive: true });
@@ -297,9 +299,10 @@ Chapters:
 ${chapters.join("\n")}
 
 Get it: install with the BRAT plugin, or from the latest release on GitHub:
-https://github.com/StoutCrow/universe-view
+https://github.com/StoutCrow/UniverseView
+Guide: https://stoutcrow.github.io/UniverseView/
 
-UniverseView is coded entirely by Claude, Anthropic's AI, directed by Oli_G. This video, its sound effects and the scripts that make it were made by Claude (Opus 5.5 and Sonnet 5.5). The sound effects and the synth chords are made by the plugin itself, with Web Audio; the strings and piano are recorded instruments from the Versilian Community Sample Library (VCSL) and Versilian Studios Chamber Orchestra 2 Community Edition (VSCO 2 CE), both CC0.
+UniverseView is coded entirely by Claude, Anthropic's AI, directed by Oli_G.${process.argv.includes("--narrated") ? " Narrated by Oli_G." : ""} This video, its sound effects and the scripts that make it were made by Claude (Opus 5.5 and Sonnet 5.5). The sound effects and the synth chords are made by the plugin itself, with Web Audio; the strings and piano are recorded instruments from the Versilian Community Sample Library (VCSL) and Versilian Studios Chamber Orchestra 2 Community Edition (VSCO 2 CE), both CC0.
 Map tiles: OpenStreetMap contributors.
 
 ## Tags
