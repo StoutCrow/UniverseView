@@ -6,7 +6,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles and themes together, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## 5.1.0 — 2026-11-30
+## 5.1.0 — development build, not released yet
 
 ### The Quick creator holds everything, compactly
 - **Every field for the type in one card**, in four short sections (Identity · Dates and places · Family and ties · Look and links), labels above the boxes, in two or more columns wherever the inspector is wide enough. Nothing is folded under *More about it* any more: a person shows every field, relationships included, in the height the old form took with *More about it* open, and a fifth less from a medium-width inspector up.
