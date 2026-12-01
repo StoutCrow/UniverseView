@@ -1,7 +1,7 @@
 import { Menu, Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
-import { cultureColor, el, emptyState, iconButton, resourceUrl, svg } from "../render/common";
+import { cultureColor, el, emptyState, resourceUrl, svg } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
 import type { Charge, Coa, Ordinary } from "../armoria/types";

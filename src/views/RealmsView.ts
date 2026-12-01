@@ -87,10 +87,10 @@ export class RealmsView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((slots) => {
 			const s = this.state;
-			const left = this.group();
-			this.modeSwitch(left, this.getViewType());
+			const left = slots.subject;
+			this.modeSwitch(slots.mode, this.getViewType());
 			const tabs = el("div", { cls: "universeview-segmented" }, left);
 			for (const [id, label, ic] of [["realms", "Realms", "crown"], ["houses", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon], ["cultures", "Peoples & groups", "flag"]] as const) {
 				const b = el("button", { cls: "universeview-segment" + (s.tab === id ? " is-active" : "") }, tabs);
@@ -112,14 +112,12 @@ export class RealmsView extends UniverseViewBase {
 				s.search = v;
 				this.renderList();
 			});
-			optionsButton(left, () => [
+			optionsButton(slots.options, () => [
 				{ type: "action", label: "Open as a chart (realm tree, dynasties or organisations)", icon: "network", run: () => void this.plugin.openOrgChart(s.selected) },
 				{ type: "action", label: "Open the lineage over time", icon: "git-branch", run: () => void this.plugin.openLineage(s.selected) },
 				{ type: "action", label: "Show on the map", icon: "map", run: () => void this.plugin.openMap(s.selected) },
 			]);
-			this.spacer();
-			const right = this.group();
-			iconButton(right, "plus", s.tab === "realms" ? "New realm or title" : s.tab === "houses" ? "New house" : "New culture", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: s.tab === "realms" ? "realm" : s.tab === "houses" ? "house" : undefined, scope: s.folder || undefined }), "mod-cta-icon");
+			iconButton(slots.create, "plus", s.tab === "realms" ? "New realm or title" : s.tab === "houses" ? "New house" : "New culture", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: s.tab === "realms" ? "realm" : s.tab === "houses" ? "house" : undefined, scope: s.folder || undefined }), "mod-cta-icon");
 		});
 	}
 

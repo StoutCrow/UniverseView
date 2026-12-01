@@ -64,9 +64,9 @@ export class LineageView extends UniverseViewBase {
 
 	private fillToolbar() {
 		const o = this.options;
-		this.rebuildToolbar(() => {
-			const left = this.group();
-			this.modeSwitch(left, VIEW_LINEAGE);
+		this.rebuildToolbar((s) => {
+			const left = s.subject;
+			this.modeSwitch(s.mode, VIEW_LINEAGE);
 			this.scopePicker(left, o.folder, (v) => {
 				o.folder = v;
 				this.update();
@@ -79,16 +79,15 @@ export class LineageView extends UniverseViewBase {
 				o.focus = k;
 				this.update();
 			});
-			optionsButton(left, () => [
+			optionsButton(s.options, () => [
 				{ type: "toggle", label: "Rows by kind", get: () => o.group !== "none", set: (v) => { o.group = v ? "kind" : "none"; this.update(); } },
 				{ type: "toggle", label: "Events", get: () => o.events !== false, set: (v) => { o.events = v; this.update(); } },
 				{ type: "toggle", label: "Leaders", get: () => o.leaders !== false, set: (v) => { o.leaders = v; this.update(); } },
-			] satisfies OptionEntry[]);			this.spacer();
-			const right = this.group();
-			iconButton(right, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
-			iconButton(right, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-			iconButton(right, "maximize", "Fit", () => this.renderer?.fit());
-			iconButton(right, "plus", "New group", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: o.kind === "realm" || o.kind === "house" ? o.kind : undefined, scope: o.folder || undefined }), "mod-cta-icon");
+			] satisfies OptionEntry[]);
+			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
+			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
+			iconButton(s.zoom, "maximize", "Fit", () => this.renderer?.fit());
+			iconButton(s.create, "plus", "New group", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: o.kind === "realm" || o.kind === "house" ? o.kind : undefined, scope: o.folder || undefined }), "mod-cta-icon");
 		});
 	}
 

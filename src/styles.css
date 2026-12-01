@@ -95,6 +95,16 @@ body {
 .universeview-toolbar-spacer {
 	flex: 1;
 }
+/* Every view's toolbar has the same slots; one with nothing in it takes no room. */
+.universeview-toolbar-group.is-empty {
+	display: none;
+}
+/* A narrow pane: the Tools menu folds into ⋯. */
+@container (max-width: 600px) {
+	.universeview-toolbar .uv-tools-btn {
+		display: none;
+	}
+}
 .universeview-toolbar-label {
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
@@ -1912,8 +1922,6 @@ body.is-mobile .universeview-cal { box-sizing: border-box; padding-bottom: var(-
 body.is-mobile .universeview-overview { padding-bottom: calc(var(--uv-bottom-inset, 0px) + 16px); }
 body.is-mobile .universeview-scope .universeview-help { position: relative; }
 body.is-mobile .universeview-scope .universeview-help::after { content: ""; position: absolute; inset: -14px; }
-/* The map's tool cluster stays on the one sideways-scrolling row (it wrapped into four rows on phones). */
-body.is-mobile .universeview-toolbar .uv-map-tools:not(#uv-strong) { flex-shrink: 0; flex-wrap: nowrap; }
 body.is-mobile .uv-lin-legend { bottom: calc(var(--uv-bottom-inset, 0px) + 10px); }
 
 /* ---- Dark mode ---- */

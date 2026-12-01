@@ -22,6 +22,13 @@ export class ShortcutsModal extends Modal {
 				[`${mod}+${alt}+Q`, "Quick creator: a line or a form, into a linked note"],
 				["Right-click", "The same menu everywhere: Inspect, Open, Show in, Find out, then this view's tools"],
 			]],
+			["In a view (not while typing)", [
+				["N", "New: make one of what this view shows"],
+				["/", "Search or pick in the toolbar"],
+				["T", "This tab's tools"],
+				["O", "Options for how it is drawn"],
+				["F", "Fit everything in view"],
+			]],
 			["Undo", [
 				[`${mod}+${alt}+Z`, "Undo the last change UniverseView made"],
 				[`${mod}+${alt}+Y`, "Redo it (kept across restarts)"],

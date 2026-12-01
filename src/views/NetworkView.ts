@@ -78,10 +78,10 @@ export class NetworkView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((s) => {
 			const o = this.options;
-				const left = this.group();
-				this.modeSwitch(left, VIEW_NETWORK);
+				const left = s.subject;
+				this.modeSwitch(s.mode, VIEW_NETWORK);
 				this.searchBox(left, o.filter.search ?? "", "Filter…", (v) => {
 					o.filter.search = v || undefined;
 					this.update();
@@ -95,7 +95,7 @@ export class NetworkView extends UniverseViewBase {
 					this.slider?.updateRange();
 					this.update();
 				});
-				optionsButton(left, () => {
+				optionsButton(s.options, () => {
 					const list: OptionEntry[] = [];
 					list.push({ type: "choice", label: "Steps from the focus", options: [["1", "1 step"], ["2", "2 steps"], ["3", "3 steps"], ["4", "4 steps"]], get: () => String(o.depth), set: (v) => { o.depth = +v; this.update(); } });
 					list.push({ type: "toggle", label: "Names on the dots", get: () => o.labels, set: (v) => { o.labels = v; this.update(); } });
@@ -116,7 +116,7 @@ export class NetworkView extends UniverseViewBase {
 					if (pins) list.push({ type: "action", label: `Unpin the ${pins} placed notes`, icon: "pin-off", run: () => this.renderer?.unpin() });
 					return list;
 				});
-				const chips = this.group();
+				const chips = s.subject;
 				// What the web shows (kinds of note, kinds of link) in one panel of switches that stays open while
 				// you change several, instead of a row of chips; the button counts what's on.
 				const hidden = new Set(o.hiddenLinks ?? []);
@@ -145,9 +145,8 @@ export class NetworkView extends UniverseViewBase {
 					this.fillToolbar();
 					this.update();
 				});
-				const time = this.group();
 				this.slider = new TimeSlider(
-					time,
+					s.time,
 					this.plugin,
 					() => this.plugin.index.dominantCalendar(o.filter.folder),
 					() => o.filter.folder,
@@ -160,11 +159,9 @@ export class NetworkView extends UniverseViewBase {
 						else this.update();
 					},
 				);
-				this.spacer();
-				const right = this.group();
-				iconButton(right, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
-				iconButton(right, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-				iconButton(right, "maximize", "Fit graph", () => this.renderer?.fit());
+				iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
+				iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
+				iconButton(s.zoom, "maximize", "Fit graph", () => this.renderer?.fit());
 		});
 	}
 

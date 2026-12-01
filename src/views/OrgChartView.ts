@@ -65,10 +65,10 @@ export class OrgChartView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((s) => {
 			const o = this.options;
-			const left = this.group();
-			this.modeSwitch(left, VIEW_ORG);
+			const left = s.subject;
+			this.modeSwitch(s.mode, VIEW_ORG);
 			this.scopePicker(left, o.folder, (v) => {
 				o.folder = v;
 				this.slider?.updateRange();
@@ -85,9 +85,8 @@ export class OrgChartView extends UniverseViewBase {
 				o.root = k;
 				this.update();
 			});
-			const time = this.group();
 			this.slider = new TimeSlider(
-				time,
+				s.time,
 				this.plugin,
 				() => (o.root ? this.plugin.index.get(o.root)?.calendar : undefined) ?? this.plugin.index.dominantCalendar(o.folder),
 				() => o.folder || undefined,
@@ -108,22 +107,22 @@ export class OrgChartView extends UniverseViewBase {
 					o.layout = v as OrgOptions["layout"];
 					this.update();
 				}, "Layout");
-				optionsButton(left, () => [
+				optionsButton(s.options, () => [
 					...(o.collapsed?.length ? [{ type: "action", label: `Unfold all branches (${o.collapsed.length})`, icon: "unfold-vertical", run: () => { o.collapsed = []; this.update(); } } as OptionEntry] : []),
 				{ type: "choice", label: "Levels shown", options: [["1", "1 level"], ["2", "2 levels"], ["3", "3 levels"], ["4", "4 levels"], ["8", "All levels"]], get: () => String(o.depth), set: (v) => { o.depth = Number(v); this.update(); } },
 				{ type: "toggle", label: "Members", get: () => !!o.members, set: (v) => { o.members = v; this.update(); } },
 				{ type: "toggle", label: "Group ties", get: () => o.relations !== false, set: (v) => { o.relations = v; this.update(); } },
 				{ type: "toggle", label: "People ties", get: () => o.ties !== false, set: (v) => { o.ties = v; this.update(); } },
 				{ type: "toggle", label: "Timeline", get: () => !!o.timeline, set: (v) => { o.timeline = v; this.update(); } },
-			] satisfies OptionEntry[]);			this.spacer();
-			const right = this.group();
+			] satisfies OptionEntry[]);
 			// Rearranging happens in one place: the realm tree, where titles and houses drag to a new liege.
-			if (mode !== "orgs") iconButton(right, "list-tree", "Rearrange in the realm tree (drag a title to a new liege, a house to a new parent)", () => void this.plugin.openRealms(o.root));
-			if (mode === "dynasties") iconButton(right, "gantt-chart", "Houses over time: each house's members by generation", () => void this.plugin.activateView(VIEW_HOUSES, { options: { folder: o.folder } }));
-			iconButton(right, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
-			iconButton(right, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-			iconButton(right, "maximize", "Fit", () => this.renderer?.fit());
-			iconButton(right, "plus", mode === "realms" ? "New realm or title" : mode === "dynasties" ? "New house" : "New organisation", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: mode === "realms" ? "realm" : mode === "dynasties" ? "house" : undefined, scope: o.folder || undefined }), "mod-cta-icon");
+			// These two open another view, so they sit with ⋯ at the end.
+			if (mode !== "orgs") iconButton(s.more, "list-tree", "Rearrange in the realm tree (drag a title to a new liege, a house to a new parent)", () => void this.plugin.openRealms(o.root));
+			if (mode === "dynasties") iconButton(s.more, "gantt-chart", "Houses over time: each house's members by generation", () => void this.plugin.activateView(VIEW_HOUSES, { options: { folder: o.folder } }));
+			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
+			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
+			iconButton(s.zoom, "maximize", "Fit", () => this.renderer?.fit());
+			iconButton(s.create, "plus", mode === "realms" ? "New realm or title" : mode === "dynasties" ? "New house" : "New organisation", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: mode === "realms" ? "realm" : mode === "dynasties" ? "house" : undefined, scope: o.folder || undefined }), "mod-cta-icon");
 		});
 	}
 

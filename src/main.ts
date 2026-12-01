@@ -61,7 +61,9 @@ import { TableView, VIEW_TABLE } from "./views/TableView";
 import { HousesView, VIEW_HOUSES } from "./views/HousesView";
 import { RealmsView, VIEW_REALMS } from "./views/RealmsView";
 import { InspectorView, VIEW_INSPECTOR } from "./views/InspectorView";
-import { HubView, LOGO_ICON, LOGO_SVG, VIEW_HUB, hostedInHub } from "./views/HubView";
+import { HubView, LOGO_ICON, LOGO_SVG, VIEW_HUB, hostedInHub, sectionOf } from "./views/HubView";
+import { toolsFor } from "./ui/tools";
+import { setToolsProvider } from "./ui/slots";
 import { FilesPanelView, VIEW_FILES, explorerButton } from "./views/FilesPanelView";
 import { EntityPickerModal } from "./ui/suggest";
 import { ConfirmPrompt, TextPrompt } from "./ui/TextPrompt";
@@ -148,6 +150,8 @@ export default class UniverseViewPlugin extends Plugin {
 		applyAppearance(this.settings);
 		setHelpDelay(this.settings.helpDelay ?? 350);
 		applyIconSettings(this);
+		// Each view's Tools menu lists its type's tools, the same list as that type's Tools page (ui/tools.ts).
+		setToolsProvider((viewType) => toolsFor(sectionOf(viewType) ?? "", (m) => this.moduleOn(m), viewType));
 		this.applyMapToolStyle();
 		this.hoverCards = new HoverCards(this);
 		this.calendars = new CalendarRegistry(this.settings.calendars, this.settings.defaultCalendar);

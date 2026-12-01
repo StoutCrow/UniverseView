@@ -2150,29 +2150,12 @@ body.uv-t-panels .uv-options {
 .uv-options-heading:first-child { margin-top: 2px; }
 .uv-chip-caret { display: inline-flex; margin-left: -2px; opacity: 0.6; }
 .uv-chip-caret svg { width: 12px; height: 12px; }
-/* The map's toolbar: the cluster of tools stays together at the right, wherever the toolbar wraps. */
-.universeview-toolbar .uv-map-tools:not(#uv-strong) {
-	flex: 0 1 auto;
-	flex-wrap: wrap;
-	justify-content: flex-end;
-	margin-left: auto;
-	padding-left: 0;
-	border-left: none;
-	row-gap: 6px;
-}
-.universeview-toolbar .uv-map-tools > .universeview-toolbar-group { flex-wrap: nowrap; }
-.universeview-toolbar .uv-map-tools > .universeview-toolbar-group + .universeview-toolbar-group:not(#uv-strong) { padding-left: 10px; border-left: 1px solid var(--background-modifier-border); }
 /* Shortcuts window and the tidy-empty window */
 .uv-shortcuts-head { margin: 14px 0 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
 .uv-shortcuts-head:first-of-type { margin-top: 0; }
 .uv-shortcuts-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; align-items: baseline; font-size: var(--font-ui-small); }
 .uv-shortcuts-list kbd { justify-self: start; white-space: nowrap; }
 .uv-tidy-status { min-height: 1.4em; font-variant-numeric: tabular-nums; }
-/* A narrow map toolbar: the tool chips keep their icons and lose their words (the tooltip still says what each is), so it wraps to fewer rows. */
-@container (max-width: 900px) {
-	.universeview-toolbar .uv-map-tools .universeview-chip > span:not(.universeview-chip-icon):not(.uv-chip-caret) { display: none; }
-	.universeview-toolbar .uv-map-tools .universeview-chip { padding-left: 8px; padding-right: 8px; }
-}
 
 .universeview-qe-hint {
 	margin: 2px 0 6px;

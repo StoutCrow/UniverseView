@@ -173,7 +173,7 @@ Each view's `rebuildToolbar(() => …)` becomes `rebuildToolbar((s) => …)`, pu
 **Files:** Modify the custom entity menus found by `new Menu()` in `src/render/map.ts`, `timeline.ts`, `family.ts`, `network.ts`, `calendar.ts`, `src/views/TimelineView.ts`, `MapView.ts`: any right-click on a note goes through `showEntityMenu` (`src/render/common.ts:445`) with view actions in `opts.top`/`opts.extra`/`opts.danger`. Menus that are not about a note (empty map, toolbar) stay. Rename invented names to Tudors/United States in `src/import/quickadd.ts:7-9,164`, `src/detect/reader.ts:130`, `src/index/tidy.ts:62,251`, `src/main.ts:230`, `src/ui/writing.ts:605`, and the 23 in `dev/tests.ts` (keep each test's meaning: same shapes of names, dates and eras).
 
 - [ ] **Step 1:** Menus; harness: right-click a person on tree, timeline, map, connections: same order each time.
-- [ ] **Step 2:** Names; `rg -n "Aldric|Thornwood|Mira Thorne|Tamsin|Order of the Ash" src dev` returns nothing; tests pass.
+- [ ] **Step 2:** Names; `node ../check-names.js` lists none of the invented names any more; tests pass.
 - [ ] **Step 3:** Two commits: "Right-click menus in one order everywhere", "Example names: the Tudors, not invented ones".
 
 ### Task 12: Measure again, document, install

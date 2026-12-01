@@ -131,10 +131,10 @@ export class FamilyTreeView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((s) => {
 			const o = this.options;
-			const left = this.group();
-			this.modeSwitch(left, VIEW_FAMILY);
+			const left = s.subject;
+			this.modeSwitch(s.mode, VIEW_FAMILY);
 			this.picker = this.entityPicker(left, ["person"], o.root, "Choose a person…", (k) => this.setRoot(k));
 			dropdown(left, [["tree", "Family tree"], ["everyone", "Everyone related"], ["fan", "Fan chart (ancestors)"], ["time", "Over time (descendants)"]], o.layout ?? "tree", (v) => {
 				const before = o.layout ?? "tree";
@@ -147,14 +147,13 @@ export class FamilyTreeView extends UniverseViewBase {
 				this.app.workspace.requestSaveLayout();
 			}, "Layout");
 				// Find someone in a big tree without losing your place.
-				const findBox = this.group();
-				const finder = this.entityPicker(findBox, ["person"], undefined, "Find in this tree…", (k) => {
+				const finder = this.entityPicker(left, ["person"], undefined, "Find in this tree…", (k) => {
 					if (!k) return;
 					this.find(k);
 					finder.value = "";
 				});
 				const layout = o.layout ?? "tree";
-				optionsButton(left, () => {
+				optionsButton(s.options, () => {
 					const gens = [0, 1, 2, 3, 4, 5, 6].map((n) => [String(n), String(n)] as [string, string]);
 					const list: OptionEntry[] = [];
 					if (layout === "everyone") {
@@ -186,17 +185,15 @@ export class FamilyTreeView extends UniverseViewBase {
 					return list;
 				});
 
-			this.spacer();
-			const right = this.group();
-			iconButton(right, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
-			iconButton(right, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-			iconButton(right, "maximize", "Fit tree", () => this.renderer?.fit());
-			iconButton(right, "users-round", "Add relatives by name to the centre person (no notes made)", () => {
+			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
+			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
+			iconButton(s.zoom, "maximize", "Fit tree", () => this.renderer?.fit());
+			iconButton(s.create, "users-round", "Add relatives by name to the centre person (no notes made)", () => {
 					const root = this.plugin.index.get(this.options.root);
 					if (root) new AddRelativesModal(this.plugin, root).open();
 					else new Notice("Pick a person at the centre first.");
 				});
-				iconButton(right, "user-round-plus", "New person", () => this.plugin.createEntityPrompt({ type: "person" }), "mod-cta-icon");
+				iconButton(s.create, "user-round-plus", "New person", () => this.plugin.createEntityPrompt({ type: "person" }), "mod-cta-icon");
 		});
 	}
 

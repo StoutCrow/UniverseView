@@ -59,10 +59,10 @@ export class TimelineView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((s) => {
 			const o = this.options;
-			const left = this.group();
-			this.modeSwitch(left, VIEW_TIMELINE);
+			const left = s.subject;
+			this.modeSwitch(s.mode, VIEW_TIMELINE);
 			this.searchBox(left, o.filter.search ?? "", "Filter events…", (v) => {
 				o.filter.search = v || undefined;
 				this.update();
@@ -83,7 +83,7 @@ export class TimelineView extends UniverseViewBase {
 					this.fillToolbar();
 					this.update();
 				});
-				optionsButton(left, () => {
+				optionsButton(s.options, () => {
 					const list: OptionEntry[] = [];
 					list.push({ type: "choice", label: "Group lanes", options: groups, get: () => o.group, set: (v) => { o.group = v as TimelineGroup; this.update(); } });
 					const cals = this.plugin.calendars.all();
@@ -116,7 +116,7 @@ export class TimelineView extends UniverseViewBase {
 					});
 					return list;
 				});
-			const chips = this.group();
+			const chips = s.subject;
 			// The place the timeline is narrowed to (it takes in everything inside it): click to take it off.
 			if (o.filter.places?.length) {
 				const only = el("button", { cls: "universeview-chip is-active", attr: { title: "Showing only what is in or under this place. Click to show everything again", "aria-label": `Only in ${o.filter.places[0]}: click to clear` } }, chips);
@@ -219,9 +219,7 @@ export class TimelineView extends UniverseViewBase {
 					this.update();
 				});
 
-			this.spacer();
-			const right = this.group();
-			iconButton(right, "calendar-search", "Go to a date, or to today", (evt) => {
+			iconButton(s.time, "calendar-search", "Go to a date, or to today", (evt) => {
 				const cal = o.calendar ?? this.plugin.index.dominantCalendar(o.filter.folder);
 				const today = this.plugin.todayFor(o.filter.folder ?? "", cal);
 				const menu = new Menu();
@@ -233,10 +231,10 @@ export class TimelineView extends UniverseViewBase {
 				}).open()));
 				menu.showAtMouseEvent(evt);
 			});
-			iconButton(right, "zoom-out", "Zoom out", () => this.renderer?.zoom(1 / 1.5));
-			iconButton(right, "zoom-in", "Zoom in", () => this.renderer?.zoom(1.5));
-			iconButton(right, "maximize", "Fit everything", () => this.renderer?.fit(true));
-			iconButton(right, "plus", "New event (or double-click the timeline)", () => this.plugin.createEntityPrompt({ type: "event", scope: o.filter.folder || undefined }), "mod-cta-icon");
+			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoom(1 / 1.5));
+			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoom(1.5));
+			iconButton(s.zoom, "maximize", "Fit everything", () => this.renderer?.fit(true));
+			iconButton(s.create, "plus", "New event (or double-click the timeline)", () => this.plugin.createEntityPrompt({ type: "event", scope: o.filter.folder || undefined }), "mod-cta-icon");
 		});
 	}
 

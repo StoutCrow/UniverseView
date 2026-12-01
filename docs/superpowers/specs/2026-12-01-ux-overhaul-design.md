@@ -119,7 +119,7 @@ Phase 1 (they are about organisation):
 - **Four tag tools that look the same** (*Normalise all tags*, *Fix kinds and tags*, *Standardise land tags*, *Tidy kinds and tags*): one entry, above.
 - **Toolbars built by hand in every view** (about a hundred builder calls across 15 views): the slot helper.
 - **The picked-realm card overlaps the realm ranking panel** at the map's top left: the map's panels get fixed corners (ranking top left, picked card under it or top right, palette right, tool dock bottom).
-- **Invented example names** ("Aldric Vane", "Battle of Thornwood"…) in code comments (`quickadd.ts`, `reader.ts`, `tidy.ts`, `main.ts`, `writing.ts`) and 23 places in `dev/tests.ts`, against the rule to use the Tudors or the United States. Swap them; no behaviour change.
+- **Invented example names** (made-up people and battles) in code comments (`quickadd.ts`, `reader.ts`, `tidy.ts`, `main.ts`, `writing.ts`) and 23 places in `dev/tests.ts`, against the rule to use the Tudors or the United States. Swap them; no behaviour change.
 
 Phase 2 (they are about steps):
 - **Dropdowns where tiles or chips would be one click**: the realm form's Tier, Size and Level (`tagstandard.ts`), the Quick creator's *Add a tie*, the map tone picker.

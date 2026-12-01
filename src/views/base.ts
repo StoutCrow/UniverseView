@@ -7,7 +7,8 @@ import { formatDay } from "../dates/parser";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
 import { renameInState } from "../index/mapmaking";
-import { dropdown, el, icon, iconButton, setPressed } from "../render/common";
+import { addSubmenu, dropdown, el, icon, iconButton, setPressed } from "../render/common";
+import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
 import { setOptionsSettingsOpener } from "../render/optionsmenu";
 import { exportMenu, type ExportExtras } from "../ui/export";
 import { EntityInputSuggest } from "../ui/suggest";
@@ -97,27 +98,99 @@ export abstract class UniverseViewBase extends ItemView {
 	/** Undo history and the More menu end the toolbar; off for a view drawn inside another (Home's board). */
 	protected toolbarExtras = true;
 
-	/** Re-creates the toolbar (e.g. when the list of folders changed). */
-	protected rebuildToolbar(fill: () => void) {
+	/**
+	 * Re-creates the toolbar (e.g. when the list of folders changed). Every view lays it out in the same
+	 * slots (SLOT_ORDER): `fill` puts each control in its slot, empty slots take no room. The Tools menu,
+	 * Undo history and ⋯ are added here.
+	 */
+	protected rebuildToolbar(fill: (s: Record<Slot, HTMLElement>) => void) {
 		this.toolbar.empty();
 		this.toolbar.dataset.uvSettings = this.settingsTab;
 		setOptionsSettingsOpener((tab) => this.plugin.openSettings(tab));
-		fill();
-		if (!this.toolbarExtras) return;
-		const last = this.toolbar.lastElementChild as HTMLElement | null;
-		const g = last?.hasClass("universeview-toolbar-group") ? last : this.group();
-		// What UniverseView changed lately, to undo back to any point.
-		iconButton(g, "history", "Undo history", () => new UndoHistoryModal(this.plugin).open());
-		// What every view has in common, in one place rather than a row of icons.
-		iconButton(g, "more-horizontal", "More: save this view, export, settings", (evt) => {
+		const slots = {} as Record<Slot, HTMLElement>;
+		for (const name of SLOT_ORDER) {
+			if (name === "tools") this.spacer();
+			slots[name] = this.group(`uv-slot-${name}`);
+		}
+		fill(slots);
+		this.watchKeys();
+		if (this.toolbarExtras) {
+			const tools = toolsForView(this.getViewType());
+			const toolsBtn = tools.length ? this.toolsButton(slots.tools) : undefined;
+			// What UniverseView changed lately, to undo back to any point.
+			iconButton(slots.history, "history", "Undo history", () => new UndoHistoryModal(this.plugin).open());
+			// What every view has in common, in one place rather than a row of icons.
+			iconButton(slots.more, "more-horizontal", "More: save this view, export, settings", (evt) => {
+				const menu = new Menu();
+				// A narrow pane hides the Tools button: its menu folds in here.
+				if (toolsBtn && !toolsBtn.getClientRects().length) addSubmenu(menu, "Tools", "wrench", (m) => this.fillToolsMenu(m));
+				this.moreMenu(menu);
+				menu.addItem((i) => i.setTitle("Save this view…").setIcon("bookmark-plus").onClick(() => this.plugin.saveCurrentView(this)));
+				if (this.exportable) menu.addItem((i) => i.setTitle("Export as an image or PDF…").setIcon("image-down").onClick(() => exportMenu(this.plugin, this.body, this.getDisplayText(), evt, this.exportExtras())));
+				menu.addItem((i) => i.setTitle("Settings for this view").setIcon("settings").onClick(() => this.plugin.openSettings(this.settingsTab)));
+				menu.addItem((i) => i.setTitle("Shortcuts…").setIcon("keyboard").onClick(() => new ShortcutsModal(this.plugin).open()));
+				menu.showAtMouseEvent(evt);
+			});
+		}
+		for (const name of SLOT_ORDER) slots[name].toggleClass("is-empty", !slots[name].childElementCount);
+		this.watchToolbarLines();
+	}
+
+	/** A view's own entries at the top of the More menu (the map's Travel tools). */
+	protected moreMenu(_menu: Menu) {}
+
+	/** This type's tools, the ones that fit this view first. */
+	private toolsButton(parent: HTMLElement): HTMLElement {
+		const b = el("button", { cls: "universeview-chip uv-tools-btn", attr: { "aria-haspopup": "menu", "aria-label": "Tools", title: "Tools for this tab (T)" } }, parent);
+		icon(el("span", { cls: "universeview-chip-icon" }, b), "wrench");
+		el("span", { text: "Tools" }, b);
+		b.addEventListener("click", (evt) => {
 			const menu = new Menu();
-			menu.addItem((i) => i.setTitle("Save this view…").setIcon("bookmark-plus").onClick(() => this.plugin.saveCurrentView(this)));
-			if (this.exportable) menu.addItem((i) => i.setTitle("Export as an image or PDF…").setIcon("image-down").onClick(() => exportMenu(this.plugin, this.body, this.getDisplayText(), evt, this.exportExtras())));
-			menu.addItem((i) => i.setTitle("Settings for this view").setIcon("settings").onClick(() => this.plugin.openSettings(this.settingsTab)));
-			menu.addItem((i) => i.setTitle("Shortcuts…").setIcon("keyboard").onClick(() => new ShortcutsModal(this.plugin).open()));
+			this.fillToolsMenu(menu);
 			menu.showAtMouseEvent(evt);
 		});
-		this.watchToolbarLines();
+		return b;
+	}
+
+	private fillToolsMenu(menu: Menu) {
+		groupTools(toolsForView(this.getViewType())).forEach(([label, items], n) => {
+			if (n) menu.addSeparator();
+			menu.addItem((i) => {
+				i.setTitle(label);
+				(i as unknown as { setIsLabel?: (v: boolean) => void }).setIsLabel?.(true);
+			});
+			for (const t of items) menu.addItem((i) => i.setTitle(t.name).setIcon(t.icon).onClick(() => this.plugin.runAction(t.id)));
+		});
+	}
+
+	private keysWatched = false;
+
+	/** N new, / search, T tools, O options, F fit: only while the view has focus and nothing is being typed. */
+	private watchKeys() {
+		if (this.keysWatched) return;
+		this.keysWatched = true;
+		this.registerDomEvent(this.contentEl, "keydown", (evt) => {
+			// A view drawn inside another (Home's board) handles its own keys first: the outer one leaves them.
+			if (evt.defaultPrevented) return;
+			const target = evt.target as HTMLElement | null;
+			const typing = !!target?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true'], .cm-editor");
+			const modalOpen = !!this.contentEl.doc.querySelector(".modal-container");
+			const action = slotKey(evt.key, { ctrl: evt.ctrlKey, shift: evt.shiftKey, alt: evt.altKey, meta: evt.metaKey }, typing, modalOpen);
+			if (!action) return;
+			const q = <T extends HTMLElement>(sel: string) => this.toolbar.querySelector<T>(sel);
+			const clickable = (slot: Slot) => q(`.uv-slot-${slot} :is(button, .clickable-icon)`);
+			const hit: HTMLElement | null =
+				action === "search" ? q<HTMLInputElement>(".uv-slot-subject input")
+				: action === "fit" ? q(".uv-slot-zoom [aria-label^='Fit']") ?? q(".uv-slot-zoom :is(button, .clickable-icon):last-child")
+				: action === "tools" ? q(".uv-tools-btn")
+				// The highlighted New button, where the slot also holds others (the tree's Add relatives).
+				: action === "create" ? q(".uv-slot-create .mod-cta-icon") ?? clickable("create")
+				: clickable(action);
+			if (!hit || !hit.getClientRects().length) return;
+			evt.preventDefault();
+			if (action === "search") hit.focus();
+			else hit.click();
+		});
 	}
 
 	private toolbarWatch?: ResizeObserver;
@@ -132,8 +205,14 @@ export abstract class UniverseViewBase extends ItemView {
 		const mark = () => {
 			for (const g of Array.from(this.toolbar.querySelectorAll<HTMLElement>(".universeview-toolbar-group"))) g.removeClass("is-line-start");
 			for (const g of Array.from(this.toolbar.querySelectorAll<HTMLElement>(".universeview-toolbar-group"))) {
-				const prev = g.previousElementSibling as HTMLElement | null;
-				if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 4) g.addClass("is-line-start");
+				if (g.hasClass("is-empty")) continue;
+				// Empty slots are hidden: the line goes by the group before that is shown.
+				let prev = g.previousElementSibling as HTMLElement | null;
+				while (prev?.hasClass("is-empty")) prev = prev.previousElementSibling as HTMLElement | null;
+				// First shown after the spacer (or first of all) where empty slots came before: no line either.
+				const skipped = prev !== g.previousElementSibling;
+				if (skipped && (!prev || !prev.hasClass("universeview-toolbar-group"))) g.addClass("is-line-start");
+				else if (prev && g.getBoundingClientRect().top > prev.getBoundingClientRect().top + 4) g.addClass("is-line-start");
 			}
 		};
 		mark();

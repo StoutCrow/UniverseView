@@ -156,10 +156,10 @@ export class TableView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((slots) => {
 			const s = this.state;
-			const left = this.group();
-			this.modeSwitch(left, this.getViewType());
+			const left = slots.subject;
+			this.modeSwitch(slots.mode, this.getViewType());
 			dropdown(left, [["person", "People"], ["place", "Places"], ["event", "Events"], ["culture", "Societies"], ["map", "Maps"]], s.type, (v) => {
 				s.type = v as EntityType;
 				s.sort = undefined;
@@ -176,7 +176,7 @@ export class TableView extends UniverseViewBase {
 				s.search = v || undefined;
 				this.draw();
 			});
-			optionsButton(left, () => [
+			optionsButton(slots.options, () => [
 				{ type: "action", label: "Add a column for another property…", icon: "columns-3", run: () =>
 					new TextPrompt(this.plugin, "Property name (e.g. motto, religion, rank)", "", (name) => {
 						const n = name.trim();
@@ -192,9 +192,7 @@ export class TableView extends UniverseViewBase {
 					this.draw();
 				} })),
 			]);
-			this.spacer();
-			const right = this.group();
-			iconButton(right, "plus", `New ${(TYPE_LABELS[s.type] ?? s.type).toLowerCase()}`, () => this.plugin.createEntityPrompt({ type: s.type, scope: s.folder || undefined }), "mod-cta-icon");
+			iconButton(slots.create, "plus", `New ${(TYPE_LABELS[s.type] ?? s.type).toLowerCase()}`, () => this.plugin.createEntityPrompt({ type: s.type, scope: s.folder || undefined }), "mod-cta-icon");
 		});
 	}
 

@@ -77,10 +77,10 @@ export class CalendarView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((s) => {
 			const o = this.options;
-			const left = this.group();
-			this.modeSwitch(left, this.getViewType());
+			const left = s.subject;
+			this.modeSwitch(s.mode, this.getViewType());
 			this.scopePicker(left, o.folder, (v) => {
 				o.folder = v;
 				o.calendar = undefined;
@@ -92,10 +92,9 @@ export class CalendarView extends UniverseViewBase {
 				o.mode = v as CalendarMode;
 				this.update();
 			}, "Show");
-			const time = this.group();
-			iconButton(time, "skip-forward", "Move today on by a day", () => void this.advance(1));
-			iconButton(time, "fast-forward", "Move today on by a week (or 7 days)", () => void this.advance(this.renderer?.cal().weekdays.length || 7));
-			optionsButton(left, () => [
+			iconButton(s.time, "skip-forward", "Move today on by a day", () => void this.advance(1));
+			iconButton(s.time, "fast-forward", "Move today on by a week (or 7 days)", () => void this.advance(this.renderer?.cal().weekdays.length || 7));
+			optionsButton(s.options, () => [
 				{ type: "choice", label: "Calendar", options: [["", "World's calendar"], ...this.plugin.calendars.all().map((c) => [c.id, c.name] as [string, string])], get: () => o.calendar ?? "", set: (v) => { o.calendar = v || undefined; o.year = o.month = undefined; this.update(); } },
 				{ type: "toggle", label: "Moons", get: () => !!o.moons, set: (v) => { o.moons = v; this.update(); } },
 				{ type: "toggle", label: "Holidays", get: () => !!o.holidays, set: (v) => { o.holidays = v; this.update(); } },
@@ -104,9 +103,8 @@ export class CalendarView extends UniverseViewBase {
 				{ type: "toggle", label: "Story dates", get: () => !!o.story, set: (v) => { o.story = v; this.update(); } },
 				{ type: "action", label: "Convert a date between calendars", icon: "arrow-left-right", run: () => new ConvertModal(this.plugin, this.renderer?.cal().id, this.options.selected ?? this.renderer?.today()).open() },
 				{ type: "action", label: "World settings: calendar, today, travel speeds", icon: "globe", run: () => this.plugin.editWorld(o.folder ?? "") },
-			] satisfies OptionEntry[]);			this.spacer();
-			const right = this.group();
-			iconButton(right, "plus", "New event", () => this.plugin.createEntityPrompt({ type: "event", scope: o.folder || undefined, calendar: this.renderer?.cal().id }), "mod-cta-icon");
+			] satisfies OptionEntry[]);
+			iconButton(s.create, "plus", "New event", () => this.plugin.createEntityPrompt({ type: "event", scope: o.folder || undefined, calendar: this.renderer?.cal().id }), "mod-cta-icon");
 		});
 	}
 

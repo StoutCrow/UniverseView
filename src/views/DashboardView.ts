@@ -224,10 +224,10 @@ export class DashboardView extends UniverseViewBase {
 	// ---- Toolbar --------------------------------------------------------------------------------
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((slots) => {
 			const s = this.plugin.settings;
 			const board = this.board!;
-			const left = this.group();
+			const left = slots.subject;
 			const select = el("select", { cls: "dropdown universeview-select", attr: { "aria-label": "Board" } }, left);
 			for (const b of this.draft ? [...s.boards, this.draft] : s.boards) {
 				const o = el("option", { text: b.name }, select);
@@ -250,23 +250,20 @@ export class DashboardView extends UniverseViewBase {
 				this.renderBoard();
 			});
 			// One note the whole board looks at; with Linked on, picking something in a module sets it.
-			const focusBox = this.group();
-			this.entityPicker(focusBox, undefined, board.focus, "Focus the board on…", (k) => this.setFocus(k));
-			toggleChip(focusBox, "Linked", "link-2", !!board.linked, (v) => {
+			this.entityPicker(left, undefined, board.focus, "Focus the board on…", (k) => this.setFocus(k));
+			toggleChip(left, "Linked", "link-2", !!board.linked, (v) => {
 				board.linked = v;
 				this.save();
 				this.boardEl.toggleClass("is-linked", v);
 				if (v) new Notice("Linked: click a person, place, group or event in any module to focus the whole board on it. Ctrl-click still opens it.");
 			}).setAttribute("title", "Picking something in one module focuses every module on it");
-			if (!this.embedded) toggleChip(this.group(), "Lock layout", "lock", this.locked, (v) => {
+			if (!this.embedded) toggleChip(slots.options, "Lock layout", "lock", this.locked, (v) => {
 				this.locked = v;
 				this.boardEl.toggleClass("is-locked", v);
 			});
-			this.spacer();
-			const right = this.group();
-			iconButton(right, "layout-template", "Start from a template", (evt) => this.templateMenu(evt));
-			iconButton(right, "more-horizontal", "Board options", (evt) => this.boardMenu(evt));
-			iconButton(right, "plus", "Add module", (evt) => this.addMenu(evt)).addClass("mod-cta-icon");
+			iconButton(slots.create, "layout-template", "Start from a template", (evt) => this.templateMenu(evt));
+			iconButton(slots.more, "more-horizontal", "Board options", (evt) => this.boardMenu(evt));
+			iconButton(slots.create, "plus", "Add module", (evt) => this.addMenu(evt)).addClass("mod-cta-icon");
 		});
 	}
 

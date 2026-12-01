@@ -161,10 +161,9 @@ body.uv-tools-hud .is-tool .uv-ranking { display: none; }
 @media (max-width: 600px) { .uv-ranking { width: 200px; } .uv-ranking-spark { display: none; } .uv-ranking-row { grid-template-columns: 16px 16px minmax(0, 1fr) 0 auto; } }
 
 /* A toolbar group that wraps to the start of a line has nothing before it to be set apart from (views/base.ts marks it). */
-.universeview-toolbar .universeview-toolbar-group.is-line-start:not(#uv-strong),
-.universeview-toolbar .uv-map-tools > .universeview-toolbar-group.is-line-start:not(#uv-strong) { padding-left: 0; border-left: none; }
+.universeview-toolbar .universeview-toolbar-group.is-line-start:not(#uv-strong) { padding-left: 0; border-left: none; }
 /* Stamp-style buttons (Woodcut and others) cast a shadow to the right: room for it before the next group's line. */
-body.uv-btn-stamp .universeview-toolbar-group + .universeview-toolbar-group:not(.uv-map-tools):not(.is-line-start) { margin-left: 3px; }
+body.uv-btn-stamp .universeview-toolbar-group + .universeview-toolbar-group:not(.is-line-start) { margin-left: 3px; }
 
 /* ---- Tool panels (ui/toolpanel.ts): one look for the map's Create panel and every editor ----
    Colours come from the Theme tone (--uv-hud-*, set above under game style) and fall back to the theme's
