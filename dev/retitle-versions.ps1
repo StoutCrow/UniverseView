@@ -13,8 +13,11 @@ param(
 	[Parameter(Mandatory = $true)][string]$Work,
 	[string]$Branch = "main",
 	[string[]]$DevVersions = @(),
-	[string[]]$RetagToTip = @()
+	[string[]]$RetagToTip = @(),
+	[switch]$PrefixAll
 )
+# -PrefixAll: every other commit gets "UV x.y.z: " in front of its title, x.y.z being the first version that
+# contains it, so no commit title goes unlabelled. Safe to run again on history that is already rewritten.
 $ErrorActionPreference = "Stop"
 $src = (Get-Location).Path
 if ((Test-Path $Work) -and (Get-ChildItem $Work -Force | Select-Object -First 1)) { throw "$Work is not empty" }
@@ -70,7 +73,24 @@ foreach ($v in $cand.Keys) {
 }
 foreach ($t in $tagCommit.Keys) { if (-not ($cand.ContainsKey($t))) { $titles[$tagCommit[$t]] = "UV $t" } }
 $map = New-Object System.Collections.Generic.List[string]
-foreach ($k in $titles.Keys) { $map.Add("$k`t$($titles[$k])") }
+# Map lines: hash, mode, text. R = the title becomes the text and the old title moves into the body (skipped when
+# the commit already has exactly that title); P = the text is put in front of the old title.
+foreach ($k in $titles.Keys) { if ($titleOf[$k] -ne $titles[$k]) { $map.Add("$k`tR`t$($titles[$k])") } }
+if ($PrefixAll) {
+	# The version of every other commit: the first tag (oldest first) that reaches it.
+	$assigned = @{}
+	$sorted = @(git tag | Where-Object { $_ -match '^\d+\.\d+\.\d+$' } | Sort-Object { [version]$_ })
+	foreach ($tg in $sorted) {
+		foreach ($h in (git rev-list $tg)) {
+			if ($assigned.ContainsKey($h)) { continue }
+			$assigned[$h] = $tg
+			if (-not $titles.ContainsKey($h) -and $titleOf[$h] -notmatch '^UV ') { $map.Add("$h`tP`tUV ${tg}: ") }
+		}
+	}
+	foreach ($h in $titleOf.Keys) {
+		if (-not $assigned.ContainsKey($h) -and -not $titles.ContainsKey($h) -and $titleOf[$h] -notmatch '^UV ') { $map.Add("$h`tP`tUV $($sorted[-1]): ") }
+	}
+}
 Set-Content -Path (Join-Path $copy ".git\retitle-map.txt") -Value $map -Encoding ascii
 "commits to retitle: $($map.Count) ($(@($titles.Values | Where-Object { $_ -notmatch 'preparation' }).Count) version commits, $(@($titles.Values | Where-Object { $_ -match 'preparation' }).Count) preparation)"
 # 2. Before: the tree of every tag and of the branch tip.
@@ -85,10 +105,14 @@ foreach ($t in (git tag)) { $beforeCommit[$t] = git rev-parse "$t^{commit}" }
 $filterFile = Join-Path $Work "msgfilter.sh"
 $script = @'
 h=$GIT_COMMIT
-t=$(grep "^$h" "$RETITLE_MAP" | cut -f2)
-if [ -n "$t" ]; then
+line=$(grep "^$h" "$RETITLE_MAP")
+mode=$(printf '%s' "$line" | cut -f2)
+t=$(printf '%s' "$line" | cut -f3)
+if [ "$mode" = "R" ]; then
   old=$(cat)
   printf "%s\n\n%s\n" "$t" "$old"
+elif [ "$mode" = "P" ]; then
+  sed "1s/^/$t/"
 else
   cat
 fi
@@ -114,7 +138,8 @@ foreach ($t in (git tag)) {
 if ($before["branch:$Branch"] -ne (git rev-parse "$Branch^{tree}")) { "TREE CHANGED for $Branch"; $bad++ }
 Set-Content -Path (Join-Path $Work "tag-map.tsv") -Value $lines -Encoding ascii
 $still = git log --format=%s $Branch | Where-Object { $_ -match '^(UniverseView \d|Release \d|Version \d)' }
-"tags checked: $((git tag | Measure-Object).Count); trees changed: $bad; old-style version titles left: $(($still | Measure-Object).Count)"
+$unlabelled = @(git log --format=%s $Branch | Where-Object { $_ -notmatch '^UV ' })
+"tags checked: $((git tag | Measure-Object).Count); trees changed: $bad; old-style version titles left: $(($still | Measure-Object).Count); titles not starting with UV: $($unlabelled.Count)"
 Pop-Location
 "copy: $copy   tag map: $(Join-Path $Work 'tag-map.tsv')"
 if ($bad) { exit 1 }
