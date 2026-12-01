@@ -33,6 +33,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Timeline, map and family tree as Bases views.** In any base, add a view and pick *UniverseView timeline*, *UniverseView map* or *UniverseView family tree*: the base's notes, filtered and sorted by the base, are drawn just as in UniverseView's own views. Notes UniverseView doesn't read are left out.
 - The timeline's lanes, the map (the one most of the base's places are on, unless you pick one) and whose tree to draw (the first person in the base, unless you name one) are the view's options in the base.
 
+### The Library and the Files panel agree
+- **Open folders, search, filters and the picked row are shared**: open a folder or search in one and the other shows it too (until you restart Obsidian).
+
 ### Coats of arms, drawn with Armoria
 - **A coat of arms for every house** (or any society), drawn with the heraldry of [Armoria](https://github.com/Azgaar/Armoria) by Azgaar, built in: it works offline and on phones, and nothing is loaded from the internet.
 - **The arms editor**: the shield beside its parts. Pick the shield's shape and the field (a tincture or a pattern: chequy, vair, ermine, masoned…), divide it (per pale, per bend, quarterly, gyronny… with a line such as wavy, engrailed or embattled), add ordinaries (fess, pale, chevron, bordure…) and charges from 342 pictures by category, and set where each stands, its size, which way it faces and whether it is counterchanged. **Random** designs arms for you; **Undo** steps back.

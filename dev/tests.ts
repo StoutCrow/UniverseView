@@ -5,6 +5,7 @@ import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, 
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds } from "../src/import/quickadd";
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
+import { fillShared, linkTreeState, seedShared, sharedKey, treeStateOf } from "../src/ui/treestate";
 import { journeyOf, whereAt } from "../src/index/journey";
 import { findColourAreas } from "../src/render/colours";
 import { kindFix, knownKindWords } from "../src/index/kindcheck";
@@ -2378,6 +2379,27 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([paletteOpening(false, "toggle"), paletteOpening(true, "toggle")], [{ action: "open", form: true }, { action: "close", form: false }], "palette: the tile opens it with the form, a second press closes it");
 	eq([paletteOpening(false, "new"), paletteOpening(true, "new"), paletteOpening(false, "paint"), paletteOpening(true, "paint")], [{ action: "open", form: true }, { action: "keep", form: true }, { action: "open", form: true }, { action: "keep", form: true }], "palette: paint a new land and Paint with no land picked never close it");
 	eq([nextLandColour([]), nextLandColour(["#3D6FB5", "#b5503d"]), nextLandColour(["a", "b"], ["a", "b"])], [NEW_LAND_COLOURS[0], NEW_LAND_COLOURS[2], "a"], "palette: a colour no land has, case ignored, wrapping when all are taken");
+}
+{
+	// The Library and the Files panel share open folders, search, filters and the picked row; the rest stays each view's own.
+	const owner = {};
+	const shared = treeStateOf(owner);
+	eq(treeStateOf(owner) === shared && treeStateOf({}) !== shared, true, "tree state: one per plugin");
+	const library = linkTreeState({ expanded: [] as string[], search: "", onlyNotes: true } as { expanded: string[]; search: string; onlyNotes: boolean; typeFilter?: string }, shared);
+	const panel = linkTreeState({ expanded: [] as string[], search: "", onlyNotes: false } as { expanded: string[]; search: string; onlyNotes: boolean; typeFilter?: string }, shared);
+	const before = sharedKey(shared);
+	library.expanded = ["Tudors"];
+	panel.search = "anne";
+	panel.typeFilter = "person";
+	eq([panel.expanded, library.search, library.typeFilter, library.onlyNotes, panel.onlyNotes], [["Tudors"], "anne", "person", true, false], "tree state: folders, search and filter shown in both, own settings kept apart");
+	eq(sharedKey(shared) !== before && JSON.parse(JSON.stringify(panel)).search === "anne", true, "tree state: a change is noticed, and still saves with the view");
+	// Only the first saved layout seeds; a short link state always applies.
+	const fresh = treeStateOf({});
+	seedShared(fresh, { expanded: ["A"], search: "x" });
+	seedShared(fresh, { expanded: ["B"], search: "y" });
+	eq([fresh.expanded, fresh.search], [["A"], "x"], "tree state: the first saved layout wins");
+	fillShared(fresh, { selected: "A/n.md", isFolder: false });
+	eq([fresh.selected, fresh.isFolder, fresh.expanded], ["A/n.md", false, ["A"]], "tree state: a link's pick applies without touching the rest");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
