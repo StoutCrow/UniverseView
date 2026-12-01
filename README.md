@@ -5,7 +5,7 @@
 <img src="docs/media/hero.jpg" alt="UniverseView: timelines, family trees and maps, drawn from your Obsidian notes">
 </picture>
 
-**[▶ Watch the 45-second trailer](https://www.youtube.com/watch?v=tZlRwxArkrU)** · [Take the tour](docs/SHOWCASE.md) · [What's new in 5.0](docs/whats-new/5.0.0.md)
+**[▶ Watch the 45-second trailer](https://www.youtube.com/watch?v=tZlRwxArkrU)** · **[▶ Watch the full tour (15 min)](https://www.youtube.com/watch?v=I_OdCQ6nje0)** · [Take the tour](docs/SHOWCASE.md) · [What's new in 5.0](docs/whats-new/5.0.0.md)
 
 
 > Full disclosure, **this was completely made with AI**. I 'dictated' it, but know jack about coding. It was coded completely by Claude, using different models: Opus 5.5, and Sonnet 5.5 advised by Opus.

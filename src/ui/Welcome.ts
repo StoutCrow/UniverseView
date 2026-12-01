@@ -18,6 +18,9 @@ export const TRAILER: Video = {
 	youtube: "https://www.youtube.com/watch?v=tZlRwxArkrU",
 };
 
+/** The narrated full tour of 5.0 on YouTube, with chapters. */
+export const FULL_TOUR = "https://www.youtube.com/watch?v=I_OdCQ6nje0";
+
 /** The full showcase, one video per chapter. Give a chapter its `src` once it is uploaded and it appears in the window. */
 export const SHOWCASE: Video[] = [
 	{ title: "Find your way" },
@@ -84,6 +87,7 @@ export class WelcomeVideoModal extends Modal {
 		off.createSpan({ text: "Don't show videos when UniverseView starts" });
 		const right = foot.createDiv({ cls: "uv-welcome-actions" });
 		if (v.youtube) right.createEl("a", { text: "Watch on YouTube", href: v.youtube });
+		right.createEl("a", { text: "Full tour (15 min)", href: FULL_TOUR });
 		right.createEl("button", { cls: "mod-cta", text: "Skip" }).addEventListener("click", () => this.close());
 	}
 
