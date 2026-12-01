@@ -14,6 +14,18 @@ import { generate, sizeFor } from "../armoria/generate";
 import { chargeAt, nearestPlace, toShield } from "../armoria/forge";
 import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./armsexport";
 import { panelTile } from "./toolpanel";
+import { emblemStyle, onEmblemStyle } from "../armoria/themes";
+import { allDocuments } from "./windows";
+
+// A theme change redraws every shield on screen in the new colours.
+onEmblemStyle(() => {
+	for (const doc of allDocuments()) {
+		doc.querySelectorAll("image[data-uv-coa]").forEach((img) => {
+			const coa = normalizeCoa(JSON.parse(img.getAttribute("data-uv-coa") ?? "null"));
+			if (coa) img.setAttribute("href", armsUrl(coa));
+		});
+	}
+});
 
 /** The modules' ids: switched off, no shield (or flag) is drawn anywhere. */
 export const ARMS_MODULE = "arms";
@@ -107,11 +119,13 @@ export function addCrest(p: UniverseViewPlugin, pic: HTMLElement, e: Entity, siz
 /** Each design drawn once, as a picture (which keeps its ids and styles to itself). */
 const pictures = new Map<string, string>();
 export function armsUrl(coa: Coa, gradient = true): string {
-	const key = JSON.stringify(coa) + gradient;
+	// Drawn in the theme's colours and finish (exports use renderCoa's standard colours instead).
+	const st = emblemStyle();
+	const key = JSON.stringify(coa) + gradient + st.id;
 	let url = pictures.get(key);
 	if (!url) {
 		if (pictures.size > 400) pictures.clear();
-		url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderCoa(coa, { gradient }));
+		url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderCoa(coa, { gradient: gradient && st.gradient, palette: st.palette, border: st.border }));
 		pictures.set(key, url);
 	}
 	return url;
@@ -122,7 +136,11 @@ export function drawArms(parent: Element, a: ShownArms, box: { x?: number; y?: n
 	const h = box.height ?? box.width * 1.2;
 	const root = svg("svg", { viewBox: `0 0 ${box.width} ${h}`, x: box.x, y: box.y, width: box.width, height: h, class: "uv-arms" + (box.cls ? " " + box.cls : ""), role: "img" }, parent);
 	const href = a.imageUrl ?? (a.coa ? armsUrl(a.coa) : undefined);
-	if (href) svg("image", { href, x: 0, y: 0, width: box.width, height: h, preserveAspectRatio: "xMidYMid meet" }, root);
+	if (href) {
+		const img = svg("image", { href, x: 0, y: 0, width: box.width, height: h, preserveAspectRatio: "xMidYMid meet" }, root);
+		// Remembered, so the picture can be redrawn when the theme changes.
+		if (!a.imageUrl && a.coa) img.setAttribute("data-uv-coa", JSON.stringify(a.coa));
+	}
 	return root;
 }
 
@@ -284,7 +302,7 @@ function tincturePicker(parent: HTMLElement, value: string, onChange: (v: string
 			const group = el("div", { cls: "uv-forge-swatch-group" }, row);
 			for (const t of ts) {
 				const b = el("button", { cls: "uv-forge-swatch" + (t === cur ? " is-on" : ""), attr: { "aria-label": tinctureLabel(t), title: tinctureLabel(t), "aria-pressed": String(t === cur) } }, group);
-				b.style.setProperty("--swatch", DEFAULT_COLORS[t]);
+				b.style.setProperty("--swatch", emblemStyle().palette[t] ?? DEFAULT_COLORS[t]);
 				b.addEventListener("click", () => pick(t));
 			}
 		}

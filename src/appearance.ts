@@ -1,5 +1,6 @@
 import { setRoughEdges } from "./ui/roughedges";
 import { mainBody } from "./ui/windows";
+import { setEmblemTheme } from "./armoria/themes";
 import type { SavedTheme, ButtonStyle, UniverseViewSettings, EdgeStyle, FontStyle, HeadingStyle, IconStyle, MotionId, TabStyle, TactilePart, ThemeId } from "./settings";
 export const BUTTON_STYLES: { id: ButtonStyle; name: string }[] = [
 	{ id: "quiet", name: "Quiet (text, fills on hover)" },
@@ -408,6 +409,7 @@ export function surfaceOf(s: UniverseViewSettings): { tactile: boolean; off: Tac
 export function applyAppearance(s: UniverseViewSettings) {
 	// Parchment was folded into Manuscript.
 	if ((s.theme as string) === "parchment") s.theme = "manuscript";
+	setEmblemTheme(s.theme);
 	const body = mainBody();
 	for (const c of Array.from(body.classList)) if (c.startsWith("universeview-theme-") || c.startsWith("universeview-motion-")) body.classList.remove(c);
 	body.classList.add(`universeview-theme-${s.theme}`, `universeview-motion-${s.motion}`);
