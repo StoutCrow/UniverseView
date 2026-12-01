@@ -115,6 +115,7 @@ import { presetKinds, relInverse, relKind, relLabel, relTone, setRankWords } fro
 import { DEFAULT_FIELD_ALIASES } from "../src/settings";
 import { applyMigration, factTag, kindTag, memberTag, migrateBodyTags, migrateTags, parseTag, tidyKinds, type MigrateNote, type MigrateTarget, type MigrateWords } from "../src/index/tagscheme";
 import { DEFAULT_REGION_WORDS as SCHEME_REGIONS, DEFAULT_TIER_WORDS as SCHEME_TIERS } from "../src/index/realms";
+import { SLOT_ORDER, groupTools, setToolsProvider, slotKey, toolsForView } from "../src/ui/slots";
 
 let failed = 0;
 let passed = 0;
@@ -2342,6 +2343,18 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(rankRealms([{ key: "X.md", stats: s(10, undefined, 2500) }], "area")[0].value, 2500, "ranking: land in km² when the map has a scale");
 	eq([sampleDays([1, 2, 3], 5), sampleDays([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 3), sampleDays([], 4)], [[1, 2, 3], [0, 50, 100], []], "ranking over time: days sampled evenly, ends kept");
 	eq([sparkPath([0, 5, 10], 10, 20, 11), sparkPath([3], 10, 20, 11), sparkPath([1, 2], 0, 20, 11)], ["M0.0,10.5L10.0,5.5L20.0,0.5", "", ""], "ranking over time: a share's line, bottom to top");
+}
+{
+	// One toolbar layout: the same slots in the same order, keys that never fire while typing.
+	const none = { ctrl: false, shift: false, alt: false, meta: false };
+	eq(SLOT_ORDER, ["mode", "subject", "time", "tools", "options", "history", "zoom", "create", "more"], "slots: one order everywhere");
+	eq([slotKey("n", none, false, false), slotKey("/", none, false, false), slotKey("f", none, false, false), slotKey("t", none, false, false), slotKey("o", none, false, false), slotKey("x", none, false, false)], ["create", "search", "fit", "tools", "options", undefined], "slots: keys");
+	eq([slotKey("n", none, true, false), slotKey("n", none, false, true), slotKey("n", { ...none, ctrl: true }, false, false), slotKey("N", { ...none, shift: true }, false, false)], [undefined, undefined, undefined, undefined], "slots: no key action while typing, in a modal or with a modifier");
+	eq(toolsForView("chronicle-map"), [], "slots: no tools until a provider is set");
+	setToolsProvider((vt) => (vt === "chronicle-map" ? [{ id: "land-palette", name: "Land palette", icon: "palette", group: "make" }, { id: "check-borders", name: "Check borders", icon: "shield-check", group: "check" }, { id: "new-place", name: "New place", icon: "plus", group: "make" }] : []));
+	eq([toolsForView("chronicle-map").length, toolsForView("chronicle-family")], [3, []], "slots: tools come from the provider");
+	eq(groupTools(toolsForView("chronicle-map")).map(([g, list]) => [g, list.map((t) => t.id)]), [["Make", ["land-palette", "new-place"]], ["Check", ["check-borders"]]], "slots: tools grouped in first-seen order, headings capitalised");
+	setToolsProvider(() => []);
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
