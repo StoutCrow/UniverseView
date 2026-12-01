@@ -33,7 +33,9 @@ export class SmartReaderModal extends Modal {
 	}
 
 	async onOpen() {
-		this.modalEl.addClass("universeview-detect-modal", "universeview-scope");
+		this.containerEl.addClass("universeview-scope-host");
+		this.modalEl.addClass("universeview-detect-modal", "universeview-scope", "uv-tp");
+		this.titleEl.addClass("uv-tp-title");
 		this.titleEl.setText(this.only ? `Smart reader: ${this.only.name}` : "Smart reader");
 		const status = this.contentEl.createDiv({ cls: "universeview-detect-loading", text: "Reading notes…" });
 		await this.scan(status);
@@ -95,7 +97,7 @@ export class SmartReaderModal extends Modal {
 		if (!this.rows.length) el("div", { cls: "universeview-detect-empty", text: "Nothing new: your notes' properties already say what their text does." }, list);
 		for (const row of this.rows.slice(0, MAX_SHOWN)) this.row(list, row);
 		if (this.rows.length > MAX_SHOWN) el("div", { cls: "universeview-detect-empty", text: `Showing the first ${MAX_SHOWN} of ${this.rows.length.toLocaleString()}. Add these, then run it again for the rest.` }, list);
-		const footer = el("div", { cls: "modal-button-container" }, contentEl);
+		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
 		this.countEl = el("span", { cls: "universeview-detect-count" }, footer);
 		el("button", { text: "Cancel" }, footer).addEventListener("click", () => this.close());
 		this.applyBtn = el("button", { cls: "mod-cta", text: "Add" }, footer);

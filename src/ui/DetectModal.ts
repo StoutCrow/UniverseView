@@ -46,7 +46,9 @@ export class DetectModal extends Modal {
 	}
 
 	async onOpen() {
-		this.modalEl.addClass("universeview-detect-modal", "universeview-scope");
+		this.containerEl.addClass("universeview-scope-host");
+		this.modalEl.addClass("universeview-detect-modal", "universeview-scope", "uv-tp");
+		this.titleEl.addClass("uv-tp-title");
 		this.titleEl.setText("Detect note types & relationships");
 		this.contentEl.createDiv({ cls: "universeview-detect-loading", text: "Reading notes…" });
 		await this.scan();
@@ -200,7 +202,7 @@ export class DetectModal extends Modal {
 		if (!this.kinRows.length) el("div", { cls: "universeview-detect-empty", text: "No new family relationships found in people’s notes." }, kin);
 		for (const row of this.kinRows) this.kinRow(kin, row);
 
-		const footer = el("div", { cls: "modal-button-container" }, contentEl);
+		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
 		const count = this.typeRows.filter((r) => r.checked && r.chosen).length + this.kinRows.filter((r) => r.checked).length;
 		el("span", { cls: "universeview-detect-count", text: `${count} change${count === 1 ? "" : "s"} selected` }, footer);
 		const cancel = el("button", { text: "Cancel" }, footer);

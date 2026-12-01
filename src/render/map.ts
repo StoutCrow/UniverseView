@@ -2718,22 +2718,14 @@ export class MapRenderer {
 		const insp = this.plugin.app.workspace.getLeavesOfType("chronicle-inspector")[0];
 		(insp?.view as unknown as { show?: (k: string) => void } | undefined)?.show?.(e.key);
 		const node = this.realmTree?.nodes.get(e.key) ?? this.plugin.realms(this.options.at).nodes.get(e.key);
-		const card = el("div", { cls: "uv-map-picked" }, this.root);
+		// The shared tool panel, edged in the realm's colour like the territory editor.
+		const card = toolPanel(this.root, { cls: "uv-map-picked", float: true, label: nameAt(e, this.options.at) });
 		card.style.setProperty("--terr-color", entityColor(this.plugin, e));
-		const head = el("div", { cls: "uv-map-picked-head" }, card);
-		el("strong", { text: nameAt(e, this.options.at) }, head);
 		const sub = [tierLabel(node), node?.holder ? `held by ${node.holder.name}` : "", node?.under ? `under ${this.plugin.index.get(node.under)?.name ?? ""}` : ""].filter(Boolean).join(" · ");
-		if (sub) el("div", { cls: "uv-map-picked-sub", text: sub }, card);
-		const row = el("div", { cls: "uv-map-picked-actions" }, card);
-		const act = (ic: string, label: string, run: () => void) => {
-			const b = el("button", { attr: { "aria-label": label } }, row);
-			icon(el("span", {}, b), ic);
-			el("span", { text: label }, b);
-			b.addEventListener("click", (evt) => {
-				evt.stopPropagation();
-				run();
-			});
-		};
+		panelHead(card, { title: nameAt(e, this.options.at), sub: sub || undefined, swatch: true, onClose: () => this.selectRealm(undefined), closeTip: "Clear" });
+		const row = panelSection(card, undefined, "rows");
+		row.addClass("uv-map-picked-actions");
+		const act = (ic: string, label: string, run: () => void) => void panelTile(row, { icon: ic, label, run: () => run() });
 		// Delete: the area that was clicked, at once (Undo puts it back). The Delete key does the same.
 		const hit = this.clickedArea;
 		const hitOwner = hit ? this.plugin.index.get(hit.key) : undefined;
@@ -2743,12 +2735,13 @@ export class MapRenderer {
 			void this.plugin.deleteArea(hit.key, this.options.map, hit.n);
 		};
 		if (hit && hitOwner) {
-			const del = el("button", { cls: "uv-map-picked-delete", attr: { "aria-label": `Delete this area of ${hitOwner.name} (Delete key)` } }, row);
-			icon(el("span", {}, del), "trash-2");
-			el("span", { text: hitOwner.key === e.key ? "Delete this area" : `Delete ${hitOwner.name}'s area` }, del);
-			del.addEventListener("click", (evt) => {
-				evt.stopPropagation();
-				remove();
+			panelTile(row, {
+				icon: "trash-2",
+				label: hitOwner.key === e.key ? "Delete this area" : `Delete ${hitOwner.name}'s area`,
+				tip: `Delete this area of ${hitOwner.name} (Delete key)`,
+				danger: true,
+				cls: "uv-map-picked-delete",
+				run: () => remove(),
 			});
 			const onKey = (evt: KeyboardEvent) => {
 				if (!card.isConnected) {
@@ -2775,12 +2768,6 @@ export class MapRenderer {
 		if (first) act("pencil-ruler", "Edit borders", () => this.openTerritoryEditor(e, first.n));
 		act("panel-right", "Inspect", () => void this.plugin.inspect(e.key, "edit"));
 		act("file-text", "Open note", () => openEntity(this.plugin, e.key));
-		const close = el("button", { cls: "clickable-icon", attr: { "aria-label": "Clear" } }, head);
-		icon(close, "x");
-		close.addEventListener("click", (evt) => {
-			evt.stopPropagation();
-			this.selectRealm(undefined);
-		});
 	}
 
 	/** Whether a realm's own areas cover this area (its middle lies inside one of them). */
@@ -4093,20 +4080,16 @@ export class MapRenderer {
 			return;
 		}
 		this.root.addClass("has-painter");
-		const box = (this.painter = el("div", { cls: "uv-painter" }, this.root));
+		// The shared tool panel: head, search, a New land tile, then the ranked list.
+		const box = (this.painter = toolPanel(this.root, { cls: "uv-painter", float: true, label: "Lands" }));
 		L.DomEvent.disableClickPropagation(box);
 		L.DomEvent.disableScrollPropagation(box);
-		const head = el("div", { cls: "uv-painter-head" }, box);
-		el("span", { text: "Lands" }, head);
-		const close = el("button", { cls: "clickable-icon", attr: { "aria-label": "Close" } }, head);
-		icon(close, "x");
-		close.addEventListener("click", () => this.togglePainter());
+		panelHead(box, { title: "Lands", onClose: () => this.togglePainter() });
 		const find = el("input", { attr: { type: "search", placeholder: "Find a land…", spellcheck: "false" } }, box);
 		// A new land straight from the map: name, colour, and (when one is picked) inside it.
 		let picked: Entity | undefined;
-		const add = el("button", { cls: "uv-painter-new" }, box);
-		icon(el("span", {}, add), "plus");
-		const addLabel = el("span", { text: "New land" }, add);
+		const add = panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New land", cls: "uv-painter-new", run: () => openForm() });
+		const addLabel = add.querySelector(".uv-tp-name") as HTMLElement;
 		const form = el("div", { cls: "uv-painter-form is-hidden" }, box);
 		const name = el("input", { attr: { type: "text", placeholder: "Its name", spellcheck: "false", "aria-label": "Name of the new land" } }, form);
 		const roll = placeNameDice(this.plugin, () => (insideBox.checked ? picked : undefined), this.options.at);
@@ -4121,14 +4104,15 @@ export class MapRenderer {
 			inside.toggleClass("is-hidden", !picked);
 			insideText.setText(picked ? `Inside ${picked.name}` : "");
 		};
-		add.addEventListener("click", () => {
+		const openForm = () => {
 			form.toggleClass("is-hidden", !form.hasClass("is-hidden"));
+			add.toggleClass("is-on", !form.hasClass("is-hidden"));
 			// A colour no land on this map has yet (a colour picker only takes #rrggbb).
 			const used = new Set(this.plugin.index.all().filter((e) => this.areasHere(e).length).map((e) => (e.color ?? "").toLowerCase()));
 			colour.value = NEW_LAND_COLOURS.find((c) => !used.has(c)) ?? NEW_LAND_COLOURS[used.size % NEW_LAND_COLOURS.length];
 			syncForm();
 			name.focus();
-		});
+		};
 		const create = async () => {
 			const n = name.value.trim();
 			if (!n) return void new Notice("Give the new land a name.");
@@ -4141,6 +4125,7 @@ export class MapRenderer {
 			if (!file) return void new Notice(`Couldn't make ${n}.`);
 			name.value = "";
 			form.addClass("is-hidden");
+			add.removeClass("is-on");
 			// The index reads the new note a moment later: wait for it, then paint.
 			for (let i = 0; i < 40 && !this.plugin.index.get(file.path); i++) await new Promise((r) => window.setTimeout(r, 100));
 			const e = this.plugin.index.get(file.path);

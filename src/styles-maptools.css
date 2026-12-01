@@ -41,9 +41,7 @@ body.uv-tools-hud.uv-hud-parchment .modal.uv-forge-modal {
 
 /* The panels themselves: one surface, a hairline, and a shadow, since they float over the map. */
 body.uv-tools-hud .universeview-map-banner.has-actions,
-body.uv-tools-hud .uv-painter,
-body.uv-tools-hud .universeview-legend,
-body.uv-tools-hud .uv-map-picked {
+body.uv-tools-hud .universeview-legend {
 	background: var(--uv-hud-bg);
 	color: var(--uv-hud-text);
 	border: 1px solid var(--uv-hud-line);
@@ -52,8 +50,7 @@ body.uv-tools-hud .uv-map-picked {
 body.uv-tools-hud .universeview-legend-count,
 body.uv-tools-hud .universeview-legend-detail,
 body.uv-tools-hud .uv-key-title,
-body.uv-tools-hud .universeview-legend-head,
-body.uv-tools-hud .uv-map-picked-sub { color: var(--uv-hud-muted); }
+body.uv-tools-hud .universeview-legend-head { color: var(--uv-hud-muted); }
 body.uv-tools-hud .uv-key-section { border-top-color: var(--uv-hud-line); }
 body.uv-tools-hud.uv-hud-fixed button.universeview-legend-row:hover { background: var(--uv-hud-raise); }
 
@@ -98,39 +95,31 @@ body.uv-tools-hud .uv-making-kinds .uv-marker-badge svg { width: 15px; height: 1
 
 /* The land palette: a ranked list of realms (swatch, name, share of the map) with New land on top. */
 .uv-cover-swatch { flex: none; border-radius: 3px; }
-.uv-painter-new { display: flex; align-items: center; gap: 6px; justify-content: flex-start; font-size: var(--font-ui-small); }
-.uv-painter-new svg { width: 14px; height: 14px; }
 .uv-painter-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .uv-painter-form.is-hidden,
 .uv-painter-inside.is-hidden { display: none; }
 .uv-painter-form input[type="text"] { flex: 1 1 120px; min-width: 0; }
 .uv-painter-inside { display: flex; align-items: center; gap: 4px; font-size: var(--font-ui-smaller); }
-div.uv-painter-row { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 4px; border-radius: var(--radius-s); }
-div.uv-painter-row.is-active,
-div.uv-painter-row:hover { background: var(--background-modifier-hover); }
+div.uv-painter-row { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 6px; border: 1px solid transparent; border-radius: min(var(--uve-r, var(--uv-r-md)), 10px); }
+div.uv-painter-row:hover { background: var(--uv-tp-raise); }
+div.uv-painter-row.is-active { background: color-mix(in srgb, var(--uv-tp-accent) 18%, var(--uv-tp-raise)); border-color: var(--uv-tp-accent); }
 input.uv-painter-dot { width: 16px; height: 16px; padding: 0; border: none; border-radius: 50%; background: var(--dot); cursor: pointer; }
 input.uv-painter-dot::-webkit-color-swatch-wrapper { padding: 0; }
 input.uv-painter-dot::-webkit-color-swatch { border: none; border-radius: 50%; }
 button.uv-painter-name { flex: 1; min-width: 0; justify-content: flex-start; height: 26px; padding: 0 2px; background: none; box-shadow: none; border: none; color: inherit; font-size: var(--font-ui-small); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.uv-painter-share { font-variant-numeric: tabular-nums; color: var(--text-faint); font-size: var(--font-ui-smaller); }
-body.uv-tools-hud .uv-painter { width: 250px; border-radius: var(--uv-r-lg); }
-body.uv-tools-hud .uv-painter-head { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); }
+.uv-painter-share { font-variant-numeric: tabular-nums; color: var(--uv-tp-muted, var(--text-faint)); font-size: var(--font-ui-smaller); }
 body.uv-tools-hud.uv-hud-fixed .uv-painter input[type="search"],
 body.uv-tools-hud.uv-hud-fixed .uv-painter-form input[type="text"] { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
-body.uv-tools-hud.uv-hud-fixed .uv-painter button.uv-painter-new { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); box-shadow: none; }
-body.uv-tools-hud div.uv-painter-row.is-active,
-body.uv-tools-hud div.uv-painter-row:hover { background: var(--uv-hud-raise); }
-body.uv-tools-hud .uv-painter-share { color: var(--uv-hud-muted); }
-body.uv-tools-hud .uv-painter .clickable-icon { color: var(--uv-hud-muted); background: none; box-shadow: none; }
+.uv-tp .uv-tp-close.clickable-icon { color: var(--uv-tp-muted); }
 
 /* A phone: the dock spans the width and the palette sits along the top. */
 @media (max-width: 600px) {
 	body.uv-tools-hud .universeview-map-banner.has-actions:not(#uv-strong) { width: calc(100% - 12px); }
-	body.uv-tools-hud .uv-painter { width: calc(100% - 24px); max-height: 45%; }
+	.uv-painter.uv-tp { width: calc(100% - 24px); max-height: 45%; }
 }
 
 /* Obsidian style: the tool bar across the top leaves room for the land palette on the right. */
-body:not(.uv-tools-hud) .has-painter .universeview-map-banner.has-actions:not(#uv-strong) { right: 244px; }
+body:not(.uv-tools-hud) .has-painter .universeview-map-banner.has-actions:not(#uv-strong) { right: 274px; }
 /* While a tool's dock is up, the map key steps aside (it comes back when the tool ends). */
 body.uv-tools-hud .is-tool .universeview-legend { display: none; }
 
@@ -241,7 +230,7 @@ button.uv-tp-tile.is-danger:hover { border-color: var(--color-red); }
 .uv-tp-value { color: var(--uv-tp-muted); font-variant-numeric: tabular-nums; text-align: right; }
 .uv-tp input[type="range"] { accent-color: var(--uv-tp-accent); }
 .uv-tp-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
-body.uv-tools-hud.uv-hud-fixed .uv-tp :is(.uv-tp-foot button, select, input[type="text"], input[type="search"]):not(.mod-cta) { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
+body.uv-tools-hud.uv-hud-fixed .uv-tp :is(.uv-tp-foot button, select, input[type="text"], input[type="search"], textarea):not(.mod-cta) { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
 body.uv-tools-hud.uv-hud-fixed .uv-tp .uv-tp-foot button.mod-cta { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); }
 body.uv-tools-hud .uv-tp .clickable-icon { color: var(--uv-tp-muted); }
 

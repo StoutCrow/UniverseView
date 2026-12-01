@@ -7,12 +7,16 @@ import { addKinChildren, addKinPartner, addLinks, kinLines, parseNames } from ".
 import { PARENT_KINDS, PARTNER_KINDS, parseDetails, splitDetails } from "../index/ties";
 import { LinkList } from "./CreateEntityModal";
 import { tiePicker } from "./TieModal";
+import { lightTile, panelSection, panelTile } from "./toolpanel";
 
 export type RelativeKind = "parents" | "children" | "partners" | "siblings";
 
 /** Someone to add relatives to: a person with a note, or a relative with no note yet (a card marked "Not created yet"). */
 export type RelTarget = Entity | { key: string; name: string };
 const hasNote = (t: RelTarget): t is Entity => "file" in t;
+
+/** Each kind's tile picture. */
+const KIND_ICONS: Record<RelativeKind, string> = { parents: "users", children: "baby", partners: "heart", siblings: "users-round" };
 
 const KINDS: { id: RelativeKind; label: string; own: string; ghost: string }[] = [
 	{ id: "parents", label: "Parents", own: "Written on this person.", ghost: "Written as a family line (up to two parents)." },
@@ -77,12 +81,14 @@ export class AddRelativesModal extends Modal {
 
 	onOpen() {
 		this.containerEl.addClass("universeview-scope-host");
-		this.modalEl.addClass("universeview-scope");
+		this.modalEl.addClass("universeview-scope", "uv-tp", "uv-rel-modal");
+		this.titleEl.addClass("uv-tp-title");
 		this.titleEl.setText(`Add relatives of ${this.person.name}`);
 		const ghost = !hasNote(this.person);
 		// Two ways to add: Ghost (a name only, drawn as a "Not created yet" card) or Noted (a link to a person's note).
 		const modes = el("div", { cls: "uv-subtabs uv-rel-modes", attr: { role: "tablist" } }, this.contentEl);
-		const kinds = el("div", { cls: "uv-rel-kinds" }, this.contentEl);
+		const kinds = panelSection(this.contentEl, undefined, "pics");
+		kinds.addClass("uv-rel-kinds");
 		const note = el("p", { cls: "setting-item-description" }, this.contentEl);
 		// How they are tied, for parents and partners: the same two-step choice as the tie window (Parent, then Birth, Step…).
 		const howBox = el("div", { cls: "uv-rel-how" }, this.contentEl);
@@ -100,7 +106,7 @@ export class AddRelativesModal extends Modal {
 		const more = el("details", { cls: "uv-rel-more" }, this.contentEl);
 		el("summary", { text: "Add detail" }, more);
 		el("p", { cls: "setting-item-description", text: "Put brackets after a name for more: a gender (f or m), dates, and a note of your own in quotes. For example Carol (f, 1230 – 1290, \"the clever one\"). These are kept in a family line on the note, and the card shows them." }, more);
-		const buttons = el("div", { cls: "modal-button-container" }, this.contentEl);
+		const buttons = el("div", { cls: "modal-button-container uv-tp-foot" }, this.contentEl);
 		const ok = el("button", { cls: "mod-cta", text: "Add" }, buttons);
 		const again = el("button", { text: "Add and add more" }, buttons);
 		el("button", { text: "Cancel" }, buttons).addEventListener("click", () => this.close());
@@ -115,10 +121,7 @@ export class AddRelativesModal extends Modal {
 			});
 		}
 		const paint = () => {
-			for (const k of KINDS) {
-				chips[k.id].toggleClass("is-active", k.id === this.kind);
-				chips[k.id].setAttribute("aria-pressed", String(k.id === this.kind));
-			}
+			lightTile(kinds, chips[this.kind]);
 			for (const [id, tab] of Object.entries(modeTabs)) {
 				tab.toggleClass("is-on", id === this.mode);
 				tab.setAttribute("aria-selected", String(id === this.mode));
@@ -133,12 +136,15 @@ export class AddRelativesModal extends Modal {
 				: `No notes are made. ${ghost ? k?.ghost : k?.own} Each name shows in the tree as a card you can write up later.`);
 		};
 		for (const k of KINDS) {
-			chips[k.id] = el("button", { cls: "universeview-chip", text: k.label }, kinds);
-			chips[k.id].addEventListener("click", () => {
-				this.kind = k.id;
-				drawHow();
-				paint();
-				this.focusInput(area, picked);
+			chips[k.id] = panelTile(kinds, {
+				icon: KIND_ICONS[k.id],
+				label: k.label,
+				run: () => {
+					this.kind = k.id;
+					drawHow();
+					paint();
+					this.focusInput(area, picked);
+				},
 			});
 		}
 		drawHow();

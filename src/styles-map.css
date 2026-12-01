@@ -162,14 +162,14 @@
 /* ---- A realm picked on the map ---- */
 .universeview-territory.is-picked { filter: drop-shadow(0 0 6px var(--terr-color)); }
 .universeview-territory.is-picked:not(#uv-strong) { stroke-width: 3.5px; stroke-opacity: 1; fill-opacity: 0.38; }
-.uv-map-picked { position: absolute; left: 56px; top: 12px; z-index: 1000; min-width: 200px; max-width: min(340px, calc(100% - 80px)); padding: 8px 10px; border-radius: var(--uv-r-lg); background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-left: 4px solid var(--terr-color); box-shadow: var(--shadow-s); }
-.uv-map-picked-head { display: flex; align-items: center; gap: 6px; }
-.uv-map-picked-head strong { font-family: var(--universeview-font-display, inherit); }
-.uv-map-picked-head .clickable-icon { margin-left: auto; }
-.uv-map-picked-sub { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-top: 2px; }
-.uv-map-picked-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.uv-map-picked-actions button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; font-size: var(--font-ui-smaller); }
-.uv-map-picked-actions svg { width: 12px; height: 12px; }
+/* The picked realm: a shared tool panel (ui/toolpanel.ts), edged in the realm's colour like the territory editor. */
+.uv-map-picked.uv-tp { position: absolute; left: 56px; top: 12px; z-index: 1000; width: min(300px, calc(100% - 80px)); border-top: 3px solid var(--terr-color); --uv-tp-icon: color-mix(in srgb, var(--terr-color) 70%, currentColor); }
+.uv-map-picked .uv-tp-head { flex-wrap: wrap; row-gap: 0; }
+.uv-map-picked .uv-tp-sub { flex-basis: 100%; order: 3; padding-left: 20px; }
+.uv-map-picked .uv-tp-swatch { background: color-mix(in srgb, var(--terr-color) 35%, transparent); border-color: var(--terr-color); }
+.uv-map-picked-actions.uv-tp-grid.is-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.uv-map-picked-actions > button.uv-tp-tile { padding: 5px 8px; }
+.uv-map-picked-actions .uv-tp-icon svg { width: 16px; height: 16px; }
 
 /* ---- Realm statistics and shading ---- */
 .uv-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
@@ -188,10 +188,11 @@
 	.universeview-toolbar select, .universeview-toolbar input { min-height: 36px; }
 	.universeview-chip, .uv-lin-chip, .uv-quickadd-chip { min-height: 32px; }
 	.uv-today-row, .uv-tidy-row, .uv-names-row input { min-height: 34px; }
-	.universeview-map-banner button:not(.uv-tp-tile), .uv-map-picked-actions button, .uv-notice-actions button { min-height: 36px; padding: 0 12px; }
+	.universeview-map-banner button:not(.uv-tp-tile), .uv-notice-actions button { min-height: 36px; padding: 0 12px; }
+	.uv-map-picked-actions > button.uv-tp-tile { min-height: 40px; }
 	/* No hovering on a touch screen: the timer ring would never show anything useful. */
 	.universeview-hover-ring { display: none; }
-	.uv-map-picked { left: 8px; right: 8px; top: auto; bottom: 12px; max-width: none; }
+	.uv-map-picked.uv-tp { left: 8px; right: 8px; top: auto; bottom: 12px; width: auto; }
 }
 @media (max-width: 600px) {
 	.uv-today { padding: 12px; }
@@ -299,9 +300,8 @@ body.is-mobile .universeview-map-banner.has-actions { width: auto; max-width: no
 body.is-mobile .universeview-map-banner.has-actions:not(#uv-strong) { left: 8px; right: 8px; }
 body.is-mobile .universeview-map-banner.has-actions .universeview-banner-text { flex: 1 1 100%; }
 /* ---- Quick delete ---- */
-/* Delete sits apart at the far end, away from Edit. */
-.uv-map-picked-actions .uv-map-picked-delete { color: var(--color-red); margin-left: auto; }
-.uv-map-picked-actions .uv-map-picked-delete:hover { background: color-mix(in srgb, var(--color-red) 12%, var(--background-secondary)); }
+/* Delete is the picked-realm card's red tile (is-danger), last in its grid, away from Edit. */
+.uv-map-picked-actions .uv-map-picked-delete { order: 9; }
 .universeview-popup-actions .uv-popup-delete { margin-left: auto; padding: 0 8px; color: var(--text-muted); }
 .universeview-popup-actions .uv-popup-delete:hover { color: var(--color-red); background: color-mix(in srgb, var(--color-red) 12%, transparent); }
 .universeview-popup-actions .uv-popup-delete svg { width: 14px; height: 14px; }

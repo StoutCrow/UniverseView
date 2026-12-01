@@ -231,7 +231,7 @@ export function standardFields(parent: HTMLElement, c: TagChoice, onChange: (c: 
 		box.empty();
 		const what = el("div", { cls: "uv-std-nature" }, box);
 		const opt = (id: "realm" | "region", ic: string, title: string, desc: string) => {
-			const b = el("button", { cls: "uv-std-card" + (c.nature === id ? " is-active" : "") }, what);
+			const b = el("button", { cls: "uv-std-card" + (c.nature === id ? " is-active" : ""), attr: { title: desc } }, what);
 			icon(el("span", { cls: "uv-std-card-icon" }, b), ic);
 			el("strong", { text: title }, b);
 			el("span", { text: desc }, b);

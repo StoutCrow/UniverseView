@@ -675,27 +675,14 @@ button.universeview-ov-tile {
 	width: 100%;
 	margin-bottom: var(--size-4-2);
 }
-.uv-charge-grid {
-	display: grid;
+/* Tiles are the shared tool-panel tiles (ui/toolpanel.ts); only the column width and the picture size are the picker's own. */
+.uv-charge-grid.uv-tp-grid {
 	grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-	gap: var(--size-4-2);
 	max-height: 55vh;
 	margin-top: var(--size-4-2);
 	overflow-y: auto;
 }
-.uv-charge-tile {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 2px;
-	height: auto;
-	padding: var(--size-4-1);
-	font-size: var(--font-ui-smaller);
-	text-align: center;
-	white-space: normal;
-	box-shadow: none;
-}
-.uv-charge-tile img {
+.uv-charge-grid .uv-tp-icon img {
 	width: 56px;
 	height: 56px;
 }
@@ -1911,10 +1898,9 @@ textarea.universeview-mono {
 	transition: none;
 	user-select: none;
 }
-.uv-rel-kinds {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
+/* The kinds are shared tool-panel tiles (ui/toolpanel.ts), four across. */
+.uv-rel-kinds.uv-tp-grid.is-pics {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	margin-bottom: 8px;
 }
 .uv-rel-names {

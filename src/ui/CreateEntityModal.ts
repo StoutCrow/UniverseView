@@ -320,8 +320,9 @@ export class CreateEntityModal extends Modal {
 	}
 
 	onOpen() {
-		this.modalEl.addClass("universeview-create-modal", "universeview-scope");
-		this.containerEl.addClass("universeview-create-anchor");
+		this.modalEl.addClass("universeview-create-modal", "universeview-scope", "uv-tp");
+		this.containerEl.addClass("universeview-create-anchor", "universeview-scope-host");
+		this.titleEl.addClass("uv-tp-title");
 		this.titleEl.setText("New note");
 		const { contentEl } = this;
 		const types = el("div", { cls: "universeview-type-switch" }, contentEl);
@@ -393,7 +394,7 @@ export class CreateEntityModal extends Modal {
 			this.setName(rest ? rest.base : the[1]);
 		});
 		this.fieldsEl = el("div", { cls: "universeview-create-fields" }, contentEl);
-		const footer = el("div", { cls: "modal-button-container" }, contentEl);
+		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
 		const folderWrap = el("div", { cls: "universeview-create-folder" }, footer);
 		const fi = el("span", {}, folderWrap);
 		icon(fi, "folder");

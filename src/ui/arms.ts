@@ -13,7 +13,7 @@ import { chargeCredit, isCharge, normalizeCoa, renderCoa } from "../armoria/rend
 import { generate, sizeFor } from "../armoria/generate";
 import { chargeAt, copyCentre, fromShield, placesOf, toShield } from "../armoria/forge";
 import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./armsexport";
-import { panelTile } from "./toolpanel";
+import { panelSection, panelTile } from "./toolpanel";
 import { emblemStyle, onEmblemStyle } from "../armoria/themes";
 import { allDocuments } from "./windows";
 
@@ -360,20 +360,24 @@ class ChargePickModal extends Modal {
 		const bar = el("div", { cls: "uv-charge-cats" }, this.contentEl);
 		const search = el("input", { cls: "uv-charge-search", attr: { type: "search", placeholder: "Find a charge…" } }, bar);
 		const tabs = el("div", { cls: "uv-subtabs" }, this.contentEl);
-		const grid = el("div", { cls: "uv-charge-grid" }, this.contentEl);
+		const grid = panelSection(this.contentEl, undefined, "pics");
+		grid.addClass("uv-charge-grid");
 		const credit = el("div", { cls: "uv-charge-credit", text: "Pictures from Armoria, each under its own licence (shown on hover)." }, this.contentEl);
 		const show = (names: string[]) => {
 			grid.empty();
 			for (const n of names.filter(isCharge)) {
 				const line = creditLine(n);
-				const b = el("button", { cls: "uv-charge-tile", attr: { title: line, "aria-label": nameLabel(n) } }, grid);
-				el("img", { attr: { src: armsUrl({ t1: "argent", shield: "heater", charges: [{ charge: n, t: "gules", p: "e", size: 1.5 }] }, false), alt: "", loading: "lazy" } }, b);
-				el("span", { text: nameLabel(n) }, b);
-				b.addEventListener("mouseenter", () => credit.setText(line));
-				b.addEventListener("click", () => {
-					this.onPick(n);
-					this.close();
+				const b = panelTile(grid, {
+					label: nameLabel(n),
+					tip: `${nameLabel(n)}: ${line}`,
+					cls: "uv-charge-tile",
+					picture: (box) => void el("img", { attr: { src: armsUrl({ t1: "argent", shield: "heater", charges: [{ charge: n, t: "gules", p: "e", size: 1.5 }] }, false), alt: "", loading: "lazy" } }, box),
+					run: () => {
+						this.onPick(n);
+						this.close();
+					},
 				});
+				b.addEventListener("mouseenter", () => credit.setText(line));
 			}
 		};
 		const open = (c: string) => {

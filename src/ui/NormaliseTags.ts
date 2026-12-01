@@ -120,7 +120,9 @@ export class NormaliseTagsModal extends Modal {
 
 	onOpen() {
 		const { plugin } = this;
-		this.modalEl.addClass("universeview-detect-modal", "universeview-scope");
+		this.containerEl.addClass("universeview-scope-host");
+		this.modalEl.addClass("universeview-detect-modal", "universeview-scope", "uv-tp");
+		this.titleEl.addClass("uv-tp-title");
 		this.titleEl.setText(this.scheme ? "Fix kinds and tags" : "Normalise all tags");
 		if (this.scheme) {
 			this.rows = schemeMigrations(plugin).map(({ entity, fix }) => ({ entity, fix, off: new Set<string>() }));
@@ -146,7 +148,7 @@ export class NormaliseTagsModal extends Modal {
 		const list = el("div", { cls: "universeview-detect-list" }, contentEl);
 		if (!this.rows.length) el("div", { cls: "universeview-detect-empty", text: "Every note already follows your tags." }, list);
 		for (const row of this.rows) this.row(list, row);
-		const footer = el("div", { cls: "modal-button-container" }, contentEl);
+		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
 		this.countEl = el("span", { cls: "universeview-detect-count" }, footer);
 		el("button", { text: "Cancel" }, footer).addEventListener("click", () => this.close());
 		this.applyBtn = el("button", { cls: "mod-cta", text: "Apply" }, footer);

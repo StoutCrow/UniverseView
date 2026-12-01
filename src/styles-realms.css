@@ -244,6 +244,15 @@ button.uv-std-chip.is-more, button.uv-std-chip.is-add { border-style: dashed; }
 .uv-std-now { font-size: var(--font-ui-smaller); font-family: var(--font-monospace); color: var(--text-muted); margin: 3px 0; }
 .uv-std-inline { display: flex; gap: 6px; flex-wrap: wrap; }
 .uv-std-inline select { font-size: var(--font-ui-smaller); height: 26px; }
+/* In the Quick creator: the same fields, compact like its other sections (labels above boxes, side by side, no long descriptions). */
+.uv-create-land .uv-std { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
+.uv-create-land .uv-std > :is(.uv-std-nature, .uv-std-rank, .uv-std-chip-head, .uv-std-chips, .uv-std-tags) { grid-column: 1 / -1; }
+.uv-create-land .uv-std > .setting-item { flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 0; border: 0; }
+.uv-create-land .uv-std > .setting-item .setting-item-control { justify-content: stretch; }
+.uv-create-land .uv-std > .setting-item select { width: 100%; }
+.uv-create-land .uv-std .setting-item-description,
+.uv-create-land .uv-std-card span:last-child { display: none; }
+.uv-create-land .uv-std-card { flex-direction: row; align-items: center; gap: 6px; padding: 6px 8px; }
 
 /* ---- Lineage of groups: chart, legend, lanes, side panel ---- */
 .universeview-lineage.uv-lin { display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; background: var(--universeview-surface, var(--background-primary)); }
