@@ -580,10 +580,11 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 	const dupes = findDuplicates([ent("a", "Henry Tudor", "person"), ent("b", "Sir Henry Tudor", "person"), ent("c", "Henry", "person"), ent("d", "Greenwich", "place"), ent("e", "Grenwich", "place"), ent("f", "Henry Tudor", "place")]);
 	eq(dupes.map((p) => `${p.a.key}${p.b.key}`), ["ab", "de", "ac", "bc"].filter((x) => dupes.some((p) => `${p.a.key}${p.b.key}` === x)), "duplicates found by name");
 	eq(dupes[0].reason, "Same name", "duplicates: exact name first");
+	eq(dupes.some((p) => p.a.key === "d" && p.b.key === "e"), true, "duplicates: a place spelt a letter differently");
 	eq(dupes.some((p) => p.a.type !== p.b.type), false, "duplicates only within a type");
 	eq(normName("The King Henry, Tudor"), "henry tudor", "normalised names");
 	eq(mergeFrontmatter({ type: "person", parents: ["[[A]]"], born: 1 }, { parents: ["[[A]]", "[[B]]"], born: 2, summary: "x" }), { type: "person", parents: ["[[A]]", "[[B]]"], born: 1, summary: "x" }, "merge keeps the keeper's values and joins lists");
-	eq(relink("See [[Henry]] and [[People/Henry|him]] and [[Henry#Youth]] but not [[Henrietta]]", "Henry", "Henry Tudor"), "See [[Henry Tudor]] and [[Henry Tudor|him]] and [[Henry Tudor#Youth]] but not [[Henrietta]]", "relink keeps aliases and headings");
+	eq(relink("See [[Henry]] and [[People/Henry|him]] and [[Henry#Youth]] but not [[Henry VIII]]", "Henry", "Henry Tudor"), "See [[Henry Tudor]] and [[Henry Tudor|him]] and [[Henry Tudor#Youth]] but not [[Henry VIII]]", "relink keeps aliases and headings");
 	const dd = (s: string) => parseDate(s, g)!;
 	const person = { path: "Henry.md", name: "Henry VIII", type: "person" as const, start: dd("1491-06-28"), end: dd("1547-01-28") };
 	const c1 = findContradictions(person, "Henry was born in 1495 at Greenwich. His father was born in 1457.", (s) => parseDate(s, g), () => undefined, (x) => formatDate(x, g));

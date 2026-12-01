@@ -447,6 +447,11 @@ export class HubView extends ItemView {
 		if (Object.keys(state).length) await pane?.view?.setState(state, { history: false });
 	}
 
+	/** The view on the open tab, if that tab is a view. */
+	shownView(): UniverseViewBase | undefined {
+		return this.activePane()?.view;
+	}
+
 	// Links that reach into a view once it's open (focus a place, start drawing) go on to the view showing here.
 	private hosted(): Record<string, ((...args: unknown[]) => unknown) | undefined> | undefined {
 		return this.activePane()?.view as unknown as Record<string, ((...args: unknown[]) => unknown) | undefined> | undefined;

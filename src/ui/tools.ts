@@ -84,7 +84,7 @@ export const OLD_TOOL_IDS: string[] = [
 ];
 
 /** The settings page each type's Tools page links to. */
-export const SETTINGS_FOR: Record<keyof typeof TYPE_TOOLS, string> = { home: "appearance", people: "notes", groups: "maps", places: "maps", time: "time", library: "notes" };
+export const SETTINGS_FOR: Record<keyof typeof TYPE_TOOLS, string> = { home: "appearance", people: "notes", groups: "realms", places: "maps", time: "time", library: "notes" };
 
 /** A type's tools whose module is on; those made for `viewType` first, the rest in list order. */
 export function toolsFor(section: string, isOn: (module: string) => boolean, viewType?: string): ToolEntry[] {

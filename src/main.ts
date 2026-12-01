@@ -2253,7 +2253,11 @@ export default class UniverseViewPlugin extends Plugin {
 			name: "Add relatives by name",
 			icon: "users-round",
 			callback: () => {
-				const e = this.activeEntity();
+				// From the family tree (its own tab or the dashboard's), the person at its centre; else the current note.
+				const active = this.app.workspace.getActiveViewOfType(ItemView);
+				const shown = active instanceof HubView ? active.shownView() : active;
+				const root = shown?.getViewType() === VIEW_FAMILY ? (shown.getState() as { options?: { root?: string } }).options?.root : undefined;
+				const e = (root ? this.index.get(root) : undefined) ?? this.activeEntity();
 				if (e?.type === "person") return new AddRelativesModal(this, e).open();
 				new EntityPickerModal(this, ["person"], (p) => {
 					const person = this.index.get(p.key);
