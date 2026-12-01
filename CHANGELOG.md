@@ -4,7 +4,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **Which versions are out**: every version with a date is published on GitHub. A version marked *internal build* or *development build* is installed for testing and not released yet; planned versions are not listed here.
 
-**The eras**: versions 1 to 4 built the plugin itself (the index, the views, the editors). The 5 line is for seeing and growing a world you already have: visualisation, with smaller everyday features added along the way, for a long time. The 6 line will be about looks and about making a world from nothing (a blank map, generated places and names, starter worlds).
+**The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles and themes together, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
 ## 5.1.0 — internal build, ready to publish, not released yet
 
