@@ -14,8 +14,11 @@ param(
 	[string]$Branch = "main",
 	[string[]]$DevVersions = @(),
 	[string[]]$RetagToTip = @(),
-	[switch]$PrefixAll
+	[switch]$PrefixAll,
+	[switch]$TitleOnly
 )
+# -TitleOnly (with -PrefixAll): every commit's title becomes just "UV x.y.z" (x.y.z taken from the "UV x.y.z: " it
+# already has, else the first version that contains it); what the old title said moves into the commit body.
 # -PrefixAll: every other commit gets "UV x.y.z: " in front of its title, x.y.z being the first version that
 # contains it, so no commit title goes unlabelled. Safe to run again on history that is already rewritten.
 $ErrorActionPreference = "Stop"
@@ -84,11 +87,18 @@ if ($PrefixAll) {
 		foreach ($h in (git rev-list $tg)) {
 			if ($assigned.ContainsKey($h)) { continue }
 			$assigned[$h] = $tg
-			if (-not $titles.ContainsKey($h) -and $titleOf[$h] -notmatch '^UV ') { $map.Add("$h`tP`tUV ${tg}: ") }
 		}
 	}
 	foreach ($h in $titleOf.Keys) {
-		if (-not $assigned.ContainsKey($h) -and -not $titles.ContainsKey($h) -and $titleOf[$h] -notmatch '^UV ') { $map.Add("$h`tP`tUV $($sorted[-1]): ") }
+		if ($titles.ContainsKey($h) -or $titleOf[$h] -match '^UV \d+\.\d+\.\d+$') { continue }
+		$ver = if ($assigned.ContainsKey($h)) { $assigned[$h] } else { $sorted[-1] }
+		if ($TitleOnly) {
+			$own = [regex]::Match($titleOf[$h], '^UV (\d+\.\d+\.\d+)')
+			if ($own.Success) { $ver = $own.Groups[1].Value }
+			$map.Add("$h`tT`tUV $ver")
+		} elseif ($titleOf[$h] -notmatch '^UV ') {
+			$map.Add("$h`tP`tUV ${ver}: ")
+		}
 	}
 }
 Set-Content -Path (Join-Path $copy ".git\retitle-map.txt") -Value $map -Encoding ascii
@@ -113,6 +123,21 @@ if [ "$mode" = "R" ]; then
   printf "%s\n\n%s\n" "$t" "$old"
 elif [ "$mode" = "P" ]; then
   sed "1s/^/$t/"
+elif [ "$mode" = "T" ]; then
+  msg=$(cat)
+  first=$(printf '%s\n' "$msg" | head -n1)
+  rest=$(printf '%s\n' "$msg" | tail -n +2)
+  case "$first" in
+    "UV "*": "*) detail="${first#*: }" ;;
+    "UV "*"(preparation)") detail="" ;;
+    "UV "*"development build") detail="" ;;
+    *) detail="$first" ;;
+  esac
+  if [ -n "$detail" ]; then
+    printf "%s\n\n%s\n%s\n" "$t" "$detail" "$rest"
+  else
+    printf "%s\n%s\n" "$t" "$rest"
+  fi
 else
   cat
 fi
@@ -142,7 +167,8 @@ if ($before["branch:$Branch"] -ne (git rev-parse "$Branch^{tree}")) { "TREE CHAN
 Set-Content -Path (Join-Path $Work "tag-map.tsv") -Value $lines -Encoding ascii
 $still = git log --format=%s $Branch | Where-Object { $_ -match '^(UniverseView \d|Release \d|Version \d)' }
 $unlabelled = @(git log --format=%s $Branch | Where-Object { $_ -notmatch '^UV ' })
-"tags checked: $((git tag | Measure-Object).Count); trees changed: $bad; old-style version titles left: $(($still | Measure-Object).Count); titles not starting with UV: $($unlabelled.Count)"
+$notExact = @(git log --format=%s $Branch | Where-Object { $_ -notmatch '^UV \d+\.\d+\.\d+$' })
+"tags checked: $((git tag | Measure-Object).Count); trees changed: $bad; old-style version titles left: $(($still | Measure-Object).Count); titles not starting with UV: $($unlabelled.Count); titles not exactly UV x.y.z: $($notExact.Count)"
 Pop-Location
 "copy: $copy   tag map: $(Join-Path $Work 'tag-map.tsv')"
 if ($bad) { exit 1 }
