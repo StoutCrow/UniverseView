@@ -4,6 +4,7 @@ import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds } from "../src/import/quickadd";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
+import { fillShared, linkTreeState, seedShared, sharedKey, treeStateOf } from "../src/ui/treestate";
 import { journeyOf, whereAt } from "../src/index/journey";
 import { findColourAreas } from "../src/render/colours";
 import { kindFix, knownKindWords } from "../src/index/kindcheck";
@@ -2342,6 +2343,27 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(rankRealms([{ key: "X.md", stats: s(10, undefined, 2500) }], "area")[0].value, 2500, "ranking: land in km² when the map has a scale");
 	eq([sampleDays([1, 2, 3], 5), sampleDays([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 3), sampleDays([], 4)], [[1, 2, 3], [0, 50, 100], []], "ranking over time: days sampled evenly, ends kept");
 	eq([sparkPath([0, 5, 10], 10, 20, 11), sparkPath([3], 10, 20, 11), sparkPath([1, 2], 0, 20, 11)], ["M0.0,10.5L10.0,5.5L20.0,0.5", "", ""], "ranking over time: a share's line, bottom to top");
+}
+{
+	// The Library and the Files panel share open folders, search, filters and the picked row; the rest stays each view's own.
+	const owner = {};
+	const shared = treeStateOf(owner);
+	eq(treeStateOf(owner) === shared && treeStateOf({}) !== shared, true, "tree state: one per plugin");
+	const library = linkTreeState({ expanded: [] as string[], search: "", onlyNotes: true } as { expanded: string[]; search: string; onlyNotes: boolean; typeFilter?: string }, shared);
+	const panel = linkTreeState({ expanded: [] as string[], search: "", onlyNotes: false } as { expanded: string[]; search: string; onlyNotes: boolean; typeFilter?: string }, shared);
+	const before = sharedKey(shared);
+	library.expanded = ["Tudors"];
+	panel.search = "anne";
+	panel.typeFilter = "person";
+	eq([panel.expanded, library.search, library.typeFilter, library.onlyNotes, panel.onlyNotes], [["Tudors"], "anne", "person", true, false], "tree state: folders, search and filter shown in both, own settings kept apart");
+	eq(sharedKey(shared) !== before && JSON.parse(JSON.stringify(panel)).search === "anne", true, "tree state: a change is noticed, and still saves with the view");
+	// Only the first saved layout seeds; a short link state always applies.
+	const fresh = treeStateOf({});
+	seedShared(fresh, { expanded: ["A"], search: "x" });
+	seedShared(fresh, { expanded: ["B"], search: "y" });
+	eq([fresh.expanded, fresh.search], [["A"], "x"], "tree state: the first saved layout wins");
+	fillShared(fresh, { selected: "A/n.md", isFolder: false });
+	eq([fresh.selected, fresh.isFolder, fresh.expanded], ["A/n.md", false, ["A"]], "tree state: a link's pick applies without touching the rest");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

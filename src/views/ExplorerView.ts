@@ -30,6 +30,7 @@ import { asText } from "../index/text";
 import { kindLabel } from "../index/reader";
 import { KindSuggest, kindsFor } from "../ui/kindpicker";
 import { FileTree, TREE_OPTIONS_CHANGED, folderViews, plural, treeOptionEntries, type TreeState } from "../ui/filetree";
+import { TREE_SHARED_CHANGED, fillShared, linkTreeState, ownPart, seedShared, sharedKey, treeStateOf } from "../ui/treestate";
 import { optionsButton } from "../render/optionsmenu";
 
 export const VIEW_EXPLORER = "chronicle-explorer";
@@ -102,7 +103,15 @@ export class ExplorerView extends UniverseViewBase {
 
 	async setState(state: unknown, result: ViewStateResult) {
 		const s = state as { explorer?: Partial<ExplorerState>; select?: string; isFolder?: boolean } | undefined;
-		if (s?.explorer) this.state = { ...this.state, ...s.explorer };
+		if (s?.explorer) {
+			// Open folders, search, filters and the picked row are shared with the other tree view.
+			const shared = treeStateOf(this.plugin);
+			// A whole saved state (it has the folder list) only seeds the first view; a short one (a link asking to show a folder) always applies.
+			if (Array.isArray(s.explorer.expanded)) seedShared(shared, s.explorer);
+			else fillShared(shared, s.explorer);
+			this.state = { ...ownPart(this.state), ...ownPart(s.explorer) } as ExplorerState;
+			this.link();
+		}
 		if (s?.select) this.select(s.select, !!s.isFolder, false);
 		if (this.isBuilt) this.renderAll();
 		await super.setState(state, result);
@@ -110,6 +119,7 @@ export class ExplorerView extends UniverseViewBase {
 
 	protected build() {
 		this.contentEl.addClass("universeview-explorer-view");
+		this.link();
 		if (this.panel) this.contentEl.addClass("uv-files-view");
 		this.fillToolbar();
 		const root = el("div", { cls: "universeview-dash" + (this.panel ? " uv-files" : "") }, this.body);
@@ -117,7 +127,7 @@ export class ExplorerView extends UniverseViewBase {
 		const main = (this.mainEl = el("div", { cls: "universeview-dash-main" }, root));
 		this.treeEl = el("div", { cls: "universeview-dash-tree" }, main);
 		const head = el("div", { cls: "universeview-dash-tree-head" }, this.treeEl);
-		this.searchBox(head, this.state.search, "Find a note or folder…", (v) => {
+		this.searchInput = this.searchBox(head, this.state.search, "Find a note or folder…", (v) => {
 			this.state.search = v;
 			this.tree.render();
 			this.save();
@@ -167,6 +177,17 @@ export class ExplorerView extends UniverseViewBase {
 		}));
 		this.registerEvent(this.app.workspace.on("universeview:history-changed" as "quit", () => this.syncUndo()));
 		this.registerEvent(this.app.workspace.on(TREE_OPTIONS_CHANGED as "quit", () => this.tree.render()));
+		// The other tree view (Library or Files panel) changed folders, search or filters.
+		this.registerEvent(this.app.workspace.on(TREE_SHARED_CHANGED as "quit", () => {
+			const key = sharedKey(treeStateOf(this.plugin));
+			if (key === this.seenShared) return;
+			this.seenShared = key;
+			if (this.searchInput && this.searchInput.value !== this.state.search) this.searchInput.value = this.state.search;
+			this.renderStats();
+			this.tree.render();
+			// The page beside the tree changes only when the picked row did, so typing in it isn't interrupted.
+			if (this.shownPick !== `${this.state.selected ?? ""}|${!!this.state.isFolder}`) this.renderDetail();
+		}));
 		this.registerEvent(this.app.vault.on("rename", (f, old) => this.tree.followRename(f.path, old)));
 		// Tree alone: it follows the open note, however it was opened.
 		this.registerEvent(this.app.workspace.on("file-open", (f: TFile | null) => {
@@ -233,6 +254,21 @@ export class ExplorerView extends UniverseViewBase {
 
 	private save() {
 		this.app.workspace.requestSaveLayout();
+		// Tell the other tree view if open folders, search, filters or the picked row changed.
+		const key = sharedKey(treeStateOf(this.plugin));
+		if (key !== this.seenShared) {
+			this.seenShared = key;
+			this.app.workspace.trigger(TREE_SHARED_CHANGED);
+		}
+	}
+
+	private searchInput?: HTMLInputElement;
+	private seenShared = "";
+	private shownPick = "";
+
+	/** Open folders, search, filters and the picked row live in one object shared with the other tree view. */
+	private link() {
+		this.state = linkTreeState(this.state, treeStateOf(this.plugin));
 	}
 
 	private renderAll() {
@@ -393,6 +429,7 @@ export class ExplorerView extends UniverseViewBase {
 		const scroll = box.scrollTop;
 		box.empty();
 		const sel = this.state.selected;
+		this.shownPick = `${sel ?? ""}|${!!this.state.isFolder}`;
 		if (!sel) this.renderHome(box);
 		else if (this.state.isFolder) this.renderFolder(box, sel);
 		else this.renderNote(box, sel);
