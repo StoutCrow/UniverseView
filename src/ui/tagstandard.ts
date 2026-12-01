@@ -5,6 +5,8 @@ import type { Entity, EntityType } from "../types";
 import { TYPE_WORDS, factTag, kindTag, parseTag } from "../index/tagscheme";
 import { DEFAULT_REGION_WORDS, REGION_SIZE_OFFSET, REGION_TIER_LABELS, SIZE, chainOf, regionLevelOf, tierLabel, tierName, tierRenamed, tierWords, tierWordsWith } from "../index/realms";
 import { el, glyph, icon } from "../render/common";
+import { tileSet } from "./tileset";
+import { regionLevelChoices, sizeChoices } from "./tilechoices";
 import { LAND_FORMS, PLACE_ROLES, PLACE_STATUSES, STATUS_ICONS, SETTLEMENT_LADDER, defaultRoles, defaultStatuses, type PlaceTrait, normaliseKind, resolvePlace, usualSize } from "../index/placekinds";
 
 /**
@@ -209,6 +211,12 @@ export function restandardise(plugin: UniverseViewPlugin, tags: string[], c: Tag
 	return out.filter((t, i) => out.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i);
 }
 
+/** One question as a row of tiles, the chosen one lit: `[value, label, tooltip]` each. Calls back with the picked value. */
+function choiceTiles(parent: HTMLElement, title: string, desc: string | undefined, options: [string, string, string][], current: string, pick: (v: string) => void) {
+	const wrap = el("div", { cls: "uv-std-choice" }, parent);
+	el("div", { cls: "uv-std-choice-label", text: title, attr: desc ? { title: desc } : {} }, wrap);
+	tileSet(wrap, options, current, pick, { label: title });
+}
 /**
  * The three questions, with what they mean: ruled land or geography, which tier (or landform),
  * and how big. Calls back with each change.
@@ -245,62 +253,43 @@ export function standardFields(parent: HTMLElement, c: TagChoice, onChange: (c: 
 		opt("realm", "crown", "Ruled land (a title)", "A kingdom, duchy, county or city. Someone holds it, and it answers to the title above it.");
 		opt("region", "mountain", "Geography (a region)", "A continent, sub-continent, island or forest. Nobody rules it; realms lie in it.");
 		if (c.nature === "realm") {
-			new Setting(box).setName("Tier").setDesc("Its rank among titles: what it rules and answers to.").addDropdown((d) => {
-				for (const [v, label] of realmTiers()) d.addOption(v, label);
-				d.setValue(c.tier).onChange((v) => {
-					c.tier = v;
-					onChange(c);
-					draw();
-				});
+			choiceTiles(box, "Tier", "Its rank among titles: what it rules and answers to.", realmTiers().map(([v, label, tag]) => [v, label, tag ? `${label} (#${tag})` : label]), c.tier, (v) => {
+				c.tier = v;
+				onChange(c);
+				draw();
 			});
 			if (c.tier === "6" && kinds) {
-				new Setting(box).setName("Kind of settlement").addDropdown((d) => {
-					for (const k of SETTLEMENT_KINDS) d.addOption(k, k);
-					d.setValue(c.settlement).onChange((v) => {
-						c.settlement = v;
-						// A village is usually small, a city large: the size is offered, never forced.
-						if (!c.size) c.size = cap1(usualSize(v) ?? "");
-						onChange(c);
-						draw();
-					});
+				choiceTiles(box, "Kind of settlement", undefined, SETTLEMENT_KINDS.map((k) => [k, k, k]), c.settlement, (v) => {
+					c.settlement = v;
+					// A village is usually small, a city large: the size is offered, never forced.
+					if (!c.size) c.size = cap1(usualSize(v) ?? "");
+					onChange(c);
+					draw();
 				});
 			}
 		} else if (kinds) {
-			new Setting(box).setName("Landform").setDesc("Optional: what kind of land it is.").addDropdown((d) => {
-				for (const l of LANDFORMS) d.addOption(l, l || "Just a region");
-				d.setValue(c.landform).onChange((v) => {
-					c.landform = v;
-					if (v === "Continent" && !c.size) c.size = "Gigantic";
-					onChange(c);
-					draw();
-				});
+			choiceTiles(box, "Landform", "Optional: what kind of land it is.", LANDFORMS.map((l) => [l, l || "Just a region", l || "Just a region"]), c.landform, (v) => {
+				c.landform = v;
+				if (v === "Continent" && !c.size) c.size = "Gigantic";
+				onChange(c);
+				draw();
 			});
 		}
 		// A region has levels too: a continent holds sub-continents, which hold regions, and so on down to a spot.
 		if (c.nature === "region" && !c.landform) {
-			new Setting(box).setName("Level").setDesc("Where it sits among regions, largest first.").addDropdown((d) => {
-				d.addOption("", "Not set");
-				for (let i = 1; i <= 6; i++) d.addOption(String(i), `${i}. ${REGION_TIER_LABELS[i]}`);
-				d.setValue(c.level ?? "").onChange((v) => {
-					c.level = v;
-					onChange(c);
-					draw();
-				});
+			choiceTiles(box, "Level", "Where it sits among regions, largest first.", regionLevelChoices(), c.level ?? "", (v) => {
+				c.level = v;
+				onChange(c);
+				draw();
 			});
 		}
 		// Sizes are named for the kind of thing they size: a large duchy and a large county are different things.
 		const noun = (c.nature === "region" ? REGION_TIER_LABELS[Number(c.level)] || c.landform || "region" : c.tier === "6" ? c.settlement || "settlement" : tierName(Number(c.tier))).toLowerCase();
-		new Setting(box)
-			.setName("Size")
-			.setDesc(c.nature === "region" ? "How big it is beside regions of the same level." : "How big it is beside titles of the same tier.")
-			.addDropdown((d) => {
-				for (const [v] of SIZES) d.addOption(v, v ? `${v} ${noun}` : "No size");
-				d.setValue(c.size).onChange((v) => {
-					c.size = v;
-					onChange(c);
-					draw();
-				});
-			});
+		choiceTiles(box, "Size", c.nature === "region" ? "How big it is beside regions of the same level." : "How big it is beside titles of the same tier.", sizeChoices(SIZES.map((s) => s[0]), noun), c.size, (v) => {
+			c.size = v;
+			onChange(c);
+			draw();
+		});
 		// What that makes of its rank, in one line: lower is bigger, and the tree and map order by it.
 		const rank = rankOfChoice(c);
 		el("div", { cls: "uv-std-rank", text: rank === undefined ? "Rank: not set (give it a level)." : `Rank ${Math.round(rank * 10) / 10}: ${c.size ? `${c.size} ` : ""}${noun}. Lower ranks are bigger.` }, box);

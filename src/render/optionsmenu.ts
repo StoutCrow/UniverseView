@@ -1,4 +1,5 @@
 import { el, helpTip, icon } from "./common";
+import { tileSet } from "../ui/tileset";
 
 /** What each option does, behind a "?" in the panel, for options a view gives no hint of its own. */
 const OPTION_HELP: Record<string, string> = {
@@ -47,7 +48,7 @@ const OPTION_HELP: Record<string, string> = {
 export type OptionEntry =
 	| { type: "heading"; label: string }
 	| { type: "toggle"; label: string; get: () => boolean; set: (v: boolean) => void; hint?: string }
-	| { type: "choice"; label: string; options: [string, string][]; get: () => string; set: (v: string) => void; hint?: string }
+	| { type: "choice"; label: string; options: [string, string][]; get: () => string; set: (v: string) => void; hint?: string; /** Tiles in place of a dropdown (a few short choices). */ tiles?: boolean }
 	| { type: "action"; label: string; icon?: string; run: () => void };
 
 let open: { close: () => void } | undefined;
@@ -91,7 +92,8 @@ export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[],
 				});
 				continue;
 			}
-			const row = el("label", { cls: "uv-options-row" }, pop);
+			const asTiles = e.type === "choice" && !!e.tiles;
+			const row = el(asTiles ? "div" : "label", { cls: "uv-options-row" + (asTiles ? " is-tiles" : "") }, pop);
 			const name = el("span", { cls: "uv-options-label", text: e.label }, row);
 			const help = e.hint ?? OPTION_HELP[e.label];
 			if (help) helpTip(name, help);
@@ -99,6 +101,8 @@ export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[],
 				const box = el("input", { cls: "uv-options-check", attr: { type: "checkbox" } }, row);
 				box.checked = e.get();
 				box.addEventListener("change", () => e.set(box.checked));
+			} else if (e.tiles) {
+				tileSet(row, e.options.map(([v, text]) => [v, text]), e.get(), e.set, { label: e.label });
 			} else {
 				const sel = el("select", { cls: "dropdown universeview-select" }, row);
 				for (const [v, text] of e.options) el("option", { text, attr: { value: v } }, sel);

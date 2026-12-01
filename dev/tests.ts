@@ -1,4 +1,8 @@
 import { societySpec } from "../src/index/societies";
+import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
+import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
+import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
+import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
 import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
@@ -2400,6 +2404,16 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([fresh.expanded, fresh.search], [["A"], "x"], "tree state: the first saved layout wins");
 	fillShared(fresh, { selected: "A/n.md", isFolder: false });
 	eq([fresh.selected, fresh.isFolder, fresh.expanded], ["A/n.md", false, ["A"]], "tree state: a link's pick applies without touching the rest");
+}
+// W3a: tag standard questions and the Languages styles as tiles.
+{
+	const sizes = sizeChoices(["", "Gigantic", "Enormous", "Huge", "Large", "Medium", "Small", "Tiny"], "duchy");
+	eq([sizes.length, sizes[0], sizes[4]], [8, ["", "No size", "No size"], ["Large", "Large", "Large duchy"]], "tiles: sizes are the tag words, the sized thing in the tooltip");
+	const levels = regionLevelChoices();
+	eq([levels.length, levels[0][0], levels[1][0], levels[6][0]], [7, "", "1", "6"], "tiles: region levels are Not set, then 1 to 6");
+	const split = splitBases(["Elven", "German", "Orc", "Levantine"]);
+	eq([split.real, split.fantasy], [[[1, "German"], [3, "Levantine"]], [[0, "Elven"], [2, "Orc"]]], "languages: name lists split into real-world and fantasy");
+	eq([styleId(null), styleId({ kind: "invented", seed: 3 }), styleId({ kind: "list", base: 4 }), styleFromId("list:4", 1), styleFromId("invented", 9), styleFromId("", 1)], ["", "invented", "list:4", { kind: "list", base: 4 }, { kind: "invented", seed: 9 }, null], "languages: a style tile's id reads back as the style");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
