@@ -93,3 +93,9 @@ export function toolsFor(section: string, isOn: (module: string) => boolean, vie
 	if (!viewType) return list;
 	return [...list.filter((t) => t.views?.includes(viewType)), ...list.filter((t) => !t.views?.includes(viewType))];
 }
+
+/** Big tabs in their saved order: ids no longer there (the old Tools tab) dropped, new ones added at the end. */
+export function orderSections(order: string[] | undefined, ids: string[]): string[] {
+	const saved = (order ?? []).filter((id, i, all) => ids.includes(id) && all.indexOf(id) === i);
+	return [...saved, ...ids.filter((id) => !saved.includes(id))];
+}

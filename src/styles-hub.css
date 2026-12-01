@@ -267,47 +267,15 @@ button.uv-hub-tab.is-active {
 	color: var(--text-muted);
 }
 
-/* ---- Tool cards and module switches ---- */
-.uv-hub-actions,
+/* ---- A type tab's Tools page (ui/toolspage.ts): tool-panel tiles, wider on a page ---- */
+.uv-tools-page { display: flex; flex-direction: column; gap: 14px; max-width: 960px; }
+.uv-tools-page .uv-tp-grid.is-rows { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+/* ---- Module switches ---- */
 .uv-hub-modules {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-	gap: 10px;
-}
-.uv-hub-modules {
 	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-}
-button.uv-hub-action {
-	display: flex;
-	align-items: center;
-	justify-content: flex-start;
-	gap: 11px;
-	height: auto;
-	min-height: 44px;
-	padding: 8px 12px;
-	border: 1px solid var(--uv-hub-line);
-	border-radius: var(--radius-s);
-	background: var(--background-primary);
-	box-shadow: none;
-	font-size: var(--font-ui-small);
-	font-weight: 600;
-	text-align: left;
-	white-space: normal;
-	color: var(--text-normal);
-	cursor: pointer;
-	transition: background-color var(--universeview-fast) var(--universeview-ease);
-}
-button.uv-hub-action:hover {
-	background: var(--background-modifier-hover);
-}
-.uv-hub-action-icon {
-	display: inline-flex;
-	flex: none;
-	color: var(--text-muted);
-}
-.uv-hub-action-icon svg {
-	width: 16px;
-	height: 16px;
+	gap: 10px;
 }
 .setting-item.uv-hub-module {
 	padding: 10px 12px;

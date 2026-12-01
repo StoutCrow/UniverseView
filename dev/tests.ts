@@ -58,7 +58,7 @@ import { BUILT_IN_PRESETS, applyLook, currentLook, matchingPreset } from "../src
 import { occupationsAt, occupationsByLand, sidesOf } from "../src/index/wars";
 import { MAX_UNDO, addBodyToStep, addToStep, changesBetween, readHistory, remember, renameInSteps, restoreFront, splitBody, writeHistory, type UndoStep } from "../src/index/undo";
 import { clearInferred, noteSignature } from "../src/index/derived";
-import { OLD_TOOL_IDS, TYPE_TOOLS, toolsFor } from "../src/ui/tools";
+import { OLD_TOOL_IDS, TYPE_TOOLS, orderSections, toolsFor } from "../src/ui/tools";
 import { resourcePaths, splitSpan } from "../src/index/text";
 import { followPath, moveTarget } from "../src/index/moves";
 import { isKindTag, kindLabel, markedType, readCategory, typeFromTag } from "../src/index/reader";
@@ -249,7 +249,7 @@ eq(t("common.cancel"), "Cancel", "no translation: English");
 setLocale(undefined);
 eq(checkPack(PACKS.fr), [], "French keys and {names} match English");
 eq(checkPack({ "common.open": "Ouvrir" }), ["common.open: {names} differ from English"], "a lost {name} is caught");
-eq([hubText("chronicle-map", "x"), hubText("chronicle-houses", "Houses"), hubText("tools-ask", "", ".desc")], ["Map", "Houses", "Questions about your world."], "dashboard names: by id, without the old prefix; no key keeps the given name");
+eq([hubText("chronicle-map", "x"), hubText("chronicle-houses", "Houses"), hubText("chronicle-map", "", ".desc")], ["Map", "Houses", "Places, territories and journeys."], "dashboard names: by id, without the old prefix; no key keeps the given name");
 
 // Type detection
 const note = (p: string, body = "", props: Record<string, unknown> = {}) => ({ path: p, name: p.split("/").pop()!.replace(/\.md$/, ""), props, tags: [], body });
@@ -2355,6 +2355,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(toolsFor("groups", (m) => m === "flags").some((t) => t.id === "open-heraldry"), true, "tools: heraldry shows while flags alone are on");
 	eq(toolsFor("people", () => true, "chronicle-family")[0].id, "add-relatives", "tools: the view's own tools come first");
 	eq(toolsFor("nowhere", () => true), [], "tools: an unknown tab has none");
+	eq(orderSections(["home", "tools", "people"], ["home", "people", "groups"]), ["home", "people", "groups"], "hub: an old saved Tools tab is ignored");
+	eq([orderSections(undefined, ["a", "b"]), orderSections(["b", "b", "x"], ["a", "b"])], [["a", "b"], ["b", "a"]], "hub: no saved order keeps the first; repeats and unknown ids dropped");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
