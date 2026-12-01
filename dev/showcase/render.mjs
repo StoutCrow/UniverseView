@@ -36,6 +36,13 @@ function ffmpeg() {
 	if (spawnSync(bin, ["-version"]).error) throw new Error("ffmpeg not found: put it on the PATH or set FFMPEG to its full path.");
 	return bin;
 }
+/** Integrated loudness in LUFS (EBU R128), so levels can be set with one plain gain. */
+function loudness(file) {
+	const err = spawnSync(ffmpeg(), ["-hide_banner", "-nostats", "-i", file, "-af", "ebur128", "-f", "null", "-"], { encoding: "utf8" }).stderr;
+	const m = [...err.matchAll(/^\s+I:\s+(-?[\d.]+) LUFS/gm)].pop();
+	if (!m) throw new Error("could not measure the loudness of " + file);
+	return +m[1];
+}
 /** Length in seconds, and whether there is a sound track, read from `ffmpeg -i`. */
 function probe(file) {
 	const err = spawnSync(ffmpeg(), ["-hide_banner", "-i", file], { encoding: "utf8" }).stderr;
@@ -181,10 +188,13 @@ if (process.argv[2] === "voice") {
 		const seconds = probe(video).seconds;
 		mkdirSync(takeDir, { recursive: true });
 		const out = join(takeDir, s.file + ".narrated.mp4");
-		const filter = "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,aformat=sample_rates=44100:channel_layouts=mono,asplit=3[v][vs][vs2];" +
+		// One fixed gain to bring the voice to -17 LUFS, and a limiter that only catches the loudest peaks. loudnorm was
+		// used here before: in one pass it rides the level up and down like a compressor and flattens the voice.
+		const gain = (-17 - loudness(say)).toFixed(1);
+		const filter = `[1:a]volume=${gain}dB,alimiter=limit=0.84:attack=3:release=60:level=0,aformat=sample_rates=44100:channel_layouts=mono,asplit=3[v][vs][vs2];` +
 			"[2:a][vs]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=500[fx];[3:a][vs2]sidechaincompress=threshold=0.02:ratio=10:attack=30:release=700[pad];" +
 			"[fx][pad]amix=inputs=2:normalize=0[bed];[v][bed]amix=inputs=2:normalize=0:duration=longest[a]";
-		const r = spawnSync(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", "-i", video, "-i", say, "-i", stems + ".sfx.wav", "-i", stems + ".music.wav", "-filter_complex", filter, "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(seconds), out], { encoding: "utf8" });
+		const r = spawnSync(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", "-i", video, "-i", say, "-i", stems + ".sfx.wav", "-i", stems + ".music.wav", "-filter_complex", filter, "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-t", String(seconds), out], { encoding: "utf8" });
 		if (r.status) throw new Error(r.stderr);
 		console.log("narrated", s.file, "->", out);
 	}
@@ -325,7 +335,7 @@ if (process.argv[2] === "join") {
 	const filter = audio + files.map((_, i) => `[${i}:v:0]` + (sound ? `[a${i}]` : "")).join("") + `concat=n=${files.length}:v=1:a=${sound ? 1 : 0}[v]` + (sound ? "[a]" : "");
 	const out = join(takeDir, `universeview-${TOUR}${process.argv.includes("--narrated") ? "-narrated" : ""}.mp4`);
 	mkdirSync(takeDir, { recursive: true });
-	const r = spawnSync(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", ...files.flatMap((f) => ["-i", f]), "-filter_complex", filter, "-map", "[v]", ...(sound ? ["-map", "[a]"] : []), "-r", "30", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", ...(sound ? ["-c:a", "aac"] : []), out], { encoding: "utf8" });
+	const r = spawnSync(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", ...files.flatMap((f) => ["-i", f]), "-filter_complex", filter, "-map", "[v]", ...(sound ? ["-map", "[a]"] : []), "-r", "30", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", ...(sound ? ["-c:a", "aac", "-b:a", "320k"] : []), out], { encoding: "utf8" });
 	if (r.status) throw new Error(r.stderr);
 	console.log("joined", files.length, "sections ->", out, sound ? "(with sound)" : "(no sound)");
 }
