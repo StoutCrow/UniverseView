@@ -25,6 +25,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - *Name forms in the full window…* takes everything filled in so far along: dates, every box, links, relationships, arms and flag.
 - Dates show how they read beside their label; the type chips are one row of icon squares, the chosen one with its name.
 
+### The New note window, essentials first
+- **A sentence box on top.** Type "Anne Boleyn, born 1501, daughter of …" and the fields below fill in as you type (a field you change by hand wins); Enter creates, and several lines make several notes, as in the Quick creator.
+- **Only the few fields that matter are shown** for each type (a person: name, born, died, parents, born at, societies); everything else is still there under a closed *More about it* (it opens by itself when something in it is filled in). The name forms wait in a closed box until you need them.
+- Tab walks the essentials from the name; Ctrl or Cmd+Enter creates; Escape closes.
+- Gender, the image map and the Quick creator's *Add a tie* and *Importance* are tiles instead of dropdowns. The same properties are written as before.
+
 ### UniverseView views in Bases
 - **Timeline, map and family tree as Bases views.** In any base, add a view and pick *UniverseView timeline*, *UniverseView map* or *UniverseView family tree*: the base's notes, filtered and sorted by the base, are drawn just as in UniverseView's own views. Notes UniverseView doesn't read are left out.
 - The timeline's lanes, the map (the one most of the base's places are on, unless you pick one) and whose tree to draw (the first person in the base, unless you name one) are the view's options in the base.

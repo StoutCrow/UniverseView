@@ -5,7 +5,7 @@ import { formatDate } from "../dates/parser";
 import { EVENT_KINDS } from "../index/eventkinds";
 import { namesOf } from "../index/aliases";
 import { societyKindOf } from "../index/nameforms";
-import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, parseQuickAdd, quickAddFrontmatter, withFields, type CreatorField, type QuickAdd } from "../import/quickadd";
+import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, fullWindowPrefill, parseQuickAdd, quickAddFrontmatter, splitBatch, withFields, type CreatorField, type QuickAdd } from "../import/quickadd";
 import type { Coa } from "../armoria/types";
 import { presetKinds, relLabel } from "../index/relkinds";
 import { societySpec } from "../index/societies";
@@ -14,7 +14,7 @@ import { factsFromPath, standardTag, standardTagsFor, type TagSample } from "../
 import { factTag, kindTag, parseTag, tidyKinds } from "../index/tagscheme";
 import { TYPE_ICONS, TYPE_LABELS, el, icon } from "../render/common";
 import { GROUP_KINDS } from "../render/houses";
-import { LinkList, type CreatePrefill } from "./CreateEntityModal";
+import { LinkList, choiceRow, type CreatePrefill } from "./CreateEntityModal";
 import { makeFolderNote, placementFor } from "./foldernotes";
 import { SETTLEMENT_KINDS, choiceTags, standardFields, type TagChoice } from "./tagstandard";
 
@@ -137,9 +137,7 @@ export class QuickCreator {
 	 * children are their names, then "all: child of James II Whitmore, of House Whitmore".
 	 */
 	private lines() {
-		const ls = this.text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-		const shared = ls.filter((l) => /^(all|each|every)\s*:/i.test(l)).map((l) => l.replace(/^\w+\s*:\s*/, ""));
-		return ls.filter((l) => !/^(all|each|every)\s*:/i.test(l)).map((l) => [l, ...shared].join(", "));
+		return splitBatch(this.text);
 	}
 
 	/** The note being made: the line, with the form on top. */
@@ -189,10 +187,14 @@ export class QuickCreator {
 		return tidyKinds([...out.values()]);
 	}
 
-	mount(parent: HTMLElement) {
-		const idx = this.plugin.index;
-		this.samples = idx.all().map((e) => ({ type: e.type, tags: e.tags }));
+	/** What the vault already uses, so new tags follow its own standard. */
+	private loadVault() {
+		this.samples = this.plugin.index.all().map((e) => ({ type: e.type, tags: e.tags }));
 		this.known = [...new Set(this.samples.flatMap((s) => s.tags.map((t) => t.replace(/^#/, ""))))];
+	}
+
+	mount(parent: HTMLElement) {
+		this.loadVault();
 		const root = el("div", { cls: "uv-creator uv-quickadd" }, parent);
 		const head = el("div", { cls: "uv-creator-head" }, root);
 		el("h3", { text: "Quick creator" }, head);
@@ -413,16 +415,13 @@ export class QuickCreator {
 		const rest = all.filter((k) => !shown.includes(k));
 		if (!rest.length) return;
 		const cell = this.row("Add a tie", grid);
-		const select = el("select", { cls: "dropdown", attr: { "aria-label": "Add a relationship" } }, cell);
-		el("option", { text: type === "person" ? "Ally, rival, mentor…" : "Ally, enemy, vassal…", attr: { value: "" } }, select);
-		for (const k of rest) el("option", { text: relLabel(k), attr: { value: k } }, select);
-		select.addEventListener("change", () => {
-			const k = select.value;
-			if (!k) return;
+		// One tile per kind of tie (ally, rival, mentor…): a click adds its box.
+		const row = choiceRow(cell, rest.map((k) => [k, relLabel(k)]), "", (k) => {
 			this.tieKinds.push(k);
 			this.renderForm();
 			this.relLists.get(k)?.focus();
-		});
+		}, "Add a relationship");
+		row.addClass("is-add");
 	}
 
 	/** A house's coat of arms or a realm's flag, when that module is on. */
@@ -467,15 +466,21 @@ export class QuickCreator {
 		const raw = q[f.key];
 		const value: string | string[] | undefined = typeof raw === "string" || Array.isArray(raw) ? raw : undefined;
 		if (f.input === "map") {
-			const select = el("select", { cls: "dropdown", attr: { "aria-label": f.label } }, cell);
-			el("option", { text: "World map", attr: { value: "" } }, select);
-			for (const m of this.plugin.index.all("map")) el("option", { text: m.name, attr: { value: m.name } }, select);
-			select.value = String(value ?? "");
-			select.addEventListener("change", () => {
-				this.fields.map = select.value;
+			const maps = this.plugin.index.all("map");
+			const choose = (v: string) => {
+				this.fields.map = v;
 				this.renderForm();
 				this.refresh();
-			});
+			};
+			if (maps.length < 6) {
+				choiceRow(cell, [["", "World map"], ...maps.map((m): [string, string] => [m.name, m.name])], String(value ?? ""), choose, f.label);
+				return;
+			}
+			const select = el("select", { cls: "dropdown", attr: { "aria-label": f.label } }, cell);
+			el("option", { text: "World map", attr: { value: "" } }, select);
+			for (const m of maps) el("option", { text: m.name, attr: { value: m.name } }, select);
+			select.value = String(value ?? "");
+			select.addEventListener("change", () => choose(select.value));
 			return;
 		}
 		const set = (v: string | string[]) => {
@@ -491,8 +496,13 @@ export class QuickCreator {
 			return;
 		}
 		if (f.input === "choice") {
+			const options = f.options ?? [];
+			if (options.length <= 6) {
+				choiceRow(cell, options, String(value ?? ""), set, f.label);
+				return;
+			}
 			const select = el("select", { cls: "dropdown", attr: { "aria-label": f.label } }, cell);
-			for (const [v, label] of f.options ?? []) el("option", { text: label, attr: { value: v } }, select);
+			for (const [v, label] of options) el("option", { text: label, attr: { value: v } }, select);
 			select.value = String(value ?? "");
 			select.addEventListener("change", () => set(select.value));
 			return;
@@ -764,7 +774,25 @@ export class QuickCreator {
 		}
 	}
 
+	/** The New note window's way in: several lines make several notes with no form drawn. `kind` (a type chosen in the window) applies to every line; without one, each line is read for itself. */
+	async makeBatch(text: string, kind: CreatePrefill = {}): Promise<number> {
+		this.loadVault();
+		this.prefill(kind);
+		this.text = text;
+		const n = await this.writeLines(this.lines());
+		this.remember();
+		new Notice(`Created ${n} note${n === 1 ? "" : "s"}.`);
+		return n;
+	}
+
 	private async makeMany(all: string[]) {
+		const n = await this.writeLines(all);
+		this.remember();
+		new Notice(`Created ${n} note${n === 1 ? "" : "s"}.`);
+		this.clear();
+	}
+
+	private async writeLines(all: string[]): Promise<number> {
 		let n = 0;
 		for (const line of all) {
 			if (this.skipped.has(line)) continue;
@@ -780,9 +808,7 @@ export class QuickCreator {
 				new Notice(`Couldn't create ${q.name}: ${(err as Error).message}`);
 			}
 		}
-		this.remember();
-		new Notice(`Created ${n} note${n === 1 ? "" : "s"}.`);
-		this.clear();
+		return n;
 	}
 
 	private showMade() {
@@ -810,75 +836,4 @@ export class QuickCreator {
 		this.host.close();
 		this.plugin.openFullCreator({ ...fullWindowPrefill(q, kind), scope: this.host.world, arms: kind === "house" ? this.arms : undefined, flag: kind === "realm" ? this.flag : undefined });
 	}
-}
-
-/** Everything the creator holds, in the full window's own keys, so nothing is lost on the way. */
-export function fullWindowPrefill(q: QuickAdd, kind?: string): CreatePrefill {
-	const KINDS = ["realm", "house", "region", "language", "faith", "organisation"] as const;
-	const groupKind = kind === "culture" ? "nationality" : KINDS.find((k) => k === kind);
-	const [from, to] = ({ event: ["date", "end"], person: ["born", "died"], culture: ["founded", "dissolved"], object: ["made", "destroyed"] } as Record<string, [string, string]>)[q.type] ?? [];
-	const dates: Record<string, string> = {};
-	if (from && q.date) dates[from] = q.date;
-	if (to && q.end) dates[to] = q.end;
-	const extra: Record<string, string> = {};
-	const put = (k: string, v: string | string[] | undefined) => {
-		const s = Array.isArray(v) ? v.join(", ") : v;
-		if (s?.trim()) extra[k] = s;
-	};
-	put("gender", q.gender);
-	put("occupation", q.occupation);
-	put("number", q.number);
-	put("nicknames", q.nicknames);
-	put("aliases", q.aliases);
-	put("summary", q.summary);
-	put("population", q.population);
-	put("terrain", q.terrain);
-	put("image", q.image);
-	put("color", q.color);
-	put("logo", q.logo);
-	put("map", q.map);
-	put("position", q.position);
-	if (q.type === "object" || q.type === "creature") put("kind", q.kind);
-	const lists: Record<string, string[]> = {};
-	const add = (k: string, v: string | string[] | undefined) => {
-		const vs = (Array.isArray(v) ? v : v ? [v] : []).filter((x) => x.trim());
-		if (vs.length) lists[k] = vs;
-	};
-	add("places", q.places);
-	add("participants", q.participants);
-	add("parents", q.parents);
-	add("partners", q.partners);
-	add("children", q.children);
-	add("residences", q.residences);
-	add("birthPlace", q.birthPlace);
-	add("deathPlace", q.deathPlace);
-	add("startPlace", q.startPlace);
-	add("endPlace", q.endPlace);
-	add("leads", q.leaders);
-	add("leaders", q.leaders);
-	add("liege", q.liege);
-	add("war", q.war);
-	add("causes", q.causes);
-	add("effects", q.effects);
-	if (q.type === "culture") {
-		add("parentCultures", q.cultures);
-		add("societyPlaces", q.places);
-	} else add("cultures", q.cultures);
-	if (q.type === "place") add("locatedIn", q.places.slice(0, 1));
-	for (const [k, v] of Object.entries(q.relations ?? {})) add(`rel:${k}`, v);
-	return {
-		type: q.type,
-		groupKind,
-		name: q.name,
-		date: q.date,
-		places: q.places,
-		participants: q.participants,
-		parents: q.parents,
-		cultures: q.type === "culture" ? undefined : q.cultures,
-		parentCultures: q.type === "culture" ? q.cultures : undefined,
-		dates,
-		extra,
-		lists,
-		importance: q.importance ? Number(q.importance) : undefined,
-	};
 }
