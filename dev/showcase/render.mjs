@@ -50,7 +50,8 @@ const HTTP = +(process.env.UV_HTTP_PORT || 5190);
 const server = createServer((req, res) => {
 	const path = normalize(join(here, decodeURIComponent(new URL(req.url, "http://x").pathname)));
 	if (!path.startsWith(here) || !existsSync(path)) return res.writeHead(404).end();
-	res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(readFileSync(path));
+	// no-store: the headless browser keeps its profile between runs, and must never draw from an old copy of a page.
+	res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream", "cache-control": "no-store" }).end(readFileSync(path));
 }).listen(HTTP);
 
 await ensureBrowser();
@@ -180,8 +181,8 @@ if (process.argv[2] === "voice") {
 		const seconds = probe(video).seconds;
 		mkdirSync(takeDir, { recursive: true });
 		const out = join(takeDir, s.file + ".narrated.mp4");
-		const filter = "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,aformat=sample_rates=44100:channel_layouts=mono,asplit=2[v][vs];" +
-			"[2:a][vs]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=500[fx];[3:a][vs]sidechaincompress=threshold=0.02:ratio=10:attack=30:release=700[pad];" +
+		const filter = "[1:a]loudnorm=I=-16:TP=-1.5:LRA=11,aformat=sample_rates=44100:channel_layouts=mono,asplit=3[v][vs][vs2];" +
+			"[2:a][vs]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=500[fx];[3:a][vs2]sidechaincompress=threshold=0.02:ratio=10:attack=30:release=700[pad];" +
 			"[fx][pad]amix=inputs=2:normalize=0[bed];[v][bed]amix=inputs=2:normalize=0:duration=longest[a]";
 		const r = spawnSync(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", "-i", video, "-i", say, "-i", stems + ".sfx.wav", "-i", stems + ".music.wav", "-filter_complex", filter, "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-t", String(seconds), out], { encoding: "utf8" });
 		if (r.status) throw new Error(r.stderr);

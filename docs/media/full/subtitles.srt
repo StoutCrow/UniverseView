@@ -135,51 +135,51 @@ A living graph. Notes settle into place, and stay where you put them.
 Drag and hover. Drag a note to move it; its hover card shows family, dates and places.
 
 35
-00:04:35,964 --> 00:04:43,356
+00:04:35,964 --> 00:04:43,355
 How are they related?. Pick any two people and UniverseView names the relationship and shows the path.
 
 36
-00:04:48,764 --> 00:04:54,582
+00:04:48,764 --> 00:04:54,563
 Arthur Tudor is Elizabeth I's uncle. Through Henry VII and Henry VIII.
 
 37
-00:04:54,582 --> 00:05:03,103
+00:04:54,563 --> 00:05:03,085
 Houses over time. Houses and dynasties as bands across the generations, with who belonged when.
 
 38
-00:05:03,703 --> 00:05:07,703
+00:05:03,685 --> 00:05:07,685
 Places
 
 39
-00:05:07,703 --> 00:05:15,095
+00:05:07,685 --> 00:05:15,076
 Map. The real world or your own image maps, with territories, journeys, wars and a time slider.
 
 40
-00:05:16,695 --> 00:05:24,216
+00:05:16,676 --> 00:05:24,198
 An object's journey. The Bosworth Crown traced through the hands and places that held it.
 
 41
-00:05:25,816 --> 00:05:32,903
+00:05:25,798 --> 00:05:32,885
 Battles. Crossed swords in the winner's colour, joined in order as their war's campaign.
 
 42
-00:05:35,703 --> 00:05:44,834
+00:05:35,685 --> 00:05:44,815
 Play history on the map. The time slider runs through the years: pins, borders, battles and journeys appear as they happened.
 
 43
-00:05:44,634 --> 00:05:55,809
+00:05:44,615 --> 00:05:55,808
 Play. Watch the dates move, or drag the slider yourself.
 
 44
-00:05:55,809 --> 00:05:59,809
+00:05:55,808 --> 00:05:59,808
 Writing notes
 
 45
-00:05:59,809 --> 00:06:12,418
+00:05:59,808 --> 00:06:12,417
 New note window. Every + opens it, already filled in with what the button knew: one button per type, the kinds under it, and questions that fit each kind.
 
 46
-00:06:14,018 --> 00:06:23,278
+00:06:14,017 --> 00:06:23,278
 Kinds. A realm, house, people, language, faith or organisation each ask their own questions, and Custom takes any word.
 
 47
@@ -187,119 +187,119 @@ Kinds. A realm, house, people, language, faith or organisation each ask their ow
 Name forms. Tick the forms a name takes, like Kingdom, Empire or Republic, or write your own under Custom.
 
 48
-00:06:35,739 --> 00:06:44,131
+00:06:35,739 --> 00:06:44,130
 “The” is its own tick. Typing “The Kingdom of England” is read back into form and name.
 
 49
-00:06:46,931 --> 00:06:55,191
+00:06:46,930 --> 00:06:55,191
 Quick creator. One line becomes a whole note. Open it from the inspector's + or with Ctrl+Alt+Q, and type.
 
 50
-00:06:56,791 --> 00:07:05,618
+00:06:56,791 --> 00:07:05,617
 Type one line. “Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor” fills the form below.
 
 51
-00:07:07,218 --> 00:07:19,087
+00:07:07,217 --> 00:07:19,086
 Number and nicknames. A person can have a regnal number, like the Second, and nicknames, like the Bold. Each nickname also works as an alias.
 
 52
-00:07:21,887 --> 00:07:30,581
+00:07:21,886 --> 00:07:30,419
 Objects and creatures. Start a line with the word creature or object, and the Quick creator switches to that type.
 
 53
-00:07:30,381 --> 00:07:38,372
+00:07:30,219 --> 00:07:38,372
 creature: Wyvern, found in Wales. Names with a sword, crown or dragon in them are recognised too.
 
 54
-00:07:38,372 --> 00:07:47,068
+00:07:38,372 --> 00:07:47,067
 Views inside your notes. Put a timeline, family tree, map or lineage inside any note with a short code block.
 
 55
-00:07:48,668 --> 00:07:56,190
+00:07:48,667 --> 00:07:56,189
 One code block. universeview-timeline, -family, -map or -lineage, with the same options as the views.
 
 56
-00:07:57,790 --> 00:08:04,877
+00:07:57,789 --> 00:08:04,876
 Always up to date. Edit any note and every view inside your notes redraws.
 
 57
-00:08:07,677 --> 00:08:11,677
+00:08:07,676 --> 00:08:11,676
 Library and tools
 
 58
-00:08:11,677 --> 00:08:17,764
+00:08:11,676 --> 00:08:17,763
 Library. Every folder and note, with counts, checks and details you edit in place.
 
 59
-00:08:19,364 --> 00:08:26,016
+00:08:19,363 --> 00:08:26,015
 The world in numbers. Counts for every type and kind, and problems found.
 
 60
-00:08:27,616 --> 00:08:33,116
+00:08:27,615 --> 00:08:33,115
 How complete. What is still missing, and where.
 
 61
-00:08:35,916 --> 00:08:41,133
+00:08:35,915 --> 00:08:41,133
 Table. Any kind of note as a spreadsheet you edit in place.
 
 62
-00:08:42,733 --> 00:08:51,994
+00:08:42,733 --> 00:08:51,993
 Click a cell to change it. The change is written back to the note's properties, and can be undone.
 
 63
-00:08:54,794 --> 00:09:04,185
+00:08:54,793 --> 00:09:04,185
 Files panel. The Library's tree in Obsidian's sidebar, with counts and colours by type, realm and tier.
 
 64
-00:09:04,785 --> 00:09:13,307
+00:09:04,785 --> 00:09:13,306
 Statistics. People alive over time, the balance of groups, lifespans and the most common names.
 
 65
-00:09:13,907 --> 00:09:26,342
+00:09:13,906 --> 00:09:26,341
 Tools. Write, ask, check, tidy and share: name and story ideas, lines of succession, data checks, tag clean-up, website, world book and GEDCOM export.
 
 66
-00:09:26,942 --> 00:09:39,812
+00:09:26,941 --> 00:09:39,811
 Data checks that fix. Links to notes that don't exist yet, dates that disagree, people in two places at once, each with a one-click fix.
 
 67
-00:09:40,412 --> 00:09:44,412
+00:09:40,411 --> 00:09:44,411
 Make it yours
 
 68
-00:09:44,412 --> 00:09:53,107
+00:09:44,411 --> 00:09:53,106
 Every view has its Options. One Options button per view, built for that view, with a “?” on every choice.
 
 69
-00:09:54,707 --> 00:10:02,229
+00:09:54,706 --> 00:10:02,228
 The Options button. How the view is drawn lives here, so the toolbar stays short.
 
 70
-00:10:03,829 --> 00:10:12,220
+00:10:03,828 --> 00:10:12,220
 History as one person knew it. Fog of war: show only what one character could have known.
 
 71
-00:10:15,020 --> 00:10:21,107
+00:10:15,020 --> 00:10:21,106
 Card styles and lines. The family tree's own Options: shown here with Portrait cards.
 
 72
-00:10:22,707 --> 00:10:28,207
+00:10:22,706 --> 00:10:28,206
 Lines. Rounded, square or curved lines between parents and children.
 
 73
-00:10:29,807 --> 00:10:36,894
+00:10:29,806 --> 00:10:36,893
 Relationships on cards. Labels such as Father, Sister or Former wife above each card.
 
 74
-00:10:39,694 --> 00:10:44,477
+00:10:39,693 --> 00:10:44,476
 Card styles, live. Pick a style and watch the tree redraw.
 
 75
-00:10:47,694 --> 00:10:59,308
+00:10:47,693 --> 00:10:59,307
 One click, a new layout. The tree resizes to fit each card style.
 
 76
-00:10:59,308 --> 00:11:04,960
+00:10:59,307 --> 00:11:04,960
 Map modes and layers. Choose what the map colours and what it shows.
 
 77
@@ -307,81 +307,81 @@ Map modes and layers. Choose what the map colours and what it shows.
 Map mode. Colour the lands by realm, title, ruling house, culture or faith, or show the bare terrain.
 
 78
-00:11:16,986 --> 00:11:24,508
+00:11:16,986 --> 00:11:24,507
 Show on the map. Places, names, territories, tiers, routes, campaigns, and an event heat map.
 
 79
-00:11:27,308 --> 00:11:33,395
+00:11:27,307 --> 00:11:33,394
 Only what you use. Switch off any part of UniverseView. Your notes aren't touched.
 
 80
-00:11:34,995 --> 00:11:42,517
+00:11:34,994 --> 00:11:42,516
 Modules. A module you switch off leaves the dashboard, the ribbon and the actions list.
 
 81
-00:11:44,117 --> 00:11:51,639
+00:11:44,116 --> 00:11:51,638
 Back to the defaults. Reset the tab order, every view's options, or every page's cards.
 
 82
-00:11:54,439 --> 00:12:01,395
+00:11:54,438 --> 00:12:01,394
 Ten themes. Ten themes, each shown as a live card, from plain to paper and ink.
 
 83
-00:12:02,995 --> 00:12:11,386
+00:12:02,994 --> 00:12:11,386
 Restyles only UniverseView. Its views, boards, embeds and cards change; the rest of Obsidian keeps your theme.
 
 84
-00:12:14,186 --> 00:12:19,404
+00:12:14,186 --> 00:12:19,403
 Switch themes, live. Each brings its own type, buttons, tabs and edges.
 
 85
-00:12:19,204 --> 00:12:43,573
+00:12:19,203 --> 00:12:43,572
 Manuscript, Journal, Typewriter, Scholar. Four of the ten, one click each.
 
 86
-00:12:43,573 --> 00:12:51,399
+00:12:43,572 --> 00:12:51,398
 Build your own look. Mix and match the parts of any theme into a look of your own.
 
 87
-00:12:52,999 --> 00:12:59,651
+00:12:52,998 --> 00:12:59,650
 Buttons. Quiet, outlined, filled, pill, stamp, glow, ruled, bracket, glass, pixel and more.
 
 88
-00:13:01,251 --> 00:13:10,947
+00:13:01,250 --> 00:13:10,946
 And more below. Edges, icons, headings, fonts, roundness, surface, motion and sounds; then copy the whole look into another vault.
 
 89
-00:13:13,747 --> 00:13:24,877
+00:13:13,746 --> 00:13:24,876
 Themes, animations and sounds. Cosmos shown. Every view follows Obsidian's light or dark mode; animations and sounds are a switch each.
 
 90
-00:13:25,477 --> 00:13:30,695
+00:13:25,476 --> 00:13:30,694
 Your own calendars. The Gregorian calendar, or any calendar your world uses.
 
 91
-00:13:32,295 --> 00:13:38,077
+00:13:32,294 --> 00:13:38,076
 Calendar by folder. Give each world or era its own calendar.
 
 92
-00:13:39,677 --> 00:13:48,068
+00:13:39,676 --> 00:13:48,068
 Add a calendar. Start from a shape, then rename the months and days to suit your world.
 
 93
-00:13:50,868 --> 00:13:58,260
+00:13:50,868 --> 00:13:58,259
 Maps and kinds of place. Your own map tiles, and a look for every kind of place.
 
 94
-00:13:59,860 --> 00:14:07,816
+00:13:59,859 --> 00:14:07,816
 Kinds of place. City, town, village…: a colour, icon, pin size and layer for each kind.
 
 95
-00:14:09,416 --> 00:14:15,199
+00:14:09,416 --> 00:14:15,198
 Add your own. Add any kind of place your world needs.
 
 96
-00:14:17,999 --> 00:14:35,781
+00:14:17,998 --> 00:14:35,781
 Your world, in one place. Timelines, family trees, maps and more, drawn from the notes you already write. Your notes stay plain Markdown, in your own vault. Use only the parts you need, and give it your world's look.
 
 97
-00:14:35,781 --> 00:14:48,347
+00:14:35,781 --> 00:14:48,346
 UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.

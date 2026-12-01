@@ -132,8 +132,8 @@ The captions are paced at about 180 words a minute; say them in your own words i
 
 **Objects and creatures**
 
-- **1:26** (8.7 s): Objects and creatures. Start a line with the word creature or object, and the Quick creator switches to that type.
-- **1:34** (8.0 s): creature: Wyvern, found in Wales. Names with a sword, crown or dragon in them are recognised too.
+- **1:26** (8.5 s): Objects and creatures. Start a line with the word creature or object, and the Quick creator switches to that type.
+- **1:34** (8.2 s): creature: Wyvern, found in Wales. Names with a sword, crown or dragon in them are recognised too.
 
 **Views inside your notes**
 
