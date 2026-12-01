@@ -54,7 +54,8 @@ for (const p of PARTS) {
 	else if (p.kind === "card") add({ kind: "card", ...p, len: say(p.bullets.join(" "), 8, 26) + 3, say: `${p.title}. ${p.bullets.join(" ")}` });
 	else if (p.kind === "clip") add({ kind: "clip", s: p, len: 1, hold: 0, open: say(`${p.title}. ${p.line}`, 4.5, 14), say: `${p.title}. ${p.line}` });
 	else {
-		const pts = p.videoPoints.map((i) => ({ ...p.points[i], n: i + 1 }));
+		// Numbered in the order the video shows them (1, 2, 3), not by their place in the picture's full list.
+		const pts = p.videoPoints.map((i, k) => ({ ...p.points[i], n: k + 1 }));
 		const scene = { kind: "scene", s: p, say: `${p.title}. ${p.line}`, steps: [] };
 		scene.open = say(scene.say, 4.5, 14) + (pts.length ? 0 : 2);
 		let t = scene.open;
