@@ -122,8 +122,11 @@ $filter = "sh " + ($filterFile -replace '\\', '/')
 # The filter runs elsewhere (a temporary folder): hand it the map's full path, with forward slashes.
 $env:RETITLE_MAP = ((Join-Path $copy ".git\retitle-map.txt") -replace '\\', '/')
 $env:FILTER_BRANCH_SQUELCH_WARNING = "1"
-git filter-branch -f --msg-filter $filter --tag-name-filter cat -- $Branch --tags 2>&1 | Select-Object -Last 3
-if ($LASTEXITCODE) { throw "filter-branch failed" }
+$ErrorActionPreference = "Continue"   # filter-branch warns on stderr about tags it leaves unchanged
+git filter-branch -f --msg-filter $filter --tag-name-filter cat -- $Branch --tags 2>&1 | ForEach-Object { "$_" } | Select-Object -Last 3
+$fb = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+if ($fb) { throw "filter-branch failed" }
 
 # Stale tags move to the tip (the version commit of a release being made now).
 foreach ($t in $RetagToTip) { git tag -f $t $Branch | Out-Null }
