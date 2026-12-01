@@ -2259,6 +2259,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(readCover([{ kind: "lava", points: "0,0 1,0 1,1" }, { kind: "forest", points: "0,0 1,0" }, "junk", { kind: "Forest", points: "0,0 4,0 4,4" }]).map((a) => a.kind), ["forest"], "map making: unknown kinds and broken areas are skipped");
 	eq(labelLine([[10, 5], [0, 0]], 4), [[0, 0], [10, 5]], "map making: a label drawn right to left still reads left to right");
 	eq(labelLine([[5, 5]], 4), [[3, 5], [7, 5]], "map making: a one-click label is a level line");
+	eq(labelLine([[0, 0], [2, 0]], 10), [[-4, 0], [6, 0]], "map making: a name longer than its line stretches the line, so no letter is cut off");
 	const curved = labelLine([[0, 0], [5, 5], [10, 0]], 1);
 	eq([curved[0], curved[curved.length - 1], curved.length > 3], [[0, 0], [10, 0], true], "map making: a label's line is smoothed, ends kept");
 	eq([labelHeight({ kind: "sea", size: 1 }, 1000) > labelHeight({ kind: "river", size: 1 }, 1000), labelHeight({ kind: "nope", size: 2 }, 1000)], [true, 22], "map making: seas letter larger than rivers; unknown kinds are other names");

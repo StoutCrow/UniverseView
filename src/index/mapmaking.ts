@@ -235,7 +235,18 @@ export function labelLine(points: P2[], width: number): P2[] {
 		return [[x - width / 2, y], [x + width / 2, y]];
 	}
 	const line = points.length > 2 ? smoothLine(points, 3) : points;
-	return line[0][0] > line[line.length - 1][0] ? [...line].reverse() : line;
+	const out = line[0][0] > line[line.length - 1][0] ? [...line].reverse() : [...line];
+	// Letters past a path's end aren't drawn: a name longer than its line gets both ends stretched along their own direction.
+	const short = width - lineLength(out);
+	if (short > 0) {
+		const stretch = (a: P2, b: P2): P2 => {
+			const d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+			return [a[0] + ((a[0] - b[0]) / d) * (short / 2), a[1] + ((a[1] - b[1]) / d) * (short / 2)];
+		};
+		out[0] = stretch(out[0], out[1]);
+		out[out.length - 1] = stretch(out[out.length - 1], out[out.length - 2]);
+	}
+	return out;
 }
 
 export function lineLength(pts: P2[]): number {

@@ -1,0 +1,530 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>UniverseView trailer</title>
+<style>html, body { margin: 0; background: #14120f; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="out/soundvoices.js"></script>
+<script src="logo.js"></script>
+<script>
+// The trailer: 45 seconds at 120 beats a minute, drawn frame by frame from the time alone (frame(t)), so render.mjs
+// can step through it without any real-time recording. The pictures are the themed showcase stills in raw/.
+// render.mjs trailer draws every frame, and renderAudio() makes the music and sound effects, in the page, with Web Audio.
+//
+// The look follows the unslop-design rules: flat colour, one accent (the logo's violet, kept for the logo, "5.0" and the
+// link), no glows, gradients, tilts or bouncy easing, one type family in two weights, type set flush left. Each feature
+// takes the paper colour of the theme it shows, which is the colour meaning something.
+const W = 1920, H = 1080, LEN = 45, BEAT = 0.5;
+// The 5.1 trailer: the same cuts and music as the 5.0 one (trailer.html), with 5.1's scenes. render.mjs names the file from this.
+window.TRAILER_VERSION = "5.1";
+const INK = "#14120f", PAPER = "#f1eee6", ACC = "#7c5cff", MUTED = "#6b665c";
+const FONT = '"Segoe UI", system-ui, sans-serif';
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+ctx.imageSmoothingQuality = "high";
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const outC = (x) => 1 - Math.pow(1 - clamp(x), 3);
+
+// ---- Pictures ---------------------------------------------------------------------------------------
+const NAMES = ["typewriter/timeline", "woodcut/family", "watercolor/map", "woodcut/network", "desktop/quick-creator",
+	"notebook/overview", "neon/library", "glass/opt-timeline", "theme-cosmos",
+	"timeline", "family", "map", "network", "lineage", "calendar", "houses", "inspector", "library", "table", "orgchart", "realms", "stats", "board", "new-note", "how-related",
+	"t51-map", "t51-create", "t51-heraldry", "t51-forge", "t51-flags", "t51-creator"];
+const IMG = {};
+const loaded = Promise.all(NAMES.map(async (n) => { const i = new Image(); i.src = `raw/${n}.png`; await i.decode(); IMG[n] = i; }));
+
+// ---- Building blocks --------------------------------------------------------------------------------
+const fill = (c) => { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); };
+function round(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+/** A line of type that rises into place. */
+function text(str, x, y, size, color, u, { weight = 800, align = "left", delay = 0, rise = 50, dur = 0.45 } = {}) {
+	const p = outC((u - delay) / dur);
+	ctx.font = `${weight} ${size}px ${FONT}`; ctx.textAlign = align; ctx.fillStyle = color;
+	ctx.globalAlpha = p; ctx.fillText(str, x, y + (1 - p) * rise); ctx.globalAlpha = 1; ctx.textAlign = "left";
+}
+
+/** A screenshot in a plain window. It slides in once, with the cut, and then holds still: no camera moves. */
+function windowed(img, cx, cy, w, u, { enter = 0 } = {}) {
+	const h = w * 0.625;
+	const e = outC((u - 0.05) / 0.6);
+	const x = cx - w / 2 + enter * (1 - e) * 600, y = cy - h / 2;
+	// A soft shadow, because the window floats over the page.
+	ctx.save(); ctx.shadowColor = "#0000002e"; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18; round(x, y, w, h, 10); ctx.fillStyle = "#fff"; ctx.fill(); ctx.restore();
+	ctx.save(); round(x, y, w, h, 10); ctx.clip();
+	ctx.drawImage(img, x, y, w, h);
+	ctx.restore();
+	ctx.lineWidth = 2; ctx.strokeStyle = INK + "33"; round(x, y, w, h, 10); ctx.stroke();
+}
+
+/** The name with its mark, as one line: the logo (in the accent, as everywhere) and "UniverseView" in the given colour. */
+function wordmark(x, y, size, color, u, delay = 0) {
+	const p = outC((u - delay) / 0.45);
+	if (p <= 0) return;
+	ctx.save(); ctx.globalAlpha = p;
+	logoMark(x + size * 0.55, y - size * 0.36, size * 1.25, 2);
+	ctx.font = `800 ${size}px ${FONT}`; ctx.fillStyle = color; ctx.textAlign = "left";
+	ctx.fillText("UniverseView", x + size * 1.3, y);
+	const end = x + size * 1.3 + ctx.measureText("UniverseView").width;
+	ctx.restore();
+	return end;
+}
+
+/** One feature: the name, a big word, two short lines under it, and its picture, on the theme's own paper colour. */
+function feature(u, o) {
+	fill(o.bg);
+	// The words stay in one place, on the left, in every feature, so the eye knows where to read from one cut to the next;
+	// the picture takes the rest of the screen and is big enough to read.
+	const tx = 130, colW = 570;
+	const size = Math.min(140, colW / (o.word.length * 0.56));
+	// The name sits a fixed distance above the big word's capitals (which are shorter when the word is long).
+	wordmark(tx, 470 - size * 0.72 - 60, 40, INK, u);
+	text(o.word, tx, 470, size, INK, u + 0.05);
+	const bar = outC((u - 0.45) / 0.5) * 300;
+	ctx.fillStyle = INK; ctx.fillRect(tx, 512, bar, 6);
+	text(o.sub, tx, 590, 34, INK, u, { weight: 400, delay: 0.5 });
+	if (o.sub2) text(o.sub2, tx, 638, 34, MUTED, u, { weight: 400, delay: 0.7 });
+	// A quiet fact at the foot of the same column, after the main lines have landed: the end card's small print,
+	// spread through the video instead of piled up at the end.
+	if (o.foot) text(o.foot, tx, 960, 26, MUTED, u, { weight: 400, delay: 1.3, rise: 20 });
+	if (o.type && u > 0.7) {
+		// The line being typed, in two rows so the box stays clear of the picture.
+		// 90 letters a second from 0.7 s, a quick burst: done (and Enter pressed) by about 1.4 s, so the scene keeps its pace.
+		const shown = o.type.slice(0, Math.max(0, Math.floor((u - 0.7) * TYPE_RATE))), cut = o.type.indexOf("son of");
+		const cursor = Math.floor(u * 2) % 2 === 0 && shown.length < o.type.length ? "|" : "";
+		ctx.fillStyle = "#fff"; round(tx, 690, 570, 116, 8); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = INK; ctx.stroke();
+		ctx.font = `400 27px ${FONT}`; ctx.fillStyle = INK;
+		ctx.fillText(shown.slice(0, cut) + (shown.length <= cut ? cursor : ""), tx + 22, 736);
+		ctx.fillText(shown.slice(cut) + (shown.length > cut ? cursor : ""), tx + 22, 780);
+	}
+	windowed(IMG[o.img], 1300, 540, 1080, u, { enter: 1 });
+}
+
+// ---- Scenes (seconds from the start of each) --------------------------------------------------------
+function opening(u) {
+	fill(PAPER);
+	text("Paint the map.", 130, 440, 190, INK, u - 0.1);
+	text("Fly the flags.", 130, 640, 190, INK, u - 1.0);
+	ctx.fillStyle = INK; ctx.fillRect(130, 700, outC((u - 0.3) / 1.1) * 1660, 6);
+	// The name first, then what it is.
+	const end = wordmark(130, 810, 52, INK, u, 1.9);
+	if (end) text(", a plugin for Obsidian", end, 810, 52, MUTED, u, { weight: 400, delay: 1.9, rise: 0 });
+}
+
+const TOUR_THEMES = [
+	["Notebook", "notebook/overview"], ["Typewriter", "typewriter/timeline"], ["Woodcut", "woodcut/family"],
+	["Watercolor", "watercolor/map"], ["Desktop", "desktop/quick-creator"], ["Neon", "neon/library"],
+	["Glass", "glass/opt-timeline"], ["Cosmos", "theme-cosmos"],
+];
+
+function cover(img, k, ox = 0, oy = 0) {
+	const s = Math.max(W / 1440, H / 900) * k;
+	ctx.drawImage(img, W / 2 - (1440 * s) / 2 + ox, H / 2 - (900 * s) / 2 + oy, 1440 * s, 900 * s);
+}
+
+function montage(u) {
+	const i = Math.min(7, Math.floor(u / BEAT));
+	const [name, img] = TOUR_THEMES[i];
+	fill(INK);
+	cover(IMG[img], 1);
+	// One glass card, low in the middle where the eye already is, that never moves: only the look behind it and the
+	// theme's name in it change on each cut. The card is the picture behind it, blurred and darkened.
+	const cw = 820, ch = 250, cx = (W - cw) / 2, cy = H - ch - 120;
+	ctx.save(); ctx.shadowColor = "#00000055"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 20; round(cx, cy, cw, ch, 28); ctx.fillStyle = "#14120f"; ctx.fill(); ctx.restore();
+	ctx.save(); round(cx, cy, cw, ch, 28); ctx.clip();
+	ctx.filter = "blur(30px) saturate(1.3)"; cover(IMG[img], 1); ctx.filter = "none";
+	ctx.fillStyle = "rgba(20, 18, 15, 0.42)"; ctx.fillRect(cx, cy, cw, ch);
+	ctx.restore();
+	ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(255, 255, 255, 0.35)"; round(cx, cy, cw, ch, 28); ctx.stroke();
+	wordmark(cx + 48, cy + 80, 36, "#ffffffcc", 1);
+	ctx.font = `800 104px ${FONT}`; ctx.fillStyle = "#fff"; ctx.fillText(name, cx + 46, cy + 200);
+	// Which look of how many, quietly, on the right.
+	ctx.font = `400 32px ${FONT}`; ctx.fillStyle = "#ffffff99"; ctx.textAlign = "right";
+	ctx.fillText(`${i + 1} of ${TOUR_THEMES.length} looks`, cx + cw - 48, cy + 80); ctx.textAlign = "left";
+}
+
+const DROP = ["timeline", "family", "map", "network", "lineage", "calendar", "houses", "inspector", "library", "table", "orgchart", "realms", "stats", "board", "new-note", "how-related",
+	"t51-map", "t51-create", "t51-heraldry", "t51-forge", "t51-flags", "t51-creator"];
+const DROP_WORDS = ["Build.", "Map.", "Trace.", "Write."];
+function drop(u) {
+	const i = Math.min(15, Math.floor(u / (BEAT / 2)));
+	fill(INK);
+	cover(IMG[DROP[i]], 1);
+	ctx.fillStyle = "#14120f99"; ctx.fillRect(0, 0, W, H);
+	const wi = Math.min(3, Math.floor(u / 1));
+	ctx.font = `800 300px ${FONT}`; ctx.fillStyle = "#fff"; ctx.fillText(DROP_WORDS[wi], 110, 930);
+}
+
+function logoMark(cx, cy, size, t) {
+	ctx.save(); ctx.translate(cx, cy); ctx.scale(size / 100, size / 100); ctx.translate(-50, -50);
+	ctx.fillStyle = ACC; ctx.strokeStyle = ACC;
+	const g = outC(t / 0.7);
+	ctx.save(); ctx.translate(50, 50); ctx.scale(g, g); ctx.translate(-50, -50);
+	ctx.fill(new Path2D("M50 10C52.6 35 65 47.4 90 50 65 52.6 52.6 65 50 90 47.4 65 35 52.6 10 50 35 47.4 47.4 35 50 10Z")); ctx.restore();
+	ctx.save(); ctx.translate(50, 50); ctx.rotate(-Math.PI / 6); ctx.lineWidth = 4.5;
+	ctx.beginPath(); ctx.ellipse(0, 0, 47, 17, 0, Math.PI * 0.75, Math.PI * 0.75 + Math.PI * 2 * outC((t - 0.3) / 1.1)); ctx.stroke(); ctx.restore();
+	if (t > 1.2) { ctx.beginPath(); ctx.arc(87, 23, 5.5 * outC((t - 1.2) / 0.5), 0, 7); ctx.fill(); }
+	ctx.restore();
+}
+
+function reveal(u) {
+	fill(INK);
+	logoMark(250, 330, 240, u);
+	ctx.font = `800 170px ${FONT}`;
+	const nw = ctx.measureText("UniverseView ").width;
+	text("UniverseView", 130, 700, 170, "#fff", u - 0.9);
+	text("5.1", 130 + nw, 700, 170, ACC, u - 0.9);
+	// The tagline: one line to remember, after the name has landed.
+	text("Visualize your world.", 130, 820, 72, "#fff", u, { weight: 400, delay: 2.0 });
+}
+
+function ending(u) {
+	fill(PAPER);
+	wordmark(130, 330, 130, INK, u);
+	text("Find it in Obsidian's community plugins, or on GitHub.", 130, 440, 42, INK, u, { weight: 400, delay: 0.7 });
+	text("github.com/StoutCrow/UniverseView", 130, 530, 52, INK, u, { delay: 1.1 });
+	ctx.font = `800 52px ${FONT}`;
+	ctx.fillStyle = ACC; ctx.fillRect(130, 552, outC((u - 1.4) / 0.6) * ctx.measureText("github.com/StoutCrow/UniverseView").width, 5);
+	// Where to go next: the showcase page in the repository lays out every feature.
+	text("Every feature, laid out: see the Showcase there.", 130, 626, 38, INK, u, { weight: 400, delay: 1.5 });
+	// Who made it, plainly.
+	text("Made by Claude.", 130, 800, 96, INK, u, { delay: 1.8 });
+	text("This trailer was made by Claude Sonnet 5.5, advised by Claude Opus 5.5.", 130, 870, 34, INK, u, { weight: 400, delay: 2.2 });
+}
+
+// Where each scene starts. Every cut falls on a beat (a beat is half a second).
+const F = (word, img, sub, sub2, side, bg, type, foot) => (u) => feature(u, { word, img, sub, sub2, side, bg, type, foot });
+const ONE_LINE = "Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor", TYPE_RATE = 90;
+const SCENES = [
+	[0, 3, opening],
+	// The features, from time outward: when, who came from whom, where, how it all links, and how a note is made. Then the
+	// looks change on every beat as the music builds, and the drop.
+	// 5.1: making the map, then heraldry, then the creator. Same cuts as 5.0, so the music lands where it did.
+	[3, 7, F("Map making", "t51-map", "Realms, forests and markers", "painted on any picture of a map", "right", "#efe5c8", null, "Map: Saxton, 1579, public domain.")],
+	[7, 11, F("Create", "t51-create", "Every map tool in one panel", "paint, fill or read its colours", "left", "#e4e3df")],
+	[11, 15, F("Heraldry", "t51-heraldry", "A coat of arms for every house", "drawn with Armoria, offline", "right", "#dcc59b")],
+	[15, 19, F("The forge", "t51-forge", "Arms and flags, by clicking", "and save them as SVG or PNG", "left", "#d3e4ee", null, "Free for Obsidian.")],
+	[19, 23, F("Flags", "t51-flags", "Every realm flies its own", "on the map and in the ranking", "right", "#dcc59b", null, "Coded entirely by Claude, Anthropic's AI.")],
+	[23, 27, F("One card", "t51-creator", "Every field, in one card", "", "left", "#d6dae2", ONE_LINE)],
+	[27, 31, montage],
+	[31, 35, drop],
+	[35, 40, reveal],
+	[40, 45, ending],
+];
+
+// ---- The frame --------------------------------------------------------------------------------------
+window.frame = (t) => {
+	const sc = SCENES.findLast(([a]) => t >= a) ?? SCENES[0];
+	const [a, b, fn] = sc;
+	ctx.save();
+	fn(t - a, b - a, t);
+	ctx.restore();
+	// A flat slab sweeps across each cut: it covers the old scene, and leaves the new one.
+	for (const [start] of SCENES.slice(1)) {
+		const p = (t - (start - 0.15)) / 0.3;
+		if (p < 0 || p > 1) continue;
+		const r = Math.min(1, p * 2) * W, l = Math.max(0, p * 2 - 1) * W;
+		ctx.fillStyle = INK; ctx.fillRect(l, 0, r - l, H);
+	}
+	const fade = Math.max(1 - clamp(t / 0.25), clamp((t - (LEN - 0.8)) / 0.8));
+	if (fade > 0) { ctx.globalAlpha = fade; ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+};
+
+// ---- The music and the sound effects ----------------------------------------------------------------
+// 120 beats a minute in A Dorian: Am9, D9, Fmaj7, E7sus4, two seconds each (minor, but the D major chord keeps it cool
+// rather than sad). The instruments are recorded ones, all CC0 (public domain), fetched by samples.mjs: a Steinway grand
+// plays a broken-chord pulse, a vibraphone carries the hook, a cello section plays a staccato pulse and violin and cello
+// sections hold the chords; real snare, claps, hi-hat, toms and a suspended cymbal. Synthesised: a sine sub bass, a deep
+// kick and a faint pad for width. One room (a short reverb) and a dotted-eighth echo, in stereo.
+// The hook is two answering phrases (E G A | F# E D E, then C E G | A G E D) that come back, louder each time: half of it
+// under the family trees, all of it under the maps and connections, out of the way of the typing and the montage.
+// The build: the break climbs Fmaj7, G, E7sus4, E7 with toms gathering and a cymbal swell, a beat of silence, then the drop
+// on Am9 with the hook doubled by the piano; the logo answers it over Fmaj7 and E7sus4, and it ends on Am9, open on E.
+// The effects have a bus of their own. Each one ducks the music for a moment, and no hook note or chord is played on
+// top of one, so they take turns instead of sounding together. renderAudio("music") or ("sfx") renders one stem, unnormalised.
+window.renderAudio = async (mix = "all") => {
+	const rate = 44100, ac = new OfflineAudioContext(2, Math.ceil(LEN * rate), rate);
+	let seed = 7;
+	const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // the same small variations every render
+	const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
+	const squash = (threshold, ratio, attack, release, knee = 6) => {
+		const c = ac.createDynamicsCompressor();
+		c.threshold.value = threshold; c.ratio.value = ratio; c.attack.value = attack; c.release.value = release; c.knee.value = knee;
+		return c;
+	};
+	// Master: a fade at the end, then a limiter that only catches peaks (about -15 LUFS, for YouTube).
+	const limiter = squash(-2, 20, 0.002, 0.1, 0); limiter.connect(ac.destination);
+	const master = gain(1.8, limiter); master.gain.setValueAtTime(1.8, LEN - 1.6); master.gain.linearRampToValueAtTime(0, LEN - 0.05);
+	const glue = squash(-16, 2, 0.02, 0.25); glue.connect(master);
+	// Levels set by measuring the stems: the effects' peaks sit a little over the music's.
+	const MV = mix === "sfx" ? 0 : 0.35, music = gain(MV, glue), sfx = gain(mix === "music" ? 0 : 1.8, master);
+	// The energy curve: each section a step louder, the break held back, the drop the loudest.
+	[[0, 0.8], [3, 0.7], [7, 0.78], [11, 0.86], [15, 0.95], [19, 1], [23, 0.8], [27, 0.95], [31, 1.15], [35, 1.05], [39, 0.95]].reduce((prev, [t, l]) => {
+		music.gain.setValueAtTime(MV * prev, Math.max(0, t - 0.05)); music.gain.linearRampToValueAtTime(MV * l, t); return l;
+	}, 0.8);
+	const duck = gain(1, music); // every music part goes through here; the effects dip it (curve set below)
+	const padBus = gain(1, duck); // the pad also pumps with the kick when the groove is full
+	const warm = ac.createWaveShaper(), wc = new Float32Array(1024);
+	for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; wc[i] = Math.tanh(1.6 * x) / Math.tanh(1.6); }
+	warm.curve = wc; warm.connect(duck); // a little saturation for the bass and the kick
+	const verb = ac.createConvolver(), ir = ac.createBuffer(2, rate * 2.4, rate);
+	for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = (rnd() * 2 - 1) * Math.pow(1 - i / d.length, 4); }
+	verb.buffer = ir; verb.connect(gain(0.45, duck));
+	// A dotted-eighth echo that bounces left, right, left...
+	const echo = gain(1), d1 = ac.createDelay(1), d2 = ac.createDelay(1), dark = ac.createBiquadFilter();
+	d1.delayTime.value = d2.delayTime.value = 0.375; dark.type = "lowpass"; dark.frequency.value = 2800;
+	echo.connect(dark); dark.connect(d1); d1.connect(d2); d2.connect(gain(0.4, d1));
+	const wet = gain(0.5, duck);
+	[[d1, -0.6], [d2, 0.6]].forEach(([d, x]) => { const p = ac.createStereoPanner(); p.pan.value = x; d.connect(p); p.connect(wet); });
+
+	/** One oscillator note: an envelope, an optional lowpass that can sweep, a place in the stereo field and two sends. */
+	const voice = (t, f, dur, { wave = "triangle", peak = 0.1, attack = 0.005, hold = 0, cut = 0, cutTo = 0, q = 0.7, pan = 0, detune = 0, rev = 0, dly = 0, out = duck, f1 = 0, fTime = 0 } = {}) => {
+		const o = ac.createOscillator(), g = ac.createGain(), p = ac.createStereoPanner();
+		o.type = wave; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + (fTime || dur)); o.detune.value = detune;
+		let n = o;
+		if (cut) {
+			const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = q;
+			lp.frequency.setValueAtTime(cut, t); if (cutTo) lp.frequency.exponentialRampToValueAtTime(cutTo, t + dur);
+			o.connect(lp); n = lp;
+		}
+		g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack);
+		if (hold > attack) g.gain.setValueAtTime(peak, t + hold);
+		g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+		n.connect(g); g.connect(p); p.pan.value = pan; p.connect(out);
+		if (rev) p.connect(gain(rev, verb));
+		if (dly) p.connect(gain(dly, echo));
+		o.start(t); o.stop(t + dur + 0.05);
+	};
+	const noise = ac.createBuffer(1, rate, rate), nd = noise.getChannelData(0);
+	for (let i = 0; i < nd.length; i++) nd[i] = rnd() * 2 - 1;
+	/** Filtered noise, for drums, swishes and swells. `panTo` moves it across the picture. */
+	const hiss = (t, dur, type, f0, f1, peak, { q = 1, attack = 0.002, pan = 0, panTo = null, rev = 0, out = duck } = {}) => {
+		const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner();
+		s.buffer = noise; s.loop = true; f.type = type; f.Q.value = q;
+		f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+		g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+		p.pan.setValueAtTime(pan, t); if (panTo !== null) p.pan.linearRampToValueAtTime(panTo, t + dur);
+		s.connect(f); f.connect(g); g.connect(p); p.connect(out);
+		if (rev) p.connect(gain(rev, verb));
+		s.start(t, rnd() * 0.5); s.stop(t + dur + 0.05);
+	};
+
+	// ---- The effects first: each one marks a moment the music makes room for
+	const hits = [], points = [];
+	const mark = (t, depth, hold = 0.05, release = 0.25, point = true) => { hits.push([t, depth, hold, release]); if (point) points.push(t); };
+	const busy = (t, w = 0.13) => points.some((p) => Math.abs(p - t) < w);
+	const bus = UVSound.makeBus(ac, gain(0.8, sfx));
+	const play = (t, set, kind, v) => { mark(t, 0.6); UVSound.playVoice(bus, t, set, kind, v); };
+	const swish = (t) => { mark(t - 0.1, 0.7, 0.1, 0.3, false); hiss(t - 0.18, 0.36, "bandpass", 900, 3800, 0.06, { q: 0.8, attack: 0.2, pan: -0.5, panTo: 0.5, out: sfx }); };
+	const thud = (t, peak = 0.3) => { mark(t, 0.5); voice(t, 120, 0.22, { wave: "sine", f1: 50, peak, attack: 0.003, out: sfx }); hiss(t, 0.02, "highpass", 2500, 2500, peak * 0.25, { out: sfx }); };
+	const boom = (t, peak = 0.4) => { mark(t, 0.45, 0.2, 0.6); voice(t, 80, 1.4, { wave: "sine", f1: 36, peak, attack: 0.004, out: sfx }); hiss(t, 1.0, "lowpass", 900, 90, peak * 0.3, { out: sfx }); };
+	const crash = (t, peak = 0.07) => hiss(t, 1.8, "highpass", 6000, 6000, peak, { attack: 0.003, out: sfx });
+
+	SCENES.slice(1).forEach(([start]) => swish(start));
+	thud(0.1, 0.22); thud(1.0, 0.22);
+	// Each feature word lands with a thud, and its lines with a tick and a pin from the theme's own sound set.
+	[[3, "typewriter"], [7, "keyboard"], [11, "thud"], [15, "pop"], [19, "thud"], [23, "retro"]].forEach(([t, set]) => { thud(t + 0.1); play(t + 0.5, set, "tick", 1); play(t + 0.7, set, "pin", 1); });
+	// The line being typed in the creator: a key for each letter, then Enter. The music stays down the whole time.
+	const typed = 23 + 0.7;
+	mark(typed - 0.05, 0.55, ONE_LINE.length / TYPE_RATE + 0.2, 0.3, false);
+	// A key sound for every other letter: at this speed one per letter would blur into a buzz.
+	[...ONE_LINE].forEach((ch, i) => { if (i % 2 === 0 || ch === " ") UVSound.playVoice(bus, typed + i / TYPE_RATE, "keyboard", ch === " " ? "space" : "key", 0.75); });
+	play(typed + ONE_LINE.length / TYPE_RATE + 0.1, "keyboard", "enter", 0.9);
+	// The montage: each cut in the voice of its theme.
+	// They land with the music's chord on each cut, in time with it, so they do not duck it.
+	["keyboard", "typewriter", "thud", "pop", "retro", "synth", "pop", "keyboard"].forEach((set, i) => UVSound.playVoice(bus, 27 + i * BEAT + 0.02, set, "move", 1.4));
+	mark(30.75, 0.05, 0.2, 0.05, false); // a beat of near-silence before the drop
+	// The drop and the logo: a hit each (the drop's words land on its kicks); the chime on the next beat.
+	boom(31, 0.25); crash(31); boom(35); crash(35); play(35.5, "keyboard", "chapter", 1);
+	// The end card: a tick for the install line, a thud for "Made by Claude."
+	play(40.7, "keyboard", "tick", 0.8); thud(41.8, 0.25);
+
+	// The music's dips, as one curve: each effect pulls it down fast and lets it back up over a quarter second.
+	const RES = 200, curve = () => new Float32Array(Math.ceil(LEN * RES)).fill(1);
+	const env = curve();
+	hits.forEach(([t, d, hold, rel]) => {
+		for (let i = Math.max(0, Math.floor((t - 0.01) * RES)); i < Math.min(env.length, Math.ceil((t + hold + rel) * RES)); i++) {
+			const x = i / RES - t, g = x < 0 ? 1 - ((1 - d) * (x + 0.01)) / 0.01 : x < hold ? d : d + ((1 - d) * (x - hold)) / rel;
+			env[i] = Math.min(env[i], Math.max(d, g));
+		}
+	});
+	duck.gain.setValueCurveAtTime(env, 0, LEN);
+	// The pad breathes with the kick in the montage and the drop.
+	const pump = curve();
+	for (let b = 23; b < 35; b += BEAT) {
+		if (b >= 27 && b < 31) continue;
+		for (let i = Math.floor(b * RES); i < Math.floor((b + 0.45) * RES); i++) pump[i] = Math.min(pump[i], 0.5 + (0.5 * (i / RES - b)) / 0.45);
+	}
+	padBus.gain.setValueCurveAtTime(pump, 0, LEN);
+
+	// ---- Sampled instruments (CC0: VCSL and VSCO 2 CE, fetched by samples.mjs into samples/; see index.json)
+	// The vibraphone and the string sections are named an octave below where they sound (measured), hence the offsets.
+	const OFFSET = { vibes: 12, violins: 12, cellos: 12, "cello-spic": 12 };
+	const noteOf = (k) => { const m = /^([A-G])(#?)(\d)$/.exec(k); return m ? 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) : null; };
+	const index = await (await fetch("samples/index.json")).json(), lib = {};
+	await Promise.all(Object.entries(index).map(async ([inst, list]) => {
+		lib[inst] = await Promise.all(list.map(async (s) => {
+			const bytes = await (await fetch("samples/" + s.file.split("/").map(encodeURIComponent).join("/"))).arrayBuffer();
+			const n = noteOf(s.key);
+			return { key: s.key, midi: n === null ? null : n + (OFFSET[inst] ?? 0), buf: await ac.decodeAudioData(bytes) };
+		}));
+	}));
+	/** Plays a sample: a pitched one at MIDI note m (the nearest recorded note, retuned), or a named hit with `key`.
+	 *  `dur` cuts it off with a short release; otherwise it rings out as recorded. */
+	const sample = (inst, t, m, { peak = 0.3, dur = 0, rel = 0.25, pan = 0, rev = 0.2, dly = 0, key = null, out = duck } = {}) => {
+		const set = lib[inst];
+		const s = key ? set.find((x) => x.key === key) ?? set[0] : set.reduce((a, b) => (Math.abs(b.midi - m) < Math.abs(a.midi - m) ? b : a));
+		const src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
+		src.buffer = s.buf; src.playbackRate.value = key ? 1 : Math.pow(2, (m - s.midi) / 12);
+		const len = s.buf.duration / src.playbackRate.value, stop = dur && dur < len ? dur + rel : len;
+		peak *= 0.9 + rnd() * 0.2;
+		g.gain.setValueAtTime(peak, t);
+		if (dur && dur < len) { g.gain.setValueAtTime(peak, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + rel); }
+		src.connect(g); g.connect(p); p.pan.value = pan; p.connect(out);
+		if (rev) p.connect(gain(rev, verb));
+		if (dly) p.connect(gain(dly, echo));
+		src.start(t); src.stop(t + stop + 0.05);
+	};
+	const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+	// A soft synth pad under the strings, for width; a sine sub bass; a deep synth kick. Everything else is sampled.
+	const pad = (t, len, notes, { peak = 0.006, cut = 1100, attack = 0.5 } = {}) => notes.forEach((m) => [-10, 10].forEach((d, k) =>
+		voice(t, hz(m), len + 0.9, { wave: "sawtooth", peak, attack, hold: len, cut, cutTo: cut * 1.6, detune: d, pan: k ? 0.5 : -0.5, rev: 0.6, out: padBus })));
+	const sub = (t, m, len, peak = 0.2) => voice(t, hz(m), len, { wave: "sine", peak, attack: 0.01, hold: len * 0.7, out: warm });
+	const kick = (t, peak = 0.6) => { voice(t, 150, 0.5, { wave: "sine", f1: 42, fTime: 0.09, peak, attack: 0.002, out: warm }); hiss(t, 0.01, "highpass", 4000, 4000, peak * 0.08); };
+	const swell = (t0, t1, peak, lo = 400, hi = 6000) => hiss(t0, t1 - t0 + 0.05, "bandpass", lo, hi, peak, { q: 0.8, attack: (t1 - t0) * 0.95, rev: 0.4 });
+	const snare = (t, peak = 0.3, k = 0) => sample("snare", t, 0, { key: ["HitSN_v7_rr1", "HitSN_v5_rr1", "HitSN_v5_rr2"][k % 3], peak, rev: 0.3 });
+	const clap = (t, peak = 0.18, k = 0) => sample("clap", t, 0, { key: `rr${(k % 3) + 1}`, peak, rev: 0.3, pan: 0.1 });
+	const hat = (t, peak = 0.1, open = false, k = 0) => sample("hat", t, 0, { key: open ? "HitO_rr1" : ["HitC_v2_rr1", "HitC_v2_rr2", "HitC_v3_rr1"][k % 3], peak, pan: 0.25, rev: 0.05, dur: open ? 0.35 : 0.12 });
+	const tom = (t, peak = 0.3, k = 0) => sample("tom", t, 0, { key: ["HitS_v3_rr1", "HitS_v4_rr1", "HitM_v3_rr1"][k % 3], peak, rev: 0.35, pan: -0.15 });
+	const cymbal = (t, key, peak = 0.25) => sample("cymbal", t, 0, { key, peak, rev: 0.3, pan: -0.2 });
+	/** The chord on the strings: violins on the voicing, cellos on the root. */
+	const strings = (t, len, ch, peak = 0.05) => { ch.notes.forEach((m, i) => sample("violins", t, m + 12 * (m < 60 ? 1 : 0), { peak: peak * 0.4, dur: len, rel: 0.5, pan: (i - 1.5) * 0.25, rev: 0.45 })); sample("cellos", t, ch.root + 12, { peak: peak * 0.6, dur: len, rel: 0.5, rev: 0.35 }); };
+	/** The piano's broken-chord pulse: eighths through the voicing, the first of each beat a little heavier. */
+	const ARP = [0, 2, 3, 2, 1, 2, 3, 2];
+	const arp = (t, ch, peak) => ARP.forEach((i, k) => { const at = t + k * 0.25; if (!busy(at, 0.06)) sample("piano", at, ch.notes[i], { peak: (k % 2 ? 0.75 : 1) * peak * 1.6, dur: 0.45, rel: 0.4, pan: (i - 1.5) * 0.15, rev: 0.3 }); });
+	/** The cello section's staccato pulse: root and octave on every eighth. */
+	const spic = (t, ch, peak) => [0, 0.25, 0.5, 0.75].forEach((o, k) => { if (!busy(t + o, 0.06)) sample("cello-spic", t + o, ch.root + (k % 2 ? 12 : 0), { peak: k % 2 ? peak * 0.8 : peak, rev: 0.2, pan: k % 2 ? 0.2 : -0.2 }); });
+
+	// ---- The hook, on the vibraphone: Dorian (the F sharp over D9 is what makes it cool rather than sad), ending open on D.
+	const HALF = {
+		1: [[2, 76, 0.5], [2.5, 79, 0.5], [3, 81, 1], [4, 78, 1], [5, 76, 0.5], [5.5, 74, 0.5], [6, 76, 2]], // over Am9, D9
+		2: [[10, 72, 0.5], [10.5, 76, 0.5], [11, 79, 1], [12, 81, 1], [13, 79, 0.5], [13.5, 76, 0.5], [14, 74, 2]], // over Fmaj7, E7sus4
+	};
+	/** Notes as [seconds, midi, seconds held]; `piano` doubles them an octave up. A note on an effect is left out. */
+	const melody = (notes, peak, { piano = 0 } = {}) => notes.forEach(([t, m, dur], i) => {
+		if (busy(t)) return;
+		const pan = i % 2 ? 0.15 : -0.15;
+		sample("vibes", t, m, { peak: peak * 1.4, dur: dur + 0.8, rel: 0.6, pan, rev: 0.35, dly: 0.25 });
+		if (piano) sample("piano", t, m + 12, { peak: piano, dur: dur + 0.5, rel: 0.6, pan: -pan, rev: 0.4, dly: 0.2 });
+	});
+	const hook = (start, half, peak, opts) => melody(HALF[half].map(([b, m, d]) => [start + b * BEAT, m, d * BEAT]), peak, opts);
+
+	// ---- The score: Am9, D9, Fmaj7, E7sus4, two seconds each.
+	const CH = {
+		Am9: { root: 45, notes: [60, 64, 67, 71] }, D9: { root: 38, notes: [60, 64, 66, 69] }, F: { root: 41, notes: [57, 60, 64, 71] },
+		Esus: { root: 40, notes: [59, 62, 64, 69] }, G: { root: 43, notes: [59, 62, 67, 71] }, E7: { root: 40, notes: [56, 59, 62, 64] },
+	};
+	const ORDER = ["Am9", "D9", "F", "Esus"];
+
+	// 0-3, the opening: strings and a low A swell in; after both lines have landed, the hook's first three notes.
+	strings(0.3, 2.8, CH.Am9, 0.035); pad(0, 3, CH.Am9.notes, { attack: 2 });
+	sub(0, 33, 3, 0.1);
+	melody([[1.5, 76, 0.25], [1.75, 79, 0.25], [2, 81, 1]], 0.22);
+	swell(2.2, 2.95, 0.035);
+
+	// 3-27: one section per scene. 1 Timelines, 2 Lineage, 3 Family trees, 4 Maps, 5 Connections, 6 One line (typing).
+	for (let bar = 3; bar < 27; bar += 2) {
+		const ch = CH[ORDER[Math.floor((bar - 3) / 2) % 4]], sec = Math.floor((bar - 3) / 4) + 1, full = sec === 4 || sec === 5, typing = sec === 6;
+		strings(bar, 2, ch, typing ? 0.03 : full ? 0.05 : 0.04); pad(bar, 2, ch.notes);
+		// The piano pulse carries it, except under the typing, where it holds the chord instead.
+		if (typing) { if (!busy(bar, 0.2)) ch.notes.forEach((m, i) => sample("piano", bar + i * 0.015, m, { peak: 0.1, dur: 1.8, rel: 0.5, rev: 0.35 })); }
+		else arp(bar, ch, sec === 1 ? 0.11 : 0.13);
+		// The low end: the sub on the bar (and the half-bar once it moves), the cellos' staccato from the maps on.
+		sub(bar, ch.root, sec === 1 || typing ? 1.9 : 0.9, 0.2); if (sec !== 1 && !typing) sub(bar + 1, ch.root, 0.9, 0.18);
+		if (sec >= 3 && !typing) { spic(bar, ch, full ? 0.16 : 0.13); spic(bar + 1, ch, full ? 0.16 : 0.13); }
+		// Drums at half time: kick from the family trees (on one and the and of two), the snare on three from the maps,
+		// clap with it and an open hat when it is full; hats on the eighths; a tom pick-up into the next scene.
+		if (sec >= 2) { kick(bar, typing ? 0.4 : 0.55); kick(bar + 0.75, typing ? 0.3 : 0.4); }
+		if (sec >= 3 && !typing) { snare(bar + 1, full ? 0.32 : 0.26, bar); if (full) clap(bar + 1, 0.15, bar); }
+		if (sec >= 2) for (let k = 0; k < 8; k++) if (!busy(bar + k * 0.25, 0.06)) hat(bar + k * 0.25, typing ? 0.04 : k % 2 ? 0.07 : 0.1, full && k === 7, k);
+		if (full && (bar - 3) % 4 === 2) [1.5, 1.625, 1.75, 1.875].forEach((o, k) => tom(bar + o, 0.2 + k * 0.05, k));
+	}
+	hook(3, 2, 0.2); // lineage: its second half, softly
+	hook(11, 1, 0.26); hook(11, 2, 0.28); // family trees and maps: all of it
+	hook(19, 1, 0.3, { piano: 0.08 }); // connections: its first half again, doubled
+
+	// 27-31, the build (under the looks montage): Fmaj7, G, E7sus4, E7, a chord a second. Everything moves with the cuts:
+	// one piano chord, one kick and one cello note on each cut (a beat), nothing between, getting louder; strings hold
+	// underneath; toms join for the last two seconds and a cymbal swells into the drop.
+	[[27, "F"], [28, "G"], [29, "Esus"], [30, "E7"]].forEach(([t, name], i) => {
+		const ch = CH[name], len = t === 30 ? 0.75 : 1;
+		strings(t, len, ch, 0.04 + i * 0.008); pad(t, len, ch.notes, { cut: 900 + i * 500 }); sub(t, ch.root, len, 0.16);
+		[0, 0.5].forEach((o, k) => {
+			const at = t + o, lift = 1 + (i * 2 + k) * 0.06;
+			ch.notes.forEach((m, j) => sample("piano", at + j * 0.01, m, { peak: 0.11 * lift, dur: 0.4, rel: 0.3, rev: 0.3 }));
+			sample("cello-spic", at, ch.root + 12, { peak: 0.15 * lift, rev: 0.2 });
+			kick(at, 0.42 * lift);
+		});
+	});
+	[29, 29.5, 30, 30.25, 30.5].forEach((t, i) => tom(t, 0.18 + i * 0.05, i));
+	cymbal(28.8, "cresc_2s", 0.22);
+
+	// 31-35, the drop: Am9, D9, everything in, backbeat on every second beat, the hook doubled by the piano.
+	cymbal(31, "hit_f1", 0.25);
+	[[31, "Am9"], [33, "D9"]].forEach(([bar, name]) => {
+		const ch = CH[name];
+		strings(bar, 2, ch, 0.055); pad(bar, 2, ch.notes, { cut: 1800 }); arp(bar, ch, 0.13);
+		spic(bar, ch, 0.17); spic(bar + 1, ch, 0.17);
+		[0, 0.75, 1, 1.75].forEach((o) => kick(bar + o, o % 1 ? 0.45 : 0.62));
+		[0.5, 1.5].forEach((o, k) => { snare(bar + o, 0.32, k); clap(bar + o, 0.16, k); });
+		sub(bar, ch.root, 0.9, 0.22); sub(bar + 1, ch.root, 0.9, 0.2);
+		for (let k = 0; k < 8; k++) hat(bar + k * 0.25, k % 2 ? 0.08 : 0.11, k === 7, k);
+	});
+	hook(31, 1, 0.3, { piano: 0.1 });
+	snare(34.5, 0.12); snare(34.625, 0.16, 1); snare(34.75, 0.2, 2); snare(34.875, 0.24);
+	cymbal(33.2, "cresc_2s", 0.18);
+
+	// 35-39, the logo: Fmaj7, E7sus4 at half time, the hook's second half ending open on D.
+	cymbal(35, "hit_f1", 0.22);
+	[[35, "F"], [37, "Esus"]].forEach(([bar, name]) => {
+		const ch = CH[name];
+		strings(bar, 2, ch, 0.05); pad(bar, 2, ch.notes, { cut: 1500 }); sub(bar, ch.root, 1.9, 0.2);
+		if (!busy(bar, 0.2)) ch.notes.forEach((m, j) => sample("piano", bar + j * 0.015, m, { peak: 0.11, dur: 2, rel: 0.6, rev: 0.4 }));
+		kick(bar, 0.6); snare(bar + 1, 0.28, bar); hat(bar + 0.5, 0.07); hat(bar + 1.5, 0.07, false, 1);
+	});
+	tom(38.5, 0.25); tom(38.75, 0.3, 1);
+	hook(31, 2, 0.28, { piano: 0.08 });
+
+	// 39-45, the end: Fmaj7, E7sus4, then Am9 held, the answer coming to rest on E, open rather than final.
+	[[39, "F", 1], [40, "Esus", 1], [41, "Am9", 4]].forEach(([t, name, len]) => {
+		const ch = CH[name];
+		strings(t, len, ch, 0.04); pad(t, len, ch.notes); sub(t, ch.root, len * 0.95, 0.16);
+		if (!busy(t, 0.2)) ch.notes.forEach((m, j) => sample("piano", t + j * 0.02, m, { peak: 0.09, dur: len, rel: 1, rev: 0.45 }));
+	});
+	melody([[39, 76, 0.5], [39.5, 74, 0.5], [40, 71, 0.5], [40.5, 74, 0.5], [41, 76, 2.5]], 0.26);
+
+	// ---- Out as a 16-bit stereo WAV (the full mix normalised; a stem as it is, so stems compare)
+	const out = await ac.startRendering(), L = out.getChannelData(0), R = out.getChannelData(1), len = L.length;
+	let top = 0.0001;
+	for (let i = 0; i < len; i++) top = Math.max(top, Math.abs(L[i]), Math.abs(R[i]));
+	const k = mix === "all" ? 0.8 / top : 1; // -2 dB of room, so the AAC encode never goes over
+	const buf = new ArrayBuffer(44 + len * 4), v = new DataView(buf);
+	const str = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+	str(0, "RIFF"); v.setUint32(4, 36 + len * 4, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true);
+	v.setUint32(24, rate, true); v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, len * 4, true);
+	const s16 = (x) => Math.max(-1, Math.min(1, x * k)) * 32767;
+	for (let i = 0; i < len; i++) { v.setInt16(44 + i * 4, s16(L[i]), true); v.setInt16(46 + i * 4, s16(R[i]), true); }
+	const bytes = new Uint8Array(buf);
+	let bin = "";
+	for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+	window.audioBase64 = btoa(bin);
+	return true;
+};
+
+window.jpeg = (t) => { frame(t); return cv.toDataURL("image/jpeg", 0.93).slice(23); };
+loaded.then(() => { frame(0); window.ready = true; });
+</script>
+</body>
+</html>

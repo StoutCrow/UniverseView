@@ -193,10 +193,12 @@ if (process.argv[2] === "voice") {
 // music it makes, so it is animated, not recorded: out/trailer/universeview-<version>-trailer.mp4. `--stills 3 12 31` saves single frames to check.
 if (process.argv[2] === "trailer") {
 	await c.send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
-	await c.send("Page.navigate", { url: `http://localhost:${HTTP}/trailer.html` });
+	// --page trailer-5.1.html renders another trailer, into its own folder (out/trailer-5.1/), so the 5.0 one is never overwritten.
+	const page = arg("--page") ?? "trailer.html";
+	await c.send("Page.navigate", { url: `http://localhost:${HTTP}/${page}` });
 	await sleep(500);
 	await until(`window.ready === true`, 60000);
-	const dir = join(outDir, "trailer");
+	const dir = join(outDir, page.replace(/\.html$/, ""));
 	mkdirSync(dir, { recursive: true });
 	const stills = process.argv.indexOf("--stills");
 	if (stills > 0) {
@@ -212,7 +214,7 @@ if (process.argv[2] === "trailer") {
 		const wavFile = join(dir, mix === "all" ? "trailer-music.wav" : `trailer-stem-${mix}.wav`);
 		writeFileSync(wavFile, Buffer.from(wav, "base64"));
 		if (mix !== "all") { console.log("stem ->", wavFile); process.exit(0); }
-		const out = join(dir, `universeview-${await c.evaluate(`"5.0"`)}-trailer.mp4`);
+		const out = join(dir, `universeview-${await c.evaluate(`window.TRAILER_VERSION ?? "5.0"`)}-trailer.mp4`);
 		const { spawn } = await import("node:child_process");
 		const ff = spawn(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", "30", "-i", "pipe:0", "-i", wavFile,
 			"-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });
