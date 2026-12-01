@@ -628,8 +628,11 @@ class ColorComponent extends ValueComponent<string> {
 }
 class ButtonComponent {
 	buttonEl: HTMLButtonElement;
+	/** Obsidian's extra-button component calls its element this. */
+	extraSettingsEl: HTMLButtonElement;
 	constructor(parent: HTMLElement, extra = false) {
 		this.buttonEl = parent.createEl("button", extra ? "clickable-icon extra-setting-button" : "") as HTMLButtonElement;
+		this.extraSettingsEl = this.buttonEl;
 	}
 	setButtonText(t: string) {
 		this.buttonEl.setText(t);

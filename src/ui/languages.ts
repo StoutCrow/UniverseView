@@ -110,7 +110,7 @@ function sampleNames(parent: HTMLElement, names: string[]) {
 	}
 }
 
-/** Languages whose style tiles are open (a language with no style always shows them). */
+/** Languages whose style tiles are open. */
 const openStyles = new Set<string>();
 
 /** The tiles that pick how a language sounds. */
@@ -143,14 +143,13 @@ export function renderLanguages(p: UniverseViewPlugin, host: HTMLElement) {
 		const head = el("div", { cls: "uv-language-head" }, card);
 		el("span", { cls: "uv-language-name", text: g.name }, head);
 		if (s) el("span", { cls: "uv-language-sound", text: styleLabel(s) }, head);
-		const choosing = !s || openStyles.has(g.key);
-		if (s) {
-			const change = el("button", { cls: "uv-language-style", text: choosing ? "Done" : "Change how it sounds", attr: { "aria-expanded": String(choosing) } }, head);
-			change.addEventListener("click", () => {
-				if (!openStyles.delete(g.key)) openStyles.add(g.key);
-				redraw();
-			});
-		}
+		// The tiles stay folded until asked for, also for a language with no style yet (they are a wall of about forty).
+		const choosing = openStyles.has(g.key);
+		const change = el("button", { cls: "uv-language-style", text: choosing ? "Done" : s ? "Change how it sounds" : "Choose how it sounds", attr: { "aria-expanded": String(choosing) } }, head);
+		change.addEventListener("click", () => {
+			if (!openStyles.delete(g.key)) openStyles.add(g.key);
+			redraw();
+		});
 		if (s?.kind === "invented") {
 			const again = el("button", { cls: "clickable-icon", attr: { "aria-label": "New sounds (another invented language)" } }, head);
 			icon(again, "dices");
