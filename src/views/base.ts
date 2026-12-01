@@ -197,6 +197,8 @@ export abstract class UniverseViewBase extends ItemView {
 				action === "search" ? q<HTMLInputElement>(".uv-slot-subject input")
 				: action === "fit" ? q(".uv-slot-zoom [aria-label^='Fit']") ?? q(".uv-slot-zoom :is(button, .clickable-icon):last-child")
 				: action === "tools" ? q(".uv-tools-btn")
+				// The highlighted New button, where the slot also holds others (the tree's Add relatives).
+				: action === "create" ? q(".uv-slot-create .mod-cta-icon") ?? clickable("create")
 				: clickable(action);
 			if (!hit || !hit.getClientRects().length) return;
 			evt.preventDefault();
