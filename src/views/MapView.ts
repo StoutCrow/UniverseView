@@ -716,4 +716,18 @@ export class MapView extends UniverseViewBase {
 		this.toggleCompare(false);
 		this.renderer?.destroy();
 	}
+
+	/** Opens the land palette (the land-palette action); false while the map is still loading. */
+	openPalette(): boolean {
+		if (!this.renderer) return false;
+		if (!this.contentEl.querySelector(".uv-painter")) this.renderer.togglePainter();
+		return true;
+	}
+
+	/** Starts the border check (the check-borders action); false while the map is still loading. */
+	startBorderCheck(): boolean {
+		if (!this.renderer) return false;
+		if (!this.renderer.checkingBorders) void this.renderer.checkBorders(true);
+		return true;
+	}
 }

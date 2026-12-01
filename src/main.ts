@@ -28,7 +28,8 @@ import { WhatsNewModal } from "./ui/WhatsNew";
 import { WelcomeVideoModal } from "./ui/Welcome";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "./index/intro";
 import { TourModal } from "./ui/Tour";
-import { relativeMenu } from "./ui/AddRelatives";
+import { AddRelativesModal, relativeMenu } from "./ui/AddRelatives";
+import { TidyTagsChooser } from "./ui/TidyTagsChooser";
 import { compareVersions } from "./index/changelog";
 import { setLocale } from "./i18n";
 import { isHouse } from "./render/houses";
@@ -702,7 +703,8 @@ export default class UniverseViewPlugin extends Plugin {
 	async activateView(type: string, state: Record<string, unknown> = {}, where: false | "tab" | "split" = false): Promise<WorkspaceLeaf> {
 		const { workspace } = this.app;
 		// Views live in the dashboard: links, menus and commands open them on their tab there.
-		if (!where && hostedInHub(this, type)) {
+		// (Heraldry is a page of the dashboard, not a view: it opens there too.)
+		if (!where && (hostedInHub(this, type) || type === "heraldry")) {
 			let hub = this.pickHub();
 			if (!hub) {
 				hub = workspace.getLeaf("tab");
@@ -2243,6 +2245,49 @@ export default class UniverseViewPlugin extends Plugin {
 		this.addCommand({ id: "tidy-kinds-tags", name: "Tidy kinds and tags", icon: "tags", callback: () => new CleanupModal(this).open() });
 		this.addCommand({ id: "completeness", name: "How complete is the world?", icon: "gauge", callback: () => this.pickWorld("Which world?", (w) => new CompletenessModal(this, w).open()) });
 		this.addCommand({ id: "contradictions", name: "Find text that disagrees with properties", icon: "scale", callback: () => new ContradictionsModal(this).open() });
+		// The four tag tools behind one entry; their own ids stay for hotkeys and the Actions picker.
+		this.addCommand({ id: "tidy-tags", name: "Tidy tags and kinds", icon: "tags", callback: () => new TidyTagsChooser(this).open() });
+		// ---- Tools that live on a view (the type tabs' Tools pages run them) ----
+		this.addCommand({
+			id: "add-relatives",
+			name: "Add relatives by name",
+			icon: "users-round",
+			callback: () => {
+				const e = this.activeEntity();
+				if (e?.type === "person") return new AddRelativesModal(this, e).open();
+				new EntityPickerModal(this, ["person"], (p) => {
+					const person = this.index.get(p.key);
+					if (person) new AddRelativesModal(this, person).open();
+				}, "Add relatives to whom?").open();
+			},
+		});
+		// Opens the map (on the last map used) and starts one of its tools.
+		const onMap = (run: (map: MapView) => boolean) => (checking: boolean) => {
+			if (!this.moduleOn(VIEW_MAP)) return false;
+			if (checking) return true;
+			void this.activateView(VIEW_MAP).then((leaf) => {
+				const map = leaf.view instanceof HubView ? leaf.view.hostedMaps()[0] : leaf.view;
+				if (!(map instanceof MapView)) return;
+				// A map just opened is still loading: try again for a few seconds.
+				const attempt = (left: number) => {
+					if (!run(map) && left > 0) window.setTimeout(() => attempt(left - 1), 100);
+				};
+				attempt(50);
+			});
+			return true;
+		};
+		this.addCommand({ id: "land-palette", name: "Land palette", icon: "palette", checkCallback: onMap((m) => m.openPalette()) });
+		this.addCommand({ id: "check-borders", name: "Check borders", icon: "shield-check", checkCallback: onMap((m) => m.startBorderCheck()) });
+		this.addCommand({
+			id: "open-heraldry",
+			name: "Coats of arms and flags",
+			icon: "shield",
+			checkCallback: (checking) => {
+				if (!this.moduleOn("arms") && !this.moduleOn("flags")) return false;
+				if (!checking) void this.activateView("heraldry");
+				return true;
+			},
+		});
 		// ---- Views and exports ----
 		this.addCommand({ id: "save-view", name: "Save this view", icon: "bookmark-plus", callback: () => this.saveCurrentView() });
 		this.addCommand({ id: "open-saved-view", name: "Open a saved view", icon: "bookmark", callback: () => this.pickSavedView() });
