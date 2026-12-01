@@ -1922,8 +1922,6 @@ body.is-mobile .universeview-cal { box-sizing: border-box; padding-bottom: var(-
 body.is-mobile .universeview-overview { padding-bottom: calc(var(--uv-bottom-inset, 0px) + 16px); }
 body.is-mobile .universeview-scope .universeview-help { position: relative; }
 body.is-mobile .universeview-scope .universeview-help::after { content: ""; position: absolute; inset: -14px; }
-/* The map's tool cluster stays on the one sideways-scrolling row (it wrapped into four rows on phones). */
-body.is-mobile .universeview-toolbar .uv-map-tools:not(#uv-strong) { flex-shrink: 0; flex-wrap: nowrap; }
 body.is-mobile .uv-lin-legend { bottom: calc(var(--uv-bottom-inset, 0px) + 10px); }
 
 /* ---- Dark mode ---- */

@@ -107,8 +107,6 @@ export abstract class UniverseViewBase extends ItemView {
 		this.toolbar.empty();
 		this.toolbar.dataset.uvSettings = this.settingsTab;
 		setOptionsSettingsOpener((tab) => this.plugin.openSettings(tab));
-		// shortcut: views not yet on the slots build groups by hand, as before (removed once every view is moved).
-		if (fill.length === 0) return this.legacyToolbar(fill as () => void);
 		const slots = {} as Record<Slot, HTMLElement>;
 		for (const name of SLOT_ORDER) {
 			if (name === "tools") this.spacer();
@@ -126,6 +124,7 @@ export abstract class UniverseViewBase extends ItemView {
 				const menu = new Menu();
 				// A narrow pane hides the Tools button: its menu folds in here.
 				if (toolsBtn && !toolsBtn.getClientRects().length) addSubmenu(menu, "Tools", "wrench", (m) => this.fillToolsMenu(m));
+				this.moreMenu(menu);
 				menu.addItem((i) => i.setTitle("Save this view…").setIcon("bookmark-plus").onClick(() => this.plugin.saveCurrentView(this)));
 				if (this.exportable) menu.addItem((i) => i.setTitle("Export as an image or PDF…").setIcon("image-down").onClick(() => exportMenu(this.plugin, this.body, this.getDisplayText(), evt, this.exportExtras())));
 				menu.addItem((i) => i.setTitle("Settings for this view").setIcon("settings").onClick(() => this.plugin.openSettings(this.settingsTab)));
@@ -137,23 +136,8 @@ export abstract class UniverseViewBase extends ItemView {
 		this.watchToolbarLines();
 	}
 
-	private legacyToolbar(fill: () => void) {
-		fill();
-		if (this.toolbarExtras) {
-			const last = this.toolbar.lastElementChild as HTMLElement | null;
-			const g = last?.hasClass("universeview-toolbar-group") ? last : this.group();
-			iconButton(g, "history", "Undo history", () => new UndoHistoryModal(this.plugin).open());
-			iconButton(g, "more-horizontal", "More: save this view, export, settings", (evt) => {
-				const menu = new Menu();
-				menu.addItem((i) => i.setTitle("Save this view…").setIcon("bookmark-plus").onClick(() => this.plugin.saveCurrentView(this)));
-				if (this.exportable) menu.addItem((i) => i.setTitle("Export as an image or PDF…").setIcon("image-down").onClick(() => exportMenu(this.plugin, this.body, this.getDisplayText(), evt, this.exportExtras())));
-				menu.addItem((i) => i.setTitle("Settings for this view").setIcon("settings").onClick(() => this.plugin.openSettings(this.settingsTab)));
-				menu.addItem((i) => i.setTitle("Shortcuts…").setIcon("keyboard").onClick(() => new ShortcutsModal(this.plugin).open()));
-				menu.showAtMouseEvent(evt);
-			});
-		}
-		this.watchToolbarLines();
-	}
+	/** A view's own entries at the top of the More menu (the map's Travel tools). */
+	protected moreMenu(_menu: Menu) {}
 
 	/** This type's tools, the ones that fit this view first. */
 	private toolsButton(parent: HTMLElement): HTMLElement {
