@@ -2,7 +2,7 @@ import { Menu, Modal, Notice, Setting, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { cultureColor, el, emptyState, iconButton, resourceUrl, svg } from "../render/common";
-import { groupKind } from "../render/houses";
+import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
 import type { Charge, Coa, Ordinary } from "../armoria/types";
 import { DEFAULT_COLORS, divisions, lines, patterns } from "../armoria/data";
@@ -726,7 +726,52 @@ function exportBar(p: UniverseViewPlugin, host: HTMLElement, rows: { e: Entity; 
 	}
 }
 
-/** The module's page: every house's shield, and the ones still without arms. A click edits them. */
+/**
+ * Shields or flags laid out in groups named with the vault's own words for each kind of society (Realms, Houses…),
+ * places last, and the ones still without a design gathered at the end, so a page never opens on empty tiles.
+ * Plain pictures with their names, no boxes; a click (or Enter) edits one.
+ */
+function emblemGroups(p: UniverseViewPlugin, host: HTMLElement, list: Entity[], kind: EmblemKind, redraw: () => void) {
+	const shownOf = (e: Entity) => (kind === "flag" ? flagOf(p, e) : armsOf(p, e));
+	const groups = new Map<string, Entity[]>();
+	const without: Entity[] = [];
+	const ORDER = ["realm", "house"];
+	for (const e of list) {
+		if (!shownOf(e)) {
+			without.push(e);
+			continue;
+		}
+		const k = e.type === "culture" ? groupKind(p, e) : "place";
+		groups.set(k, [...(groups.get(k) ?? []), e]);
+	}
+	const keys = [...groups.keys()].sort((a, b) => (a === "place" ? 1 : 0) - (b === "place" ? 1 : 0) || ((ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9)) || a.localeCompare(b));
+	const title = (k: string) => (k === "place" ? "Places" : GROUP_KINDS[k as keyof typeof GROUP_KINDS]?.plural ?? "Other societies");
+	const section = (heading: string, items: Entity[], empty: boolean) => {
+		const box = el("section", { cls: "uv-emblem-group" + (empty ? " is-without" : "") }, host);
+		el("h3", { cls: "universeview-module-title uv-emblem-group-head", text: heading }, box);
+		const grid = el("div", { cls: "uv-arms-gallery" + (kind === "flag" ? " is-flags" : "") }, box);
+		for (const e of items) {
+			const shown = shownOf(e);
+			const card = el("div", { cls: "uv-arms-card", attr: { role: "button", tabindex: "0", title: `Edit the ${kind === "flag" ? "flag" : "arms"} of ${e.name}` } }, grid);
+			const pic = el("div", { cls: "uv-arms-card-pic" + (shown ? "" : " is-empty") }, card);
+			const size = empty ? 40 : kind === "flag" ? 104 : 88;
+			if (shown) drawArms(pic, shown, kind === "flag" ? { width: size, height: size } : { width: size });
+			else svg("path", { d: shields.data[kind === "flag" ? "flag" : "heater"].path, class: "uv-arms-blank" }, svg("svg", { viewBox: "0 0 200 200", width: size, height: size }, pic));
+			el("span", { cls: "uv-arms-card-name", text: e.name }, card);
+			const open = () => editArms(p, e, () => host.isConnected && redraw(), kind);
+			card.addEventListener("click", open);
+			card.addEventListener("keydown", (evt) => {
+				if (evt.key !== "Enter" && evt.key !== " ") return;
+				evt.preventDefault();
+				open();
+			});
+		}
+	};
+	for (const k of keys) section(title(k), groups.get(k) ?? [], false);
+	if (without.length) section(kind === "flag" ? "No flag yet" : "No arms yet", without, true);
+}
+
+/** The module's page: every house's shield (and any society with arms), grouped by kind. A click edits them. */
 export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 	host.empty();
 	const houses = p.index.all("culture").filter((c) => groupKind(p, c) === "house" || readArms(c.props) || c.props[ARMORIA_KEYS.coa]).sort((a, b) => a.name.localeCompare(b.name));
@@ -735,20 +780,10 @@ export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 		return;
 	}
 	exportBar(p, host, houses.flatMap((e) => (readArms(e.props)?.image ? [] : [{ e, coa: coaOf(p, e) }])).filter((r): r is { e: Entity; coa: Coa } => !!r.coa), "arms");
-	const grid = el("div", { cls: "uv-arms-gallery" }, host);
-	for (const h of houses) {
-		const card = el("button", { cls: "uv-arms-card", attr: { title: `Edit the arms of ${h.name}` } }, grid);
-		const a = armsOf(p, h);
-		const pic = el("div", { cls: "uv-arms-card-pic" + (a ? "" : " is-empty") }, card);
-		if (a) drawArms(pic, a, { width: 64 });
-		else svg("path", { d: shields.data.heater.path, class: "uv-arms-blank" }, svg("svg", { viewBox: "0 0 200 200", width: 64, height: 64 }, pic));
-		el("span", { cls: "uv-arms-card-name", text: h.name }, card);
-		if (!a) el("span", { cls: "uv-arms-card-hint", text: "No arms yet" }, card);
-		card.addEventListener("click", () => editArms(p, h, () => host.isConnected && renderArmsGallery(p, host)));
-	}
+	emblemGroups(p, host, houses, "arms", () => renderArmsGallery(p, host));
 }
 
-/** The Flags module's page: every realm's flag (and any society with one), the ones still without. A click edits them. */
+/** The Flags module's page: every realm's flag (and any society with one), grouped by kind. A click edits them. */
 export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 	host.empty();
 	// Societies that are realms, the top lands of the realm tree, and anything that already has a flag.
@@ -762,19 +797,8 @@ export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 		return;
 	}
 	exportBar(p, host, realms.map((e) => ({ e, coa: coaOf(p, e, "flag") })).filter((r): r is { e: Entity; coa: Coa } => !!r.coa), "flag");
-	const grid = el("div", { cls: "uv-arms-gallery" }, host);
-	for (const r of realms) {
-		const card = el("button", { cls: "uv-arms-card", attr: { title: `Edit the flag of ${r.name}` } }, grid);
-		const f = flagOf(p, r);
-		const pic = el("div", { cls: "uv-arms-card-pic" + (f ? "" : " is-empty") }, card);
-		if (f) drawArms(pic, f, { width: 72, height: 72 });
-		else svg("path", { d: shields.data.flag.path, class: "uv-arms-blank" }, svg("svg", { viewBox: "0 0 200 200", width: 72, height: 72 }, pic));
-		el("span", { cls: "uv-arms-card-name", text: r.name }, card);
-		if (!f) el("span", { cls: "uv-arms-card-hint", text: "No flag yet" }, card);
-		card.addEventListener("click", () => editArms(p, r, () => host.isConnected && renderFlagsGallery(p, host), "flag"));
-	}
+	emblemGroups(p, host, realms, "flag", () => renderFlagsGallery(p, host));
 }
-
 /** Which Heraldry tab was last open (for the session). */
 let heraldryTab: EmblemKind = "arms";
 
