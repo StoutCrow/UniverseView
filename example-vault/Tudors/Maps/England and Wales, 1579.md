@@ -36,7 +36,7 @@ map-labels:
     size: 1.2
   - kind: sea
     text: The English Channel
-    points: "1080,1848 1512,1824"
+    points: "1176,1848 1584,1824"
     size: 1.2
   - kind: range
     text: Pennines

@@ -72,7 +72,7 @@ export { hub, theme, type, settings, OPTIONS, FAMILY, TUDOR_YEARS };
 const ON51 = `universeview.settings.modulesOff = (universeview.settings.modulesOff ?? []).filter((m) => !["mapmaking", "arms", "flags", "languages"].includes(m)); universeview.settings.territoryFillScale = 0.4; universeview.settings.showIntroVideo = false; await universeview.saveSettings(); universeview.restyleTerritories?.(); await wait(300); document.querySelectorAll(".modal-container").forEach((m) => m.remove());`;
 const SAXTON = { options: { map: "Tudors/Maps/England and Wales, 1579.md", showFlags: true } };
 // Waits for the old map's picture (2400 px) to load, then fits it, so the shot never catches a blank map.
-const FIT = `for (let i = 0; i < 40 && !document.querySelector("#main .leaflet-image-layer")?.complete; i++) await wait(250); document.querySelector('#main [aria-label^="Fit"]')?.click(); await wait(1200);`;
+const FIT = `for (let i = 0; i < 40 && !document.querySelector("#main .leaflet-image-layer")?.complete; i++) await wait(250); document.querySelector('#main [aria-label^="Fit"]')?.click(); await wait(1200); [...document.querySelectorAll("#main *")].filter((e) => e.childElementCount === 0 && e.textContent.startsWith("No places on this map yet")).forEach((e) => e.closest("div")?.remove());`;
 const gotoHub = (section, page) => `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go("${section}"${page ? `, "${page}"` : ""}); await wait(1200);`;
 const CLEAN = `document.querySelectorAll(".modal-container").forEach((m) => /Welcome to UniverseView/.test(m.textContent) && m.remove()); await wait(300);`;
 SHOTS.push(
@@ -80,6 +80,8 @@ SHOTS.push(
 	{ name: "t51-create", js: `${ON51} ${hub("chronicle-map", SAXTON)} ${FIT} [...document.querySelectorAll("#main button")].find((b) => /^Create/.test(b.getAttribute("aria-label") ?? b.title ?? ""))?.click(); await wait(900); ${CLEAN}`, wait: 3000 },
 	{ name: "t51-heraldry", js: `${ON51} ${gotoHub("groups", "heraldry")} ${CLEAN}`, wait: 2500 },
 	{ name: "t51-forge", js: `${ON51} ${gotoHub("groups", "heraldry")} [...document.querySelectorAll("#main .uv-arms-card")].find((c) => c.textContent.includes("Kingdom of England"))?.click(); await wait(1500); ${CLEAN}`, wait: 2500 },
+	// Zoomed in on England, Wales and Scotland, so the flags read at trailer size.
+	{ name: "t51-flagsmap", js: `${ON51} ${hub("chronicle-map", SAXTON)} ${FIT} document.querySelector(".leaflet-control-zoom-in")?.click(); await wait(900); ${CLEAN}`, wait: 3500 },
 	{ name: "t51-flags", js: `${ON51} ${gotoHub("groups", "heraldry")} [...document.querySelectorAll("#main .uv-subtab")].find((b) => b.textContent.trim() === "Flags")?.click(); await wait(1200); ${CLEAN}`, wait: 2500 },
 	{ name: "t51-home", js: `${ON51} ${hub("chronicle-overview")} document.querySelector("#main .universeview-ov-board")?.scrollIntoView({ block: "start" }); await wait(1500); ${CLEAN}`, wait: 3500 },
 	{ name: "t51-creator", js: `side(); ${ON51} ${hub("chronicle-overview")} await universeview.quickCreate(); await wait(600); ${type("Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor")} ${CLEAN}`, wait: 2500 },

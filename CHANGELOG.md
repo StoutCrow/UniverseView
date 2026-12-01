@@ -113,6 +113,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Continuity**: the story continuity check also flags an event told in a chapter but happening outside that chapter's `story-date:`, unless the chapter is a flashback.
 
 ### Fixes
+- **Map names are no longer cut off**: a name longer than the line drawn for it lost its first and last letters where the line ended; the line now stretches to fit.
 - **Add this view to Home** works inside the dashboard: it adds the view on the open tab.
 - **Tidy**: the views' drawers no longer keep an unused reference to their box.
 - **"Seen by" chip** shows the note's name, never its path, right after a reload too; the timeline and the Relationships web redraw it when notes change.

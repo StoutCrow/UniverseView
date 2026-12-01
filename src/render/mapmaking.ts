@@ -120,7 +120,8 @@ export function drawLettering(layer: L.LayerGroup, labels: MapLabel[], toLL: (p:
 	labels.forEach((l, index) => {
 		const h = labelHeight(l, span);
 		const natural = naturalWidth(l.kind, l.text, h);
-		const line = labelLine(l.points, natural);
+		// The width is an estimate from letter counts; a tenth more keeps real letters, which run wider, off the line's ends.
+		const line = labelLine(l.points, natural * 1.1);
 		if (line.length < 2) return;
 		const pad = h * 1.5;
 		const xs = line.map((p) => p[0]);

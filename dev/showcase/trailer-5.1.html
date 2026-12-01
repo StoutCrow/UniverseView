@@ -31,7 +31,7 @@ const outC = (x) => 1 - Math.pow(1 - clamp(x), 3);
 const NAMES = ["typewriter/timeline", "woodcut/family", "watercolor/map", "woodcut/network", "desktop/quick-creator",
 	"notebook/overview", "neon/library", "glass/opt-timeline", "theme-cosmos",
 	"timeline", "family", "map", "network", "lineage", "calendar", "houses", "inspector", "library", "table", "orgchart", "realms", "stats", "board", "new-note", "how-related",
-	"t51-map", "t51-create", "t51-heraldry", "t51-forge", "t51-flags", "t51-creator"];
+	"t51-map", "t51-create", "t51-heraldry", "t51-forge", "t51-flags", "t51-flagsmap", "t51-creator"];
 const IMG = {};
 const loaded = Promise.all(NAMES.map(async (n) => { const i = new Image(); i.src = `raw/${n}.png`; await i.decode(); IMG[n] = i; }));
 
@@ -146,7 +146,7 @@ function montage(u) {
 }
 
 const DROP = ["timeline", "family", "map", "network", "lineage", "calendar", "houses", "inspector", "library", "table", "orgchart", "realms", "stats", "board", "new-note", "how-related",
-	"t51-map", "t51-create", "t51-heraldry", "t51-forge", "t51-flags", "t51-creator"];
+	"t51-map", "t51-create", "t51-heraldry", "t51-forge", "t51-flags", "t51-flagsmap", "t51-creator"];
 const DROP_WORDS = ["Build.", "Map.", "Trace.", "Write."];
 function drop(u) {
 	const i = Math.min(15, Math.floor(u / (BEAT / 2)));
@@ -206,7 +206,7 @@ const SCENES = [
 	[7, 11, F("Create", "t51-create", "Every map tool in one panel", "paint, fill or read its colours", "left", "#e4e3df")],
 	[11, 15, F("Heraldry", "t51-heraldry", "A coat of arms for every house", "drawn with Armoria, offline", "right", "#dcc59b")],
 	[15, 19, F("The forge", "t51-forge", "Arms and flags, by clicking", "and save them as SVG or PNG", "left", "#d3e4ee", null, "Free for Obsidian.")],
-	[19, 23, F("Flags", "t51-flags", "Every realm flies its own", "on the map and in the ranking", "right", "#dcc59b", null, "Coded entirely by Claude, Anthropic's AI.")],
+	[19, 23, F("Flags", "t51-flagsmap", "Every realm flies its own", "on the map and in the ranking", "right", "#dcc59b", null, "Coded entirely by Claude, Anthropic's AI.")],
 	[23, 27, F("One card", "t51-creator", "Every field, in one card", "", "left", "#d6dae2", ONE_LINE)],
 	[27, 31, montage],
 	[31, 35, drop],
