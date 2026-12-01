@@ -58,6 +58,7 @@ import { BUILT_IN_PRESETS, applyLook, currentLook, matchingPreset } from "../src
 import { occupationsAt, occupationsByLand, sidesOf } from "../src/index/wars";
 import { MAX_UNDO, addBodyToStep, addToStep, changesBetween, readHistory, remember, renameInSteps, restoreFront, splitBody, writeHistory, type UndoStep } from "../src/index/undo";
 import { clearInferred, noteSignature } from "../src/index/derived";
+import { OLD_TOOL_IDS, TYPE_TOOLS, toolsFor } from "../src/ui/tools";
 import { resourcePaths, splitSpan } from "../src/index/text";
 import { followPath, moveTarget } from "../src/index/moves";
 import { isKindTag, kindLabel, markedType, readCategory, typeFromTag } from "../src/index/reader";
@@ -2342,6 +2343,18 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(rankRealms([{ key: "X.md", stats: s(10, undefined, 2500) }], "area")[0].value, 2500, "ranking: land in km² when the map has a scale");
 	eq([sampleDays([1, 2, 3], 5), sampleDays([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 3), sampleDays([], 4)], [[1, 2, 3], [0, 50, 100], []], "ranking over time: days sampled evenly, ends kept");
 	eq([sparkPath([0, 5, 10], 10, 20, 11), sparkPath([3], 10, 20, 11), sparkPath([1, 2], 0, 20, 11)], ["M0.0,10.5L10.0,5.5L20.0,0.5", "", ""], "ranking over time: a share's line, bottom to top");
+}
+
+// Tools listed per type: the dashboard's Tools pages and each view's Tools menu
+{
+	const placed = Object.values(TYPE_TOOLS).flat().map((t) => t.id);
+	eq(OLD_TOOL_IDS.filter((id) => !["normalise-tags", "tag-scheme", "standardise-land-tags", "tidy-kinds-tags"].includes(id)).every((id) => placed.filter((p) => p === id).length === 1), true, "tools: every old tool sits in exactly one type");
+	eq(["tidy-tags", "land-palette", "check-borders", "new-person", "new-culture", "new-place", "new-event"].every((id) => placed.includes(id)), true, "tools: the new and per-type entries are listed");
+	eq(new Set(placed).size, placed.length, "tools: no tool listed twice");
+	eq(toolsFor("groups", () => false).some((t) => t.module), false, "tools: a module that is off hides its tools");
+	eq(toolsFor("groups", (m) => m === "flags").some((t) => t.id === "open-heraldry"), true, "tools: heraldry shows while flags alone are on");
+	eq(toolsFor("people", () => true, "chronicle-family")[0].id, "add-relatives", "tools: the view's own tools come first");
+	eq(toolsFor("nowhere", () => true), [], "tools: an unknown tab has none");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

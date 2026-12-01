@@ -1,0 +1,95 @@
+/**
+ * Every tool, listed under the type it is about: one list feeds each dashboard tab's Tools page and the Tools
+ * menu in each view, so the two never disagree. Entries name action ids only (see `registerCommands` in main.ts).
+ * Pure: no Obsidian import, so the node tests can read it.
+ */
+
+export type ToolGroup = "make" | "ask" | "check" | "tidy" | "share";
+
+export interface ToolEntry {
+	id: string;
+	name: string;
+	icon: string;
+	group: ToolGroup;
+	/** Shown only while this module is on ("heraldry": while coats of arms or flags are on). */
+	module?: string;
+	/** Views where it comes first in the Tools menu. */
+	views?: string[];
+}
+
+export const GROUP_LABELS: Record<ToolGroup, string> = { make: "Make", ask: "Ask", check: "Check", tidy: "Tidy", share: "Share" };
+
+const FAMILY = "chronicle-family";
+const MAP = "chronicle-map";
+
+export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time" | "library", ToolEntry[]> = {
+	home: [
+		{ id: "new-note", name: "New note", icon: "file-plus", group: "make" },
+		{ id: "quick-add", name: "Quick creator", icon: "zap", group: "make" },
+		{ id: "world-settings", name: "World settings", icon: "globe", group: "make" },
+		{ id: "completeness", name: "How complete is the world?", icon: "gauge", group: "check" },
+	],
+	people: [
+		{ id: "new-person", name: "New person", icon: "user-plus", group: "make" },
+		{ id: "add-relatives", name: "Add relatives", icon: "users-round", group: "make", views: [FAMILY] },
+		{ id: "suggest-relationships", name: "Suggest relationships", icon: "link", group: "make" },
+		{ id: "name-ideas", name: "Name ideas", icon: "pencil", group: "make" },
+		{ id: "how-related", name: "How are two people related?", icon: "users", group: "ask", views: [FAMILY] },
+		{ id: "who-knows", name: "Who knows what", icon: "eye", group: "ask" },
+		{ id: "find-duplicates", name: "Find duplicates", icon: "copy", group: "check" },
+	],
+	groups: [
+		{ id: "new-culture", name: "New society", icon: "crown", group: "make" },
+		{ id: "open-heraldry", name: "Coats of arms and flags", icon: "shield", group: "make", module: "heraldry" },
+		{ id: "succession", name: "Line of succession", icon: "crown", group: "ask" },
+	],
+	places: [
+		{ id: "new-place", name: "New place", icon: "map-pin-plus", group: "make" },
+		{ id: "new-map", name: "New map", icon: "map", group: "make" },
+		{ id: "land-palette", name: "Land palette", icon: "palette", group: "make", module: MAP, views: [MAP] },
+		{ id: "check-borders", name: "Check borders", icon: "shield-check", group: "check", module: MAP, views: [MAP] },
+	],
+	time: [
+		{ id: "new-event", name: "New event", icon: "calendar-plus", group: "make" },
+		{ id: "story-ideas", name: "Story ideas", icon: "lightbulb", group: "make" },
+		{ id: "why-happened", name: "Why did this happen?", icon: "git-compare", group: "ask" },
+		{ id: "convert-date", name: "Convert a date", icon: "arrow-left-right", group: "ask" },
+		{ id: "check-continuity", name: "Story continuity", icon: "book-open-check", group: "check" },
+	],
+	library: [
+		{ id: "check-data", name: "Check data", icon: "shield-check", group: "check" },
+		{ id: "loose-ends", name: "Loose ends", icon: "unlink", group: "check" },
+		{ id: "report-skipped-notes", name: "Skipped notes", icon: "file-x", group: "check" },
+		{ id: "contradictions", name: "Text that disagrees", icon: "file-warning", group: "check" },
+		{ id: "smart-reader", name: "Smart reader", icon: "scan-text", group: "check" },
+		{ id: "tidy-tags", name: "Tidy tags and kinds", icon: "tags", group: "tidy" },
+		{ id: "detect-types", name: "Detect types", icon: "wand-2", group: "tidy" },
+		{ id: "tidy-into-folder-notes", name: "Move into folder notes", icon: "folder-tree", group: "tidy" },
+		{ id: "undo-history", name: "Undo history", icon: "history", group: "tidy" },
+		{ id: "rebuild-index", name: "Rebuild index", icon: "refresh-cw", group: "tidy" },
+		{ id: "website", name: "Export a website", icon: "globe", group: "share" },
+		{ id: "world-book", name: "Export a world book", icon: "book", group: "share" },
+		{ id: "export-gedcom", name: "Export GEDCOM", icon: "file-output", group: "share" },
+		{ id: "import-gedcom", name: "Import GEDCOM", icon: "file-input", group: "share" },
+	],
+};
+
+/** Every id in the old Tools tab's five lists (Write, Ask, Check, Tidy, Share), so none is lost. */
+export const OLD_TOOL_IDS: string[] = [
+	"new-note", "quick-add", "story-ideas", "name-ideas", "suggest-relationships", "world-settings",
+	"how-related", "succession", "who-knows", "why-happened", "convert-date",
+	"check-data", "completeness", "loose-ends", "find-duplicates", "smart-reader", "contradictions", "check-continuity", "report-skipped-notes",
+	"detect-types", "normalise-tags", "tag-scheme", "standardise-land-tags", "tidy-kinds-tags", "tidy-into-folder-notes", "undo-history", "rebuild-index",
+	"website", "world-book", "export-gedcom", "import-gedcom",
+];
+
+/** The settings page each type's Tools page links to. */
+export const SETTINGS_FOR: Record<keyof typeof TYPE_TOOLS, string> = { home: "appearance", people: "notes", groups: "maps", places: "maps", time: "time", library: "notes" };
+
+/** A type's tools whose module is on; those made for `viewType` first, the rest in list order. */
+export function toolsFor(section: string, isOn: (module: string) => boolean, viewType?: string): ToolEntry[] {
+	const on = (m: string) => (m === "heraldry" ? isOn("arms") || isOn("flags") : isOn(m));
+	const list = (TYPE_TOOLS[section as keyof typeof TYPE_TOOLS] ?? []).filter((t) => !t.module || on(t.module));
+	if (!viewType) return list;
+	return [...list.filter((t) => t.views?.includes(viewType)), ...list.filter((t) => !t.views?.includes(viewType))];
+}
