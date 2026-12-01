@@ -447,6 +447,7 @@ export class MapRenderer {
 		window.clearTimeout(this.watchdog);
 		this.endMode();
 		this.resizeObs.disconnect();
+		this.rankingObs?.disconnect();
 		window.cancelAnimationFrame(this.declutterFrame);
 		this.map?.remove();
 		this.root.remove();
@@ -1514,7 +1515,16 @@ export class MapRenderer {
 		ctl.addTo(map);
 		this.ranking = ctl;
 		this.rankingParts = { box, list, measures, rows: new Map() };
+		// The picked realm's card sits under the ranking when the palette holds the top right: tell it where that is.
+		this.rankingObs?.disconnect();
+		this.rankingObs = new ResizeObserver(() => {
+			const shown = box.isConnected && box.offsetHeight > 0;
+			this.root.toggleClass("has-ranking", shown);
+			if (shown) this.root.setCssProps({ "--uv-ranking-bottom": `${Math.round(box.getBoundingClientRect().bottom - this.root.getBoundingClientRect().top)}px` });
+		});
+		this.rankingObs.observe(box);
 	}
+	private rankingObs?: ResizeObserver;
 
 	/** One realm's row: place, flag or colour, name (click to go there), share-over-time line, figure, share bar. */
 	private rankingRow(e: Entity) {
