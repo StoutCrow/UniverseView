@@ -467,6 +467,7 @@ export class MapView extends UniverseViewBase {
 						this.update();
 					},
 				},
+				{ section: "Lands", mode: undefined, icon: "brush", label: "Paint a new land", hint: "Type a name, press Enter, then paint it", start: () => this.renderer?.togglePainter("new") },
 				{ section: "Lands", mode: undefined, icon: "palette", label: "Land palette", hint: "Pick a land and paint it; make a new one", start: () => this.renderer?.togglePainter() },
 				{ section: "Lands", mode: "paint", icon: "paintbrush", label: "Paint", hint: "Click corners or drag round a land", start: () => this.paint("paint") },
 				...(image ? [
@@ -695,6 +696,8 @@ export class MapView extends UniverseViewBase {
 	}
 
 	private paint(how: "paint" | "fill") {
+		// Paint with no land picked in the palette opens the palette (a new land ready) instead of asking.
+		if (how === "paint" && !this.renderer?.pickedLand) return this.renderer?.togglePainter("paint");
 		new EntityPickerModal(
 			this.plugin,
 			["culture", "place"],

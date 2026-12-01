@@ -38,8 +38,7 @@ import { GROUP_KINDS, groupKind } from "./houses";
 
 /** Lands with no house, culture or faith in the current map mode. */
 const NO_GROUP = "#9a958c";
-/** Colours offered for a land made from the map's palette: distinct, and readable under names. */
-const NEW_LAND_COLOURS = ["#3d6fb5", "#b5503d", "#5aa05a", "#8e6bb8", "#d99a2b", "#2a9d8f", "#c0577e", "#6b8e23", "#7a5c3e", "#4f6d7a", "#b8860b", "#5b5ea6"];
+import { nextLandColour, paletteOpening, type PaletteHow } from "./landpalette";
 import { nameAt } from "../index/renames";
 import { ColourImportModal, findColourAreas } from "./colourimport";
 import { areaDatesSheet, bordersFromSheet, mapNoteSheet, moveMapSheet, newLandSheet, splitNameSheet } from "../ui/territoryactions";
@@ -3629,6 +3628,9 @@ export class MapRenderer {
 			this.showRough(true);
 			this.onModeChange?.("none");
 		}
+		const next = this.painterNext;
+		this.painterNext = undefined;
+		if (was === "paint") next?.();
 	}
 
 	/** Other areas' outlines, as map positions, for snapping (optionally leaving one area out). */
@@ -4084,13 +4086,29 @@ export class MapRenderer {
 	private painter?: HTMLElement;
 
 	/** A floating list of lands: pick one and paint, pick the next, with the last one saved on the way. */
-	togglePainter() {
-		if (this.painter) {
-			this.painter.remove();
+	togglePainter(how: PaletteHow = "toggle") {
+		const opening = paletteOpening(!!this.painter, how);
+		if (opening.action === "close") {
+			this.painter?.remove();
 			this.painter = undefined;
+			this.painterForm = undefined;
+			this.painterNext = undefined;
+			this.pickedLand = undefined;
 			this.root.removeClass("has-painter");
 			return;
 		}
+		if (opening.action === "open") this.buildPainter();
+		if (opening.form) this.painterForm?.();
+	}
+
+	/** The land picked in the palette: Paint with none picked opens the palette instead. */
+	pickedLand?: string;
+	/** Opens the palette's New land form (set while the palette is open). */
+	private painterForm?: () => void;
+	/** Runs once when the paint tool started from the palette ends: the next land is ready. */
+	private painterNext?: () => void;
+
+	private buildPainter() {
 		this.root.addClass("has-painter");
 		// The shared tool panel: head, search, a New land tile, then the ranked list.
 		const box = (this.painter = toolPanel(this.root, { cls: "uv-painter", float: true, label: "Lands" }));
@@ -4100,7 +4118,13 @@ export class MapRenderer {
 		const find = el("input", { attr: { type: "search", placeholder: "Find a land…", spellcheck: "false" } }, box);
 		// A new land straight from the map: name, colour, and (when one is picked) inside it.
 		let picked: Entity | undefined;
-		const add = panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New land", cls: "uv-painter-new", run: () => openForm() });
+		const add = panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New land", cls: "uv-painter-new", run: () => {
+			if (form.hasClass("is-hidden")) openForm();
+			else {
+				form.addClass("is-hidden");
+				add.removeClass("is-on");
+			}
+		} });
 		const addLabel = add.querySelector(".uv-tp-name") as HTMLElement;
 		const form = el("div", { cls: "uv-painter-form is-hidden" }, box);
 		const name = el("input", { attr: { type: "text", placeholder: "Its name", spellcheck: "false", "aria-label": "Name of the new land" } }, form);
@@ -4116,18 +4140,21 @@ export class MapRenderer {
 			inside.toggleClass("is-hidden", !picked);
 			insideText.setText(picked ? `Inside ${picked.name}` : "");
 		};
+		// Colours already given out here that the index may not show yet (a land just made and still being painted).
+		const justMade = new Set<string>();
 		const openForm = () => {
-			form.toggleClass("is-hidden", !form.hasClass("is-hidden"));
-			add.toggleClass("is-on", !form.hasClass("is-hidden"));
+			form.removeClass("is-hidden");
+			add.addClass("is-on");
 			// A colour no land on this map has yet (a colour picker only takes #rrggbb).
-			const used = new Set(this.plugin.index.all().filter((e) => this.areasHere(e).length).map((e) => (e.color ?? "").toLowerCase()));
-			colour.value = NEW_LAND_COLOURS.find((c) => !used.has(c)) ?? NEW_LAND_COLOURS[used.size % NEW_LAND_COLOURS.length];
+			colour.value = nextLandColour([...this.plugin.index.all().filter((e) => this.areasHere(e).length).map((e) => e.color ?? ""), ...justMade]);
 			syncForm();
 			name.focus();
 		};
+		this.painterForm = openForm;
 		const create = async () => {
 			const n = name.value.trim();
 			if (!n) return void new Notice("Give the new land a name.");
+			if (make.disabled) return;
 			make.disabled = true;
 			const file = await this.plugin.createLand(n, colour.value, insideBox.checked ? picked?.key : undefined).catch((err) => {
 				console.error("UniverseView: new land", err);
@@ -4135,6 +4162,7 @@ export class MapRenderer {
 			});
 			make.disabled = false;
 			if (!file) return void new Notice(`Couldn't make ${n}.`);
+			justMade.add(colour.value.toLowerCase());
 			name.value = "";
 			form.addClass("is-hidden");
 			add.removeClass("is-on");
@@ -4143,13 +4171,21 @@ export class MapRenderer {
 			const e = this.plugin.index.get(file.path);
 			if (e) {
 				picked = e;
+				this.pickedLand = e.key;
 				draw();
 				this.startPaint(e.key);
+				// When this stroke is done (or cancelled) the form opens again for the next land.
+				this.painterNext = () => {
+					if (!this.painter) return;
+					openForm();
+					window.setTimeout(() => this.painter && draw(), 800);
+				};
 			}
 		};
+		// The button and Enter in the name box are the same step.
 		make.addEventListener("click", () => void create());
 		name.addEventListener("keydown", (evt) => {
-			if (evt.key === "Enter") void create();
+			if (evt.key === "Enter" && !evt.isComposing) void create();
 		});
 		const list = el("div", { cls: "uv-painter-list" }, box);
 		const draw = () => {
@@ -4174,6 +4210,8 @@ export class MapRenderer {
 				el("span", { cls: "uv-painter-share", text: share ? `${share < 0.01 ? "<1" : Math.round(share * 100)}%` : "" }, row);
 				pick.addEventListener("click", () => {
 					picked = e;
+					this.pickedLand = e.key;
+					this.painterNext = undefined;
 					syncForm();
 					void this.paintLand(e, row);
 				});
