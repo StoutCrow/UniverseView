@@ -7,6 +7,7 @@ import type { CalendarDef } from "../types";
 import { DEFAULT_FIELD_ALIASES, DEFAULT_SETTINGS, parseMapCategories, parseMappingLines, type TreeClick } from "../settings";
 import { CustomCalendar } from "../dates/calendars";
 import { formatDay } from "../dates/parser";
+import { tileSet } from "./tileset";
 import { TYPE_LABELS, el, glyph, helpTip, icon, tuckDescriptions } from "../render/common";
 import { GROUP_KINDS } from "../render/houses";
 import { WORLD_SETTINGS, type WorldSetting } from "../index/worldsetting";
@@ -291,19 +292,19 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName("Tool panels")
 			.setDesc("Game style docks each map tool's controls on the map, with swatches and a land palette, and gives the coat of arms forge the same look; Obsidian style keeps plain bars and the theme's colours.")
-			.addDropdown((d) => d.addOption("hud", "Game style").addOption("plain", "Obsidian style").setValue(s.mapToolStyle ?? "hud").onChange(async (v) => {
+			.then((row) => tileSet(row.controlEl, [["hud", "Game style", "Docked panels with swatches and a land palette"], ["plain", "Obsidian style", "Plain bars in the theme's colours"]], s.mapToolStyle ?? "hud", (v) => void (async () => {
 				s.mapToolStyle = v as "hud" | "plain";
 				await this.save(false);
 				this.plugin.applyMapToolStyle();
-			}));
+			})()));
 		new Setting(containerEl)
 			.setName("Panel tone")
 			.setDesc("Game style only: in the theme's own colours, fonts and buttons, or always dark ink or light parchment.")
-			.addDropdown((d) => d.addOption("theme", "The theme's").addOption("ink", "Ink").addOption("parchment", "Parchment").setValue(s.mapHudTone ?? "theme").onChange(async (v) => {
+			.then((row) => tileSet(row.controlEl, [["theme", "The theme's", "The theme's own colours, fonts and buttons"], ["ink", "Ink", "Always dark"], ["parchment", "Parchment", "Always light"]], s.mapHudTone ?? "theme", (v) => void (async () => {
 				s.mapHudTone = v as "theme" | "ink" | "parchment";
 				await this.save(false);
 				this.plugin.applyMapToolStyle();
-			}));
+			})()));
 		toggle("Snap to coasts and rivers", "On image maps, corners snap onto the coast, lake shores and rivers in the picture (hold Alt to place freely).", () => s.snapWater !== false, (v) => (s.snapWater = v));
 		toggle("Follow borders and coasts", "Between two snapped corners the line follows the neighbour's border or the coast, all the way round inlets, instead of cutting straight across.", () => s.followEdges !== false, (v) => (s.followEdges = v));
 		toggle("Keep off other lands", "Expanding, brushing or filling, new ground stops at other territories' borders instead of covering them.", () => s.keepOffOthers !== false, (v) => (s.keepOffOthers = v));

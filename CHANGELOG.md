@@ -49,6 +49,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### Languages
 - **How each language sounds** (*Societies › Languages*): give a language (or any society) a style, either an invented language of its own (its own sounds, syllables and spelling, from Martin O'Leary's naming-language) or names that sound like one of the Fantasy Map Generator's 43 name lists (Elven, Dwarven, Draconic, Nordic, Celtic, Arabic, Japanese…). Kept as `naming:` (and `naming-seed:`).
 - **Name ideas speaks it**: a *Sounds like* choice, which also follows the society you pick (or the language it belongs to).
+- **Tiles instead of dropdowns**: the Languages page shows each language as a card with a few names it makes and style tiles to change how it sounds; the tag standard's Tier, Kind of settlement, Landform, Level and Size, and the map's tool panel look (in Options and Settings), are tiles too. The same things are saved.
 
 ### Map making (image maps)
 - **Land cover**: *Draw › Land cover* paints forest, jungle, farmland, steppe, desert, swamp, hills, mountains, tundra or ice over your map picture with a brush, with scattered symbols (trees, peaks, dunes, reeds…). Each spot has one cover: painting desert over forest replaces it; *Rub out* takes any off. It sits under the realms' colours, and shows in full in the *Terrain* map mode.

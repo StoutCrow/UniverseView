@@ -1,4 +1,8 @@
 import { societySpec } from "../src/index/societies";
+import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
+import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
+import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
+import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
 import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
@@ -2342,6 +2346,16 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(rankRealms([{ key: "X.md", stats: s(10, undefined, 2500) }], "area")[0].value, 2500, "ranking: land in km² when the map has a scale");
 	eq([sampleDays([1, 2, 3], 5), sampleDays([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 3), sampleDays([], 4)], [[1, 2, 3], [0, 50, 100], []], "ranking over time: days sampled evenly, ends kept");
 	eq([sparkPath([0, 5, 10], 10, 20, 11), sparkPath([3], 10, 20, 11), sparkPath([1, 2], 0, 20, 11)], ["M0.0,10.5L10.0,5.5L20.0,0.5", "", ""], "ranking over time: a share's line, bottom to top");
+}
+// W3a: tag standard questions and the Languages styles as tiles.
+{
+	const sizes = sizeChoices(["", "Gigantic", "Enormous", "Huge", "Large", "Medium", "Small", "Tiny"], "duchy");
+	eq([sizes.length, sizes[0], sizes[4]], [8, ["", "No size", "No size"], ["Large", "Large", "Large duchy"]], "tiles: sizes are the tag words, the sized thing in the tooltip");
+	const levels = regionLevelChoices();
+	eq([levels.length, levels[0][0], levels[1][0], levels[6][0]], [7, "", "1", "6"], "tiles: region levels are Not set, then 1 to 6");
+	const split = splitBases(["Elven", "German", "Orc", "Levantine"]);
+	eq([split.real, split.fantasy], [[[1, "German"], [3, "Levantine"]], [[0, "Elven"], [2, "Orc"]]], "languages: name lists split into real-world and fantasy");
+	eq([styleId(null), styleId({ kind: "invented", seed: 3 }), styleId({ kind: "list", base: 4 }), styleFromId("list:4", 1), styleFromId("invented", 9), styleFromId("", 1)], ["", "invented", "list:4", { kind: "list", base: 4 }, { kind: "invented", seed: 9 }, null], "languages: a style tile's id reads back as the style");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

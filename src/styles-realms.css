@@ -327,3 +327,13 @@ button.uv-std-chip.is-more, button.uv-std-chip.is-add { border-style: dashed; }
 .uv-today-row-icon svg { width: 13px; height: 13px; }
 .uv-today-row-name { font-weight: 500; }
 .uv-today-row-sub { margin-left: auto; font-size: var(--font-ui-smaller); color: var(--text-muted); text-align: right; }
+/* Tag standard questions as tiles (choiceTiles in tagstandard.ts). */
+.uv-std-choice { margin: 0 0 10px; }
+.uv-std-choice .uv-tp-grid.is-pics { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.uv-std-choice .is-pics > button.uv-tp-tile { min-height: 36px; }
+.uv-std-choice-label { margin: 0 2px 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); }
+.uv-options-row.is-tiles { flex-wrap: wrap; }
+.uv-options-row.is-tiles > .uv-tp { flex: 1 0 100%; }
+.uv-options-row.is-tiles .uv-tp-grid.is-pics { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.uv-language-sound { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.uv-language-card .uv-tp { margin-top: 4px; }

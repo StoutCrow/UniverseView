@@ -2,6 +2,8 @@ import { Menu, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { el, emptyState, icon } from "../render/common";
+import { tileSet } from "./tileset";
+import { FANTASY_LISTS, splitBases, styleFromId, styleId } from "../language/styletiles";
 import { groupKind } from "../render/houses";
 import { chainOf } from "../index/realms";
 import { nameBases } from "../language/markov";
@@ -83,13 +85,11 @@ export function styleMenu(evt: MouseEvent, onPick: (s: NamingStyle | null) => vo
 	const menu = new Menu();
 	menu.addItem((i) => i.setTitle("An invented language").setIcon("sparkles").onClick(() => onPick({ kind: "invented", seed: newSeed() })));
 	const lists = nameBases();
-	// FMG's fantasy lists (by Dopu); every other list, Levantine among them, is a real-world one.
-	const FANTASY = new Set(["Elven", "Dark Elven", "Dwarven", "Goblin", "Orc", "Giant", "Draconic", "Arachnid", "Serpents"]);
 	const group = (title: string, fantasy: boolean) => menu.addItem((i) => {
 		i.setTitle(title).setIcon("list");
 		const sub = (i as unknown as { setSubmenu?: () => Menu }).setSubmenu?.();
 		lists.forEach((b, k) => {
-			if (FANTASY.has(b.name) === fantasy) (sub ?? menu).addItem((j) => j.setTitle(`Sounds like ${b.name}`).setChecked(current?.kind === "list" && current.base === k).onClick(() => onPick({ kind: "list", base: k })));
+			if (FANTASY_LISTS.has(b.name) === fantasy) (sub ?? menu).addItem((j) => j.setTitle(`Sounds like ${b.name}`).setChecked(current?.kind === "list" && current.base === k).onClick(() => onPick({ kind: "list", base: k })));
 		});
 	});
 	group("Real-world sounds", false);
@@ -110,7 +110,24 @@ function sampleNames(parent: HTMLElement, names: string[]) {
 	}
 }
 
-/** The module's page: every language (and any society with a style), how it sounds, and names in it. */
+/** Languages whose style tiles are open (a language with no style always shows them). */
+const openStyles = new Set<string>();
+
+/** The tiles that pick how a language sounds. */
+function styleTiles(parent: HTMLElement, current: NamingStyle | null, pick: (s: NamingStyle | null) => void) {
+	const { real, fantasy } = splitBases(nameBases().map((b) => b.name));
+	const now = styleId(current);
+	const group = (label: string, tiles: [string, string, string][]) => {
+		el("div", { cls: "uv-language-label", text: label }, parent);
+		tileSet(parent, tiles, now, (id) => pick(styleFromId(id, newSeed())), { label });
+	};
+	group("Invented", [["invented", "A language of its own", "An invented language: new sounds, kept with its seed"]]);
+	group("Real-world sounds", real.map(([k, n]) => [`list:${k}`, n, `Sounds like ${n}`]));
+	group("Fantasy sounds", fantasy.map(([k, n]) => [`list:${k}`, n, `Sounds like ${n}`]));
+	if (current) group("None", [["", "No naming style", "Take the naming style off"]]);
+}
+
+/** The module's page: every language (and any society with a style) as a card of names it makes, and tiles to change how it sounds. */
 export function renderLanguages(p: UniverseViewPlugin, host: HTMLElement) {
 	host.empty();
 	const redraw = () => renderLanguages(p, host);
@@ -125,23 +142,31 @@ export function renderLanguages(p: UniverseViewPlugin, host: HTMLElement) {
 		const card = el("div", { cls: "uv-language-card" }, list);
 		const head = el("div", { cls: "uv-language-head" }, card);
 		el("span", { cls: "uv-language-name", text: g.name }, head);
-		const pick = el("button", { cls: "uv-language-style" }, head);
-		el("span", { text: s ? styleLabel(s) : "Choose how it sounds…" }, pick);
-		// The icon in a span of its own: setting an icon replaces its element's content.
-		icon(el("span", { cls: "uv-language-chevron" }, pick), "chevron-down");
-		pick.addEventListener("click", (evt) => styleMenu(evt, (next) => void setStyle(p, g, next).then(() => window.setTimeout(redraw, 300)), s));
+		if (s) el("span", { cls: "uv-language-sound", text: styleLabel(s) }, head);
+		const choosing = !s || openStyles.has(g.key);
+		if (s) {
+			const change = el("button", { cls: "uv-language-style", text: choosing ? "Done" : "Change how it sounds", attr: { "aria-expanded": String(choosing) } }, head);
+			change.addEventListener("click", () => {
+				if (!openStyles.delete(g.key)) openStyles.add(g.key);
+				redraw();
+			});
+		}
 		if (s?.kind === "invented") {
 			const again = el("button", { cls: "clickable-icon", attr: { "aria-label": "New sounds (another invented language)" } }, head);
 			icon(again, "dices");
 			again.addEventListener("click", () => void setStyle(p, g, { kind: "invented", seed: newSeed() }).then(() => window.setTimeout(redraw, 300)));
 		}
-		if (!s) {
-			el("div", { cls: "uv-language-hint", text: "Give it a style to see names in it, and to use it in Name ideas." }, card);
-			continue;
+		if (!s) el("div", { cls: "uv-language-hint", text: "Give it a style to see names in it, and to use it in Name ideas." }, card);
+		if (choosing) {
+			styleTiles(card, s, (next) => {
+				openStyles.delete(g.key);
+				void setStyle(p, g, next).then(() => window.setTimeout(redraw, 300));
+			});
 		}
+		if (!s) continue;
 		for (const [kind, label] of [["person", "People"], ["place", "Places"]] as const) {
 			el("div", { cls: "uv-language-label", text: label }, card);
-			sampleNames(card, namesInStyle(s, 8, Math.random, kind));
+			sampleNames(card, namesInStyle(s, 3, Math.random, kind));
 		}
 	}
 }
