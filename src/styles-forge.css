@@ -1,27 +1,44 @@
 /* ---- The forge: the coat of arms and flag editor (ui/arms.ts, ArmsModal) ----
    The design large on the left, its layers as a strip of pictures, the chosen layer's choices as
-   swatches and picture tiles. Obsidian style uses the theme's colours; game style (body.uv-tools-hud,
-   the same switch as the map's tool panels) dresses it in the HUD's ink or parchment. */
+   swatches and picture tiles, all in the theme's own look. */
 
-.modal.uv-forge-modal.uv-arms-modal { width: min(980px, 96vw); }
+/* One fixed size, pinned near the top: picking another layer never moves the picture under the pointer. */
+.modal.uv-forge-modal.uv-arms-modal { width: min(980px, 96vw); align-self: flex-start; margin-top: 6vh; }
 .uv-forge { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--size-4-4); align-items: start; }
 .uv-forge-left { display: flex; flex-direction: column; align-items: center; gap: var(--size-4-2); position: sticky; top: 0; }
 .uv-forge-stage { position: relative; width: 280px; height: 280px; cursor: pointer; touch-action: none; user-select: none; }
 .uv-forge-stage .uv-arms-big { width: 100%; height: 100%; pointer-events: none; }
 .uv-forge-hint { font-size: var(--font-ui-smaller); color: var(--text-faint); }
-.uv-forge-drag {
+/* The chosen charge's frame: drag inside it to move, the corner knob to resize, the dot above to turn. */
+.uv-forge-frame {
 	position: absolute;
-	left: var(--x);
-	top: var(--y);
-	width: 22px;
-	height: 22px;
-	margin: -11px 0 0 -11px;
-	border-radius: 50%;
-	border: 2px solid var(--interactive-accent);
-	background: color-mix(in srgb, var(--interactive-accent) 25%, transparent);
-	pointer-events: none;
+	left: var(--hx);
+	top: var(--hy);
+	width: var(--hw);
+	height: var(--hh);
+	border: 1.5px dashed var(--interactive-accent);
+	border-radius: 4px;
+	cursor: move;
 }
-.uv-forge-right { display: flex; flex-direction: column; gap: var(--size-4-3); min-width: 0; }
+.uv-forge-frame.is-hidden { display: none; }
+.uv-forge-knob {
+	position: absolute;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var(--background-primary);
+	border: 2px solid var(--interactive-accent);
+}
+.uv-forge-knob.is-size { right: -8px; bottom: -8px; cursor: nwse-resize; }
+.uv-forge-knob.is-turn { left: calc(50% - 7px); top: -26px; cursor: grab; }
+.uv-forge-knob.is-turn::after { content: ""; position: absolute; left: 4px; top: 12px; width: 2px; height: 12px; background: var(--interactive-accent); }
+/* One toolbar on the picture's corner, plain icons. */
+.uv-forge-tools { position: absolute; top: 0; right: -6px; display: flex; flex-direction: column; gap: 2px; }
+.uv-forge-tool.is-on { color: var(--interactive-accent); background: var(--background-modifier-hover); }
+.uv-forge-head-tools { display: flex; gap: 2px; }
+.uv-forge-mode { margin-bottom: var(--size-4-1); }
+.uv-forge-patterns { display: flex; flex-direction: column; gap: var(--size-4-2); }
+.uv-forge-patterns.is-hidden { display: none; }.uv-forge-right { display: flex; flex-direction: column; gap: var(--size-4-3); min-width: 0; }
 
 /* The layer strip: ToolPanel picture tiles (ui/toolpanel.ts) in one wrapping row, then the Add tiles, dashed. */
 .uv-forge-strip.uv-tp-grid, .uv-forge-add.uv-tp-grid { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -33,7 +50,7 @@ button.uv-tp-tile.uv-forge-add-btn { border-style: dashed; background: transpare
 button.uv-forge-add-btn svg { width: 18px; height: 18px; }
 
 /* The chosen layer's panel. */
-.uv-forge-panel { display: flex; flex-direction: column; gap: var(--size-4-2); max-height: 58vh; overflow: auto; padding-right: 4px; }
+.uv-forge-panel { display: flex; flex-direction: column; gap: var(--size-4-2); height: min(52vh, 440px); overflow: auto; padding-right: 4px; }
 .uv-forge-head { display: flex; align-items: center; justify-content: space-between; font-weight: var(--font-semibold); font-size: var(--font-ui-medium); }
 .uv-forge-sub { margin-top: var(--size-4-1); color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .uv-forge-tiles.uv-tp-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
@@ -59,8 +76,6 @@ button.uv-forge-swatch.is-on { outline: 2px solid var(--interactive-accent); out
 input.uv-forge-own { width: 26px; height: 26px; padding: 0; border: none; border-radius: 50%; cursor: pointer; }
 input.uv-forge-own::-webkit-color-swatch-wrapper { padding: 0; }
 input.uv-forge-own::-webkit-color-swatch { border: 1px dashed var(--text-faint); border-radius: 50%; }
-.uv-forge-patterns summary { cursor: pointer; color: var(--text-muted); font-size: var(--font-ui-small); }
-.uv-forge-patterns[open] { display: flex; flex-direction: column; gap: var(--size-4-2); }
 .uv-forge-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 button.uv-forge-chip { height: 26px; padding: 0 10px; font-size: var(--font-ui-smaller); box-shadow: none; }
 button.uv-forge-chip.is-on { background: var(--interactive-accent); color: var(--text-on-accent); }
@@ -68,23 +83,7 @@ button.uv-forge-swap { display: flex; align-items: center; gap: 8px; height: aut
 button.uv-forge-swap img { width: 40px; height: 40px; }
 .uv-forge-exportbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: var(--size-4-3); }
 
-/* Game style: the forge in the HUD's ink or parchment. */
-body.uv-tools-hud .modal.uv-forge-modal:not(#uv-strong) { background: var(--uv-hud-bg); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
-body.uv-tools-hud .modal.uv-forge-modal .modal-title,
-body.uv-tools-hud .uv-forge-head { font-family: var(--uv-hud-font); color: var(--uv-hud-text); }
-body.uv-tools-hud .uv-forge-modal .uv-forge-sub,
-body.uv-tools-hud .uv-forge-modal .uv-forge-hint,
-body.uv-tools-hud .uv-forge-modal .uv-arms-credits,
-body.uv-tools-hud .uv-forge-modal .uv-charge-credit,
-body.uv-tools-hud .uv-forge-modal .uv-forge-patterns summary { color: var(--uv-hud-muted); }
-body.uv-tools-hud .uv-forge-modal .uv-forge-strip { border-bottom-color: var(--uv-hud-line); }
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-charge-tile { background: var(--uv-hud-raise); color: var(--uv-hud-muted); }
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-chip,
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-swap,
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal input[type="search"] { background: var(--uv-hud-raise); color: var(--uv-hud-text); border: 1px solid var(--uv-hud-line); }
-body.uv-tools-hud.uv-hud-fixed .uv-forge-modal button.uv-forge-chip.is-on { background: var(--uv-hud-accent); color: var(--uv-hud-on-accent); }
-body.uv-tools-hud .uv-forge-modal .clickable-icon { color: var(--uv-hud-muted); }
-body.uv-tools-hud .uv-forge-modal .setting-item { border-top-color: var(--uv-hud-line); }
+/* The forge follows the theme (Appearance), not the map's game-style panels. */
 
 /* A phone: one column, the design on top. */
 @media (max-width: 640px) {

@@ -584,10 +584,6 @@ button.universeview-ov-tile {
 	width: 200px;
 	height: 200px;
 }
-.uv-arms-tools {
-	display: flex;
-	gap: var(--size-4-1);
-}
 .uv-arms-parts {
 	display: flex;
 	flex-direction: column;

@@ -27,7 +27,7 @@ import { landAt, renameInState, applyStroke, coverSummary, labelHeight, labelLin
 import { ringArea } from "../src/index/geometry";
 import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
 import { rankRealms, sampleDays, sparkPath } from "../src/index/realmstats";
-import { chargeAt, emblemFileName, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
+import { chargeAt, copyCentre, emblemFileName, fromShield, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import { slimSvg } from "./slimsvg.mjs";
 import * as fs from "fs";
 import * as zlib from "zlib";
@@ -2314,6 +2314,12 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const places = placesOf("heater");
 	eq([chargeAt(coa, places.e[0] + 5, places.e[1]), chargeAt(coa, places.c[0], places.c[1] + 3), chargeAt(coa, places.g[0], places.g[1])], [0, 1, -1], "forge: a click finds the lion in the middle, a star in chief, nothing in base");
 	eq([nearestPlace("heater", places.f[0] + 4, places.f[1] - 3), nearestPlace("heater", places.e[0], places.e[1])], ["f", "e"], "forge: a dropped charge lands on the nearest place");
+	// Free moves: a charge moved by x, y is found where it's drawn; turning goes round the shield's middle; the picture's points map back.
+	const moved = { ...coa, charges: [{ ...coa.charges[0], x: 40, y: -30 }] };
+	eq([chargeAt(moved, places.e[0] + 40, places.e[1] - 30), chargeAt(moved, places.e[0], places.e[1])], [0, -1], "forge: a moved charge is found where it now is");
+	eq(copyCentre({ angle: 90 }, [150, 100]).map(Math.round), [100, 150], "forge: a turn goes round the shield's middle");
+	const back = fromShield(coa, ...toShield(coa, 0.3, 0.7));
+	eq(back.map((v) => Math.round(v * 1000) / 1000), [0.3, 0.7], "forge: fromShield undoes toShield");
 	eq([emblemFileName("House of York", "arms", "svg"), emblemFileName("A/B: C?", "flag", "png"), emblemFileName("  ", "arms", "png")], ["House of York arms.svg", "A-B- C- flag.png", "Untitled arms.png"], "forge: exported file names are safe");
 	const svgOut = withCredits('<svg viewBox="0 0 1 1"><g/></svg>', ["Lion: someone, CC BY"]);
 	eq([svgOut.startsWith('<svg viewBox="0 0 1 1"><desc>'), svgOut.includes("CC BY"), withCredits("<svg/>", [])], [true, true, "<svg/>"], "forge: an exported SVG carries its charges' credits");

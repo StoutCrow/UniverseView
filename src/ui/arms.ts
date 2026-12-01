@@ -1,4 +1,4 @@
-import { Menu, Modal, Notice, Setting, TFile } from "obsidian";
+import { Menu, Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { cultureColor, el, emptyState, iconButton, resourceUrl, svg } from "../render/common";
@@ -11,7 +11,7 @@ import { shields } from "../armoria/shields";
 import { charges, chargeSets } from "../armoria/chargedata";
 import { chargeCredit, isCharge, normalizeCoa, renderCoa } from "../armoria/render";
 import { generate, sizeFor } from "../armoria/generate";
-import { chargeAt, nearestPlace, toShield } from "../armoria/forge";
+import { chargeAt, copyCentre, fromShield, placesOf, toShield } from "../armoria/forge";
 import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./armsexport";
 import { panelTile } from "./toolpanel";
 import { emblemStyle, onEmblemStyle } from "../armoria/themes";
@@ -255,6 +255,19 @@ export interface ArmsTarget {
 
 const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
 
+/** A plain icon that acts as a button (not a <button>, so Appearance's button styles don't frame it); lit while `on`. */
+function iconTool(parent: HTMLElement, ic: string, label: string, run: (evt: MouseEvent) => void, on = false): HTMLElement {
+	const b = el("div", { cls: "clickable-icon uv-forge-tool" + (on ? " is-on" : ""), attr: { role: "button", tabindex: "0", "aria-label": label, title: label, "aria-pressed": String(on) } }, parent);
+	setIcon(b, ic);
+	b.addEventListener("click", (evt) => run(evt));
+	b.addEventListener("keydown", (evt) => {
+		if (evt.key !== "Enter" && evt.key !== " ") return;
+		evt.preventDefault();
+		b.click();
+	});
+	return b;
+}
+
 /** A grid of picture tiles to choose from (shapes, divisions, ordinaries, places…), the current one lit. */
 function tiles(parent: HTMLElement, items: { value: string; label: string; picture: () => string }[], current: string, onPick: (v: string) => void, cls = "") {
 	const grid = el("div", { cls: "uv-tp-grid is-pics uv-forge-tiles" + (cls ? " " + cls : "") }, parent);
@@ -314,9 +327,14 @@ function tincturePicker(parent: HTMLElement, value: string, onChange: (v: string
 	swatches(box, isPattern ? "" : kind, (t) => onChange(t));
 	if (!allowPatterns) return;
 	const names = Object.keys(patterns).filter((n) => n !== "semy");
-	const pats = el("details", { cls: "uv-forge-patterns" }, box);
-	pats.open = isPattern;
-	el("summary", { text: isPattern ? `Pattern: ${nameLabel(kind)}` : "Patterns (ermine, vair, chequy…)" }, pats);
+	// Plain colour or a pattern: two chips, not a fold-out.
+	const mode = chips(box, [["colour", "Colour"], ["pattern", "Pattern"]], isPattern ? "pattern" : "colour", (v) => {
+		mode.querySelectorAll("button").forEach((b, i) => b.toggleClass("is-on", (i === 1) === (v === "pattern")));
+		pats.toggleClass("is-hidden", v !== "pattern");
+	});
+	mode.addClass("uv-forge-mode");
+	box.prepend(mode);
+	const pats = el("div", { cls: "uv-forge-patterns" + (isPattern ? "" : " is-hidden") }, box);
 	tiles(pats, names.map((n) => ({ value: n, label: nameLabel(n), picture: () => armsUrl({ t1: `${n}-${t1}-${t2}`, shield: "square" }, false) })), isPattern ? kind : "", (n) => onChange(`${n}-${t1}-${t2}${size ? "-" + size : ""}`), "is-small");
 	if (isPattern) {
 		const join = (a: string, b: string, s: string) => onChange(`${kind}-${a}-${b}${s ? "-" + s : ""}`);
@@ -397,6 +415,7 @@ export class ArmsModal extends Modal {
 	private strip!: HTMLElement;
 	private panel!: HTMLElement;
 	private credits!: HTMLElement;
+	private handles!: HTMLElement;
 
 	constructor(private plugin: UniverseViewPlugin, private target: ArmsTarget) {
 		super(plugin.app);
@@ -410,7 +429,7 @@ export class ArmsModal extends Modal {
 	onOpen() {
 		const { target } = this;
 		this.titleEl.setText(`${target.kind === "flag" ? "Flag" : "Coat of arms"}: ${target.name}`);
-		this.modalEl.addClass("universeview-scope", "uv-arms-modal", "uv-forge-modal", "uv-tp");
+		this.modalEl.addClass("universeview-scope", "uv-arms-modal", "uv-forge-modal");
 		this.scope.register(["Mod"], "z", () => {
 			this.undo();
 			return false;
@@ -425,16 +444,17 @@ export class ArmsModal extends Modal {
 		const left = el("div", { cls: "uv-forge-left" }, wrap);
 		this.stage = el("div", { cls: "uv-forge-stage" }, left);
 		this.preview = el("img", { cls: "uv-arms-big", attr: { alt: "", draggable: "false" } }, this.stage);
-		el("div", { cls: "uv-forge-hint", text: "Click a charge to pick it · drag it to move it" }, left);
-		const tools = el("div", { cls: "uv-arms-tools" }, left);
-		iconButton(tools, "dices", target.kind === "flag" ? "Random flag" : "Random arms", () => this.change(() => {
+		el("div", { cls: "uv-forge-hint", text: "Drag a charge to move it · its corner to resize · its dot to turn" }, left);
+		// One toolbar on the picture's corner: plain icons, not buttons, so no button style frames them.
+		const tools = el("div", { cls: "uv-forge-tools", attr: { role: "toolbar", "aria-label": "Design" } }, this.stage);
+		iconTool(tools, "dices", target.kind === "flag" ? "Random flag" : "Random arms", () => this.change(() => {
 			const { seed: _seed, ...made } = generate();
 			this.coa = { ...made, shield: this.coa.shield };
 			this.layer = { kind: "field" };
 		}));
-		iconButton(tools, "undo-2", "Undo (Ctrl+Z)", () => this.undo());
-		iconButton(tools, "download", "Export as a picture", (evt) => this.exportMenu(evt));
-		if (target.pickFile) iconButton(tools, "image", "Use a picture from your files", () => target.pickFile?.());
+		iconTool(tools, "undo-2", "Undo (Ctrl+Z)", () => this.undo());
+		iconTool(tools, "download", "Export as a picture", (evt) => this.exportMenu(evt));
+		if (target.pickFile) iconTool(tools, "image", "Use a picture from your files", () => target.pickFile?.());
 		const right = el("div", { cls: "uv-forge-right" }, wrap);
 		this.strip = el("div", { cls: "uv-forge-strip uv-tp-grid is-pics", attr: { role: "tablist", "aria-label": "Layers" } }, right);
 		this.panel = el("div", { cls: "uv-forge-panel" }, right);
@@ -486,55 +506,111 @@ export class ArmsModal extends Modal {
 		m.showAtMouseEvent(evt);
 	}
 
-	/** Click the big picture to pick the charge under the pointer (or the field); drag a charge to another place. */
+	/** Draws the design as it is right now, without caching: for a drag, every frame. */
+	private drawLive() {
+		const st = emblemStyle();
+		const coa = normalizeCoa(this.coa) ?? { t1: "argent" };
+		this.preview.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderCoa(coa, { gradient: st.gradient, palette: st.palette, border: st.border }));
+		this.placeHandles();
+	}
+
+	/**
+	 * The chosen charge's frame on the big picture: drag inside it to move it anywhere, its corner to resize it, the dot
+	 * above it to turn it. Every move shows at once; one Undo step per drag.
+	 */
+	private placeHandles() {
+		const l = this.layer;
+		const c = l.kind === "charge" ? this.coa.charges?.[l.i] : undefined;
+		const place = c ? placesOf(this.coa.shield)[[...c.p][0]] : undefined;
+		this.handles.toggleClass("is-hidden", !c || !place);
+		if (!c || !place) return;
+		const [cx, cy] = copyCentre(c, place);
+		const r = 40 * (c.size ?? 1) * (shields.data[this.coa.shield ?? "heater"]?.size ?? 1);
+		const img = this.preview.getBoundingClientRect();
+		const box = this.stage.getBoundingClientRect();
+		const px = (x: number, y: number) => {
+			const [fx, fy] = fromShield(this.coa, x, y);
+			return [img.left - box.left + fx * img.width, img.top - box.top + fy * img.height];
+		};
+		const [x0, y0] = px(cx - r, cy - r);
+		const [x1, y1] = px(cx + r, cy + r);
+		this.handles.setCssProps({ "--hx": `${x0}px`, "--hy": `${y0}px`, "--hw": `${x1 - x0}px`, "--hh": `${y1 - y0}px` });
+	}
+
+	/** Click the big picture to pick the charge under the pointer (or the field); drag it, or its frame's knobs, live. */
 	private dragOnStage() {
 		const stage = this.stage;
-		let drag: { i: number; x: number; y: number; moved: boolean; dot?: HTMLElement } | undefined;
+		this.handles = el("div", { cls: "uv-forge-frame is-hidden" }, stage);
+		el("div", { cls: "uv-forge-knob is-size", attr: { "data-mode": "size", title: "Drag to resize" } }, this.handles);
+		el("div", { cls: "uv-forge-knob is-turn", attr: { "data-mode": "turn", title: "Drag to turn" } }, this.handles);
+		type Drag = { mode: "move" | "size" | "turn"; i: number; start: [number, number]; before: string; base: { x: number; y: number; size: number; angle: number }; moved: boolean };
+		let drag: Drag | undefined;
 		const at = (evt: PointerEvent): [number, number] => {
 			const r = this.preview.getBoundingClientRect();
 			return toShield(this.coa, (evt.clientX - r.left) / r.width, (evt.clientY - r.top) / r.height);
 		};
 		stage.addEventListener("pointerdown", (evt) => {
-			if (evt.button !== 0) return;
-			const [x, y] = at(evt);
-			const i = chargeAt(this.coa, x, y);
+			if (evt.button !== 0 || (evt.target as HTMLElement).closest(".uv-forge-tools")) return;
+			const p = at(evt);
+			const knob = (evt.target as HTMLElement).closest<HTMLElement>(".uv-forge-knob");
+			const l = this.layer;
+			const i = knob && l.kind === "charge" ? l.i : chargeAt(this.coa, p[0], p[1]);
 			if (i < 0) {
 				this.layer = { kind: "field" };
 				this.draw();
 				return;
 			}
-			this.layer = { kind: "charge", i };
-			this.draw();
-			drag = { i, x: evt.clientX, y: evt.clientY, moved: false };
+			if (!(l.kind === "charge" && l.i === i)) {
+				this.layer = { kind: "charge", i };
+				this.draw();
+			}
+			const c = this.coa.charges?.[i];
+			if (!c) return;
+			evt.preventDefault();
+			drag = { mode: (knob?.dataset.mode as Drag["mode"]) ?? "move", i, start: p, before: JSON.stringify(this.coa), base: { x: c.x ?? 0, y: c.y ?? 0, size: c.size ?? 1, angle: c.angle ?? 0 }, moved: false };
 			stage.setPointerCapture(evt.pointerId);
 		});
 		stage.addEventListener("pointermove", (evt) => {
-			if (!drag) return;
-			if (!drag.moved && Math.hypot(evt.clientX - drag.x, evt.clientY - drag.y) < 6) return;
+			const c = drag && this.coa.charges?.[drag.i];
+			if (!drag || !c) return;
+			const [x, y] = at(evt);
+			const [sx, sy] = drag.start;
+			if (!drag.moved && Math.hypot(x - sx, y - sy) < 2) return;
 			drag.moved = true;
-			drag.dot ??= el("div", { cls: "uv-forge-drag" }, stage);
-			const r = stage.getBoundingClientRect();
-			drag.dot.style.setProperty("--x", `${evt.clientX - r.left}px`);
-			drag.dot.style.setProperty("--y", `${evt.clientY - r.top}px`);
+			const place = placesOf(this.coa.shield)[[...c.p][0]] ?? [100, 100];
+			const tenth = (n: number) => Math.round(n * 10) / 10;
+			if (drag.mode === "move") {
+				c.x = tenth(drag.base.x + x - sx);
+				c.y = tenth(drag.base.y + y - sy);
+			} else if (drag.mode === "size") {
+				const [cx, cy] = copyCentre({ ...c, x: drag.base.x, y: drag.base.y }, place);
+				const k = Math.hypot(x - cx, y - cy) / Math.max(1, Math.hypot(sx - cx, sy - cy));
+				c.size = Math.round(Math.min(5, Math.max(0.1, drag.base.size * k)) * 100) / 100;
+			} else {
+				// Armoria turns a charge round the shield's middle, so the knob does too.
+				const turn = (Math.atan2(y - 100, x - 100) - Math.atan2(sy - 100, sx - 100)) * (180 / Math.PI);
+				c.angle = Math.round(((drag.base.angle + turn + 540) % 360) - 180);
+			}
+			this.drawLive();
 		});
-		stage.addEventListener("pointerup", (evt) => {
+		const end = () => {
 			const d = drag;
 			drag = undefined;
-			d?.dot?.remove();
 			if (!d?.moved) return;
-			const [x, y] = at(evt);
-			const place = nearestPlace(this.coa.shield, x, y);
-			this.change(() => {
-				const c = this.coa.charges?.[d.i];
-				if (c) c.p = place;
-			});
-		});
+			this.history.push(d.before);
+			if (this.history.length > 60) this.history.shift();
+			this.draw();
+		};
+		stage.addEventListener("pointerup", end);
+		stage.addEventListener("pointercancel", end);
+		stage.addEventListener("lostpointercapture", end);
 	}
 
 	private draw() {
 		this.fixLayer();
 		const coa = this.coa;
 		this.preview.src = armsUrl(normalizeCoa(coa) ?? { t1: "argent" });
+		window.requestAnimationFrame(() => this.placeHandles());
 		this.drawStrip();
 		this.drawPanel();
 		// Credit for every picture the design uses, as their licences ask.
@@ -597,7 +673,9 @@ export class ArmsModal extends Modal {
 		const head = (title: string, remove?: () => void) => {
 			const h = el("div", { cls: "uv-forge-head" }, p);
 			el("span", { text: title }, h);
-			if (remove) iconButton(h, "trash-2", "Remove", () => this.change(remove));
+			const tools = el("div", { cls: "uv-forge-head-tools" }, h);
+			if (remove) iconTool(tools, "trash-2", "Remove", () => this.change(remove));
+			return tools;
 		};
 		const sub = (text: string) => el("div", { cls: "uv-forge-sub", text }, p);
 		const lineTiles = (current: string | undefined, apply: (v: string) => void, base: Coa) => {
@@ -642,7 +720,12 @@ export class ArmsModal extends Modal {
 		if (l.kind === "charge") {
 			const c = coa.charges?.[l.i];
 			if (!c) return;
-			head(nameLabel(c.charge), () => coa.charges?.splice(l.i, 1));
+			const tools = head(nameLabel(c.charge), () => coa.charges?.splice(l.i, 1));
+			// Mirror and flip as two icons, lit while on, before the bin.
+			const bin = tools.firstElementChild;
+			iconTool(tools, "flip-horizontal-2", "Mirror (face the other way)", () => this.change(() => (c.sinister = c.sinister ? undefined : 1)), !!c.sinister);
+			iconTool(tools, "flip-vertical-2", "Upside down", () => this.change(() => (c.reversed = c.reversed ? undefined : 1)), !!c.reversed);
+			if (bin) tools.append(bin);
 			const swap = el("button", { cls: "uv-forge-swap", attr: { title: creditLine(c.charge) } }, p);
 			el("img", { attr: { src: armsUrl({ t1: "argent", shield: "heater", charges: [{ charge: c.charge, t: c.t, p: "e", size: 1.5 }] }, false), alt: "" } }, swap);
 			el("span", { text: "Another charge…" }, swap);
@@ -658,7 +741,7 @@ export class ArmsModal extends Modal {
 				sub("Third tincture");
 				tincturePicker(p, c.t3 ?? c.t, (v) => this.change(() => (c.t3 = v)), false);
 			}
-			sub("Where (or drag it on the shield)");
+			sub("Arrangement (or drag it anywhere on the shield)");
 			tiles(p, PRESETS.map((x) => ({ value: x, label: POSITION_WORDS[x] ?? x, picture: () => armsUrl({ t1: "argent", shield, charges: [{ charge: "roundel", t: "sable", p: x, size: sizeFor(x) * 0.8 }] }, false) })), c.p, (v) => this.change(() => {
 				c.p = v;
 				c.size = sizeFor(v, coa.ordinaries?.[0]?.ordinary ?? null, coa.division?.division ?? null);
@@ -666,9 +749,18 @@ export class ArmsModal extends Modal {
 			sub("Size");
 			const size = el("input", { cls: "slider", attr: { type: "range", min: "0.1", max: "3", step: "0.05", "aria-label": "Size" } }, p);
 			size.value = String(c.size ?? 1);
-			size.addEventListener("change", () => this.change(() => (c.size = Number(size.value))));
-			chips(p, [["", "Facing right"], ["sinister", "Facing left"]], c.sinister ? "sinister" : "", (v) => this.change(() => (c.sinister = v ? 1 : undefined)));
-			chips(p, [["", "Upright"], ["reversed", "Upside down"]], c.reversed ? "reversed" : "", (v) => this.change(() => (c.reversed = v ? 1 : undefined)));
+			// Live while sliding; one Undo step when let go.
+			let before = "";
+			size.addEventListener("pointerdown", () => (before = JSON.stringify(this.coa)));
+			size.addEventListener("input", () => {
+				c.size = Number(size.value);
+				this.drawLive();
+			});
+			size.addEventListener("change", () => {
+				if (before) this.history.push(before);
+				before = "";
+				this.draw();
+			});
 			if (coa.division) {
 				sub("Lies on");
 				chips(p, ON_CHOICES, c.divided ?? "", (v) => this.change(() => (c.divided = (v || undefined) as Charge["divided"])));

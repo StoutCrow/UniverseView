@@ -25,6 +25,23 @@ export function toShield(coa: Coa, fx: number, fy: number): [number, number] {
 	return [vx - (s - w) / 2 + fx * s, vy - (s - h) / 2 + fy * s];
 }
 
+/** The inverse of toShield: a point in shield units as a share (0–1 each way) of the shown square picture. */
+export function fromShield(coa: Coa, x: number, y: number): [number, number] {
+	const [vx, vy, w, h] = viewBoxOf(coa);
+	const s = Math.max(w, h);
+	return [(x - vx + (s - w) / 2) / s, (y - vy + (s - h) / 2) / s];
+}
+
+/**
+ * Where a copy of a charge drawn at a place ends up once the charge is moved (x, y) and turned (angle): Armoria turns
+ * a charge around the shield's middle, then moves it.
+ */
+export function copyCentre(c: { x?: number; y?: number; angle?: number }, at: [number, number]): [number, number] {
+	const a = ((c.angle ?? 0) * Math.PI) / 180;
+	const dx = at[0] - 100;
+	const dy = at[1] - 100;
+	return [100 + dx * Math.cos(a) - dy * Math.sin(a) + (c.x ?? 0), 100 + dx * Math.sin(a) + dy * Math.cos(a) + (c.y ?? 0)];
+}
 /** The shield's places in shield units (Armoria keeps them relative to the middle, 100,100). */
 export function placesOf(shield = "heater"): Record<string, [number, number]> {
 	const raw = (shields.data[shield]?.positions ?? shields.data.spanish.positions ?? {});
@@ -52,8 +69,8 @@ export function chargeAt(coa: Coa, x: number, y: number, reach = 28): number {
 	let bestD = Infinity;
 	(coa.charges ?? []).forEach((c, i) => {
 		for (const k of new Set(c.p)) {
-			const at = places[k];
-			if (!at) continue;
+			if (!places[k]) continue;
+			const at = copyCentre(c, places[k]);
 			const d = Math.hypot(at[0] - x, at[1] - y);
 			if (d <= reach * Math.max(0.4, c.size ?? 1) && d < bestD) [best, bestD] = [i, d];
 		}
