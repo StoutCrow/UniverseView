@@ -49,23 +49,21 @@ export class HousesView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
+		this.rebuildToolbar((s) => {
 			const o = this.options;
-			const left = this.group();
-			this.modeSwitch(left, this.getViewType());
-			this.scopePicker(left, o.folder, (v) => {
+			this.modeSwitch(s.mode, this.getViewType());
+			this.scopePicker(s.subject, o.folder, (v) => {
 				o.folder = v;
 				this.update();
 			});
-			optionsButton(left, () => [
+			optionsButton(s.options, () => [
 				{ type: "toggle", label: "By descent (people without a house count in their parents')", get: () => !!o.descent, set: (v) => { o.descent = v; this.update(); } },
 				{ type: "toggle", label: "All groups, not just houses and clans", get: () => !!o.all, set: (v) => { o.all = v; this.update(); } },
-			] satisfies OptionEntry[]);			this.spacer();
-			const right = this.group();
-			iconButton(right, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
-			iconButton(right, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-			iconButton(right, "maximize", "Fit", () => this.renderer?.fit());
-			iconButton(right, "plus", "New house", () => this.plugin.createEntityPrompt({ type: "culture", scope: o.folder || undefined }), "mod-cta-icon");
+			] satisfies OptionEntry[]);
+			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
+			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
+			iconButton(s.zoom, "maximize", "Fit", () => this.renderer?.fit());
+			iconButton(s.create, "plus", "New house", () => this.plugin.createEntityPrompt({ type: "culture", scope: o.folder || undefined }), "mod-cta-icon");
 		});
 	}
 
