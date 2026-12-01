@@ -809,12 +809,13 @@ export class OrgChartRenderer {
 			if ((evt.target as Element).closest(".universeview-org-row")) return;
 			evt.preventDefault();
 			showEntityMenu(this.plugin, o.key, evt, {
-				extra: (menu) => {
-					menu.addItem((i) => i.setTitle("Put at the top of the chart").setIcon("arrow-up-to-line").onClick(() => this.onReroot?.(o.key)));
-					menu.addItem((i) => i.setTitle(logo ? "Change the logo…" : "Add a logo…").setIcon("image").onClick(() => pickLogo(this.plugin, o.key)));
+				// Make: what grows from this group.
+				top: (menu) => {
 					menu.addItem((i) => i.setTitle("Add a member…").setIcon("user-plus").onClick(() => this.plugin.createEntityPrompt({ type: "person", cultures: [o.name] })));
 					menu.addItem((i) => i.setTitle("Add a branch…").setIcon("git-branch-plus").onClick(() => this.plugin.createEntityPrompt({ type: "culture", parentCultures: [o.name] })));
+					menu.addItem((i) => i.setTitle(logo ? "Change the logo…" : "Add a logo…").setIcon("image").onClick(() => pickLogo(this.plugin, o.key)));
 				},
+				extra: (menu) => menu.addItem((i) => i.setTitle("Put at the top of the chart").setIcon("arrow-up-to-line").onClick(() => this.onReroot?.(o.key))),
 			});
 		});
 		bindHover(this.plugin, head, o.key, this.hoverParent);

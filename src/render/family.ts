@@ -694,13 +694,12 @@ export class FamilyTreeRenderer {
 				return;
 			}
 			showEntityMenu(this.plugin, n.key, evt, {
+				// Make: who they are related to, added by name (no notes), or a note started.
+				top: (menu) => relativeMenu(menu, this.plugin, e),
 				extra: (menu) => {
 					// This tree: where it is centred, what is folded.
 					if (n.key !== this.options.root) menu.addItem((i) => i.setTitle("Centre tree here").setIcon("locate-fixed").onClick(() => this.recenter(n.key)));
 					if (kids) menu.addItem((i) => i.setTitle(this.options.collapsed?.includes(n.key) ? "Unfold this branch" : "Fold this branch").setIcon("fold-vertical").onClick(() => this.toggleFold(n.key)));
-					// Who they are related to: add by name (no notes), or start a note.
-					menu.addSeparator();
-					relativeMenu(menu, this.plugin, e);
 				},
 			});
 		});

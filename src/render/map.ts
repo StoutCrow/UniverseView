@@ -1119,11 +1119,14 @@ export class MapRenderer {
 		marker.on("contextmenu", (evt: L.LeafletMouseEvent) => {
 			L.DomEvent.stop(evt);
 			showEntityMenu(this.plugin, place.key, evt.originalEvent, {
+				// Make: its land.
+				top: (menu) => {
+					menu.addItem((it) => it.setTitle("Paint a territory for this place").setIcon("paintbrush").onClick(() => this.startPaint(place.key)));
+					if (this.isImageMap) menu.addItem((it) => it.setTitle("Fill a territory for this place").setIcon("paint-bucket").onClick(() => void this.startFill(place.key)));
+				},
 				extra: (menu) => {
 					menu.addItem((it) => it.setTitle("Plan a journey from here…").setIcon("route").onClick(() => this.journeyFrom(place.key)));
 					menu.addItem((it) => it.setTitle("How far can you get from here?").setIcon("radar").onClick(() => this.startRings(L.latLng(ll), place.name)));
-					menu.addItem((it) => it.setTitle("Paint a territory for this place").setIcon("paintbrush").onClick(() => this.startPaint(place.key)));
-					if (this.isImageMap) menu.addItem((it) => it.setTitle("Fill a territory for this place").setIcon("paint-bucket").onClick(() => void this.startFill(place.key)));
 				},
 				// Off the map in one click; the note stays and Undo puts the pin back.
 				danger: (menu) => warningItem(menu, "Remove the pin from this map", "map-pin-off", () => void this.plugin.removePin(place.key)),
@@ -1682,9 +1685,8 @@ export class MapRenderer {
 				poly.bindTooltip(`Held by ${e.name}${t.fromText ? ` (${t.fromText}${t.toText ? ` – ${t.toText}` : ""})` : ""}`);
 				poly.on("contextmenu", (evt: L.LeafletMouseEvent) => {
 					L.DomEvent.stop(evt);
-					const menu = new Menu();
-					menu.addItem((it) => it.setTitle("Delete this occupied area").setIcon("trash-2").onClick(() => void this.plugin.deleteFront(e.key, i)));
-					menu.showAtMouseEvent(evt.originalEvent);
+					// The occupier's menu, with deleting the area set apart at the bottom.
+					showEntityMenu(this.plugin, e.key, evt.originalEvent, { danger: (menu) => warningItem(menu, "Delete this occupied area", "trash-2", () => void this.plugin.deleteFront(e.key, i)) });
 				});
 			});
 		}
