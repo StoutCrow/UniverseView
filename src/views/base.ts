@@ -169,6 +169,12 @@ export abstract class UniverseViewBase extends ItemView {
 	private watchKeys() {
 		if (this.keysWatched) return;
 		this.keysWatched = true;
+		// A click anywhere in the view gives it the focus, so the keys work without first clicking a particular box.
+		this.contentEl.tabIndex = -1;
+		this.registerDomEvent(this.contentEl, "pointerdown", (evt) => {
+			const target = evt.target as HTMLElement | null;
+			if (!target?.closest?.("input, textarea, select, button, a, [contenteditable=''], [contenteditable='true'], .cm-editor")) this.contentEl.focus({ preventScroll: true });
+		});
 		this.registerDomEvent(this.contentEl, "keydown", (evt) => {
 			// A view drawn inside another (Home's board) handles its own keys first: the outer one leaves them.
 			if (evt.defaultPrevented) return;

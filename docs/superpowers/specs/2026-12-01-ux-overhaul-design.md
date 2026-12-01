@@ -81,7 +81,7 @@ Toolbars are built by hand in each view today (`group()`, `spacer()` in `views/b
 ### More of the same order everywhere
 
 - **Sub-tabs**: in every big tab, the views first, then Tools last, the same way round each time.
-- **Right-click menus**, in one order on every view: Open · Inspect · Make (add a relative, a land inside…) · Show in (other views) · Ask · Delete last, apart.
+- **Right-click menus**, in one order on every view: Inspect · Open note · Open beside (the order already in use) · Make (add a relative, a land inside…) · Show in (other views) · Ask · Delete last, apart.
 - **Each Tools page ends with a link** to that type's settings page (People → Notes & families, Places → Maps & realms…), so settings are one click from the work they change.
 - **Keys** (proposal; only when focus is not in a text box): `N` New, `/` search, `T` Tools, `O` Options, `F` fit, `Ctrl+Z`/`Ctrl+Shift+Z` undo/redo where the view edits. Listed in the shortcuts window.
 

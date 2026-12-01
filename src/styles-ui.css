@@ -667,6 +667,12 @@ button.universeview-ov-tile {
 	margin-right: var(--size-4-2);
 }
 
+/* A view takes the focus when clicked, so its keys (N, /, T, O, F) work; the focus itself shows nothing. */
+.universeview-view:focus,
+.universeview-view:focus-visible {
+	outline: none;
+}
+
 /* Choosing a charge: a category at a time, each picture with its credit on hover. */
 .modal.uv-charge-pick {
 	width: min(900px, 94vw);

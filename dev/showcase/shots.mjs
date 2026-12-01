@@ -54,7 +54,7 @@ export const SHOTS = [
 	{ name: "stats", js: `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go("home", "stats"); await wait(1200);` },
 	{ name: "houses", js: hub("chronicle-houses") },
 	{ name: "orgchart2", js: hub("chronicle-orgchart") },
-	{ name: "tools", js: `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go("tools"); await wait(1000);` },
+	{ name: "tools", js: `${hub("chronicle-overview")} universeview.app.workspace.getLeaf().view.go("library", "library-tools"); await wait(1000);` },
 	{ name: "check-data", js: `${hub("chronicle-overview")} universeview.runAction("check-data"); await wait(1200);` },
 	{ name: "how-related", js: `${hub("chronicle-family", FAMILY("Henry VIII"))} universeview.runAction("how-related"); await wait(1200);` },
 	{ name: "website", js: `${hub("chronicle-overview")} universeview.runAction("website"); await wait(1200);` },
