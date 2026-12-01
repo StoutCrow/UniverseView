@@ -10,6 +10,14 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-01-ux-overhaul-design.md` (phase 1 sections, Pitfalls, Old design quirks).
 
+## Two parts, run side by side (Oli_G, 2026-12-01)
+
+- **Part A, tabs and tools** (own worktree and branch): Tasks 1, 2, 3, 10, 11. Also exports `sectionOf(viewType: string): string | undefined` from `src/views/HubView.ts` (moved here from Task 4).
+- **Part B, toolbars** (own worktree and branch): Tasks 4–9. Part B does **not** import `src/ui/tools.ts` or `sectionOf`: the Tools button reads its list through a hook in `src/ui/slots.ts`: `export interface ToolItem { id: string; name: string; icon: string; group: string }`, `export function setToolsProvider(fn: (viewType: string) => ToolItem[]): void`, `export function toolsForView(viewType: string): ToolItem[]` (returns `[]` until a provider is set; the button is hidden when the list is empty). Group labels come with the provider's items; Part B shows a group heading by capitalising `group`.
+- **Join (Claude, after both)**: merge both branches into `main`; in `main.ts` `onload`, `setToolsProvider((vt) => toolsFor(sectionOf(vt) ?? "", (m) => this.moduleOn(m), vt))`; Task 0 (baseline, done by Claude meanwhile) and Task 12; one install.
+- Neither part runs `dev/install.ps1`, starts the browser harness, edits the notes vault or pushes. Both check with node tests, typecheck and lint only.
+- Files each part owns: A: `src/ui/tools.ts`, `src/ui/toolspage.ts`, `src/ui/TidyTagsChooser.ts`, `src/views/HubView.ts`, `src/main.ts`, the menu code in `src/render/*.ts` and `src/views/TimelineView.ts` (Task 11 menus only), map panel CSS in `styles-map.css`/`styles-hub.css`, the invented-name files, `dev/tests.ts` (tools tests, names). B: `src/ui/slots.ts`, `src/views/base.ts`, every `src/views/*View.ts` toolbar builder (`rebuildToolbar` fill functions only), toolbar CSS, `dev/tests.ts` (slot tests only, appended at the end). `MapView.ts`: A only adds public `openPalette()`/`startBorderCheck()` methods at the end of the class; B only changes `fillToolbar`. Expect small merge conflicts in `dev/tests.ts` and `CHANGELOG.md`: keep both sides.
+
 ## Global Constraints
 
 - Saved ids never change: view types (`chronicle-*`), module ids, action/command ids (`quick-add`, `normalise-tags`…), embed names.
