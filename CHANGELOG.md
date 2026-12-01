@@ -8,6 +8,10 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.1.0 — 2026-11-30
 
+### Easier to read
+
+- Faint text in light themes is darker, so it passes the contrast standard.
+
 ### The Quick creator holds everything, compactly
 - **Every field for the type in one card**, in four short sections (Identity · Dates and places · Family and ties · Look and links), labels above the boxes, in two or more columns wherever the inspector is wide enough. Nothing is folded under *More about it* any more: a person shows every field, relationships included, in the height the old form took with *More about it* open, and a fifth less from a medium-width inspector up.
 - **Relationships in the creator**: *Add a tie* picks a kind (allies, rivals, mentors… or, for a society, allies, enemies, vassals…) and adds a box for it. Only the kinds your vault or world uses, and only those that suit the society's kind.
