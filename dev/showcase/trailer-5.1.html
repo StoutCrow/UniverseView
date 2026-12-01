@@ -28,10 +28,8 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const outC = (x) => 1 - Math.pow(1 - clamp(x), 3);
 
 // ---- Pictures ---------------------------------------------------------------------------------------
-const NAMES = ["typewriter/timeline", "woodcut/family", "watercolor/map", "woodcut/network", "desktop/quick-creator",
-	"notebook/overview", "neon/library", "glass/opt-timeline", "theme-cosmos",
-	"timeline", "family", "map", "network", "lineage", "calendar", "houses", "inspector", "library", "table", "orgchart", "realms", "stats", "board", "new-note", "how-related",
-	"t51-map", "t51-create", "t51-heraldry", "t51-forge", "t51-flags", "t51-flagsmap", "t51-creator"];
+const NAMES = ["t51-map", "t51-create", "t51-flagsmap", "t51-heraldry", "manuscript/t51-heraldry", "neon/t51-heraldry",
+	"manuscript/t51-forgesel", "t51-forgesel", "manuscript/t51-flags", "t51-flags"];
 const IMG = {};
 const loaded = Promise.all(NAMES.map(async (n) => { const i = new Image(); i.src = `raw/${n}.png`; await i.decode(); IMG[n] = i; }));
 
@@ -105,18 +103,17 @@ function feature(u, o) {
 // ---- Scenes (seconds from the start of each) --------------------------------------------------------
 function opening(u) {
 	fill(PAPER);
-	text("Paint the map.", 130, 440, 190, INK, u - 0.1);
-	text("Fly the flags.", 130, 640, 190, INK, u - 1.0);
+	text("The map,", 130, 440, 190, INK, u - 0.1);
+	text("overhauled.", 130, 640, 190, INK, u - 1.0);
 	ctx.fillStyle = INK; ctx.fillRect(130, 700, outC((u - 0.3) / 1.1) * 1660, 6);
 	// The name first, then what it is.
 	const end = wordmark(130, 810, 52, INK, u, 1.9);
 	if (end) text(", a plugin for Obsidian", end, 810, 52, MUTED, u, { weight: 400, delay: 1.9, rise: 0 });
 }
 
-const TOUR_THEMES = [
-	["Notebook", "notebook/overview"], ["Typewriter", "typewriter/timeline"], ["Woodcut", "woodcut/family"],
-	["Watercolor", "watercolor/map"], ["Desktop", "desktop/quick-creator"], ["Neon", "neon/library"],
-	["Glass", "glass/opt-timeline"], ["Cosmos", "theme-cosmos"],
+const BUILD = [
+	["Land cover", "t51-map"], ["Every tool", "t51-create"], ["Flags", "t51-flagsmap"], ["Ranking", "t51-map"],
+	["Arms", "t51-heraldry"], ["Inks", "manuscript/t51-heraldry"], ["Live", "manuscript/t51-forgesel"], ["Neon", "neon/t51-heraldry"],
 ];
 
 function cover(img, k, ox = 0, oy = 0) {
@@ -126,7 +123,7 @@ function cover(img, k, ox = 0, oy = 0) {
 
 function montage(u) {
 	const i = Math.min(7, Math.floor(u / BEAT));
-	const [name, img] = TOUR_THEMES[i];
+	const [name, img] = BUILD[i];
 	fill(INK);
 	cover(IMG[img], 1);
 	// One glass card, low in the middle where the eye already is, that never moves: only the look behind it and the
@@ -142,12 +139,12 @@ function montage(u) {
 	ctx.font = `800 104px ${FONT}`; ctx.fillStyle = "#fff"; ctx.fillText(name, cx + 46, cy + 200);
 	// Which look of how many, quietly, on the right.
 	ctx.font = `400 32px ${FONT}`; ctx.fillStyle = "#ffffff99"; ctx.textAlign = "right";
-	ctx.fillText(`${i + 1} of ${TOUR_THEMES.length} looks`, cx + cw - 48, cy + 80); ctx.textAlign = "left";
+	ctx.fillText("Map overhaul", cx + cw - 48, cy + 80); ctx.textAlign = "left";
 }
 
-const DROP = ["timeline", "family", "map", "network", "lineage", "calendar", "houses", "inspector", "library", "table", "orgchart", "realms", "stats", "board", "new-note", "how-related",
-	"t51-map", "t51-create", "t51-heraldry", "t51-forge", "t51-flags", "t51-flagsmap", "t51-creator"];
-const DROP_WORDS = ["Build.", "Map.", "Trace.", "Write."];
+const DROP = ["t51-map", "t51-flagsmap", "manuscript/t51-heraldry", "t51-create", "neon/t51-heraldry", "manuscript/t51-forgesel", "t51-flags", "t51-heraldry",
+	"t51-map", "manuscript/t51-flags", "t51-forgesel", "t51-flagsmap", "neon/t51-heraldry", "t51-create", "manuscript/t51-heraldry", "t51-map"];
+const DROP_WORDS = ["Paint.", "Name.", "Raise.", "Rank."];
 function drop(u) {
 	const i = Math.min(15, Math.floor(u / (BEAT / 2)));
 	fill(INK);
@@ -202,12 +199,12 @@ const SCENES = [
 	// The features, from time outward: when, who came from whom, where, how it all links, and how a note is made. Then the
 	// looks change on every beat as the music builds, and the drop.
 	// 5.1: making the map, then heraldry, then the creator. Same cuts as 5.0, so the music lands where it did.
-	[3, 7, F("Map making", "t51-map", "Realms, forests and markers", "painted on any picture of a map", "right", "#efe5c8", null, "Map: Saxton, 1579, public domain.")],
+	[3, 7, F("Map overhaul", "t51-map", "Realms, forests and markers", "painted on any picture of a map", "right", "#efe5c8", null, "Map: Saxton, 1579, public domain.")],
 	[7, 11, F("Create", "t51-create", "Every map tool in one panel", "paint, fill or read its colours", "left", "#e4e3df")],
-	[11, 15, F("Heraldry", "t51-heraldry", "A coat of arms for every house", "drawn with Armoria, offline", "right", "#dcc59b")],
-	[15, 19, F("The forge", "t51-forge", "Arms and flags, by clicking", "and save them as SVG or PNG", "left", "#d3e4ee", null, "Free for Obsidian.")],
-	[19, 23, F("Flags", "t51-flagsmap", "Every realm flies its own", "on the map and in the ranking", "right", "#dcc59b", null, "Coded entirely by Claude, Anthropic's AI.")],
-	[23, 27, F("One card", "t51-creator", "Every field, in one card", "", "left", "#d6dae2", ONE_LINE)],
+	[11, 15, F("Flags", "t51-flagsmap", "Every realm flies its own", "on the map and in the ranking", "right", "#dcc59b")],
+	[15, 19, F("Heraldry", "manuscript/t51-heraldry", "Arms grouped by kind", "drawn in your theme's inks", "left", "#efe5c8", null, "Free for Obsidian.")],
+	[19, 23, F("The forge", "manuscript/t51-forgesel", "Drag, resize and turn, live", "then save as SVG or PNG", "right", "#efe5c8")],
+	[23, 27, F("Your theme", "neon/t51-heraldry", "The same arms, bright on dark", "every look draws its own", "left", "#d8d4e8", null, "Coded entirely by Claude, Anthropic's AI.")],
 	[27, 31, montage],
 	[31, 35, drop],
 	[35, 40, reveal],
@@ -326,13 +323,7 @@ window.renderAudio = async (mix = "all") => {
 	thud(0.1, 0.22); thud(1.0, 0.22);
 	// Each feature word lands with a thud, and its lines with a tick and a pin from the theme's own sound set.
 	[[3, "typewriter"], [7, "keyboard"], [11, "thud"], [15, "pop"], [19, "thud"], [23, "retro"]].forEach(([t, set]) => { thud(t + 0.1); play(t + 0.5, set, "tick", 1); play(t + 0.7, set, "pin", 1); });
-	// The line being typed in the creator: a key for each letter, then Enter. The music stays down the whole time.
-	const typed = 23 + 0.7;
-	mark(typed - 0.05, 0.55, ONE_LINE.length / TYPE_RATE + 0.2, 0.3, false);
-	// A key sound for every other letter: at this speed one per letter would blur into a buzz.
-	[...ONE_LINE].forEach((ch, i) => { if (i % 2 === 0 || ch === " ") UVSound.playVoice(bus, typed + i / TYPE_RATE, "keyboard", ch === " " ? "space" : "key", 0.75); });
-	play(typed + ONE_LINE.length / TYPE_RATE + 0.1, "keyboard", "enter", 0.9);
-	// The montage: each cut in the voice of its theme.
+	// The build: a soft move sound on each cut.
 	// They land with the music's chord on each cut, in time with it, so they do not duck it.
 	["keyboard", "typewriter", "thud", "pop", "retro", "synth", "pop", "keyboard"].forEach((set, i) => UVSound.playVoice(bus, 27 + i * BEAT + 0.02, set, "move", 1.4));
 	mark(30.75, 0.05, 0.2, 0.05, false); // a beat of near-silence before the drop
@@ -359,6 +350,8 @@ window.renderAudio = async (mix = "all") => {
 	}
 	padBus.gain.setValueCurveAtTime(pump, 0, LEN);
 
+	// 5.1: the 5.0 theme a whole tone up (B Dorian), so it is the same tune, not the same recording.
+	const SHIFT = 2;
 	// ---- Sampled instruments (CC0: VCSL and VSCO 2 CE, fetched by samples.mjs into samples/; see index.json)
 	// The vibraphone and the string sections are named an octave below where they sound (measured), hence the offsets.
 	const OFFSET = { vibes: 12, violins: 12, cellos: 12, "cello-spic": 12 };
@@ -374,6 +367,7 @@ window.renderAudio = async (mix = "all") => {
 	/** Plays a sample: a pitched one at MIDI note m (the nearest recorded note, retuned), or a named hit with `key`.
 	 *  `dur` cuts it off with a short release; otherwise it rings out as recorded. */
 	const sample = (inst, t, m, { peak = 0.3, dur = 0, rel = 0.25, pan = 0, rev = 0.2, dly = 0, key = null, out = duck } = {}) => {
+		if (!key) m += SHIFT;
 		const set = lib[inst];
 		const s = key ? set.find((x) => x.key === key) ?? set[0] : set.reduce((a, b) => (Math.abs(b.midi - m) < Math.abs(a.midi - m) ? b : a));
 		const src = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner();
@@ -387,7 +381,7 @@ window.renderAudio = async (mix = "all") => {
 		if (dly) p.connect(gain(dly, echo));
 		src.start(t); src.stop(t + stop + 0.05);
 	};
-	const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+	const hz = (m) => 440 * Math.pow(2, (m + SHIFT - 69) / 12);
 	// A soft synth pad under the strings, for width; a sine sub bass; a deep synth kick. Everything else is sampled.
 	const pad = (t, len, notes, { peak = 0.006, cut = 1100, attack = 0.5 } = {}) => notes.forEach((m) => [-10, 10].forEach((d, k) =>
 		voice(t, hz(m), len + 0.9, { wave: "sawtooth", peak, attack, hold: len, cut, cutTo: cut * 1.6, detune: d, pan: k ? 0.5 : -0.5, rev: 0.6, out: padBus })));
@@ -416,7 +410,8 @@ window.renderAudio = async (mix = "all") => {
 	const melody = (notes, peak, { piano = 0 } = {}) => notes.forEach(([t, m, dur], i) => {
 		if (busy(t)) return;
 		const pan = i % 2 ? 0.15 : -0.15;
-		sample("vibes", t, m, { peak: peak * 1.4, dur: dur + 0.8, rel: 0.6, pan, rev: 0.35, dly: 0.25 });
+		sample("piano", t, m, { peak: peak * 1.25, dur: dur + 0.6, rel: 0.6, pan, rev: 0.35, dly: 0.25 });
+		sample("vibes", t, m + 12, { peak: peak * 0.55, dur: dur + 0.8, rel: 0.6, pan: -pan, rev: 0.45, dly: 0.25 });
 		if (piano) sample("piano", t, m + 12, { peak: piano, dur: dur + 0.5, rel: 0.6, pan: -pan, rev: 0.4, dly: 0.2 });
 	});
 	const hook = (start, half, peak, opts) => melody(HALF[half].map(([b, m, d]) => [start + b * BEAT, m, d * BEAT]), peak, opts);
@@ -436,7 +431,7 @@ window.renderAudio = async (mix = "all") => {
 
 	// 3-27: one section per scene. 1 Timelines, 2 Lineage, 3 Family trees, 4 Maps, 5 Connections, 6 One line (typing).
 	for (let bar = 3; bar < 27; bar += 2) {
-		const ch = CH[ORDER[Math.floor((bar - 3) / 2) % 4]], sec = Math.floor((bar - 3) / 4) + 1, full = sec === 4 || sec === 5, typing = sec === 6;
+		const ch = CH[ORDER[Math.floor((bar - 3) / 2) % 4]], sec = Math.floor((bar - 3) / 4) + 1, full = sec >= 4, typing = false;
 		strings(bar, 2, ch, typing ? 0.03 : full ? 0.05 : 0.04); pad(bar, 2, ch.notes);
 		// The piano pulse carries it, except under the typing, where it holds the chord instead.
 		if (typing) { if (!busy(bar, 0.2)) ch.notes.forEach((m, i) => sample("piano", bar + i * 0.015, m, { peak: 0.1, dur: 1.8, rel: 0.5, rev: 0.35 })); }

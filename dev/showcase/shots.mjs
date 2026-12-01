@@ -83,6 +83,8 @@ SHOTS.push(
 	// Zoomed in on England, Wales and Scotland, so the flags read at trailer size.
 	{ name: "t51-flagsmap", js: `${ON51} ${hub("chronicle-map", SAXTON)} ${FIT} document.querySelector(".leaflet-control-zoom-in")?.click(); await wait(900); ${CLEAN}`, wait: 3500 },
 	{ name: "t51-flags", js: `${ON51} ${gotoHub("groups", "heraldry")} [...document.querySelectorAll("#main .uv-subtab")].find((b) => b.textContent.trim() === "Flags")?.click(); await wait(1200); ${CLEAN}`, wait: 2500 },
+	{ name: "t51-forgesel", js: `${ON51} ${gotoHub("groups", "heraldry")} [...document.querySelectorAll("#main .uv-arms-card")].find((c) => c.textContent.includes("Kingdom of Scotland"))?.click(); await wait(1500); [...document.querySelectorAll(".uv-forge-layer")].at(-1)?.click(); await wait(800); ${CLEAN}`, wait: 2000 },
+	{ name: "t51-languages", js: `${ON51} ${gotoHub("groups", "languages")} ${CLEAN}`, wait: 2500 },
 	{ name: "t51-home", js: `${ON51} ${hub("chronicle-overview")} document.querySelector("#main .universeview-ov-board")?.scrollIntoView({ block: "start" }); await wait(1500); ${CLEAN}`, wait: 3500 },
 	{ name: "t51-creator", js: `side(); ${ON51} ${hub("chronicle-overview")} await universeview.quickCreate(); await wait(600); ${type("Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor")} ${CLEAN}`, wait: 2500 },
 );
