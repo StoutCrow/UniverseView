@@ -1,6 +1,4 @@
 import { ItemView, Menu, Notice, TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
-import { QuickCreator } from "../ui/QuickCreator";
-import type { CreatePrefill } from "../ui/CreateEntityModal";
 import type UniverseViewPlugin from "../main";
 import { el, entityColor, helpTip, icon, tuckDescriptions, TYPE_ICONS } from "../render/common";
 import type { Entity, EntityType } from "../types";
@@ -44,7 +42,6 @@ export class InspectorView extends ItemView {
 	private bodyEl!: HTMLElement;
 	private headEl!: HTMLElement;
 	/** Making a new note here, rather than showing one. */
-	private creator?: QuickCreator;
 
 	constructor(leaf: WorkspaceLeaf, private plugin: UniverseViewPlugin) {
 		super(leaf);
@@ -89,7 +86,7 @@ export class InspectorView extends ItemView {
 
 	/** A note was opened or picked elsewhere: follow it unless locked or mid-edit. */
 	follow(key: string) {
-		if (this.creator || this.locked || key === this.key || !this.plugin.index.get(key)) return;
+		if (this.locked || key === this.key || !this.plugin.index.get(key)) return;
 		// Edits in progress are saved first, then it follows: nothing is lost and nothing to answer.
 		void this.flushEdits().then(() => this.show(key));
 	}
@@ -132,12 +129,11 @@ export class InspectorView extends ItemView {
 		// Each kind of note opens on the tab you last used for it (people on Person, places on Place…).
 		// Only a different note opens on its kind's remembered tab: showing the same note again (a refresh after an
 		// edit, the note being focused) keeps the tab and the scroll position you were on.
-		const again = key === this.key && !this.creator;
+		const again = key === this.key;
 		const type = this.plugin.index.get(key)?.type;
 		const remembered = type ? this.plugin.settings.inspectorTabByType?.[type] : undefined;
 		if (!again && !this.explicitTab && remembered) this.tab = remembered as InspectorTab;
 		this.explicitTab = false;
-		this.creator = undefined;
 		this.key = key;
 		if (!again || !this.editor?.dirty()) this.editor = undefined;
 		this.render();
@@ -146,47 +142,7 @@ export class InspectorView extends ItemView {
 
 	private redrawWaiting = false;
 
-	/** Opens the Quick creator in this panel, saving what's being edited first. */
-	startCreating(world?: string, prefill?: CreatePrefill) {
-		void this.flushEdits().then(() => {
-			this.editor = undefined;
-			this.creator = new QuickCreator(this.plugin, {
-				world,
-				created: (path) => void this.showCreated(path),
-				close: () => {
-					this.creator = undefined;
-					this.render();
-				},
-			});
-			if (prefill) this.creator.prefill(prefill);
-			this.render();
-		});
-	}
-
-	/** On to the new note, ready to edit, as soon as the index has it. */
-	private async showCreated(path: string) {
-		const idx = this.plugin.index;
-		if (!idx.get(path)) {
-			await new Promise<void>((done) => {
-				const ref = idx.on("changed", () => {
-					if (!idx.get(path)) return;
-					idx.offref(ref);
-					done();
-				});
-				window.setTimeout(() => {
-					idx.offref(ref);
-					done();
-				}, 3000);
-			});
-		}
-		this.tab = "edit";
-		this.explicitTab = true;
-		this.show(path);
-	}
-
 	private onIndexChanged() {
-		// The form holds what's been typed; it reads the index when it needs to.
-		if (this.creator) return;
 		// Redraw with the new data, but never under someone's typing: once they leave the field.
 		if (this.editor?.dirty() || this.typing()) {
 			if (!this.redrawWaiting) {
@@ -241,20 +197,9 @@ export class InspectorView extends ItemView {
 			this.app.workspace.requestSaveLayout();
 			this.render();
 		});
-		const add = el("button", { cls: "clickable-icon" + (this.creator ? " is-active" : ""), attr: { "aria-label": "New note: the detailed window (Quick creator: Ctrl+Alt+Q)" } }, find);
+		const add = el("button", { cls: "clickable-icon", attr: { "aria-label": "New note (Ctrl+Alt+Q)" } }, find);
 		icon(add, "plus");
-		add.addEventListener("click", () => {
-			if (this.creator) {
-				this.creator = undefined;
-				this.render();
-				return;
-			}
-			this.plugin.createEntityPrompt({ scope: this.plugin.index.defaultScope(this.key) });
-		});
-		if (this.creator) {
-			this.contentEl.removeClass("has-id");
-			return this.creator.mount(body);
-		}
+		add.addEventListener("click", () => this.plugin.createEntityPrompt({ scope: this.plugin.index.defaultScope(this.key) }));
 		if (!e) {
 			const empty = el("div", { cls: "universeview-insp-empty" }, body);
 			icon(el("div", { cls: "universeview-insp-empty-icon" }, empty), "panel-right");
