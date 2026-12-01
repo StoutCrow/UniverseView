@@ -44,8 +44,10 @@ foreach ($line in (git log --reverse --format='%H|%s' $Branch)) {
 	$h, $s = $line -split '\|', 2
 	$order[$h] = $n++
 	$titleOf[$h] = $s
-	$m = [regex]::Match($s, '^(?:(?:Release|Version|UniverseView|UV)\s+)?(\d+\.\d+\.\d+)\b')
-	if ($m.Success) { if (-not $cand.ContainsKey($m.Groups[1].Value)) { $cand[$m.Groups[1].Value] = @() }; $cand[$m.Groups[1].Value] += $h }
+	# A version commit's title is the old style ("Release 4.6.0: ...", "1.8.0: ...") or exactly "UV x.y.z"; a title that
+	# only starts with "UV x.y.z: " is an ordinary commit that was labelled by an earlier run.
+	$m = [regex]::Match($s, '^(?:(?:Release|Version|UniverseView)\s+)?(\d+\.\d+\.\d+)\b|^UV (\d+\.\d+\.\d+)(?: development build)?$')
+	if ($m.Success) { $cv = if ($m.Groups[1].Success) { $m.Groups[1].Value } else { $m.Groups[2].Value }; if (-not $cand.ContainsKey($cv)) { $cand[$cv] = @() }; $cand[$cv] += $h }
 }
 $prev = ""
 foreach ($h in (git log --reverse --format=%H $Branch -- manifest.json)) {
@@ -71,7 +73,7 @@ foreach ($v in $cand.Keys) {
 	$dev = $DevVersions -contains $v
 	$titles[$chosen] = if ($dev) { "UV $v development build" } else { "UV $v" }
 	foreach ($o in $list) {
-		if ($o -ne $chosen -and $titleOf[$o] -match '^(?:(?:Release|Version|UniverseView|UV)\s+)?\d+\.\d+\.\d+\b') { $titles[$o] = "UV $v (preparation)" }
+		if ($o -ne $chosen -and $titleOf[$o] -match '^(?:(?:Release|Version|UniverseView)\s+)?\d+\.\d+\.\d+\b|^UV \d+\.\d+\.\d+(?: development build)?$') { $titles[$o] = if ($TitleOnly) { "UV $v" } else { "UV $v (preparation)" } }
 	}
 }
 foreach ($t in $tagCommit.Keys) { if (-not ($cand.ContainsKey($t))) { $titles[$tagCommit[$t]] = "UV $t" } }
