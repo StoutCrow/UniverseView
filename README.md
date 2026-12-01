@@ -46,11 +46,10 @@ Your notes stay plain Markdown: UniverseView only reads properties (frontmatter,
 
 ### Install
 
-1. In Obsidian, install **BRAT** from Settings → Community plugins.
-2. In BRAT, choose *Add beta plugin* and paste `StoutCrow/universe-view`.
-3. Turn on UniverseView in Community plugins. The dashboard opens.
+1. In Obsidian, open Settings → Community plugins → **Browse**, and search for **UniverseView**.
+2. Install it and turn it on. The dashboard opens.
 
-Or by hand: see [Installing](#installing).
+Or with **BRAT** (*Add beta plugin*, then `StoutCrow/UniverseView`), or by hand: see [Installing](#installing).
 
 ### Try it in two minutes
 
@@ -58,6 +57,18 @@ Or by hand: see [Installing](#installing).
 2. The dashboard opens by itself (later: the UniverseView mark, a star with an orbit, in the left ribbon).
 3. On Home, pick **Add a sample world**: the Tudors, with a family tree, a map and a timeline to click through.
 4. Press **+** on any view to add a note of your own. **Undo** takes back anything UniverseView changed.
+
+## New in 5.1
+
+**The map, overhauled.** Paint land cover, letter seas and rivers along a line, and drop markers on any picture of a map; let the map read a picture for you (fill through texture, *Find all like this*). Every tool sits in one **Create** panel, realms fly their **flags**, and a **realm ranking** follows the time slider.
+
+![The Tudor realms painted on Christopher Saxton's map of England and Wales, 1579](docs/media/5.1/map-overhaul.jpg)
+
+**Coats of arms and flags in your theme.** Arms for every house and flags for every realm, drawn with [Armoria](https://github.com/Azgaar/Armoria) by Azgaar, offline, in each theme's own colours: muted inks on the paper themes, bright on the dark ones. In the **forge**, drag a charge anywhere, resize it by its corner and turn it by its dot, live, then save SVG or PNG.
+
+![The forge in the Neon theme, the lion selected with its resize and turn handles](docs/media/5.1/forge-neon.jpg)
+
+**Fewer tabs, one style.** Views that show the same things are one tab with a switch (Library Browse/Table, Time Events/Lineage/Houses, Calendar/Today, Realms/Chart), Home and the Board are one page, and the **Quick creator** holds every field in one compact card. UniverseView's views also work inside Obsidian **Bases**. The full list is in the [changelog](CHANGELOG.md).
 
 ## New in 5.0
 

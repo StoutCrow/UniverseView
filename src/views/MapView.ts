@@ -1,4 +1,5 @@
 import { warSpan } from "../index/wars";
+import { onEmblemStyle } from "../armoria/themes";
 
 /** What a territory tool started from elsewhere does. */
 export type DrawHow = "paint" | "split" | "edit" | "grow" | "borders";
@@ -88,6 +89,8 @@ export class MapView extends UniverseViewBase {
 			if (this.options.focus === oldPath) this.options.focus = file.path;
 		}));
 		this.fillToolbar();
+		// Flags are drawn in the theme's colours: a theme change redraws them.
+		this.register(onEmblemStyle(() => this.renderer?.restyleFlags()));
 		this.renderer = new MapRenderer(this.body, this.plugin, this.options, false);
 		this.renderer.onPlaceClick = (pos) => this.placeAt(pos);
 		this.renderer.onOptionsChange = () => this.app.workspace.requestSaveLayout();
@@ -596,7 +599,7 @@ export class MapView extends UniverseViewBase {
 			["cluster", "Group crowded pins", "When zoomed out, pins close together merge into a numbered bubble"],
 			["photoPins", "Photos in pins", "Places with a picture show it in their pin"],
 		];
-		const isOn = (k: keyof MapOptions) => (k === "heatmap" || k === "photoPins" || k === "showPeople" || k === "showFlags" ? !!o[k] : o[k] !== false);
+		const isOn = (k: keyof MapOptions) => (k === "heatmap" || k === "photoPins" || k === "showPeople" ? !!o[k] : o[k] !== false);
 		const by = o.colorBy ?? this.plugin.settings.pinColorBy;
 		return [
 			{ type: "heading", label: "Map" },

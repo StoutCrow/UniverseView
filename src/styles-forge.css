@@ -46,7 +46,9 @@
 .uv-forge-strip button.uv-tp-tile { flex: none; width: 72px; padding: 6px 4px; }
 button.uv-forge-layer img { width: 44px; height: 44px; }
 .uv-forge-strip .uv-tp-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button.uv-tp-tile.uv-forge-add-btn { border-style: dashed; background: transparent; color: var(--uv-tp-muted, var(--text-muted)); }
+/* The Add tiles: plain icons with their word, never framed by a theme's button style. */
+.uv-forge-add button.uv-tp-tile.uv-forge-add-btn:not(#uv-strong) { border: none; box-shadow: none; background: transparent; color: var(--text-muted); }
+.uv-forge-add button.uv-tp-tile.uv-forge-add-btn:not(#uv-strong):hover { background: var(--background-modifier-hover); color: var(--text-normal); }
 button.uv-forge-add-btn svg { width: 18px; height: 18px; }
 
 /* The chosen layer's panel. */

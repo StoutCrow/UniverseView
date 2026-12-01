@@ -1017,7 +1017,8 @@ export class MapRenderer {
 		this.root.toggleClass("has-few-pins", this.pins.length <= 20);
 		this.root.toggleClass("hide-labels", !this.options.showLabels);
 		this.root.querySelector(".universeview-map-hint")?.remove();
-		if (!this.pins.length && !this.embedded && !hidden.size) {
+		const made = this.areaPolys.length > 0 || ["land-cover", "map-labels", "markers"].some((k) => this.plugin.index.get(this.options.map)?.props[k]);
+		if (!this.pins.length && !this.embedded && !hidden.size && !made) {
 			const hint = el("div", { cls: "universeview-map-hint" }, this.root);
 			hint.setText(
 				this.isImageMap
@@ -2998,10 +2999,16 @@ export class MapRenderer {
 	 * Flags on the map (an option, off unless chosen): every realm shown whole flies its flag, or its arms
 	 * without one, above the middle of its land. Follows the tiers as you zoom, and the forge's designs.
 	 */
+	/** Redraws the flags, for a theme change (they're drawn in the theme's colours). */
+	restyleFlags() {
+		this.flagSig = "";
+		this.drawFlags();
+	}
+
 	private drawFlags() {
 		const map = this.map;
 		if (!map) return;
-		if (!this.options.showFlags || this.options.showTerritories === false) {
+		if (this.options.showFlags === false || this.options.showTerritories === false) {
 			this.flagLayer?.clearLayers();
 			this.flagSig = "";
 			return;

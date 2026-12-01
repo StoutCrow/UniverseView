@@ -6,7 +6,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles and themes together, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## 5.1.0 — internal build, ready to publish, not released yet
+## 5.1.0 — 2026-11-30
 
 ### The Quick creator holds everything, compactly
 - **Every field for the type in one card**, in four short sections (Identity · Dates and places · Family and ties · Look and links), labels above the boxes, in two or more columns wherever the inspector is wide enough. Nothing is folded under *More about it* any more: a person shows every field, relationships included, in the height the old form took with *More about it* open, and a fifth less from a medium-width inspector up.
@@ -33,6 +33,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Arms and flags follow your theme**: shields and flags are drawn in each theme's colours and finish (muted inks on the paper themes, vivid on the dark ones, flat on Brutalist, clean by default). Saved pictures (SVG, PNG, Copy as SVG) keep the standard colours.
 - **Drag a charge anywhere, live**: drag it to move it freely (no longer snapped to set places), its corner to resize it and the dot above it to turn it; every move shows as you drag, one Undo step each. Stored the way Armoria stores a moved charge.
 - **A tidier forge**: one icon toolbar on the picture's corner, mirror and flip as icons, Colour and Pattern as two chips instead of a fold-out, and one fixed size that doesn't jump as you pick parts. It now follows the theme rather than the map's game-style panels.
+- **Fewer choices on screen in the forge**: a charge drawn in two or three colours picks which one with Main, Second and Third chips over a single row of swatches; the six usual arrangements show, the rest behind *All arrangements*; the Divide, Ordinary and Charge tiles are plain icons in every theme.
+- **Flags fly by default** on maps (when the Flags or Arms module is on; Options can turn them off) and change colour with the theme straight away.
+- The *No places on this map yet* hint no longer shows on a map that has realms, land cover, names or markers.
 - **The Heraldry page groups emblems by kind** (Realms, Houses… in your vault's own words), without boxes, with the ones still lacking a design gathered at the end.
 - **Pictures, not dropdowns**: the design large on the left; beside it its layers as pictures (shield, field, division, each ordinary and charge, then *Divide*, *Ordinary* and *Charge* to add one). Pick a layer and choose from picture tiles (shield shapes, divisions, lines, ordinaries, where a charge stands) and round tincture swatches grouped as metals, colours and stains, plus your own colour. Patterns (ermine, vair, chequy…) are tiles too.
 - **On the shield itself**: click a charge to pick it; drag it to move it to another place.

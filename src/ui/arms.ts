@@ -416,6 +416,9 @@ export class ArmsModal extends Modal {
 	private panel!: HTMLElement;
 	private credits!: HTMLElement;
 	private handles!: HTMLElement;
+	/** Which of a charge's colours the swatches change, and whether every arrangement shows. */
+	private part: "t" | "t2" | "t3" = "t";
+	private allPlaces = false;
 
 	constructor(private plugin: UniverseViewPlugin, private target: ArmsTarget) {
 		super(plugin.app);
@@ -730,22 +733,30 @@ export class ArmsModal extends Modal {
 			el("img", { attr: { src: armsUrl({ t1: "argent", shield: "heater", charges: [{ charge: c.charge, t: c.t, p: "e", size: 1.5 }] }, false), alt: "" } }, swap);
 			el("span", { text: "Another charge…" }, swap);
 			swap.addEventListener("click", () => new ChargePickModal(this.plugin, (n) => this.change(() => (c.charge = n))).open());
-			const colours = charges.data[c.charge]?.colors ?? 1;
+			const colours = Math.min(3, charges.data[c.charge]?.colors ?? 1);
+			if (this.part === "t3" && colours < 3) this.part = "t";
+			if (this.part === "t2" && colours < 2) this.part = "t";
 			sub("Tincture");
-			tincturePicker(p, c.t, (v) => this.change(() => (c.t = v)), false);
 			if (colours > 1) {
-				sub("Second tincture");
-				tincturePicker(p, c.t2 ?? c.t, (v) => this.change(() => (c.t2 = v)), false);
+				const parts: [string, string][] = [["t", "Main"], ["t2", "Second"], ["t3", "Third"]];
+				chips(p, parts.slice(0, colours), this.part, (v) => {
+					this.part = v as "t" | "t2" | "t3";
+					this.drawPanel();
+				});
 			}
-			if (colours > 2) {
-				sub("Third tincture");
-				tincturePicker(p, c.t3 ?? c.t, (v) => this.change(() => (c.t3 = v)), false);
-			}
+			const part = this.part;
+			tincturePicker(p, (part === "t" ? c.t : c[part]) ?? c.t, (v) => this.change(() => (c[part] = v)), false);
 			sub("Arrangement (or drag it anywhere on the shield)");
-			tiles(p, PRESETS.map((x) => ({ value: x, label: POSITION_WORDS[x] ?? x, picture: () => armsUrl({ t1: "argent", shield, charges: [{ charge: "roundel", t: "sable", p: x, size: sizeFor(x) * 0.8 }] }, false) })), c.p, (v) => this.change(() => {
+			const usual = PRESETS.slice(0, 6);
+			const shownPlaces = this.allPlaces ? PRESETS : [...usual, ...(usual.includes(c.p) || !PRESETS.includes(c.p) ? [] : [c.p])];
+			tiles(p, shownPlaces.map((x) => ({ value: x, label: POSITION_WORDS[x] ?? x, picture: () => armsUrl({ t1: "argent", shield, charges: [{ charge: "roundel", t: "sable", p: x, size: sizeFor(x) * 0.8 }] }, false) })), c.p, (v) => this.change(() => {
 				c.p = v;
 				c.size = sizeFor(v, coa.ordinaries?.[0]?.ordinary ?? null, coa.division?.division ?? null);
 			}), "is-small");
+			chips(p, [["more", this.allPlaces ? "Fewer" : `All ${PRESETS.length} arrangements`]], "", () => {
+				this.allPlaces = !this.allPlaces;
+				this.drawPanel();
+			});
 			sub("Size");
 			const size = el("input", { cls: "slider", attr: { type: "range", min: "0.1", max: "3", step: "0.05", "aria-label": "Size" } }, p);
 			size.value = String(c.size ?? 1);
