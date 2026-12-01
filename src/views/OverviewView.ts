@@ -103,16 +103,15 @@ export class OverviewView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
-			const left = this.group();
-			this.scopePicker(left, this.world, (v) => {
+		this.rebuildToolbar((s) => {
+			this.scopePicker(s.subject, this.world, (v) => {
 				this.world = v;
 				(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
 				this.app.workspace.requestSaveLayout();
 				this.render();
 				this.board?.setHomeScope(v);
 			});
-			setPressed(iconButton(left, "layout-grid", "Customise this page: add, move and resize its cards, or show another board", () => this.setEditing(!this.editing)), this.editing);
+			setPressed(iconButton(s.options, "layout-grid", "Customise this page: add, move and resize its cards, or show another board", () => this.setEditing(!this.editing)), this.editing);
 		});
 	}
 

@@ -273,16 +273,15 @@ export class ExplorerView extends UniverseViewBase {
 	// ---- Toolbar: view options and quick appearance settings ------------------------------------
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
-			const left = this.group();
-			this.modeSwitch(left, this.getViewType());
-			iconButton(left, "home", "Library home (problems, recent notes, statistics)", () => {
+		this.rebuildToolbar((s) => {
+			this.modeSwitch(s.mode, this.getViewType());
+			iconButton(s.subject, "home", "Library home (problems, recent notes, statistics)", () => {
 				this.state.selected = undefined;
 				this.tree.render();
 				this.renderDetail();
 				this.save();
 			});
-			optionsButton(left, () => [
+			optionsButton(s.options, () => [
 				...treeOptionEntries(this.plugin, this.state, () => { this.tree.render(); this.save(); }),
 				{ type: "action", label: "Collapse all folders", icon: "chevrons-down-up", run: () => this.tree.collapseAll() },
 				{ type: "action", label: "Expand all folders", icon: "chevrons-up-down", run: () => this.tree.expandAll() },
@@ -294,17 +293,15 @@ export class ExplorerView extends UniverseViewBase {
 					? { type: "action", label: "Open the Library in a tab", icon: "maximize-2", run: () => void this.plugin.activateView(VIEW_EXPLORER, {}) }
 					: { type: "action", label: "Show this tree in the side panel too", icon: "panel-left", run: () => void this.plugin.openFilesPanel() },
 			]);
-			this.spacer();
-			const right = this.group();
-			iconButton(right, "locate", "Reveal the open note in the tree", () => {
+			iconButton(s.subject, "locate", "Reveal the open note in the tree", () => {
 				const file = this.app.workspace.getActiveFile();
 				if (!file) new Notice("No note is open.");
 				else if (!this.tree.reveal(file.path)) new Notice("That note is hidden by the filters or the search here.");
 			});
-			this.undoBtn = iconButton(right, "undo-2", "Undo", () => void this.plugin.undo());
-			this.redoBtn = iconButton(right, "redo-2", "Redo", () => void this.plugin.redo());
+			this.undoBtn = iconButton(s.history, "undo-2", "Undo", () => void this.plugin.undo());
+			this.redoBtn = iconButton(s.history, "redo-2", "Redo", () => void this.plugin.redo());
 			this.syncUndo();
-			iconButton(right, "plus", "New note", () => this.plugin.createEntityPrompt({ scope: this.scopeOfSelection() }), "mod-cta-icon");
+			iconButton(s.create, "plus", "New note", () => this.plugin.createEntityPrompt({ scope: this.scopeOfSelection() }), "mod-cta-icon");
 		});
 	}
 
