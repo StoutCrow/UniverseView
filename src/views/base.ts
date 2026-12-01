@@ -170,6 +170,8 @@ export abstract class UniverseViewBase extends ItemView {
 		if (this.keysWatched) return;
 		this.keysWatched = true;
 		this.registerDomEvent(this.contentEl, "keydown", (evt) => {
+			// A view drawn inside another (Home's board) handles its own keys first: the outer one leaves them.
+			if (evt.defaultPrevented) return;
 			const target = evt.target as HTMLElement | null;
 			const typing = !!target?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true'], .cm-editor");
 			const modalOpen = !!this.contentEl.doc.querySelector(".modal-container");
