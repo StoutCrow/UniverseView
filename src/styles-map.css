@@ -163,7 +163,8 @@
 .universeview-territory.is-picked { filter: drop-shadow(0 0 6px var(--terr-color)); }
 .universeview-territory.is-picked:not(#uv-strong) { stroke-width: 3.5px; stroke-opacity: 1; fill-opacity: 0.38; }
 /* The picked realm: a shared tool panel (ui/toolpanel.ts), edged in the realm's colour like the territory editor. */
-.uv-map-picked.uv-tp { position: absolute; left: 56px; top: 12px; z-index: 1000; width: min(300px, calc(100% - 80px)); border-top: 3px solid var(--terr-color); --uv-tp-icon: color-mix(in srgb, var(--terr-color) 70%, currentColor); }
+.uv-map-picked.uv-tp { position: absolute; left: 56px; top: 12px; z-index: 1000; width: min(300px, calc(100% - 80px)); --uv-tp-icon: color-mix(in srgb, var(--terr-color) 70%, currentColor); }
+.uv-map-picked.uv-tp.is-float { border-top: 3px solid var(--terr-color); }
 .uv-map-picked .uv-tp-head { flex-wrap: wrap; row-gap: 0; }
 .uv-map-picked .uv-tp-sub { flex-basis: 100%; order: 3; padding-left: 20px; }
 .uv-map-picked .uv-tp-swatch { background: color-mix(in srgb, var(--terr-color) 35%, transparent); border-color: var(--terr-color); }

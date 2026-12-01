@@ -670,6 +670,11 @@ button.universeview-ov-tile {
 /* Choosing a charge: a category at a time, each picture with its credit on hover. */
 .modal.uv-charge-pick {
 	width: min(900px, 94vw);
+	/* Its tiles are the shared tool-panel tiles; like the forge, it keeps the theme's colours in every map tone. */
+	--uv-tp-raise: var(--background-secondary);
+	--uv-tp-line: var(--background-modifier-border);
+	--uv-tp-accent: var(--interactive-accent);
+	--uv-tp-muted: var(--text-muted);
 }
 .uv-charge-search {
 	width: 100%;
