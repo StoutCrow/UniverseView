@@ -16,6 +16,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **One entry for the tag tools**: *Tidy tags and kinds* offers the four (normalise, fix kinds, standardise land tags, tidy kinds) with a line on each. New actions: *Land palette*, *Check borders*, *Add relatives* and *Coats of arms and flags*.
 - **Map panels keep to their corners**: the ranking, the picked realm's card and the land palette no longer sit on top of each other.
 - **Right-click menus** on a note read the same on every view.
+- **One creator for everything.** The New note window is the one place that makes a note, from every "+", from the map and from the *Quick creator* command (same shortcut, same name). It opens on a sentence box ("Anne Boleyn, born 1501, daughter of …") that fills the boxes below as you type, shows only the few boxes a type usually needs (a person: name, born, died, parents, birthplace, societies), and keeps everything else under *More about it*. Enter creates; several lines make several notes; Ctrl+Enter creates from anywhere. A new person with two parents takes a sentence and one key press.
 
 ### Easier to read
 

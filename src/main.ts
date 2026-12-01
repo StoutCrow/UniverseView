@@ -935,10 +935,13 @@ export default class UniverseViewPlugin extends Plugin {
 
 
 	/** Shows a note in the inspector panel (opening it in the right sidebar if needed). */
-	/** The Quick creator, in the inspector. */
-	async quickCreate(world?: string) {
-		await this.inspect();
-		(this.app.workspace.getLeavesOfType(VIEW_INSPECTOR)[0]?.view as InspectorView | undefined)?.startCreating(world);
+	/**
+	 * The one creator: the New note window, with its sentence box on top (what the Quick creator was). The command id
+	 * `quick-add` stays, so hotkeys keep working. The inspector's own creator (`InspectorView.startCreating`) is no
+	 * longer reached from here.
+	 */
+	quickCreate(world?: string) {
+		this.createEntityPrompt({ scope: world });
 	}
 
 	async inspect(key?: string, tab?: "about" | "realm" | "edit") {
@@ -2201,7 +2204,7 @@ export default class UniverseViewPlugin extends Plugin {
 			const p = activePath();
 			return p?.includes("/") && this.index.topFolders().length > 1 ? p.split("/")[0] : undefined;
 		};
-		this.addCommand({ id: "quick-add", name: "Quick creator (a line or a form → a linked note)", icon: "zap", ...this.keys(["Mod", "Alt"], "Q"), callback: () => void this.quickCreate(activeWorld()) });
+		this.addCommand({ id: "quick-add", name: "Quick creator (a line or a form → a linked note)", icon: "zap", ...this.keys(["Mod", "Alt"], "Q"), callback: () => this.quickCreate(activeWorld()) });
 		this.addCommand({
 			id: "quick-edit",
 			name: "Edit this note in the inspector",
