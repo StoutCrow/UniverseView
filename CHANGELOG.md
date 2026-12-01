@@ -4,9 +4,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **Which versions are out**: every version with a date is published on GitHub. A version marked *internal build* or *development build* is installed for testing and not released yet; planned versions are not listed here.
 
-**The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles and themes together, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
+**The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## 5.1.0 — development build, not released yet
+## 5.1.0 — 2026-12-01
 
 ### Find everything by type
 - **Every big tab is one kind of thing, with its tools.** People, Societies, Places, Time, Library and Home each end with a **Tools** sub-tab: what you can make, ask and check about that type, as tiles (New person, Add relatives, How are two people related?, Land palette, Check borders, Line of succession, Why did this happen?…), and a link to that type's settings. The old Tools tab is gone; every tool is in the tab it is about, and the Actions… picker still finds each one.
@@ -15,6 +15,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **The map's toolbar is grouped**: one **Create** button holds the drawing tools (move pins, routes and the rest), and travel and the trace and *seen by* menus are under ⋯.
 - **One entry for the tag tools**: *Tidy tags and kinds* offers the four (normalise, fix kinds, standardise land tags, tidy kinds) with a line on each. New actions: *Land palette*, *Check borders*, *Add relatives* and *Coats of arms and flags*.
 - **Map panels keep to their corners**: the ranking, the picked realm's card and the land palette no longer sit on top of each other.
+- **Fold what you don't need.** Each view's toolbar, the map's picked-realm card and its land palette fold down to a small arrow (the realm ranking and the key already did), for more room; the arrow stays to open them again, and the choice is kept.
 - **Right-click menus** on a note read the same on every view.
 - **One creator for everything.** The New note window is the one place that makes a note, from every "+", from the map and from the *Quick creator* command (same shortcut, same name). It opens on a sentence box ("Anne Boleyn, born 1501, daughter of …") that fills the boxes below as you type, shows only the few boxes a type usually needs (a person: name, born, died, parents, birthplace, societies), and keeps everything else under *More about it*. Enter creates; several lines make several notes; Ctrl+Enter creates from anywhere. A new person with two parents takes a sentence and one key press.
 

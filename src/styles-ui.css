@@ -42,6 +42,45 @@ body.theme-light .universeview-scope { --text-faint: #6e6e6e; }
 	padding: calc(7px * var(--universeview-density)) 12px;
 	background: var(--background-primary);
 }
+/* A small arrow folds a toolbar or a floating panel down to itself, and stays in view to open it again. */
+.uv-fold {
+	flex: none;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	color: var(--text-muted);
+}
+.uv-fold svg {
+	width: 14px;
+	height: 14px;
+}
+.universeview-toolbar > .uv-fold {
+	align-self: flex-start;
+	margin: 3px -6px 0 -6px;
+}
+.universeview-toolbar.is-folded {
+	gap: 0;
+	min-height: 0;
+	padding-block: 0;
+}
+.universeview-toolbar.is-folded > :not(.uv-fold) {
+	display: none;
+}
+.universeview-toolbar.is-folded > .uv-fold {
+	margin-block: 0;
+}
+.uv-tp.is-folded > :not(.uv-tp-head) {
+	display: none;
+}
+.uv-tp.is-folded .uv-tp-head {
+	margin-bottom: 0;
+}
+.uv-tp-head .uv-tp-fold {
+	margin-left: auto;
+}
+.uv-tp-head .uv-tp-fold + .uv-tp-close {
+	margin-left: 0;
+}
 .universeview-toolbar .dropdown,
 .universeview-picker input,
 .universeview-toolbar .universeview-search input {

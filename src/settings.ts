@@ -212,6 +212,8 @@ export interface UniverseViewSettings {
 	inspectorDensity?: "comfortable" | "compact";
 	/** Inspector: sections folded away, by their heading. */
 	inspectorCollapsed?: string[];
+	/** Small always-visible panels and toolbars the user folded to their arrow (`toolbar:<view type>`, `picked-card`, `land-palette`). */
+	foldedPanels?: string[];
 	/** Which groups in the inspector's edit form (Appearance, Other properties) are open. */
 	inspectorOpen?: string[];
 	/** Hover cards: parts left out (owner, map, facts, excerpt, tags, actions). */

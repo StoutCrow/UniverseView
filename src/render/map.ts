@@ -44,6 +44,7 @@ import { ColourImportModal, findColourAreas } from "./colourimport";
 import { areaDatesSheet, bordersFromSheet, mapNoteSheet, moveMapSheet, newLandSheet, splitNameSheet } from "../ui/territoryactions";
 import { toolSheet } from "../ui/toolsheet";
 import { lightTile, panelHead, panelSection, panelTile, toolPanel } from "../ui/toolpanel";
+import { foldState } from "../ui/foldstate";
 import { STAT_NAMES, rankRealms, realmStats, sampleDays, sparkPath, statValue, type StatKey } from "../index/realmstats";
 import { timeBoundaries } from "../index/timesteps";
 import { drawArms, emblemOf } from "../ui/arms";
@@ -2733,7 +2734,7 @@ export class MapRenderer {
 		const card = toolPanel(this.root, { cls: "uv-map-picked", float: true, label: nameAt(e, this.options.at) });
 		card.style.setProperty("--terr-color", entityColor(this.plugin, e));
 		const sub = [tierLabel(node), node?.holder ? `held by ${node.holder.name}` : "", node?.under ? `under ${this.plugin.index.get(node.under)?.name ?? ""}` : ""].filter(Boolean).join(" · ");
-		panelHead(card, { title: nameAt(e, this.options.at), sub: sub || undefined, swatch: true, onClose: () => this.selectRealm(undefined), closeTip: "Clear" });
+		panelHead(card, { title: nameAt(e, this.options.at), sub: sub || undefined, swatch: true, onClose: () => this.selectRealm(undefined), closeTip: "Clear", fold: foldState(this.plugin, "picked-card") });
 		const row = panelSection(card, undefined, "rows");
 		row.addClass("uv-map-picked-actions");
 		const act = (ic: string, label: string, run: () => void) => void panelTile(row, { icon: ic, label, run: () => run() });
@@ -4114,7 +4115,7 @@ export class MapRenderer {
 		const box = (this.painter = toolPanel(this.root, { cls: "uv-painter", float: true, label: "Lands" }));
 		L.DomEvent.disableClickPropagation(box);
 		L.DomEvent.disableScrollPropagation(box);
-		panelHead(box, { title: "Lands", onClose: () => this.togglePainter() });
+		panelHead(box, { title: "Lands", onClose: () => this.togglePainter(), fold: foldState(this.plugin, "land-palette") });
 		const find = el("input", { attr: { type: "search", placeholder: "Find a land…", spellcheck: "false" } }, box);
 		// A new land straight from the map: name, colour, and (when one is picked) inside it.
 		let picked: Entity | undefined;

@@ -9,6 +9,7 @@ import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, 
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fullWindowPrefill, splitBatch } from "../src/import/quickadd";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
+import { isFolded, toggleFolded } from "../src/ui/foldstate";
 import { fillShared, linkTreeState, seedShared, sharedKey, treeStateOf } from "../src/ui/treestate";
 import { journeyOf, whereAt } from "../src/index/journey";
 import { findColourAreas } from "../src/render/colours";
@@ -2435,6 +2436,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const fm = quickAddFrontmatter(q);
 	eq([w.type, w.name, w.dates, w.lists?.parents], ["person", "Anne Boleyn", { born: "1501" }, ["Thomas Boleyn"]], "window prefill: a person's sentence fills born and parents");
 	eq([fm.born, fm.parents], [w.dates?.born, w.lists?.parents?.map((n) => `[[${n}]]`)], "window prefill: the same facts become the same properties");
+}
+{
+	// Small panels and toolbars fold to their arrow, and the choice is kept.
+	eq([isFolded(undefined, "picked-card"), isFolded(["toolbar:chronicle-map"], "toolbar:chronicle-map"), isFolded(["a"], "b")], [false, true, false], "fold: a panel is folded only when listed");
+	eq([toggleFolded(undefined, "a"), toggleFolded(["a", "b"], "a"), toggleFolded(["b"], "a")], [["a"], ["b"], ["b", "a"]], "fold: toggling adds or removes, keeping the others");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

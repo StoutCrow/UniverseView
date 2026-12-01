@@ -9,6 +9,8 @@ import { rangeOf } from "../index/EntityIndex";
 import { renameInState } from "../index/mapmaking";
 import { addSubmenu, dropdown, el, icon, iconButton, setPressed } from "../render/common";
 import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
+import { foldArrow } from "../ui/fold";
+import { isFolded, toggleFolded } from "../ui/foldstate";
 import { setOptionsSettingsOpener } from "../render/optionsmenu";
 import { exportMenu, type ExportExtras } from "../ui/export";
 import { EntityInputSuggest } from "../ui/suggest";
@@ -133,6 +135,23 @@ export abstract class UniverseViewBase extends ItemView {
 			});
 		}
 		for (const name of SLOT_ORDER) slots[name].toggleClass("is-empty", !slots[name].childElementCount);
+		// A small arrow folds the whole toolbar down to itself, for more room; the choice is kept per kind of view.
+		if (this.toolbarExtras) {
+			const id = `toolbar:${this.getViewType()}`;
+			this.toolbar.toggleClass("is-folded", isFolded(this.plugin.settings.foldedPanels, id));
+			const arrow = foldArrow(this.toolbar, {
+				folded: this.toolbar.hasClass("is-folded"),
+				shown: "Hide the toolbar",
+				hidden: "Show the toolbar",
+				set: (folded) => {
+					this.toolbar.toggleClass("is-folded", folded);
+					const now = isFolded(this.plugin.settings.foldedPanels, id);
+					if (now !== folded) this.plugin.settings.foldedPanels = toggleFolded(this.plugin.settings.foldedPanels, id);
+					void this.plugin.saveSettings();
+				},
+			});
+			this.toolbar.prepend(arrow);
+		}
 		this.watchToolbarLines();
 	}
 

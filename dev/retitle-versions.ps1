@@ -5,13 +5,15 @@
 #
 #   powershell -ExecutionPolicy Bypass -File dev/retitle-versions.ps1 -Work <empty folder> [-Branch main] [-DevVersions 5.1.0]
 #
+# -RetagToTip: versions whose existing tag is stale (a draft release was built from an older commit): the tag is ignored when choosing the version commit and is re-pointed at the branch tip afterwards.
 # -DevVersions: versions not released yet, titled "UV x.y.z development build" (the release commit takes the exact title).
 # Afterwards, in <Work>\copy: inspect `git log --oneline`, then (release day, with Oli_G's OK) push the branch and
 # the moved tags with --force. Nothing here pushes.
 param(
 	[Parameter(Mandatory = $true)][string]$Work,
 	[string]$Branch = "main",
-	[string[]]$DevVersions = @()
+	[string[]]$DevVersions = @(),
+	[string[]]$RetagToTip = @()
 )
 $ErrorActionPreference = "Stop"
 $src = (Get-Location).Path
@@ -51,7 +53,7 @@ foreach ($h in (git log --reverse --format=%H $Branch -- manifest.json)) {
 	$prev = $v
 }
 $tagCommit = @{}
-foreach ($t in (git tag | Where-Object { $_ -match '^\d+\.\d+\.\d+$' })) { $tagCommit[$t] = git rev-parse "$t^{commit}" }
+foreach ($t in (git tag | Where-Object { $_ -match '^\d+\.\d+\.\d+$' -and $RetagToTip -notcontains $_ })) { $tagCommit[$t] = git rev-parse "$t^{commit}" }
 $titles = @{}
 foreach ($v in $cand.Keys) {
 	$list = @($cand[$v] | Sort-Object { $order[$_] } -Unique)
@@ -99,12 +101,14 @@ $env:FILTER_BRANCH_SQUELCH_WARNING = "1"
 git filter-branch -f --msg-filter $filter --tag-name-filter cat -- $Branch --tags 2>&1 | Select-Object -Last 3
 if ($LASTEXITCODE) { throw "filter-branch failed" }
 
+# Stale tags move to the tip (the version commit of a release being made now).
+foreach ($t in $RetagToTip) { git tag -f $t $Branch | Out-Null }
 # 4. After: every tag and the tip must have identical files; list the changes.
 $bad = 0
 $lines = @("old commit`tnew commit`ttag")
 foreach ($t in (git tag)) {
 	$after = git rev-parse "$t^{tree}"
-	if ($before[$t] -ne $after) { "TREE CHANGED for tag $t"; $bad++ }
+	if ($before[$t] -ne $after -and $RetagToTip -notcontains $t) { "TREE CHANGED for tag $t"; $bad++ }
 	$lines += "$($beforeCommit[$t])`t$(git rev-parse "$t^{commit}")`t$t"
 }
 if ($before["branch:$Branch"] -ne (git rev-parse "$Branch^{tree}")) { "TREE CHANGED for $Branch"; $bad++ }

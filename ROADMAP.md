@@ -1,0 +1,39 @@
+# Roadmap
+
+![Where UniverseView is going: Built, Next, Then, Later](docs/media/roadmap.svg)
+
+This is the direction, not a schedule. There are no version numbers or dates here on purpose: UniverseView is written entirely by Claude (AI), directed by [Oli_G](https://github.com/StoutCrow), and each step depends on what the one before it makes possible. What is finished is in the [changelog](CHANGELOG.md) and the [releases](https://github.com/StoutCrow/UniverseView/releases) (every one titled **UV x.y.z**); what is described below has not been built yet.
+
+## How it got here
+
+UniverseView began as a timeline and grew in layers, each one standing on the last:
+
+1. **Seeing your notes.** A timeline, a family tree and a map, drawn from the properties already in your notes.
+2. **One place for a world.** A dashboard with big tabs for each kind of thing, switchable modules, and views that remember how you left them.
+3. **Worlds with depth.** Relationships you can edit, places inside places, realms by tier, wars and occupation, your own calendars, journeys, and who was where when.
+4. **Your look.** Themes, looks you assemble yourself, coats of arms and flags in each theme's colours.
+5. **Making maps.** Land cover, lettering, markers, and tools that read a picture of a map for you.
+6. **One workspace.** Every kind of thing in one tab with its tools, the same toolbar on every view, and one creator for every note.
+
+## Next: worldbuilding
+
+Who inherits what, by the rules of each realm, at any date. Alliances, rivalries and vassalage as lines between realms over time, and what each person or realm thinks of the others. A rethought "what is known": pick a person, a realm or the players, and every view shows only what they would know. Map views for culture, faith and diplomacy, traits on people, and real history as a quick way to start a world.
+
+## Then: maps and stories
+
+Import from map makers, hex grids with travel, maps inside maps (the floors of a castle, a city inside a region). A story layer: chapters, scenes and plotlines on the timeline, a plot grid, a life told as a story from its events, and a label on any fact saying whether it is canon, a draft or a rumour. Sharing a world with players while the secrets stay hidden.
+
+## Later: further out
+
+A world from nothing, history that writes itself as suggested notes, sci-fi star maps, sky, seasons and weather on the calendar, worlds shared between vaults, a 3D globe. These are the least certain; they may change shape or never happen.
+
+## How things are chosen
+
+- **Your notes stay plain Markdown.** Nothing is saved in a form other tools can't read, and every view is built from properties and tags you can write by hand.
+- **Quiet by default.** Decoration is opt-in; every look is a switch.
+- **One way to do each thing.** If two tools do the same job, they become one.
+- **Fewer steps.** A change that saves clicks beats a new feature.
+
+## Say what you need
+
+Ideas and problems go in [Discussions](https://github.com/StoutCrow/UniverseView/discussions) or as an [issue](https://github.com/StoutCrow/UniverseView/issues/new/choose). Things people ask for move up.

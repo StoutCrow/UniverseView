@@ -1,4 +1,5 @@
 import { el, icon } from "../render/common";
+import { foldArrow } from "./fold";
 
 /**
  * One look for every editor and tool panel (the map's Create panel is the model): a surface in the map's
@@ -29,11 +30,21 @@ export function toolPanel(parent: HTMLElement, o: { cls?: string; float?: boolea
 }
 
 /** The head: a title, a line under it, and a close button when there's somewhere to close to. */
-export function panelHead(panel: HTMLElement, o: { title: string; sub?: string; swatch?: boolean; onClose?: () => void; closeTip?: string }): HTMLElement {
+export function panelHead(panel: HTMLElement, o: { title: string; sub?: string; swatch?: boolean; onClose?: () => void; closeTip?: string; fold?: { folded: boolean; save: (folded: boolean) => void } }): HTMLElement {
 	const head = el("div", { cls: "uv-tp-head" }, panel);
 	if (o.swatch) el("span", { cls: "uv-tp-swatch" }, head);
 	el("strong", { cls: "uv-tp-title", text: o.title }, head);
 	if (o.sub) el("span", { cls: "uv-tp-sub", text: o.sub }, head);
+	// A small arrow folds everything under the head (the head and the arrow stay).
+	if (o.fold) {
+		const f = o.fold;
+		panel.toggleClass("is-folded", f.folded);
+		const arrow = foldArrow(head, { folded: f.folded, shown: `Fold ${o.title.toLowerCase()}`, hidden: `Show ${o.title.toLowerCase()}`, set: (folded) => {
+			panel.toggleClass("is-folded", folded);
+			f.save(folded);
+		} });
+		arrow.addClass("uv-tp-fold");
+	}
 	if (o.onClose) {
 		const close = el("button", { cls: "clickable-icon uv-tp-close", attr: { "aria-label": o.closeTip ?? "Close" } }, head);
 		icon(close, "x");

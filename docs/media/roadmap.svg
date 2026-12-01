@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 560" role="img" aria-labelledby="t d">
+  <title id="t">UniverseView roadmap</title>
+  <desc id="d">Four columns: Built, Next, Then, Later. Each lists the kinds of things UniverseView does or will do, with no versions or dates.</desc>
+  <style>
+    .bg { fill: #f6f3ee; }
+    .col { fill: #ffffff; stroke: #d9d2c6; stroke-width: 1.5; }
+    .head { font: 700 20px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #2b2620; }
+    .sub { font: 400 14px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #6b6256; }
+    .item { font: 400 16px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #2b2620; }
+    .title { font: 700 30px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #2b2620; }
+    .tag { font: 400 15px 'Segoe UI', system-ui, -apple-system, sans-serif; fill: #6b6256; }
+    .dot-built { fill: #3f7d5a; }
+    .dot-next { fill: #8a5cf5; }
+    .dot-then { fill: #c48a2c; }
+    .dot-later { fill: #9a9288; }
+    .bar-built { fill: #3f7d5a; }
+    .bar-next { fill: #8a5cf5; }
+    .bar-then { fill: #c48a2c; }
+    .bar-later { fill: #9a9288; }
+  </style>
+  <rect class="bg" width="1200" height="560" rx="16"/>
+  <text class="title" x="40" y="58">Where UniverseView is going</text>
+  <text class="tag" x="40" y="86">Ideas, not promises: no versions, no dates. The order follows what the work before it makes possible.</text>
+
+  <g transform="translate(40,112)">
+    <rect class="col" width="262" height="410" rx="12"/>
+    <rect class="bar-built" width="262" height="8" rx="4"/>
+    <text class="head" x="20" y="44">Built</text>
+    <text class="sub" x="20" y="66">what you can use today</text>
+    <g class="item">
+      <circle class="dot-built" cx="26" cy="104" r="5"/><text x="42" y="109">Timelines, trees and maps</text>
+      <circle class="dot-built" cx="26" cy="142" r="5"/><text x="42" y="147">One dashboard for a world</text>
+      <circle class="dot-built" cx="26" cy="180" r="5"/><text x="42" y="185">Realms, wars and occupation</text>
+      <circle class="dot-built" cx="26" cy="218" r="5"/><text x="42" y="223">Your own calendars</text>
+      <circle class="dot-built" cx="26" cy="256" r="5"/><text x="42" y="261">Looks and themes you build</text>
+      <circle class="dot-built" cx="26" cy="294" r="5"/><text x="42" y="299">Coats of arms and flags</text>
+      <circle class="dot-built" cx="26" cy="332" r="5"/><text x="42" y="337">Tools for making maps</text>
+      <circle class="dot-built" cx="26" cy="370" r="5"/><text x="42" y="375">One workspace, one creator</text>
+    </g>
+  </g>
+
+  <g transform="translate(322,112)">
+    <rect class="col" width="262" height="410" rx="12"/>
+    <rect class="bar-next" width="262" height="8" rx="4"/>
+    <text class="head" x="20" y="44">Next</text>
+    <text class="sub" x="20" y="66">worldbuilding</text>
+    <g class="item">
+      <circle class="dot-next" cx="26" cy="104" r="5"/><text x="42" y="109">Who inherits what</text>
+      <circle class="dot-next" cx="26" cy="142" r="5"/><text x="42" y="147">Alliances and opinions</text>
+      <circle class="dot-next" cx="26" cy="180" r="5"/><text x="42" y="185">What each person knows</text>
+      <circle class="dot-next" cx="26" cy="218" r="5"/><text x="42" y="223">Map views: culture, faith…</text>
+      <circle class="dot-next" cx="26" cy="256" r="5"/><text x="42" y="261">Traits and relationships</text>
+      <circle class="dot-next" cx="26" cy="294" r="5"/><text x="42" y="299">Real history as a start</text>
+    </g>
+  </g>
+
+  <g transform="translate(604,112)">
+    <rect class="col" width="262" height="410" rx="12"/>
+    <rect class="bar-then" width="262" height="8" rx="4"/>
+    <text class="head" x="20" y="44">Then</text>
+    <text class="sub" x="20" y="66">maps and stories</text>
+    <g class="item">
+      <circle class="dot-then" cx="26" cy="104" r="5"/><text x="42" y="109">Import from map makers</text>
+      <circle class="dot-then" cx="26" cy="142" r="5"/><text x="42" y="147">Hex grids and travel</text>
+      <circle class="dot-then" cx="26" cy="180" r="5"/><text x="42" y="185">Maps inside maps</text>
+      <circle class="dot-then" cx="26" cy="218" r="5"/><text x="42" y="223">Chapters, scenes, plots</text>
+      <circle class="dot-then" cx="26" cy="256" r="5"/><text x="42" y="261">A life told as a story</text>
+      <circle class="dot-then" cx="26" cy="294" r="5"/><text x="42" y="299">Canon, draft and rumour</text>
+      <circle class="dot-then" cx="26" cy="332" r="5"/><text x="42" y="337">Share a world, hide secrets</text>
+    </g>
+  </g>
+
+  <g transform="translate(886,112)">
+    <rect class="col" width="274" height="410" rx="12"/>
+    <rect class="bar-later" width="274" height="8" rx="4"/>
+    <text class="head" x="20" y="44">Later</text>
+    <text class="sub" x="20" y="66">further out, less certain</text>
+    <g class="item">
+      <circle class="dot-later" cx="26" cy="104" r="5"/><text x="42" y="109">A world from nothing</text>
+      <circle class="dot-later" cx="26" cy="142" r="5"/><text x="42" y="147">History that writes itself</text>
+      <circle class="dot-later" cx="26" cy="180" r="5"/><text x="42" y="185">Sci-fi star maps</text>
+      <circle class="dot-later" cx="26" cy="218" r="5"/><text x="42" y="223">Sky, seasons and weather</text>
+      <circle class="dot-later" cx="26" cy="256" r="5"/><text x="42" y="261">Worlds shared between vaults</text>
+      <circle class="dot-later" cx="26" cy="294" r="5"/><text x="42" y="299">A 3D globe</text>
+    </g>
+  </g>
+</svg>

@@ -58,6 +58,12 @@ Or with **BRAT** (*Add beta plugin*, then `StoutCrow/UniverseView`), or by hand:
 3. On Home, pick **Add a sample world**: the Tudors, with a family tree, a map and a timeline to click through.
 4. Press **+** on any view to add a note of your own. **Undo** takes back anything UniverseView changed.
 
+## Where it is going
+
+[![Where UniverseView is going: Built, Next, Then, Later](docs/media/roadmap.svg)](ROADMAP.md)
+
+Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
+
 ## New in 5.1
 
 **The map, overhauled.** Paint land cover, letter seas and rivers along a line, and drop markers on any picture of a map; let the map read a picture for you (fill through texture, *Find all like this*). Every tool sits in one **Create** panel, realms fly their **flags**, and a **realm ranking** follows the time slider.
@@ -68,7 +74,7 @@ Or with **BRAT** (*Add beta plugin*, then `StoutCrow/UniverseView`), or by hand:
 
 ![The forge in the Neon theme, the lion selected with its resize and turn handles](docs/media/5.1/forge-neon.jpg)
 
-**Fewer tabs, one style.** Views that show the same things are one tab with a switch (Library Browse/Table, Time Events/Lineage/Houses, Calendar/Today, Realms/Chart), Home and the Board are one page, and the **Quick creator** holds every field in one compact card. UniverseView's views also work inside Obsidian **Bases**. The full list is in the [changelog](CHANGELOG.md).
+**One workspace.** Every tab is a kind of thing (People, Societies, Places, Time, Library) with its views and a **Tools** sub-tab, every view has the same toolbar in the same order, and one **New note** window makes everything: type a sentence (*Anne Boleyn, born 1501, daughter of Thomas Boleyn*) and the boxes fill in as you go. Views that show the same things are one tab with a switch, Home and the Board are one page, and UniverseView's views also work inside Obsidian **Bases**. The full list is in the [changelog](CHANGELOG.md); what comes next is in the [roadmap](ROADMAP.md).
 
 ## New in 5.0
 
