@@ -1,6 +1,6 @@
 # UX overhaul: one place for each kind of thing, fewer steps for each task
 
-Status: design, 2026-12-01. Phase 1 ships in 5.1.0; phases 2 and 3 get their own design when they start.
+Status: approved by Oli_G, 2026-12-01. **All three phases ship together in 5.1.0** (Oli_G, 2026-12-01), so 5.1.0 moves from ~2026-12-08 to about 2026-12-22 (estimate: phase 1 four days, phase 2 three to four, phase 3 five to seven, then two days of freeze, trailer re-render and release). Phase 3 gets its own short design when phase 1 is done; phase 2 is planned from phase 1's step counts.
 
 ## Why
 
@@ -23,7 +23,7 @@ Doing work in UniverseView feels clunky: many buttons, click, type, click, type 
 - Saved ids never change: view types (`chronicle-*`), module ids, command/action ids (`quick-add`, `normalise-tags`…), embed names. `settings.hubOrder` and `settings.hubHidden` hold section ids: an id that no longer exists must be ignored, not crash or leave a gap.
 - One source for each thing (CLAUDE.md): commands stay in `registerCommands`; views in `VIEWS` + `HUB_SECTIONS`; settings in `PAGES`.
 - The "Actions…" picker, the quick menu and Obsidian's palette keep finding every action as today.
-- 5.1.0 ships around 2026-12-08. Phase 1 (with the toolbar layout and brief 7 inside it) is about four days of work: tight. If it runs over, ship 5.1.0 with the tabs, the Tools pages and the toolbar layout on the most-used views (family tree, map, timeline, realms), and move the rest of the views to 5.1.1.
+- 5.1.0 now ships with all three phases, about 2026-12-22. Phase 1 (with the toolbar layout and brief 7 inside it) is about four days of work.
 - Follow unslop-design: start from the task, density over chrome, one accent for the current thing, a click answers at once.
 
 ## Approaches considered
@@ -100,6 +100,34 @@ Count, in real Obsidian on the example vault, the clicks and the separate typing
 - The trailer (`dev/showcase/trailer-5.1.html`) still finds every control it drives (it clicks by class and label).
 - Saved `hubOrder`/`hubHidden` holding `tools` load without errors or gaps (test).
 - Checked in real Obsidian under 3–4 themes and at a phone width; tests, typecheck and lint pass; CHANGELOG 5.1.0 and the notes vault updated; installed.
+
+## Pitfalls (read before building)
+
+- **Saved state.** `settings.hubOrder`/`hubHidden` hold section ids, `settings.viewStates` each view's saved options, Home's board its cards by module id: none may break when the Tools section goes. Test with a settings object that still lists `tools`.
+- **Dashboard text keys.** `hubText()` looks names up by id (`tools-ask` in `dev/tests.ts:251`); removed ids need their test moved, new Tools pages need their keys.
+- **Embedded views.** Views also run inside the Home board and as embeds in notes (`embed`, `this.embedded` in `map.ts`). The slot helper must cope with a view drawn without a toolbar, or with a short one.
+- **Phone widths.** A row of fixed slots overflows at 375 px. Empty slots take no width; below a width, Tools, Options and ⋯ fold into one menu. Check at 375 and 768 px.
+- **Popout windows.** Menus and listeners use the element's document (`.doc`, `onEachDocument`), never a bare `document` (`src/ui/windows.ts`).
+- **The trailer and the showcase** (`dev/showcase/`) click controls by class and label: keep the classes of moved controls, or update the scripts in the same commit.
+- **Keys.** Single-letter keys must never fire while typing (inputs, textareas, contenteditable, the CodeMirror editor) or while a modal is open; Obsidian's own hotkeys win on a clash.
+- **Modules off.** A type tab whose views are all off still exists if its Tools page has anything; a Tools tile whose module is off is hidden, not greyed.
+- **One source.** New actions go through `addCommand`; the Tools lists name action ids only, never call view methods directly.
+
+## Old design quirks to fix in the overhaul
+
+Phase 1 (they are about organisation):
+- **Four tag tools that look the same** (*Normalise all tags*, *Fix kinds and tags*, *Standardise land tags*, *Tidy kinds and tags*): one entry, above.
+- **Toolbars built by hand in every view** (about a hundred builder calls across 15 views): the slot helper.
+- **The picked-realm card overlaps the realm ranking panel** at the map's top left: the map's panels get fixed corners (ranking top left, picked card under it or top right, palette right, tool dock bottom).
+- **Invented example names** ("Aldric Vane", "Battle of Thornwood"…) in code comments (`quickadd.ts`, `reader.ts`, `tidy.ts`, `main.ts`, `writing.ts`) and 23 places in `dev/tests.ts`, against the rule to use the Tudors or the United States. Swap them; no behaviour change.
+
+Phase 2 (they are about steps):
+- **Dropdowns where tiles or chips would be one click**: the realm form's Tier, Size and Level (`tagstandard.ts`), the Quick creator's *Add a tie*, the map tone picker.
+- **The Library and the sidebar Files panel keep separate folders, search and selection** (same code, two states): one state.
+- **Faint text in light mode** (#ababab on white) fails contrast.
+- **Statistics and Portraits as separate pages** (pool items: fold Statistics into Home's board, Portraits into People).
+
+Phase 3: the three creators (Quick creator, New note window, map Create panel) become one.
 
 ## Left to the builder
 
