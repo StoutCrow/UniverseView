@@ -59,7 +59,7 @@ export function findDuplicates(entities: Entity[]): DuplicatePair[] {
 					score = 0.9;
 					reason = "Same name";
 				} else if ((nb.startsWith(na + " ") || na.startsWith(nb + " ")) && Math.min(na.length, nb.length) >= 4) {
-					// "Aldric" and "Aldric Vane": only likely for people, or when the dates agree.
+					// "Henry" and "Henry Tudor": only likely for people, or when the dates agree.
 					const sameDates = !!a.start && !!b.start && Math.abs(a.start.start - b.start.start) < YEAR;
 					if (a.type !== "person" && !sameDates) continue;
 					score = sameDates ? 0.8 : 0.5;
@@ -248,7 +248,7 @@ const CLAIMS: { re: RegExp; field: "start" | "end"; types: EntityType[]; label: 
 
 /**
  * Dates in a note's own text ("born in 1491") that disagree with its properties, and dates written
- * after a link ("[[Aldric Vane]] (FE 790 – SE 40)") that disagree with that note's.
+ * after a link ("[[Henry Tudor]] (FE 790 – SE 40)") that disagree with that note's.
  * `parse` reads a date in the right calendar, or returns null for words that aren't dates.
  */
 export function findContradictions(

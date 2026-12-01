@@ -1,7 +1,7 @@
 /**
  * The relationship properties UniverseView understands, for people and for groups. Each is a list of
- * links in a note's properties ("allies: [[House Vane]]"), optionally with dates
- * ("- { name: [[House Vane]], from: SE 12 }"). Writing one side is enough: the other side shows the
+ * links in a note's properties ("allies: [[House Tudor]]"), optionally with dates
+ * ("- { name: [[House Tudor]], from: SE 12 }"). Writing one side is enough: the other side shows the
  * inverse ("vassals" on a lord shows "overlord" on the vassal).
  */
 
@@ -109,7 +109,7 @@ export function setRankWords(w: { liege: string; vassals: string; liegeOne: stri
 	ONE.vassals = w.vassalOne;
 }
 
-/** What one person or group is to another, in the singular ("Corin Hale (mentor)"). */
+/** What one person or group is to another, in the singular ("Thomas More (mentor)"). */
 export function relOne(kind: string | undefined): string {
 	const known = relKind(kind);
 	return known ? ONE[known.key] ?? known.label.toLowerCase() : (kind ?? "related").replace(/[-_]/g, " ");

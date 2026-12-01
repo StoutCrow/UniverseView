@@ -659,7 +659,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName("Relationships").setHeading();
 		const kinds = el("details", { cls: "universeview-relkinds" }, containerEl);
 		el("summary", { text: "The relationship properties UniverseView understands" }, kinds);
-		el("p", { cls: "setting-item-description", text: "Write a list of links under any of these in a person's or group's properties, e.g. `allies: [[House Vane]]`. Add dates with `- { name: [[House Vane]], from: SE 12, to: SE 40 }`. Writing one side is enough: the other note shows the inverse (vassals ↔ liege, mentors ↔ students). Other spellings in brackets work too; any other property name becomes a relationship of that name." }, kinds);
+		el("p", { cls: "setting-item-description", text: "Write a list of links under any of these in a person's or group's properties, e.g. `allies: [[House Tudor]]`. Add dates with `- { name: [[House Tudor]], from: SE 12, to: SE 40 }`. Writing one side is enough: the other note shows the inverse (vassals ↔ liege, mentors ↔ students). Other spellings in brackets work too; any other property name becomes a relationship of that name." }, kinds);
 		const table = el("table", { cls: "universeview-relkinds-table" }, kinds);
 		const head = el("tr", {}, el("thead", {}, table));
 		for (const h of ["Property", "For", "Meaning", "Seen from the other side", "Also accepted"]) el("th", { text: h }, head);

@@ -2,7 +2,7 @@ import { splitSpan } from "../index/text";
 
 /**
  * Smart Reader: facts written in a note's text that its properties don't have yet. "Born in 1240 at
- * [[Greyford]]", "worked as a blacksmith", "[[Alice]] (b. 1200)". Dates are whatever the note's own
+ * [[Greenwich]]", "worked as a blacksmith", "[[Alice]] (b. 1200)". Dates are whatever the note's own
  * calendar can read. It only suggests: nothing is written until the findings are reviewed.
  */
 
@@ -84,7 +84,7 @@ function dateIn(text: string, ctx: ReadContext): string | undefined {
 	return undefined;
 }
 
-/** "in [[Greyford]]" or "at Greyford", when that's a place the vault knows. */
+/** "in [[Greenwich]]" or "at Greenwich", when that's a place the vault knows. */
 function placeIn(text: string, ctx: ReadContext): string | undefined {
 	for (const m of text.slice(0, 80).matchAll(/\b(?:in|at|near)\s+(?:\[\[([^\]]+)\]\]|([A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)*))/g)) {
 		const known = ctx.place(m[1] ?? m[2]);
@@ -127,7 +127,7 @@ export function readNote(md: string, ctx: ReadContext): Finding[] {
 				add("died", life.died, s, about);
 			}
 			const subject = subjectOf(s, ctx);
-			// "Aldric Vane (1240 – 1301) was…" opens a person's note.
+			// "Henry Tudor (1240 – 1301) was…" opens a person's note.
 			if (person && opening && subject === "") {
 				const m = /^[^(]{0,60}\(([^()]{3,40})\)/.exec(s);
 				if (m) {

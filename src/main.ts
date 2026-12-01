@@ -228,7 +228,7 @@ export default class UniverseViewPlugin extends Plugin {
 		});
 		this.safely("Right-click menus", () => this.registerFileMenu(), undefined);
 		this.safely("Link hover cards", () => this.registerLinkHover(), undefined);
-		// `age: Aldric Vane @ SE 20` and friends, filled in when reading a note.
+		// `age: Henry Tudor @ SE 20` and friends, filled in when reading a note.
 		this.safely("Inline helpers", () => this.registerMarkdownPostProcessor(inlineHelpers(this)), undefined);
 		// obsidian://universe-view?view=Name opens a saved view (links you can put in notes); links made
 		// before the rename (obsidian://chronicle?…) still work.

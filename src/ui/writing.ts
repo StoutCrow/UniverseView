@@ -602,8 +602,8 @@ export class LiveSuggestions {
 
 /**
  * Inline code that UniverseView fills in, in reading view:
- * `age: Aldric Vane @ SE 20` → 36 · `born: Aldric Vane` → FE 790 · `died: …` · `span: Order of the Ash` → SE 12 – SE 80
- * `when: Battle of Greyford` → 14 Highsun SE 3 · `since: Battle of Greyford @ SE 40` → 37 years
+ * `age: Henry Tudor @ SE 20` → 36 · `born: Henry Tudor` → FE 790 · `died: …` · `span: Order of the Garter` → SE 12 – SE 80
+ * `when: Battle of Bosworth` → 22 August SE 3 · `since: Battle of Bosworth @ SE 40` → 37 years
  */
 export function inlineHelpers(plugin: UniverseViewPlugin) {
 	return (root: HTMLElement, _ctx: MarkdownPostProcessorContext) => {

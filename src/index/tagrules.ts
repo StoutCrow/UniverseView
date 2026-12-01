@@ -31,7 +31,7 @@ export function standardTag(raw: string, known: string[]): string {
 	return capitals > known.length / 2 ? t.split("_").map(word).join("_") : t;
 }
 
-/** What a note's folders say about it: "The World/England/Greyford/Keep.md" is in England and Greyford. */
+/** What a note's folders say about it: "The World/England/Greenwich/Palace.md" is in England and Greenwich. */
 export function factsFromPath(path: string): string[] {
 	return path.split("/").slice(0, -1);
 }

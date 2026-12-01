@@ -4,9 +4,9 @@ import type { EntityType } from "../types";
 
 /**
  * Turns a one-line description into a note:
- * "Battle of Thornwood, SE 22, at Thornwood, Aldric Vane vs Mira Thorne"
- * "Tamsin Vane, born SE 3, daughter of Aldric Vane and Mira Thorne, #knight"
- * "Order of the Ash, founded SE 12, led by Aldric Vane"
+ * "Battle of Bosworth, SE 22, at Bosworth, Henry Tudor vs Anne Boleyn"
+ * "Elizabeth Tudor, born SE 3, daughter of Henry Tudor and Anne Boleyn, #knight"
+ * "Order of the Garter, founded SE 12, led by Henry Tudor"
  */
 export interface QuickAdd {
 	name: string;
@@ -161,7 +161,7 @@ export function parseQuickAdd(text: string, ctx: QuickAddContext): QuickAdd {
 		else out.unknown.push(p);
 	}
 
-	// "Battle of Thornwood": a known place after "of" is where it happened.
+	// "Battle of Bosworth": a known place after "of" is where it happened.
 	const of = out.name.match(/\b(?:of|at)\s+(.+)$/i);
 	if (of && ctx.find(of[1])?.type === "place" && !out.places.includes(ctx.find(of[1])!.name)) out.places.push(ctx.find(of[1])!.name);
 

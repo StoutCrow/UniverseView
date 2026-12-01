@@ -256,7 +256,7 @@ const note = (p: string, body = "", props: Record<string, unknown> = {}) => ({ p
 eq(guessType(note("Nature/Diseases/Blights/Blight of 1299.md", "The Blight of 1299 was a massive pestilence that spread.")).type, "event", "event despite concept-ish folders");
 eq(guessType(note("Nature/Diseases/Blights/Blight of 1299.md", "The Blight of 1299 was a massive pestilence.")).suggestions.date, "1299", "year from name");
 eq(guessType(note("Concepts/Society/Noble/Knight.md", "A knight is a mounted warrior.")).type, null, "concept note skipped");
-eq(guessType(note("World/Greyford.md", "Greyford is the capital city of the Empire.")).type, "place", "place from description");
+eq(guessType(note("World/Greenwich.md", "Greenwich is the capital city of the Empire.")).type, "place", "place from description");
 eq(guessType(note("World/North America.md"), { place: 2 }).type, "place", "place from incoming location links");
 eq(guessType(note("Groups/House Whitmore.md", "House Whitmore is a royal house.")).type, "culture", "group");
 eq(guessType(note("People/Ada.md", "", { born: "1200" })).type, "person", "person from properties");
@@ -449,8 +449,8 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 {
 	const ticks = [{ x: 0, label: "FE 700" }, { x: 60, label: "FE 800" }, { x: 72, label: "SE 1", era: true }, { x: 160, label: "SE 100", major: true }];
 	eq([...spacedLabels(ticks)].map((t) => t.label).sort(), ["FE 700", "SE 1", "SE 100"], "era start wins an overlapping axis label");
-	eq(linkTarget("[[England/People/Aldric Vane|Aldric]]"), "Aldric Vane", "link target with folder and alias");
-	eq(linkTarget({ culture: "[[Order of the Ash]]", role: "Knight" }), "Order of the Ash", "link target in an object");
+	eq(linkTarget("[[England/People/Henry Tudor|Henry]]"), "Henry Tudor", "link target with folder and alias");
+	eq(linkTarget({ culture: "[[Order of the Garter]]", role: "Knight" }), "Order of the Garter", "link target in an object");
 	eq(linkTarget("plain text"), "plain text", "plain name");
 	eq(days(0.25), "about 6 hours", "travel: hours");
 	eq(days(1.1), "1 day", "travel: one day");
@@ -510,20 +510,20 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 
 // ---- Quick add ----
 {
-	const known: Record<string, EntityType> = { "Thornwood": "place", "Aldric Vane": "person", "Mira Thorne": "person", "Order of the Ash": "culture" };
+	const known: Record<string, EntityType> = { "Bosworth": "place", "Henry Tudor": "person", "Anne Boleyn": "person", "Order of the Garter": "culture" };
 	const ctx = { find: (n: string) => (known[n] ? { name: n, type: known[n] } : undefined), isDate: (s: string) => !!parseDate(s, v) };
-	const q = parseQuickAdd("Battle of Thornwood, SE 22, at Thornwood, Aldric Vane vs Mira Thorne", ctx);
-	eq([q.type, q.name, q.date, q.places, q.participants], ["event", "Battle of Thornwood", "SE 22", ["Thornwood"], ["Aldric Vane", "Mira Thorne"]], "quick add: battle");
-	const p = parseQuickAdd("Tamsin Vane, born SE 3, daughter of Aldric Vane and Mira Thorne, #knight", ctx);
-	eq([p.type, p.date, p.parents, p.tags], ["person", "SE 3", ["Aldric Vane", "Mira Thorne"], ["knight"]], "quick add: person");
-	eq(quickAddFrontmatter(p).parents, ["[[Aldric Vane]]", "[[Mira Thorne]]"], "quick add: frontmatter links");
-	const c = parseQuickAdd("Order of the Grey, founded SE 50, led by Aldric Vane", ctx);
-	eq([c.type, c.date, c.leaders], ["culture", "SE 50", ["Aldric Vane"]], "quick add: group");
+	const q = parseQuickAdd("Battle of Bosworth, SE 22, at Bosworth, Henry Tudor vs Anne Boleyn", ctx);
+	eq([q.type, q.name, q.date, q.places, q.participants], ["event", "Battle of Bosworth", "SE 22", ["Bosworth"], ["Henry Tudor", "Anne Boleyn"]], "quick add: battle");
+	const p = parseQuickAdd("Elizabeth Tudor, born SE 3, daughter of Henry Tudor and Anne Boleyn, #knight", ctx);
+	eq([p.type, p.date, p.parents, p.tags], ["person", "SE 3", ["Henry Tudor", "Anne Boleyn"], ["knight"]], "quick add: person");
+	eq(quickAddFrontmatter(p).parents, ["[[Henry Tudor]]", "[[Anne Boleyn]]"], "quick add: frontmatter links");
+	const c = parseQuickAdd("Order of the Bath, founded SE 50, led by Henry Tudor", ctx);
+	eq([c.type, c.date, c.leaders], ["culture", "SE 50", ["Henry Tudor"]], "quick add: group");
 	eq(parseQuickAdd("Something odd, blorp", ctx).unknown, ["blorp"], "quick add: unknown parts reported");
 	{
 		const w = parseQuickAdd("creature: Wyvern, found in Wales", ctx);
 		eq([w.type, w.places, w.unknown], ["creature", ["Wales"], []], "quick add: found in is where a creature lives");
-		eq(parseQuickAdd("object: Crown, kept at Thornwood", ctx).places, ["Thornwood"], "quick add: kept at is where an object is");
+		eq(parseQuickAdd("object: Crown, kept at Bosworth", ctx).places, ["Bosworth"], "quick add: kept at is where an object is");
 	}
 	{
 		// The showcase and trailer type this exact line; its reading must not change.
@@ -564,12 +564,12 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 
 // ---- Name generator ----
 {
-	const model = trainNames(givenNames(["Aldric Vane", "Edric Vane", "Bran Vane", "Tamsin Vane", "Rowan Vane", "Lysa Marrow", "Mira Thorne", "Corin Hale", "Wren Bell", "King Aldwin"]));
+	const model = trainNames(givenNames(["Henry Tudor", "Arthur Tudor", "Edmund Tudor", "Elizabeth Tudor", "Owen Tudor", "Jane Seymour", "Anne Boleyn", "Thomas More", "Catherine Parr", "King Edward"]));
 	const made = generateNames(model, 6, seeded(42));
 	eq(made.length > 0 && made.every((n) => /^[A-Z][a-z'’-]+$/.test(n)), true, "names: generated names look like names");
-	eq(made.some((n) => ["Aldric", "Edric", "Bran", "Tamsin"].includes(n)), false, "names: no existing names");
+	eq(made.some((n) => ["Henry", "Arthur", "Edmund", "Elizabeth"].includes(n)), false, "names: no existing names");
 	eq(generateNames(model, 6, seeded(42)), made, "names: same seed, same names");
-	eq(givenNames(["Sir Corin Hale", "Queen Mira"]), ["Corin", "Mira"], "names: titles dropped");
+	eq(givenNames(["Sir Thomas More", "Queen Anne"]), ["Thomas", "Anne"], "names: titles dropped");
 	eq([tooClose("Argaret", ["margaret"]), tooClose("Elizabethur", ["elizabeth"]), tooClose("Marga", ["margaret"]), tooClose("Brandon", ["bran"]), tooClose("Wrenna", ["wren"]), tooClose("Margarey", ["margaret"]), tooClose("Edrin", ["edric"])], [true, true, false, false, false, true, false], "names: near copies are turned down, new names that share a start aren't");
 }
 
@@ -577,13 +577,13 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 {
 	const ent = (key: string, name: string, type: EntityType, extra: Record<string, unknown> = {}) =>
 		({ key, path: key, name, type, parents: [], children: [], partners: [], cultures: [], relations: [], places: [], participants: [], parentCultures: [], territories: [], ...extra }) as unknown as import("../src/types").Entity;
-	const dupes = findDuplicates([ent("a", "Aldric Vane", "person"), ent("b", "Sir Aldric Vane", "person"), ent("c", "Aldric", "person"), ent("d", "Greyford", "place"), ent("e", "Greyforde", "place"), ent("f", "Aldric Vane", "place")]);
+	const dupes = findDuplicates([ent("a", "Henry Tudor", "person"), ent("b", "Sir Henry Tudor", "person"), ent("c", "Henry", "person"), ent("d", "Greenwich", "place"), ent("e", "Grenwich", "place"), ent("f", "Henry Tudor", "place")]);
 	eq(dupes.map((p) => `${p.a.key}${p.b.key}`), ["ab", "de", "ac", "bc"].filter((x) => dupes.some((p) => `${p.a.key}${p.b.key}` === x)), "duplicates found by name");
 	eq(dupes[0].reason, "Same name", "duplicates: exact name first");
 	eq(dupes.some((p) => p.a.type !== p.b.type), false, "duplicates only within a type");
-	eq(normName("The King Aldric, Vane"), "aldric vane", "normalised names");
+	eq(normName("The King Henry, Tudor"), "henry tudor", "normalised names");
 	eq(mergeFrontmatter({ type: "person", parents: ["[[A]]"], born: 1 }, { parents: ["[[A]]", "[[B]]"], born: 2, summary: "x" }), { type: "person", parents: ["[[A]]", "[[B]]"], born: 1, summary: "x" }, "merge keeps the keeper's values and joins lists");
-	eq(relink("See [[Aldric]] and [[People/Aldric|him]] and [[Aldric#Youth]] but not [[Aldrico]]", "Aldric", "Aldric Vane"), "See [[Aldric Vane]] and [[Aldric Vane|him]] and [[Aldric Vane#Youth]] but not [[Aldrico]]", "relink keeps aliases and headings");
+	eq(relink("See [[Henry]] and [[People/Henry|him]] and [[Henry#Youth]] but not [[Henrietta]]", "Henry", "Henry Tudor"), "See [[Henry Tudor]] and [[Henry Tudor|him]] and [[Henry Tudor#Youth]] but not [[Henrietta]]", "relink keeps aliases and headings");
 	const dd = (s: string) => parseDate(s, g)!;
 	const person = { path: "Henry.md", name: "Henry VIII", type: "person" as const, start: dd("1491-06-28"), end: dd("1547-01-28") };
 	const c1 = findContradictions(person, "Henry was born in 1495 at Greenwich. His father was born in 1457.", (s) => parseDate(s, g), () => undefined, (x) => formatDate(x, g));
@@ -1529,7 +1529,7 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	const groups = [note("A.md", "culture", ["Family", "Family_Noble"], ["Noble"]), note("B.md", "culture", ["Family"], ["Noble"]), note("C.md", "culture", ["Faith"], ["Noble"])];
 	eq(tagFixes(groups).map((x) => [x.path, x.add]), [["B.md", ["Family_Noble"]]], "normalise: a family's tags stay within the family");
 	eq(tagFixes([]), [], "normalise: an empty vault has nothing to do");
-	eq(factsFromPath("The World/England/Greyford.md"), ["The World", "England"], "normalise: folders are facts, the file isn't");
+	eq(factsFromPath("The World/England/Greenwich.md"), ["The World", "England"], "normalise: folders are facts, the file isn't");
 
 	// The creator's form lands in the note's properties.
 	const typedLine = { name: "Ann", type: "person" as const, places: [], participants: [], cultures: [], parents: [], leaders: [], tags: [], unknown: [] };
@@ -1604,8 +1604,8 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	eq(nums(causePath(longWar, { left: 110, right: 140, top: 60, bottom: 80 })).slice(0, 2), [100, 30], "arrows: an effect at the very start leaves from the bar's start");
 
 	// Smart reader: facts in the text, and not the facts of other people.
-	const places = ["Greyford", "London"], people = ["Alice Vane", "Aldric Vane", "Mira Thorne"];
-	const facts = (md: string, name = "Aldric Vane", type = "person", has: ReadField[] = []) => readNote(md, {
+	const places = ["Greenwich", "London"], people = ["Margaret Tudor", "Henry Tudor", "Anne Boleyn"];
+	const facts = (md: string, name = "Henry Tudor", type = "person", has: ReadField[] = []) => readNote(md, {
 		name, type,
 		has: (f, about) => !about && has.includes(f),
 		isDate: (t) => !!parseDate(t, cal),
@@ -1614,18 +1614,18 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	}).map((f) => [f.about ?? "", f.field, f.value]);
 	eq(sentencesOf("Born c. 1240 in 1262 C.E. near St. John. He lived."), ["Born c. 1240 in 1262 C.E. near St. John.", "He lived."], "reader: abbreviations don't end a sentence");
 	eq(cleanBody("---\nborn: 1\n---\n# Head\n**Bold** [[A|b]] text\n```\ncode\n```\n- item\n"), ["Bold [[A]] text", "item"], "reader: only prose is read");
-	eq(facts("Aldric Vane was born in 1240 at [[Greyford]] and died in 1301 in London."), [["", "born", "1240"], ["", "birthPlace", "[[Greyford]]"], ["", "died", "1301"], ["", "deathPlace", "[[London]]"]], "reader: birth and death, dates and places");
-	eq(facts("Aldric Vane (1240 – 1301) was a blacksmith."), [["", "born", "1240"], ["", "died", "1301"], ["", "occupation", "blacksmith"]], "reader: dates in brackets at the opening, and a trade");
-	eq(facts("He worked as a ship's carpenter in Greyford."), [["", "occupation", "ship's carpenter"]], "reader: worked as anything");
+	eq(facts("Henry Tudor was born in 1240 at [[Greenwich]] and died in 1301 in London."), [["", "born", "1240"], ["", "birthPlace", "[[Greenwich]]"], ["", "died", "1301"], ["", "deathPlace", "[[London]]"]], "reader: birth and death, dates and places");
+	eq(facts("Henry Tudor (1240 – 1301) was a blacksmith."), [["", "born", "1240"], ["", "died", "1301"], ["", "occupation", "blacksmith"]], "reader: dates in brackets at the opening, and a trade");
+	eq(facts("He worked as a ship's carpenter in Greenwich."), [["", "occupation", "ship's carpenter"]], "reader: worked as anything");
 	eq(facts("She became the most famous court physician of her age."), [["", "occupation", "physician"]], "reader: a trade after some describing words");
 	eq(facts("His father was born in 1200. Her son died in 1250. His father was a blacksmith."), [], "reader: family members' lives aren't the note's");
-	eq(facts("[[Alice Vane]] (b. 1200) married him. [[Mira Thorne]] was born in 1210."), [["Alice Vane", "born", "1200"], ["Mira Thorne", "born", "1210"]], "reader: another person's dates go on their note");
-	eq(facts("He was born in 1240.", "Aldric Vane", "person", ["born"]), [], "reader: what the note already has isn't suggested");
-	eq(facts("Greyford was born in fire in 1240. Nobody knows when it fell."), [], "reader: a sentence about something unknown says nothing");
+	eq(facts("[[Margaret Tudor]] (b. 1200) married him. [[Anne Boleyn]] was born in 1210."), [["Margaret Tudor", "born", "1200"], ["Anne Boleyn", "born", "1210"]], "reader: another person's dates go on their note");
+	eq(facts("He was born in 1240.", "Henry Tudor", "person", ["born"]), [], "reader: what the note already has isn't suggested");
+	eq(facts("Greenwich was born in fire in 1240. Nobody knows when it fell."), [], "reader: a sentence about something unknown says nothing");
 	eq(facts("He was a good man. She was the best of friends. He was a friend of the general."), [], "reader: was a… needs a real trade, and to be theirs");
-	eq(facts("The battle was fought on 14 May 1243 near Greyford.", "Battle of Greyford", "event"), [["", "date", "14 May 1243"]], "reader: when an event happened");
-	eq(facts("Greyford was founded in 1102 by settlers.", "Greyford", "place"), [["", "founded", "1102"]], "reader: when a place began");
-	eq(facts("Aldric was born in 1240, and died in 1301."), [["", "born", "1240"], ["", "died", "1301"]], "reader: a first name alone is the note");
+	eq(facts("The battle was fought on 14 May 1243 near Greenwich.", "Battle of Greenwich", "event"), [["", "date", "14 May 1243"]], "reader: when an event happened");
+	eq(facts("Greenwich was founded in 1102 by settlers.", "Greenwich", "place"), [["", "founded", "1102"]], "reader: when a place began");
+	eq(facts("Henry was born in 1240, and died in 1301."), [["", "born", "1240"], ["", "died", "1301"]], "reader: a first name alone is the note");
 
 	// Undo puts back what a step changed, and nothing else.
 	const changes = changesBetween({ a: 1, b: [1], gone: "x" }, { a: 2, b: [1], added: true });
@@ -1770,7 +1770,7 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	eq(run({ ...person, kind: "noble" }).slice(0, 1), ["Character_Noble"], "scheme: a word that is the note's own kind is its kind tag");
 	eq(run({ ...base, type: "place", name: "United States", tags: ["Title", "Region", "Realm", "Region_Huge", "Nation_United_States"], kind: "region", land: { nature: "realm", tier: "Kingdom" } }), ["Place_Realm", "Place_Size_Huge"], "scheme: a realm drops #Title and tags of itself");
 	eq(run({ ...base, type: "place", name: "Kent", tags: ["Title", "County", "Region_Small", "Nation_United_States", "Location_England"], kind: "county", land: { nature: "realm" } }), ["Place_County", "Place_Size_Small", "Place_Realm_United_States", "Place_World_England"], "scheme: a county");
-	eq(run({ ...base, type: "place", name: "Greyford", tags: ["Title", "Region", "Region_Small"], kind: "region", land: { nature: "realm", tier: "Barony" } }), ["Place_Barony", "Place_Size_Small"], "scheme: ruled land with no tier tag takes its tier");
+	eq(run({ ...base, type: "place", name: "Greenwich", tags: ["Title", "Region", "Region_Small"], kind: "region", land: { nature: "realm", tier: "Barony" } }), ["Place_Barony", "Place_Size_Small"], "scheme: ruled land with no tier tag takes its tier");
 	eq(run({ ...base, type: "place", name: "North", tags: ["Region", "Region_Enormous", "Continent"], kind: "continent", land: { nature: "region" } }), ["Place_Continent", "Place_Size_Enormous"], "scheme: geography");
 	eq(run({ ...base, type: "place", name: "Port", tags: ["City", "City_Huge", "City_Capital", "Nation_England"], kind: "city", land: { nature: "realm" } }), ["Place_City", "Place_Size_Huge", "Place_Role_Capital", "Group_Nation_England"], "scheme: a settlement; an unknown realm keeps the old word as its kind");
 	eq(run({ ...base, type: "event", name: "War", tags: ["Event", "Event_War", "Event_Massive", "Event_England"] }), ["Event_War", "Event_Size_Massive", "Place_World_England"], "scheme: an event");
@@ -1803,8 +1803,8 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	eq(!PLACE_KINDS.some((d) => ["capital", "port", "kingdom", "fortress"].includes(d.kind)), true, "places: no role or tier word is a kind");
 	eq(!/^capital =/m.test(defaultKindsText()) && /^hamlet =/m.test(defaultKindsText()), true, "places: the default Kinds list has no roles and has the ladder");
 	eq(PLACE_ROLES.every((r) => new RegExp(`^${r.role} =`, "m").test(knownKindsText())), true, "places: every role has a style known in every vault");
-	eq(run({ ...base, type: "place", name: "Greyford", tags: ["Place", "Place_Capital"] }), ["Place_Settlement", "Place_Role_Capital"], "places: an old capital tag becomes a settlement with a role");
-	eq(run({ ...base, type: "place", name: "Greyford", tags: [], kind: "capital" }), ["Place_Settlement", "Place_Role_Capital"], "places: kind capital without tags gets both tags");
+	eq(run({ ...base, type: "place", name: "Greenwich", tags: ["Place", "Place_Capital"] }), ["Place_Settlement", "Place_Role_Capital"], "places: an old capital tag becomes a settlement with a role");
+	eq(run({ ...base, type: "place", name: "Greenwich", tags: [], kind: "capital" }), ["Place_Settlement", "Place_Role_Capital"], "places: kind capital without tags gets both tags");
 	eq(run({ ...base, type: "place", name: "Dunmere", tags: ["Place_Fortress"], kind: "fortress" }), ["Place_Fort"], "places: fortress becomes fort");
 	// ---- Relationship kinds: no key or alias belongs to two kinds ----
 	const relSeen = new Map<string, string>();
