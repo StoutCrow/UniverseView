@@ -33,7 +33,7 @@
 
 ### Task 0: Step baseline (before any change)
 
-**Files:** Modify: `C:\Users\Oliver\Documents\Apps\Obsidian\Projects\CLAUDE\UniverseView\UniverseView Hotfixes.md` (item 7).
+**Files:** Modify: the notes vault's `UniverseView Hotfixes` note (item 7; its path is in the project's CLAUDE.md, outside this repository).
 
 - [ ] **Step 1:** In the harness (example vault; and real Obsidian if a CDP test vault is available), count clicks and separate typing stops for: (1) new person with two parents, (2) new event in a war at a place, (3) paint a new land on the 1579 map, (4) new house with arms, (5) rename a realm from the map, (6) add a card to Home.
 - [ ] **Step 2:** Write a table `task | clicks | typing stops | where it starts` under item 7, dated, "before phase 1".
