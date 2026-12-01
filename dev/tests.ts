@@ -6,8 +6,8 @@ import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
 import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
-import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds } from "../src/import/quickadd";
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
+import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fullWindowPrefill, splitBatch } from "../src/import/quickadd";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
 import { fillShared, linkTreeState, seedShared, sharedKey, treeStateOf } from "../src/ui/treestate";
 import { journeyOf, whereAt } from "../src/index/journey";
@@ -2414,6 +2414,27 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const split = splitBases(["Elven", "German", "Orc", "Levantine"]);
 	eq([split.real, split.fantasy], [[[1, "German"], [3, "Levantine"]], [[0, "Elven"], [2, "Orc"]]], "languages: name lists split into real-world and fantasy");
 	eq([styleId(null), styleId({ kind: "invented", seed: 3 }), styleId({ kind: "list", base: 4 }), styleFromId("list:4", 1), styleFromId("invented", 9), styleFromId("", 1)], ["", "invented", "list:4", { kind: "list", base: 4 }, { kind: "invented", seed: 9 }, null], "languages: a style tile's id reads back as the style");
+}
+// ---- New note window: essentials first ----
+{
+	const ctx = { find: (n: string) => (n === "Thomas Boleyn" ? { name: n, type: "person" as const } : undefined), isDate: (s: string) => /^\d{3,4}$/.test(s) };
+	const types = ["person", "event", "culture", "place", "object", "creature", "map"] as const;
+	for (const t of types) {
+		const e = essentialFields(t);
+		eq([e[0], new Set(e).size === e.length, e.length + 1 <= 12], ["name", true, true], `essentials: ${t} starts with the name, has no repeats and fits in 12 controls with the sentence box`);
+	}
+	eq(essentialFields("person"), ["name", "born", "died", "parents", "birthPlace", "cultures"], "essentials: person");
+	eq(essentialFields("event"), ["name", "date", "places", "war", "participants"], "essentials: event");
+	eq(essentialFields("place"), ["name", "kind", "locatedIn", "map", "position"], "essentials: place");
+	eq([essentialFields("culture", "realm").includes("leaders"), essentialFields("culture", "language").includes("leaders")], [true, false], "essentials: a language has no leader to ask for");
+	eq(splitBatch("Anne\nMary\nall: daughter of Thomas Boleyn"), ["Anne, daughter of Thomas Boleyn", "Mary, daughter of Thomas Boleyn"], "batch: an all: line goes onto every line");
+	eq(splitBatch("  \nAnne Boleyn, born 1501\n"), ["Anne Boleyn, born 1501"], "batch: blank lines are skipped, one line stays one note");
+	// The sentence fills the window by the window's own keys; the properties are the ones the Quick creator writes for the same line.
+	const q = parseQuickAdd("Anne Boleyn, born 1501, daughter of Thomas Boleyn", ctx);
+	const w = fullWindowPrefill(q);
+	const fm = quickAddFrontmatter(q);
+	eq([w.type, w.name, w.dates, w.lists?.parents], ["person", "Anne Boleyn", { born: "1501" }, ["Thomas Boleyn"]], "window prefill: a person's sentence fills born and parents");
+	eq([fm.born, fm.parents], [w.dates?.born, w.lists?.parents?.map((n) => `[[${n}]]`)], "window prefill: the same facts become the same properties");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

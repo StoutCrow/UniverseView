@@ -1,5 +1,18 @@
 /* Making notes: where they go, Quick add */
 
+/* ---- The New note window: a sentence box on top, the essentials, the rest folded ---- */
+.universeview-create-line { margin-bottom: 10px; }
+.universeview-create-line-input { display: block; width: 100%; min-height: 0; resize: none; box-sizing: border-box; }
+.universeview-create-line-note { margin-top: 4px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.universeview-create-line-note:empty { display: none; }
+.universeview-name-forms-wrap > summary { margin: 4px 0; font-size: var(--font-ui-smaller); color: var(--text-muted); cursor: pointer; }
+.universeview-create-essentials > .setting-item:first-child { border-top: none; }
+
+/* A few choices as tiles in place of a dropdown (the window's gender and map, the Quick creator's ties) */
+.uv-creator-choice.uv-tp-grid.is-pics { display: flex; flex-wrap: wrap; gap: 4px; }
+.uv-creator-choice button.uv-tp-tile { flex: none; min-height: 0; padding: 3px 10px; }
+.uv-creator-choice .uv-tp-icon:empty { display: none; }
+
 /* ---- Where a new note goes ---- */
 .uv-create-placement { display: flex; align-items: center; gap: 6px; font-size: var(--font-ui-smaller); color: var(--text-muted); margin: 6px 0 2px; }
 .uv-create-placement svg { width: 14px; height: 14px; color: var(--interactive-accent); }
