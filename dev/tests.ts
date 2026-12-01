@@ -3,6 +3,7 @@ import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds } from "../src/import/quickadd";
+import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
 import { journeyOf, whereAt } from "../src/index/journey";
 import { findColourAreas } from "../src/render/colours";
@@ -2342,6 +2343,12 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(rankRealms([{ key: "X.md", stats: s(10, undefined, 2500) }], "area")[0].value, 2500, "ranking: land in km² when the map has a scale");
 	eq([sampleDays([1, 2, 3], 5), sampleDays([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100], 3), sampleDays([], 4)], [[1, 2, 3], [0, 50, 100], []], "ranking over time: days sampled evenly, ends kept");
 	eq([sparkPath([0, 5, 10], 10, 20, 11), sparkPath([3], 10, 20, 11), sparkPath([1, 2], 0, 20, 11)], ["M0.0,10.5L10.0,5.5L20.0,0.5", "", ""], "ranking over time: a share's line, bottom to top");
+}
+{
+	// The land palette: what opening it does, and the next free colour.
+	eq([paletteOpening(false, "toggle"), paletteOpening(true, "toggle")], [{ action: "open", form: true }, { action: "close", form: false }], "palette: the tile opens it with the form, a second press closes it");
+	eq([paletteOpening(false, "new"), paletteOpening(true, "new"), paletteOpening(false, "paint"), paletteOpening(true, "paint")], [{ action: "open", form: true }, { action: "keep", form: true }, { action: "open", form: true }, { action: "keep", form: true }], "palette: paint a new land and Paint with no land picked never close it");
+	eq([nextLandColour([]), nextLandColour(["#3D6FB5", "#b5503d"]), nextLandColour(["a", "b"], ["a", "b"])], [NEW_LAND_COLOURS[0], NEW_LAND_COLOURS[2], "a"], "palette: a colour no land has, case ignored, wrapping when all are taken");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
