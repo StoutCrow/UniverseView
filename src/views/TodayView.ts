@@ -53,10 +53,9 @@ export class TodayView extends UniverseViewBase {
 	}
 
 	private fillToolbar() {
-		this.rebuildToolbar(() => {
-			const left = this.group();
-			this.modeSwitch(left, this.getViewType());
-			this.scopePicker(left, this.world, (v) => {
+		this.rebuildToolbar((s) => {
+			this.modeSwitch(s.mode, this.getViewType());
+			this.scopePicker(s.subject, this.world, (v) => {
 				this.world = v;
 				(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
 				this.app.workspace.requestSaveLayout();
