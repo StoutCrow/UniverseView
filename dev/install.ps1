@@ -21,6 +21,8 @@ if ($Version) {
 }
 node node_modules\typescript\bin\tsc -noEmit -skipLibCheck
 if ($LASTEXITCODE) { throw "Type errors" }
+node dev/lint-css.mjs
+if ($LASTEXITCODE) { throw "CSS lint problems (see above)" }
 node dev/build-tests.mjs
 node dev/out/tests.js | Select-Object -Last 1
 if ($LASTEXITCODE) { throw "Tests failed" }

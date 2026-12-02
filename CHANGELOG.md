@@ -6,6 +6,17 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 5.1.1 — 2026-12-01
+
+A hotfix that clears the warnings the Obsidian directory review found in 5.1.0. Nothing changes in how UniverseView looks or works.
+
+### Fixed
+- An unnecessary type assertion in the coats-of-arms code is gone.
+- The Create panel and tool tiles use `gap` instead of `column-gap`, and the map's Create panel no longer uses the slow `:has` selector (the view gets a class while the panel is open).
+
+### For people who build it
+- `npm run lint` and the install script now also check the CSS for `:has`, multicolumn properties and `!important`, and eslint warns on unnecessary type assertions, so the review's warnings show up before publishing.
+
 ## 5.1.0 — 2026-12-01
 
 ### Find everything by type

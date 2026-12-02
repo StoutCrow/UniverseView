@@ -19,7 +19,7 @@ const SIZE_MODS: Record<string, number> = { small: 0.8, smaller: 0.5, smallest: 
 
 const HEX = /^#[\da-f]{3,8}$/i;
 /** An own property, never one inherited ("constructor", "toString"…). */
-const has = (o: object, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k) as boolean;
+const has = (o: object, k: string): boolean => Reflect.getOwnPropertyDescriptor(o, k) !== undefined;
 const num = (v: unknown, min: number, max: number): number | undefined => {
 	const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
 	return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : undefined;

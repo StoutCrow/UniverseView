@@ -14,6 +14,8 @@ export default defineConfig([
 			"obsidianmd/ui/sentence-case-locale-module": ["warn", { brands: [...DEFAULT_BRANDS, "UniverseView", "Templater", "Dataview"], ignoreRegex: ["#[A-Z]\\w*", "James II", "House Whitmore", "Whitmore", "People/", "Los Angeles County", "California"] }],
 		},
 	},
+	// The directory review reports these; the recommended set here does not.
+	{ rules: { "@typescript-eslint/no-unnecessary-type-assertion": "warn" } },
 	{
 		languageOptions: {
 			parserOptions: {

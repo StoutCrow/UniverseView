@@ -1,4 +1,4 @@
-/* ---- Map tool panels: game style (Settings › Map tools › Tool panels) ----
+/* ---- Map tool panels: game style (Settings â€º Map tools â€º Tool panels) ----
    body.uv-tools-hud docks each tool's panel at the foot of the map and gives the map's panels (tool bar,
    land palette, key, picked realm, territory editor) one look, like a strategy game's HUD. Three tones: the theme's own (the default: its colours, display font and
    button style), and fixed dark ink (body.uv-hud-ink) or light parchment (body.uv-hud-parchment), both uv-hud-fixed.
@@ -135,7 +135,7 @@ button.uv-ranking-head { display: flex; align-items: center; justify-content: sp
 button.uv-ranking-measure { height: 22px; padding: 0 7px; font-size: var(--font-ui-smaller); box-shadow: none; background: transparent; border: 1px solid var(--background-modifier-border); color: var(--text-muted); }
 button.uv-ranking-measure.is-on { color: var(--text-normal); border-color: var(--interactive-accent); }
 .uv-ranking-list { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; }
-.uv-ranking-row { display: grid; grid-template-columns: 16px 16px minmax(0, 1fr) 44px auto; grid-template-rows: auto 2px; align-items: center; column-gap: 6px; padding: 3px 4px; background: inherit; }
+.uv-ranking-row { display: grid; grid-template-columns: 16px 16px minmax(0, 1fr) 44px auto; grid-template-rows: auto 2px; align-items: center; gap: 0 6px; padding: 3px 4px; background: inherit; }
 .uv-ranking-place { color: var(--text-faint); font-variant-numeric: tabular-nums; text-align: right; }
 .uv-ranking-mark { width: 16px; height: 16px; border-radius: 3px; background: var(--mark, transparent); }
 .uv-ranking-mark svg { display: block; }
@@ -214,7 +214,7 @@ button.uv-tp-tile:active { transform: translateY(1px); }
 .uv-tp-icon svg { width: 20px; height: 20px; }
 .uv-tp-name { font-size: var(--font-ui-small); font-weight: var(--font-semibold); }
 .uv-tp-hint { grid-column: 2; font-size: var(--font-ui-smaller); color: var(--uv-tp-muted); line-height: 1.25; }
-.is-rows > button.uv-tp-tile { display: grid; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; }
+.is-rows > button.uv-tp-tile { display: grid; grid-template-columns: 22px minmax(0, 1fr); grid-template-rows: auto auto; gap: 0 8px; align-items: center; text-align: left; }
 .is-rows > button.uv-tp-tile .uv-tp-icon { grid-row: 1 / 3; }
 .is-pics > button.uv-tp-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 4px; text-align: center; line-height: 1.2; }
 .is-pics > button.uv-tp-tile .uv-tp-name { font-size: var(--font-ui-smaller); font-weight: var(--font-normal); }
@@ -258,7 +258,7 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 .is-strip .uv-tp-label:not(#uv-strong) { margin: 4px 2px; }
 
 /* The map's Create panel (MapView.toggleCreatePanel): every making tool as a tile, under the Create button. */
-.universeview-view:has(> .uv-create) { position: relative; }
+.universeview-view.uv-has-create { position: relative; }
 .uv-create.uv-tp {
 	position: absolute;
 	top: var(--top);
@@ -270,7 +270,7 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 }
 @media (max-width: 600px) { .uv-tp-grid.is-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ---- Flags on the map (Options › Flags on the map): each realm shown whole flies its flag (or arms) above its name ---- */
+/* ---- Flags on the map (Options â€º Flags on the map): each realm shown whole flies its flag (or arms) above its name ---- */
 .uv-map-flag-wrap { background: none; border: none; }
 .uv-map-flag { position: absolute; transform: translate(-50%, -160%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); pointer-events: none; }
 .uv-map-flag svg { display: block; }

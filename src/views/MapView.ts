@@ -649,6 +649,7 @@ export class MapView extends UniverseViewBase {
 	private toggleCreatePanel(anchor: HTMLElement, items: CreateTile[]) {
 		if (this.createPanel) return this.closeCreatePanel();
 		const panel = (this.createPanel = toolPanel(this.contentEl, { cls: "uv-create", float: true, label: "Create" }));
+		this.contentEl.addClass("uv-has-create");
 		const a = anchor.getBoundingClientRect();
 		const host = this.contentEl.getBoundingClientRect();
 		panel.style.setProperty("--top", `${a.bottom - host.top + 6}px`);
@@ -693,6 +694,7 @@ export class MapView extends UniverseViewBase {
 		this.closeCreate = undefined;
 		this.createPanel?.remove();
 		this.createPanel = undefined;
+		this.contentEl.removeClass("uv-has-create");
 	}
 
 	private paint(how: "paint" | "fill") {
