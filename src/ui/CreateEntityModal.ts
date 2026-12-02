@@ -107,7 +107,7 @@ const HELP: Record<string, string> = {
 	"Caused by": "The events that led to this one. The timeline draws arrows between them.",
 	"Led to": "The events that followed from this one.",
 	"Population": "How many live there, as a number.",
-	"Terrain": "Mountains, forest, marshâ€¦ it slows journeys across it.",
+	"Terrain": "Mountains, forest, marsh… it slows journeys across it.",
 	"Picture": "An image in your vault, shown on cards.",
 	"Portrait": "An image in your vault, shown on cards and in the family tree.",
 };
@@ -133,7 +133,7 @@ export interface CreatePrefill {
 	position?: [number, number];
 	/** For a new place: the land it sits in (its name), e.g. the one painted under it on the map. */
 	locatedIn?: string;
-	/** Everything the Quick creator had, by this window's own keys: dates, text boxes, link lists (`rel:allies`â€¦), importance, arms and flag. */
+	/** Everything the Quick creator had, by this window's own keys: dates, text boxes, link lists (`rel:allies`…), importance, arms and flag. */
 	dates?: Record<string, string>;
 	extra?: Record<string, string>;
 	lists?: Record<string, string[]>;
@@ -183,7 +183,7 @@ export class LinkList {
 	/** What sort of tie the list holds: parents and partners have kinds to choose; other relationships name their own. */
 	private tieRole: TieRole;
 
-	constructor(parent: HTMLElement, private plugin: UniverseViewPlugin, types: EntityType[] | undefined, initial: string[] = [], placeholder = "Type to searchâ€¦", private single = false, ties?: Map<string, TieEdit>, tieRole: TieRole = "relation", filter?: (e: Entity) => boolean) {
+	constructor(parent: HTMLElement, private plugin: UniverseViewPlugin, types: EntityType[] | undefined, initial: string[] = [], placeholder = "Type to search…", private single = false, ties?: Map<string, TieEdit>, tieRole: TieRole = "relation", filter?: (e: Entity) => boolean) {
 		this.ties = ties;
 		this.tieRole = tieRole;
 		this.values = [...initial];
@@ -262,11 +262,11 @@ export class LinkList {
 			el("span", { text: v }, chip);
 			const tie = this.ties?.get(v);
 			// What the tie says, short: its kind, dates and custom text.
-			// An ended partnership reads as one: "Ex-lover Â· 7/26/25â€“11/14/26 Â· Breakup Â· Ex", not a string of labels.
+			// An ended partnership reads as one: "Ex-lover · 7/26/25–11/14/26 · Breakup · Ex", not a string of labels.
 			const over = !!tie && this.tieRole === "partner" && tieEnded(tie);
 			if (over) chip.addClass("is-ended");
-			const said = tie ? [over ? endedTieLabel(tie.kind, tie.reason) : tie.kind ? tie.kind.replace(/-/g, " ") : "", tie.span, tie.reason ? (over ? tie.reason : `ended: ${tie.reason}`) : "", tie.label].filter(Boolean).join(" Â· ") : "";
-			if (said) el("span", { cls: "universeview-linkchip-note", text: ` Â· ${said}` }, chip);
+			const said = tie ? [over ? endedTieLabel(tie.kind, tie.reason) : tie.kind ? tie.kind.replace(/-/g, " ") : "", tie.span, tie.reason ? (over ? tie.reason : `ended: ${tie.reason}`) : "", tie.label].filter(Boolean).join(" · ") : "";
+			if (said) el("span", { cls: "universeview-linkchip-note", text: ` · ${said}` }, chip);
 			if (this.ties) {
 				// A pencil to edit the tie: its kind, when, how it ended, and text of your own.
 				const pen = el("button", { cls: "universeview-linkchip-pen", attr: { "aria-label": said ? "Edit this relationship" : "Add details to this relationship", title: said ? "Edit this relationship" : "Add details to this relationship" } }, chip);
@@ -327,7 +327,7 @@ export class CreateEntityModal extends Modal {
 	private alsoBare = true;
 	/** "The" in front of a society's whole name. */
 	private withThe = false;
-	/** The kind written on the note: realm, house, faith, regionâ€¦ (none for the plain type). */
+	/** The kind written on the note: realm, house, faith, region… (none for the plain type). */
 	private groupKind?: string;
 	private importance = 3;
 	/** "More about it" stays open between type switches once opened. */
@@ -368,7 +368,7 @@ export class CreateEntityModal extends Modal {
 		const { contentEl } = this;
 		// A sentence fills the fields below as you type it; the fields stay editable and win over it.
 		const line = el("div", { cls: "universeview-create-line" }, contentEl);
-		this.lineEl = el("textarea", { cls: "universeview-create-line-input", attr: { rows: "1", placeholder: "Type it as a sentence: Anne Boleyn, born 1501, daughter of â€¦", "aria-label": "Describe it in a sentence" } }, line);
+		this.lineEl = el("textarea", { cls: "universeview-create-line-input", attr: { rows: "1", placeholder: "Type it as a sentence: Anne Boleyn, born 1501, daughter of …", "aria-label": "Describe it in a sentence" } }, line);
 		this.lineNote = el("div", { cls: "universeview-create-line-note", attr: { "aria-live": "polite" } }, line);
 		this.lineEl.addEventListener("input", () => {
 			this.lineEl.rows = Math.min(6, Math.max(1, this.lineEl.value.split("\n").length));
@@ -432,7 +432,7 @@ export class CreateEntityModal extends Modal {
 			"Write the plain name, then tick a form below to dress it: `England` + Kingdom of becomes `Kingdom of England`, and `England` is kept as an alias so links to [[England]] still find it.\n\nPeople: write the full name, surname last. Capitals matter for how it reads, not for finding it. These characters can't be in a file name and become a dash: `\\ / : * ? \" < > | # ^ [ ]`.\n\nTo make several at once, use the Quick creator in the inspector: one note per line.",
 		);
 		this.hintsEl = el("div", { cls: "universeview-name-hints" }, contentEl);
-		// The ways of writing the name (Kingdom of â€¦, House â€¦) wait in a closed box until one is ticked.
+		// The ways of writing the name (Kingdom of …, House …) wait in a closed box until one is ticked.
 		this.formsWrap = el("details", { cls: "universeview-name-forms-wrap" }, contentEl);
 		el("summary", { text: "Name forms", attr: { tabindex: "-1" } }, this.formsWrap);
 		this.formsEl = el("div", { cls: "universeview-name-forms" }, this.formsWrap);
@@ -539,7 +539,7 @@ export class CreateEntityModal extends Modal {
 			next = fullWindowPrefill(q, kind);
 			unknown = q.unknown;
 		}
-		this.lineNote.setText(unknown.length ? `Not understood: ${unknown.join(" Â· ")}` : "");
+		this.lineNote.setText(unknown.length ? `Not understood: ${unknown.join(" · ")}` : "");
 		this.applyLine(next);
 	}
 
@@ -605,7 +605,7 @@ export class CreateEntityModal extends Modal {
 		};
 		const key = this.formKey();
 		if (this.type === "person") {
-			// Title and suffix come off, the house's surname goes in before any epithet: King Henry I the Bold â†’ Henry I Whitmore the Bold.
+			// Title and suffix come off, the house's surname goes in before any epithet: King Henry I the Bold → Henry I Whitmore the Bold.
 			const full = personFull(splitPerson(text), this.surname());
 			if (!full || full === text) return;
 			suggest(`Name it ${full} and keep ${text} as an alias`, () => {
@@ -658,7 +658,7 @@ export class CreateEntityModal extends Modal {
 	/** A form chip: ticked on click, unticked on a second click. */
 	private formChip(row: HTMLElement, f: string, custom = false) {
 		const on = this.forms.includes(f);
-		const b = el("button", { cls: "universeview-sub-btn" + (on ? " is-active" : ""), text: f.replace("{name}", "â€¦"), attr: { "aria-pressed": String(on) } }, row);
+		const b = el("button", { cls: "universeview-sub-btn" + (on ? " is-active" : ""), text: f.replace("{name}", "…"), attr: { "aria-pressed": String(on) } }, row);
 		b.addEventListener("click", () => {
 			this.forms = on ? this.forms.filter((x) => x !== f) : addForm(this.forms, f);
 			this.renderForms();
@@ -698,14 +698,14 @@ export class CreateEntityModal extends Modal {
 		}
 		// Societies can also take a "The" in front of the whole name, whatever form is ticked.
 		const mine = this.customForms(key);
-		// Only offered where it's needed: a kind that takes one, once a form such as "Kingdom of â€¦" is ticked.
+		// Only offered where it's needed: a kind that takes one, once a form such as "Kingdom of …" is ticked.
 		const showThe = takesThe(key) && (this.forms.length > 0 || this.withThe);
 		const section = el("div", { cls: "universeview-name-forms-group" }, box);
 		if (showThe || mine.length || many) el("div", { cls: "universeview-name-forms-label", text: "Yours" }, section);
 		const row = el("div", { cls: "universeview-name-forms-row" }, section);
 		if (showThe) {
 			const dressed = this.forms.some((x) => /^the\s/i.test(x));
-			const the = el("button", { cls: "universeview-sub-btn" + (this.withThe || dressed ? " is-active" : ""), text: "The â€¦", attr: { "aria-pressed": String(this.withThe || dressed), "aria-label": dressed ? "This form already starts with The" : "Put The in front of the whole name" } }, row);
+			const the = el("button", { cls: "universeview-sub-btn" + (this.withThe || dressed ? " is-active" : ""), text: "The …", attr: { "aria-pressed": String(this.withThe || dressed), "aria-label": dressed ? "This form already starts with The" : "Put The in front of the whole name" } }, row);
 			if (dressed) the.setAttr("disabled", "true");
 			the.addEventListener("click", () => {
 				this.withThe = !this.withThe;
@@ -713,17 +713,17 @@ export class CreateEntityModal extends Modal {
 			});
 		}
 		for (const f of mine) this.formChip(row, f, true);
-		// Always a way to write your own: "Free City of â€¦" or "â€¦ of the North", where â€¦ stands for the name.
-		const add = el("button", { cls: "universeview-sub-btn is-custom", text: "Customâ€¦", attr: { "aria-label": "Write your own form, with â€¦ for the name" } }, row);
+		// Always a way to write your own: "Free City of …" or "… of the North", where … stands for the name.
+		const add = el("button", { cls: "universeview-sub-btn is-custom", text: "Custom…", attr: { "aria-label": "Write your own form, with … for the name" } }, row);
 		add.addEventListener("click", () => {
 			add.hide();
 			const line = el("div", { cls: "universeview-name-forms-custom" }, section);
-			const input = el("input", { attr: { type: "text", placeholder: "e.g. Free City of â€¦  (â€¦ is the name)" } }, line);
+			const input = el("input", { attr: { type: "text", placeholder: "e.g. Free City of …  (… is the name)" } }, line);
 			const note = el("div", { cls: "universeview-name-forms-note" }, line);
 			const save = () => {
 				const form = parseCustomForm(input.value);
 				if (!form) {
-					note.setText("Write the words around â€¦ once, for example: free city of â€¦");
+					note.setText("Write the words around … once, for example: free city of …");
 					return;
 				}
 				const store = (this.plugin.settings.customNameForms ??= {});
@@ -754,7 +754,7 @@ export class CreateEntityModal extends Modal {
 		}
 	}
 
-	/** The kind buttons under the type buttons: regions among places; realms, houses, faithsâ€¦ among societies. */
+	/** The kind buttons under the type buttons: regions among places; realms, houses, faiths… among societies. */
 	private renderKinds() {
 		const kinds = KINDS[this.type] ?? [];
 		this.subEl.empty();
@@ -774,13 +774,13 @@ export class CreateEntityModal extends Modal {
 			});
 		}
 		if (!kinds.length) return;
-		// A kind of your own: written on the note as the word you type (a fort, a fleet, a covenâ€¦).
+		// A kind of your own: written on the note as the word you type (a fort, a fleet, a coven…).
 		if (!known && this.groupKind) {
 			const own = el("button", { cls: "universeview-sub-btn is-active", text: this.groupKind }, this.subEl);
 			own.setAttr("aria-label", "Your own kind: click to write another");
 			own.addEventListener("click", () => this.askKind());
 		} else {
-			const add = el("button", { cls: "universeview-sub-btn is-custom", text: "Customâ€¦", attr: { "aria-label": "Write your own kind of " + (this.type === "culture" ? "society" : "place") } }, this.subEl);
+			const add = el("button", { cls: "universeview-sub-btn is-custom", text: "Custom…", attr: { "aria-label": "Write your own kind of " + (this.type === "culture" ? "society" : "place") } }, this.subEl);
 			add.addEventListener("click", () => this.askKind());
 		}
 	}
@@ -836,7 +836,7 @@ export class CreateEntityModal extends Modal {
 		const placed = pl && this.folder === pl.folder;
 		icon(el("span", {}, hint), placed ? "folder-tree" : this.folderManual ? "folder-pen" : "folder");
 		const text = placed
-			? `Inside ${pl.under}${pl.convert ? ` (made into a folder note)` : ""}${pl.folder.split("/").pop() !== pl.under ? ` â€º ${pl.folder.split("/").pop()}` : ""}`
+			? `Inside ${pl.under}${pl.convert ? ` (made into a folder note)` : ""}${pl.folder.split("/").pop() !== pl.under ? ` › ${pl.folder.split("/").pop()}` : ""}`
 			: this.folderManual
 				? "In the folder you chose"
 				: "In the folder for new notes of this type";
@@ -869,7 +869,7 @@ export class CreateEntityModal extends Modal {
 			const d = parseDate(v, cal);
 			if (d) {
 				preview.addClass("is-ok");
-				preview.setText(`âœ“ ${formatDate(d, cal)}${cal.id !== "gregorian" ? ` (${cal.name})` : ""}`);
+				preview.setText(`✓ ${formatDate(d, cal)}${cal.id !== "gregorian" ? ` (${cal.name})` : ""}`);
 			} else {
 				preview.addClass("is-error");
 				preview.setText(`Not recognised. Try ${dateExamples(cal)}`);
@@ -929,7 +929,7 @@ export class CreateEntityModal extends Modal {
 	private listField(key: string, label: string, types: EntityType[] | undefined, initial: string[] = [], single = false) {
 		const s = new Setting(this.hostOf(key)).setName(label);
 		s.settingEl.addClass("universeview-list-setting");
-		this.lists[key] = new LinkList(s.controlEl, this.plugin, types, this.lists[key]?.values ?? initial, single ? "Searchâ€¦" : "Addâ€¦", single);
+		this.lists[key] = new LinkList(s.controlEl, this.plugin, types, this.lists[key]?.values ?? initial, single ? "Search…" : "Add…", single);
 		this.lists[key].onChange = () => this.place();
 	}
 
@@ -947,7 +947,7 @@ export class CreateEntityModal extends Modal {
 		if (!kinds.length) return;
 		const box = el("details", { cls: "universeview-create-relations" }, this.moreEl);
 		if (kinds.some((k) => keep(`rel:${k}`).length)) box.open = true;
-		el("summary", { text: type === "person" ? "Relationships (allies, rivals, mentorsâ€¦)" : "Relationships (allies, enemies, vassalsâ€¦)" }, box);
+		el("summary", { text: type === "person" ? "Relationships (allies, rivals, mentors…)" : "Relationships (allies, enemies, vassals…)" }, box);
 		const outer = this.fieldsEl;
 		this.fieldsEl = box;
 		this.settingsLink(box, "Choose which relationships appear", "notes");
@@ -958,7 +958,7 @@ export class CreateEntityModal extends Modal {
 			s.settingEl.addClass("universeview-list-setting");
 			// Leaders and founders are people; group ties are other groups; personal ties can be either.
 			const types = type === "person" ? (k === "liege" || k === "employer" ? undefined : ["person" as const]) : known?.key === "leader" || known?.key === "founder" ? ["person" as const] : ["culture" as const];
-			this.lists[`rel:${k}`] = new LinkList(s.controlEl, this.plugin, types, keep(`rel:${k}`), "Addâ€¦");
+			this.lists[`rel:${k}`] = new LinkList(s.controlEl, this.plugin, types, keep(`rel:${k}`), "Add…");
 		}
 		this.fieldsEl = outer;
 	}
@@ -1050,7 +1050,7 @@ export class CreateEntityModal extends Modal {
 				if (this.groupKind === "house" && this.plugin.moduleOn(ARMS_MODULE)) {
 					const row = new Setting(more).setName("Coat of arms").setDesc("Optional: a shield for its bars and cards.");
 					if (this.arms) drawArms(row.controlEl, { coa: this.arms }, { width: 36, cls: "uv-arms-inline" });
-					row.addButton((b) => b.setButtonText(this.arms ? "Editâ€¦" : "Designâ€¦").onClick(() => new ArmsModal(this.plugin, {
+					row.addButton((b) => b.setButtonText(this.arms ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
 						name: this.name.trim() || "New house",
 						coa: this.arms,
 						save: (coa) => {
@@ -1062,7 +1062,7 @@ export class CreateEntityModal extends Modal {
 				if (this.groupKind === "realm" && this.plugin.moduleOn(FLAGS_MODULE)) {
 					const row = new Setting(more).setName("Flag").setDesc("Optional: a flag for its bars and cards.");
 					if (this.flag) drawArms(row.controlEl, { coa: this.flag }, { width: 40, height: 40, cls: "uv-arms-inline" });
-					row.addButton((b) => b.setButtonText(this.flag ? "Editâ€¦" : "Designâ€¦").onClick(() => new ArmsModal(this.plugin, {
+					row.addButton((b) => b.setButtonText(this.flag ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
 						name: this.name.trim() || "New realm",
 						kind: "flag",
 						coa: this.flag,
@@ -1102,14 +1102,14 @@ export class CreateEntityModal extends Modal {
 				break;
 			}
 			case "object":
-				this.textField("kind", "Kind", "A crown, a sword, a relicâ€¦");
+				this.textField("kind", "Kind", "A crown, a sword, a relic…");
 				this.dateField("made", "Made", "When it was made.");
 				this.dateField("destroyed", "Lost or destroyed", "Leave empty if it still exists.");
 				this.listField("cultures", "Held by", ["person", "culture"], keep("cultures", p.cultures));
 				this.listField("places", "Kept at", ["place"], keep("places", p.places));
 				break;
 			case "creature":
-				this.textField("kind", "Kind", "A dragon, a wolf, a spiritâ€¦");
+				this.textField("kind", "Kind", "A dragon, a wolf, a spirit…");
 				this.listField("places", "Found in", ["place"], keep("places", p.places));
 				this.listField("cultures", "Kept or feared by", ["culture"], keep("cultures", p.cultures));
 				break;
@@ -1157,7 +1157,7 @@ export class CreateEntityModal extends Modal {
 		}
 		if (type === "place") {
 			text("population", "Population", "How many live there (a number).", "12000");
-			text("terrain", "Terrain", "Mountains, forest, marshâ€¦ slows journeys across it.");
+			text("terrain", "Terrain", "Mountains, forest, marsh… slows journeys across it.");
 		}
 		if (type === "event" || type === "person" || type === "place" || type === "object" || type === "creature") {
 			const picture = text("image", type === "person" ? "Portrait" : "Picture", "An image in your vault, such as portrait.png.", "portrait.png");

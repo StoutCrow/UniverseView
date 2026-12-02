@@ -309,9 +309,15 @@ export class HubView extends ItemView {
 		if (Platform.isMobile) return;
 		const first = HUB_SECTIONS.filter((s) => s.id === this.section);
 		const queue = [...first, ...HUB_SECTIONS.filter((s) => s.id !== this.section)].flatMap((s) => this.visible(s));
-		const next = () => {
+		const next = (dl?: IdleDeadline) => {
+			if (this.closed) return;
+			// A page takes 50-300 ms to build: never force one in while you are using the dashboard, wait for a real pause.
+			if (dl?.didTimeout || (dl && dl.timeRemaining() < 12)) {
+				window.setTimeout(() => window.requestIdleCallback(next), 400);
+				return;
+			}
 			const m = queue.shift();
-			if (!m || this.closed) return;
+			if (!m) return;
 			if (this.panes.has(m.id)) return next();
 			// Behind another tab the dashboard has no size, and views can't lay themselves out: wait.
 			if (!this.stageEl.clientWidth) {
@@ -319,9 +325,9 @@ export class HubView extends ItemView {
 				window.setTimeout(next, 1000);
 				return;
 			}
-			void this.ensure(m).ready?.then(() => window.requestIdleCallback(next, { timeout: 1500 }));
+			void this.ensure(m).ready?.then(() => window.requestIdleCallback(next));
 		};
-		window.requestIdleCallback(next, { timeout: 1500 });
+		window.requestIdleCallback(next);
 	}
 
 	private setRail(px: number) {
@@ -366,9 +372,15 @@ export class HubView extends ItemView {
 	}
 
 	/** Draws the tabs and shows the page they point at (after a click, or a module switched on or off). */
-	refresh() {
+	refresh(keepRail = false) {
 		const sections = this.ordered().filter((s) => this.visible(s).length && !this.hiddenTab(s.id));
 		if (!sections.some((s) => s.id === this.section)) this.section = sections[0].id;
+		// Switching tabs inside a big tab leaves the side rail as it is: redrawing it made everything flicker.
+		if (!(keepRail && this.railEl.childElementCount)) this.drawRail(sections);
+		this.drawTabs(sections);
+	}
+
+	private drawRail(sections: HubSection[]) {
 		this.railEl.empty();
 		const brand = el("div", { cls: "uv-hub-brand" }, this.railEl);
 		// The logo is a button: Home; Ctrl/Cmd+click another dashboard (Ctrl+Alt beside this one); right-click the dashboard menu.
@@ -407,6 +419,9 @@ export class HubView extends ItemView {
 		}
 		// Which build is running: the version, and a build number that goes up with every commit.
 		el("div", { cls: "uv-hub-version", text: buildLabel(this.plugin.manifest.version).short, title: buildLabel(this.plugin.manifest.version).long }, this.railEl);
+	}
+
+	private drawTabs(sections: HubSection[]) {
 		const section = sections.find((s) => s.id === this.section)!;
 		const mods = this.visible(section);
 		const wanted = this.tabs.get(section.id);
@@ -527,10 +542,11 @@ export class HubView extends ItemView {
 	}
 
 	private go(section: string, tab?: string) {
+		const same = section === this.section;
 		this.section = section;
 		if (tab) this.tabs.set(section, tab);
 		this.app.workspace.requestSaveLayout();
-		this.refresh();
+		this.refresh(same);
 		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
 	}
 

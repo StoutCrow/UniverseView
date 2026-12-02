@@ -1,4 +1,4 @@
-/* ---- Map tool panels: game style (Settings â€º Map tools â€º Tool panels) ----
+/* ---- Map tool panels: game style (Settings › Map tools › Tool panels) ----
    body.uv-tools-hud docks each tool's panel at the foot of the map and gives the map's panels (tool bar,
    land palette, key, picked realm, territory editor) one look, like a strategy game's HUD. Three tones: the theme's own (the default: its colours, display font and
    button style), and fixed dark ink (body.uv-hud-ink) or light parchment (body.uv-hud-parchment), both uv-hud-fixed.
@@ -270,7 +270,7 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 }
 @media (max-width: 600px) { .uv-tp-grid.is-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ---- Flags on the map (Options â€º Flags on the map): each realm shown whole flies its flag (or arms) above its name ---- */
+/* ---- Flags on the map (Options › Flags on the map): each realm shown whole flies its flag (or arms) above its name ---- */
 .uv-map-flag-wrap { background: none; border: none; }
 .uv-map-flag { position: absolute; transform: translate(-50%, -160%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); pointer-events: none; }
 .uv-map-flag svg { display: block; }

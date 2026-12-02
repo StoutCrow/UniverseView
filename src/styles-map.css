@@ -600,3 +600,7 @@ body.uv-map-compass .universeview-map:not(.is-embedded) .universeview-map-canvas
 .universeview-territory.is-linked { stroke: var(--interactive-accent); stroke-width: 3; stroke-dasharray: 8 5; fill-opacity: 0.3; }
 /* Simplify and Grow, tried on: the outline as it is now stays under the new one, dashed. */
 .uv-simplify-orig { stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; opacity: 0.85; pointer-events: none; }
+
+/* Drop-shadow filters re-draw every shape on every frame of a pan or zoom: they wait until the map stops moving. */
+.leaflet-dragging .universeview-map :is(.uv-realm-edge, .uv-realm-arms, .universeview-territory, .uv-terr-texture):not(#uv-strong):not(#uv-strong):not(#uv-strong),
+.universeview-map .leaflet-zoom-anim :is(.uv-realm-edge, .uv-realm-arms, .universeview-territory, .uv-terr-texture):not(#uv-strong):not(#uv-strong):not(#uv-strong) { filter: none; }

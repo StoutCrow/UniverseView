@@ -2360,7 +2360,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(OLD_TOOL_IDS.filter((id) => !["normalise-tags", "tag-scheme", "standardise-land-tags", "tidy-kinds-tags"].includes(id)).every((id) => placed.filter((p) => p === id).length === 1), true, "tools: every old tool sits in exactly one type");
 	eq(["tidy-tags", "land-palette", "check-borders", "new-person", "new-culture", "new-place", "new-event"].every((id) => placed.includes(id)), true, "tools: the new and per-type entries are listed");
 	eq(new Set(placed).size, placed.length, "tools: no tool listed twice");
-	eq(toolsFor("groups", () => false).some((t) => t.module), false, "tools: a module that is off hides its tools");
+	eq(toolsFor("groups", () => false).some((t) => t.module && t.module !== "heraldry"), false, "tools: a module that is off hides its tools");
+	eq(toolsFor("groups", () => false).some((t) => t.id === "open-heraldry"), true, "tools: heraldry is listed even while its modules are off (opening it switches them on)");
 	eq(toolsFor("groups", (m) => m === "flags").some((t) => t.id === "open-heraldry"), true, "tools: heraldry shows while flags alone are on");
 	eq(toolsFor("people", () => true, "chronicle-family")[0].id, "add-relatives", "tools: the view's own tools come first");
 	eq(toolsFor("nowhere", () => true), [], "tools: an unknown tab has none");

@@ -213,11 +213,13 @@ button.uv-hub-tab.is-active {
 	visibility: hidden;
 	opacity: 0;
 	overflow: hidden;
-	transition: opacity 90ms ease;
+	/* The page being left goes at once; the new one fades in (both fading together dipped to half). */
+	transition: none;
 }
 .uv-hub-pane.is-active {
 	visibility: visible;
 	opacity: 1;
+	transition: opacity 160ms ease-out;
 }
 .uv-hub-loading {
 	display: flex;

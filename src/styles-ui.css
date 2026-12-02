@@ -2175,6 +2175,15 @@ body.uv-t-panels .uv-options {
 	gap: 4px;
 	padding: 0 8px;
 }
+/* A button look (stamp, bracket…) sets a chip's side padding with an id-strong rule, which pushed icons off-centre in the
+   30 px boxes and squeezed the counts ("9/11") and labelled chips. The toolbar's own sizes win here, and every toolbar
+   icon is the same 16 px as the icon buttons. */
+.universeview-toolbar .universeview-chip:not(.uv-has-count):not(.uv-labelled):not(.mod-cta-chip):not(#uv-strong) { padding: 0; }
+.universeview-toolbar .universeview-chip.uv-has-count:not(#uv-strong):not(#uv-strong) { padding: 0 7px; }
+.universeview-toolbar .universeview-chip.uv-labelled:not(#uv-strong):not(#uv-strong) { padding: 0 8px; }
+/* An icon-only chip keeps its words for the tooltip, not for the box (they were squeezed into a few pixels beside the icon). */
+.universeview-toolbar .universeview-chip:not(.uv-has-count):not(.uv-labelled) > .universeview-chip-icon + span:not(.universeview-chip-count):not(.universeview-chip-check):not(#uv-strong) { display: none; }
+.universeview-toolbar .universeview-chip svg:not(#uv-strong) { width: 16px; height: 16px; flex: none; }
 .universeview-chip-count {
 	display: inline-block;
 	min-width: 2ch;
