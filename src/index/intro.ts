@@ -1,5 +1,5 @@
 /** Which welcome video a vault has seen. Bump it when a new trailer should be shown once more. */
-export const INTRO_VIDEO_ID = "5.0-trailer";
+export const INTRO_VIDEO_ID = "5.1-trailer";
 
 export interface IntroState {
 	/** The welcome video already shown (`settings.introVideoSeen`). */

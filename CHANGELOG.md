@@ -6,6 +6,10 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 5.1.3 — 2026-12-02
+
+- **The welcome video is the new 5.1 trailer** (45 seconds, remade for the 5.1 look), shown once, on a first install and after this update. *Skip* closes it and a tick turns it off for good; the *Watch the trailer* action plays it again.
+
 ## 5.1.2 — 2026-12-02
 
 ### Smoother
