@@ -6,6 +6,24 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 5.1.2 — 2026-12-02
+
+### Smoother
+- **Switching tabs no longer flickers.** A click inside a big tab leaves the side rail alone, the page you leave goes at once and the new one fades in (it used to cross-fade through half opacity), and entrance animations no longer blur.
+- **The dashboard builds its pages only when you pause**, so it stops stuttering while you click around in the first minute.
+- **The map is smoother to pan and zoom**: the drop shadows on realm edges, flags and territories are drawn again once the map stops moving.
+
+### Fixed
+- **Toolbar icons line up** in every button look (Woodcut's stamp look pushed icon chips off-centre and squeezed the "9/11" count): every toolbar icon is the same size, centred in the same box.
+- **Garbled text such as "Add…" shown as "Addâ€¦"** in the New note window (placeholders, Name forms, Custom…) is fixed.
+- **Coats of arms and flags can be found again.** They are optional and start switched off, which hid the forge with no hint; *Coats of arms and flags* is now always in the Tools tab and switches them on when you open it.
+
+### New
+- **Heraldry finish**: light direction, light strength and outline width and colour for every shield and flag (exports keep the standard finish). A Finish tab in the forge, a Heraldry finish window and a sun button on the Heraldry page. New tools: *Heraldry finish*, *Export all arms and flags*, *Realm flags* and *House arms*.
+
+### For people who build it
+- `npm run lint` and the install script also check the CSS for `:has`, multicolumn properties and `!important`.
+
 ## 5.1.1 — 2026-12-01
 
 A hotfix that clears the warnings the Obsidian directory review found in 5.1.0. Nothing changes in how UniverseView looks or works.

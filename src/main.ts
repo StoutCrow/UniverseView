@@ -2304,7 +2304,7 @@ export default class UniverseViewPlugin extends Plugin {
 						if (off) {
 							await this.setModule("arms", true);
 							await this.setModule("flags", true);
-							new Notice("Coats of arms and flags are on now. Switch them off in Settings → Modules.");
+							new Notice("Coats of arms and flags are on now. You can switch them off under modules in settings.");
 						}
 						await this.activateView("heraldry");
 					})();
