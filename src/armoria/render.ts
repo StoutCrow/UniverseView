@@ -211,6 +211,10 @@ export interface RenderOptions {
 	/** The light falling across the shield (Armoria's "backlight"). */
 	gradient?: boolean;
 	border?: string;
+	/** Where the shine is centred (percent across, down; Armoria's is 100, 100), how strong (1 = Armoria's) and the edge's width (1 = Armoria's). */
+	light?: [number, number];
+	strength?: number;
+	edgeWidth?: number;
 }
 
 /** The coat of arms as a standalone SVG. Draws nothing (an empty string) for a design that doesn't read. */
@@ -292,7 +296,7 @@ export function renderCoa(raw: unknown, o: RenderOptions = {}): string {
 	for (const c of chs) if (!c.outside && (!c.divided || !division) && c.layered) body += ch(c, true);
 	for (const x of above) if (!x.divided) body += ordinary(x, fill(x.t), clr(x.t2));
 	body += "</g>";
-	body += `<path class="grad" d="${shieldPath}" fill="${o.gradient === false ? "none" : "url(#backlight)"}" stroke="${o.border ?? "#333333"}" stroke-width="1"/>`;
+	body += `<path class="grad" d="${shieldPath}" fill="${o.gradient === false ? "none" : "url(#backlight)"}" stroke="${o.border ?? "#333333"}" stroke-width="${round(o.edgeWidth ?? 1)}"/>`;
 	for (const c of chs) if (c.outside === "above") body += ch(c);
 	for (const c of chs) if ((c.outside === "above" && c.layered) || c.outside === "around") body += ch(c, true);
 
@@ -308,7 +312,7 @@ export function renderCoa(raw: unknown, o: RenderOptions = {}): string {
 	const defs = `<clipPath id="shield"><path d="${shieldPath}"/></clipPath>`
 		+ (division ? `<clipPath id="division">${templateOf(divisions.data[division.division], division.line)}</clipPath>` : "")
 		+ chargeDefs + patternDefs
-		+ `<radialGradient id="backlight" cx="100%" cy="100%" r="150%"><stop stop-color="#fff" stop-opacity=".3" offset="0"/><stop stop-color="#fff" stop-opacity=".15" offset=".25"/><stop stop-color="#000" stop-opacity="0" offset="1"/></radialGradient>`
+		+ `<radialGradient id="backlight" cx="${o.light?.[0] ?? 100}%" cy="${o.light?.[1] ?? 100}%" r="150%"><stop stop-color="#fff" stop-opacity="${round(Math.min(1, 0.3 * (o.strength ?? 1)))}" offset="0"/><stop stop-color="#fff" stop-opacity="${round(Math.min(1, 0.15 * (o.strength ?? 1)))}" offset=".25"/><stop stop-color="#000" stop-opacity="0" offset="1"/></radialGradient>`
 		+ `<style>.secondary{fill:var(--secondary)}.tertiary{fill:var(--tertiary)}.pseudostroke{fill:var(--stroke)}.background{display:var(--background)}</style>`;
 
 	const [x0, y0, w0, h0] = (shields.data[shield].box ?? "0 0 200 200").split(" ").map(Number);

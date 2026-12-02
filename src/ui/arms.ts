@@ -14,7 +14,7 @@ import { generate, sizeFor } from "../armoria/generate";
 import { chargeAt, copyCentre, fromShield, placesOf, toShield } from "../armoria/forge";
 import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./armsexport";
 import { panelSection, panelTile } from "./toolpanel";
-import { emblemStyle, onEmblemStyle } from "../armoria/themes";
+import { LIGHTS, LIGHT_NAMES, emblemStyle, onEmblemStyle, setEmblemTheme, type EmblemRender, type EmblemStyle } from "../armoria/themes";
 import { allDocuments } from "./windows";
 
 // A theme change redraws every shield on screen in the new colours.
@@ -116,6 +116,9 @@ export function addCrest(p: UniverseViewPlugin, pic: HTMLElement, e: Entity, siz
 	drawArms(badge, crest, { width: size, height: size * 1.2 });
 }
 
+/** What renderCoa takes from the style in force: its colours, edge and light. */
+const renderOf = (st: EmblemStyle) => ({ gradient: st.gradient, palette: st.palette, border: st.border, light: st.light, strength: st.strength, edgeWidth: st.edgeWidth });
+
 /** Each design drawn once, as a picture (which keeps its ids and styles to itself). */
 const pictures = new Map<string, string>();
 export function armsUrl(coa: Coa, gradient = true): string {
@@ -125,7 +128,7 @@ export function armsUrl(coa: Coa, gradient = true): string {
 	let url = pictures.get(key);
 	if (!url) {
 		if (pictures.size > 400) pictures.clear();
-		url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderCoa(coa, { gradient: gradient && st.gradient, palette: st.palette, border: st.border }));
+		url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderCoa(coa, { ...renderOf(st), gradient: gradient && st.gradient }));
 		pictures.set(key, url);
 	}
 	return url;
@@ -400,8 +403,45 @@ class ChargePickModal extends Modal {
 	}
 }
 
+/**
+ * Armoria's render choices as a panel: where the light falls from, how strong it is, and the outline's width and
+ * colour. They are kept in the settings and apply to every shield and flag drawn (exports keep the standard finish).
+ */
+export function finishPanel(p: UniverseViewPlugin, parent: HTMLElement, sample: Coa, redraw: () => void) {
+	const now = (): EmblemRender => p.settings.emblemRender ?? {};
+	const put = (patch: EmblemRender | null) => {
+		p.settings.emblemRender = patch ? { ...now(), ...patch } : undefined;
+		setEmblemTheme(p.settings.theme, p.settings.emblemRender);
+		void p.saveSettings();
+		redraw();
+	};
+	const sub = (text: string) => el("div", { cls: "uv-forge-sub", text }, parent);
+	const shape = sample.shield ?? "heater";
+	const cur = emblemStyle();
+	sub("Light");
+	tiles(parent, (Object.keys(LIGHTS) as (keyof typeof LIGHTS)[]).map((k) => ({
+		value: k,
+		label: LIGHT_NAMES[k],
+		picture: () => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderCoa({ t1: "azure", shield: shape }, { gradient: k !== "none", light: [...LIGHTS[k]], strength: 2, palette: cur.palette, border: cur.border })),
+	})), now().light ?? (cur.gradient ? "br" : "none"), (v) => put({ light: v as keyof typeof LIGHTS }), "is-small");
+	const slider = (label: string, min: number, max: number, step: number, value: number, set: (v: number) => void) => {
+		sub(label);
+		const s = el("input", { cls: "slider", attr: { type: "range", min: String(min), max: String(max), step: String(step), "aria-label": label } }, parent);
+		s.value = String(value);
+		s.addEventListener("change", () => set(Number(s.value)));
+	};
+	slider("Light strength", 0, 2, 0.1, cur.strength ?? 1, (v) => put({ strength: v }));
+	slider("Outline width", 0, 4, 0.25, cur.edgeWidth ?? 1, (v) => put({ edge: v }));
+	sub("Outline colour");
+	const row = el("div", { cls: "uv-forge-swatches" }, parent);
+	const own = el("input", { cls: "uv-forge-own", attr: { type: "color", "aria-label": "Outline colour", title: "Outline colour" } }, row);
+	own.value = /^#[\da-f]{6}$/i.test(cur.border) ? cur.border : "#333333";
+	own.addEventListener("change", () => put({ edgeColor: own.value }));
+	chips(parent, [["reset", "Back to the theme's finish"]], "", () => put(null));
+}
+
 /** Which layer of the design the forge is working on. */
-type Layer = { kind: "shield" } | { kind: "field" } | { kind: "division" } | { kind: "ordinary"; i: number } | { kind: "charge"; i: number };
+type Layer = { kind: "finish" } | { kind: "shield" } | { kind: "field" } | { kind: "division" } | { kind: "ordinary"; i: number } | { kind: "charge"; i: number };
 
 const ON_CHOICES: [string, string][] = [["", "Whole shield"], ["field", "Field only"], ["division", "Division only"], ["counter", "Counterchanged"]];
 
@@ -517,7 +557,7 @@ export class ArmsModal extends Modal {
 	private drawLive() {
 		const st = emblemStyle();
 		const coa = normalizeCoa(this.coa) ?? { t1: "argent" };
-		this.preview.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderCoa(coa, { gradient: st.gradient, palette: st.palette, border: st.border }));
+		this.preview.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(renderCoa(coa, renderOf(st)));
 		this.placeHandles();
 	}
 
@@ -652,6 +692,7 @@ export class ArmsModal extends Modal {
 		if (coa.division) tab({ kind: "division" }, nameLabel(coa.division.division), armsUrl({ t1: coa.t1, shield, division: coa.division }, false));
 		(coa.ordinaries ?? []).forEach((o, i) => tab({ kind: "ordinary", i }, nameLabel(o.ordinary), armsUrl({ t1: "argent", shield, ordinaries: [{ ...o, t: o.t }] }, false)));
 		(coa.charges ?? []).forEach((c, i) => tab({ kind: "charge", i }, nameLabel(c.charge), armsUrl({ t1: "argent", shield, charges: [{ ...c, p: "e", size: 1.4 }] }, false)));
+		tab({ kind: "finish" }, "Finish", armsUrl({ t1: coa.t1, shield }, true));
 		const add = el("div", { cls: "uv-forge-add uv-tp-grid is-pics" }, s);
 		const addBtn = (label: string, ic: string, run: () => void) => {
 			panelTile(add, { icon: ic, label, cls: "uv-forge-add-btn", run });
@@ -689,6 +730,12 @@ export class ArmsModal extends Modal {
 			sub("Line");
 			tiles(p, Object.keys(lines.data).map((ln) => ({ value: ln, label: nameLabel(ln), picture: () => armsUrl({ ...base, ...(base.division ? { division: { ...base.division, line: ln } } : {}), ...(base.ordinaries ? { ordinaries: base.ordinaries.map((o) => ({ ...o, line: ln })) } : {}) }, false) })), current ?? "straight", (v) => this.change(() => apply(v)), "is-small");
 		};
+		if (l.kind === "finish") {
+			head("Finish");
+			el("div", { cls: "uv-forge-hint", text: "How every shield and flag is lit and edged. Kept in the settings; exported pictures keep the standard finish." }, p);
+			finishPanel(this.plugin, p, coa, () => this.draw());
+			return;
+		}
 		if (l.kind === "shield") {
 			head(this.target.kind === "flag" ? "Shape" : "Shield");
 			const shapes = this.target.kind === "flag" ? FLAG_SHAPES : Object.keys(shields.data).filter((s) => s !== "no");
@@ -781,6 +828,32 @@ export class ArmsModal extends Modal {
 				chips(p, ON_CHOICES, c.divided ?? "", (v) => this.change(() => (c.divided = (v || undefined) as Charge["divided"])));
 			}
 		}
+	}
+}
+
+/** The finish alone, in a window of its own (the "Heraldry finish" tool), with a sample shield and flag. */
+export class FinishModal extends Modal {
+	constructor(private plugin: UniverseViewPlugin) {
+		super(plugin.app);
+	}
+
+	onOpen() {
+		this.titleEl.setText("Heraldry finish");
+		this.modalEl.addClass("universeview-scope", "uv-forge-modal");
+		this.draw();
+	}
+
+	private draw() {
+		this.contentEl.empty();
+		const box = el("div", { cls: "uv-finish-sample" }, this.contentEl);
+		const sample: Coa = { t1: "azure", shield: "heater", ordinaries: [{ ordinary: "fess", t: "or" }], charges: [{ charge: "roundel", t: "gules", p: "e", size: 1 }] };
+		drawArms(box, { coa: normalizeCoa(sample) ?? { t1: "azure" } }, { width: 110 });
+		drawArms(box, { coa: { t1: "gules", shield: "flag", ordinaries: [{ ordinary: "pale", t: "argent" }] } }, { width: 130, height: 110 });
+		finishPanel(this.plugin, this.contentEl, sample, () => this.draw());
+	}
+
+	onClose() {
+		this.contentEl.empty();
 	}
 }
 
@@ -908,6 +981,8 @@ export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 }
 /** Which Heraldry tab was last open (for the session). */
 let heraldryTab: EmblemKind = "arms";
+/** Opens the Heraldry page on its Coats of arms or Flags tab next time it draws. */
+export const showHeraldryTab = (k: EmblemKind) => void (heraldryTab = k);
 
 /**
  * The Heraldry page: coats of arms and flags on one page, a tab for each module that is on (each module
@@ -929,6 +1004,10 @@ export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
 			});
 		}
 	}
+	// The finish (light, outline) is one click away from the page that shows every shield.
+	const finish = el("button", { cls: "clickable-icon uv-heraldry-finish", attr: { "aria-label": "Heraldry finish: light and outline", title: "Heraldry finish: light and outline" } }, host);
+	setIcon(finish, "sun");
+	finish.addEventListener("click", () => new FinishModal(p).open());
 	const page = el("div", { cls: "uv-heraldry-page" }, host);
 	if (heraldryTab === "flag") renderFlagsGallery(p, page);
 	else renderArmsGallery(p, page);

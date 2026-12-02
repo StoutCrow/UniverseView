@@ -45,6 +45,9 @@ import { styleTerritories } from "./ui/territorystyle";
 import { statusBar } from "./ui/statusbar";
 import { CauseChainModal } from "./ui/causes";
 import { WorldSettingsModal } from "./ui/WorldSettings";
+import { FinishModal, coaOf, creditLine, showHeraldryTab } from "./ui/arms";
+import { exportAll } from "./ui/armsexport";
+import type { Coa } from "./armoria/types";
 import { HOVER_SOURCE, TYPE_ICONS, addShortcutMenus, addSubmenu, clickNotice } from "./render/common";
 import { WORLD_MAP } from "./render/map";
 import { TimelineView, VIEW_TIMELINE } from "./views/TimelineView";
@@ -2294,9 +2297,41 @@ export default class UniverseViewPlugin extends Plugin {
 			name: "Coats of arms and flags",
 			icon: "shield",
 			checkCallback: (checking) => {
-				if (!this.moduleOn("arms") && !this.moduleOn("flags")) return false;
-				if (!checking) void this.activateView("heraldry");
+				if (!checking) {
+					// Optional modules start off: opening the forge switches coats of arms and flags on rather than doing nothing.
+					const off = !this.moduleOn("arms") && !this.moduleOn("flags");
+					void (async () => {
+						if (off) {
+							await this.setModule("arms", true);
+							await this.setModule("flags", true);
+							new Notice("Coats of arms and flags are on now. Switch them off in Settings → Modules.");
+						}
+						await this.activateView("heraldry");
+					})();
+				}
 				return true;
+			},
+		});
+		this.addCommand({ id: "open-flags", name: "Realm flags", icon: "flag", callback: () => {
+			showHeraldryTab("flag");
+			this.runAction("open-heraldry");
+		} });
+		this.addCommand({ id: "open-house-arms", name: "House arms", icon: "shield", callback: () => {
+			showHeraldryTab("arms");
+			this.runAction("open-heraldry");
+		} });
+		this.addCommand({ id: "heraldry-finish", name: "Heraldry finish (light and outline)", icon: "sun", callback: () => new FinishModal(this).open() });
+		this.addCommand({
+			id: "export-emblems",
+			name: "Export all coats of arms and flags",
+			icon: "download",
+			callback: () => {
+				const rows = this.index.all("culture").flatMap((e) => [{ e, coa: coaOf(this, e), kind: "arms" as const }, { e, coa: coaOf(this, e, "flag"), kind: "flag" as const }]).filter((r) => r.coa);
+				if (!rows.length) return void new Notice("No coats of arms or flags to export yet.");
+				for (const kind of ["arms", "flag"] as const) {
+					const list = rows.filter((r) => r.kind === kind).map((r) => ({ e: r.e, coa: r.coa as Coa }));
+					if (list.length) void exportAll(this, list, kind, "svg", creditLine);
+				}
 			},
 		});
 		// ---- Views and exports ----

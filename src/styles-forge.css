@@ -98,3 +98,5 @@ button.uv-forge-swap img { width: 40px; height: 40px; }
 
 /* The Heraldry page: a tab for coats of arms and one for flags (each module that is on). */
 .uv-heraldry-tabs { margin-bottom: var(--size-4-3); }
+.uv-heraldry-finish { float: right; }
+.uv-finish-sample { display: flex; gap: var(--size-4-4); align-items: center; justify-content: center; padding-bottom: var(--size-4-3); }

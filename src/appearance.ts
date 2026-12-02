@@ -409,7 +409,7 @@ export function surfaceOf(s: UniverseViewSettings): { tactile: boolean; off: Tac
 export function applyAppearance(s: UniverseViewSettings) {
 	// Parchment was folded into Manuscript.
 	if ((s.theme as string) === "parchment") s.theme = "manuscript";
-	setEmblemTheme(s.theme);
+	setEmblemTheme(s.theme, s.emblemRender);
 	const body = mainBody();
 	for (const c of Array.from(body.classList)) if (c.startsWith("universeview-theme-") || c.startsWith("universeview-motion-")) body.classList.remove(c);
 	body.classList.add(`universeview-theme-${s.theme}`, `universeview-motion-${s.motion}`);

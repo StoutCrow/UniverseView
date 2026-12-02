@@ -36,16 +36,20 @@ export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time"
 		{ id: "name-ideas", name: "Name ideas", icon: "pencil", group: "make" },
 		{ id: "how-related", name: "How are two people related?", icon: "users", group: "ask", views: [FAMILY] },
 		{ id: "who-knows", name: "Who knows what", icon: "eye", group: "ask" },
+		{ id: "open-house-arms", name: "House arms", icon: "shield", group: "ask", module: "heraldry" },
 		{ id: "find-duplicates", name: "Find duplicates", icon: "copy", group: "check" },
 	],
 	groups: [
 		{ id: "new-culture", name: "New society", icon: "crown", group: "make" },
 		{ id: "open-heraldry", name: "Coats of arms and flags", icon: "shield", group: "make", module: "heraldry" },
+		{ id: "heraldry-finish", name: "Heraldry finish (light and outline)", icon: "sun", group: "make", module: "heraldry" },
 		{ id: "succession", name: "Line of succession", icon: "crown", group: "ask" },
+		{ id: "export-emblems", name: "Export all arms and flags", icon: "download", group: "share", module: "heraldry" },
 	],
 	places: [
 		{ id: "new-place", name: "New place", icon: "map-pin-plus", group: "make" },
 		{ id: "new-map", name: "New map", icon: "map", group: "make" },
+		{ id: "open-flags", name: "Realm flags", icon: "flag", group: "make", module: "heraldry" },
 		{ id: "land-palette", name: "Land palette", icon: "palette", group: "make", module: MAP, views: [MAP] },
 		{ id: "check-borders", name: "Check borders", icon: "shield-check", group: "check", module: MAP, views: [MAP] },
 	],
@@ -88,7 +92,8 @@ export const SETTINGS_FOR: Record<keyof typeof TYPE_TOOLS, string> = { home: "ap
 
 /** A type's tools whose module is on; those made for `viewType` first, the rest in list order. */
 export function toolsFor(section: string, isOn: (module: string) => boolean, viewType?: string): ToolEntry[] {
-	const on = (m: string) => (m === "heraldry" ? isOn("arms") || isOn("flags") : isOn(m));
+	// Heraldry is always listed: opening it switches its optional modules on.
+	const on = (m: string) => (m === "heraldry" ? true : isOn(m));
 	const list = (TYPE_TOOLS[section as keyof typeof TYPE_TOOLS] ?? []).filter((t) => !t.module || on(t.module));
 	if (!viewType) return list;
 	return [...list.filter((t) => t.views?.includes(viewType)), ...list.filter((t) => !t.views?.includes(viewType))];
