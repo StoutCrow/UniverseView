@@ -98,9 +98,12 @@ const settingsGroup = (gid: string) => (host: HTMLElement, hub: HubView) => {
 		page.toggleClass("uv-settings-off", !!q);
 		if (q && !hub.settingsSearch(q, hits)) el("p", { cls: "uv-hub-lead", text: `No setting matches “${q}”.` }, hits);
 	};
+	// Each search builds the settings afresh, so it waits for a pause in the typing.
+	const later = debounce(sync, 200, true);
 	box.addEventListener("input", () => {
 		settingsQuery = box.value;
-		sync();
+		if (settingsQuery.trim()) later();
+		else sync();
 	});
 	box.addEventListener("keydown", (evt) => {
 		if (evt.key === "Escape" && box.value) {

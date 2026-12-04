@@ -258,7 +258,8 @@ export abstract class UniverseViewBase extends ItemView {
 		const t = this.getViewType();
 		if (/map|realm|orgchart|houses/.test(t)) return "maps";
 		if (/timeline|calendar|lineage/.test(t)) return "time";
-		if (/table|explorer|overview|family|network/.test(t)) return "notes";
+		if (/family/.test(t)) return "views";
+		if (/table|explorer|overview|network/.test(t)) return "notes";
 		return "appearance";
 	}
 

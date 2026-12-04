@@ -201,20 +201,15 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		let items: SettingDefinition[] | undefined;
 		let last: Entry | undefined;
 		const text = rowText;
-		let fold: string | undefined;
+		// No folding here: a row that isn't visible is left out of Obsidian's settings search, so every section stays open in its window (the dashboard folds its own).
 		// The Common page repeats rows found elsewhere, so Obsidian's search lists only the originals.
 		let repeated = false;
 		const section = (heading: string, help?: string) => {
 			items = [];
 			last = undefined;
 			repeated = heading === "Common";
-			fold = FOLD_SECTIONS.includes(heading) ? heading : undefined;
 			const buttons: NonNullable<SettingDefinitionGroup["extraButtons"]> = [];
 			if (help) buttons.push((b) => b.setIcon("info").setTooltip(help));
-			if (fold) {
-				const name = fold;
-				buttons.push((b) => b.setIcon(this.open.has(name) ? "chevron-down" : "chevron-right").setTooltip(this.open.has(name) ? "Fold up" : "Open").onClick(() => this.toggleFold(name)));
-			}
 			sections.push({
 				heading,
 				group: { type: "group", heading: heading || undefined, cls: "universeview-settings", items, extraButtons: buttons.length ? buttons : undefined },
@@ -235,9 +230,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			const i = entries.length;
 			last = { el: child, extras: [] };
 			entries.push(last);
-			const foldName = fold;
 			items!.push({
-				visible: foldName ? () => this.open.has(foldName) : undefined,
 				name: text(row?.querySelector(".setting-item-name")),
 				desc: text(row?.querySelector(".setting-item-description")) || undefined,
 				searchable: !!row && !repeated,
@@ -396,10 +389,18 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		}
 	}
 
+	/** Set while a search builds the rows, so the theme cards (which can't match anything) are left out. */
+	private searching = false;
+
 	/** The settings that answer a search, drawn into the dashboard under a muted "page · section" line each; returns how many. */
 	searchPage(query: string, host: HTMLElement): number {
 		const box = el("div", { cls: "universeview-settings" }, host);
-		this.build(box, false);
+		this.searching = true;
+		try {
+			this.build(box, false);
+		} finally {
+			this.searching = false;
+		}
 		let heading = "";
 		let page = PAGES[0];
 		let keep = false;
@@ -1210,7 +1211,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				})()).open();
 			},
 		};
-		renderThemeCards(containerEl, s.activeSaved ? "" : s.theme, (id) => void (async () => {
+		if (!this.searching) renderThemeCards(containerEl, s.activeSaved ? "" : s.theme, (id) => void (async () => {
 			s.theme = id;
 			const cleared = adoptTheme(s);
 			await save();

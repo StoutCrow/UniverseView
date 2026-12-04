@@ -50,6 +50,7 @@ export const fr: Partial<Record<TextKey, string>> = {
 	"hub.files": "Panneau des fichiers",
 	"hub.files.desc": "L'arborescence dans la barre latérale d'Obsidian, à côté de Fichiers.",
 	"hub.set-modules": "Modules",
+	"hub.set-common": "Courants",
 	"hub.set-look": "Apparence et cartes",
 	"hub.set-notes": "Notes et familles",
 	"hub.set-time": "Temps et calendriers",

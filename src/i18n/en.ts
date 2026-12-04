@@ -278,6 +278,7 @@ export const en = {
 	"hub.files": "Files panel",
 	"hub.files.desc": "The file tree in Obsidian's sidebar, beside Obsidian's own file list.",
 	"hub.set-modules": "Modules",
+	"hub.set-common": "Common",
 	"hub.set-look": "Look & cards",
 	"hub.set-notes": "Notes & families",
 	"hub.set-time": "Time & calendars",
