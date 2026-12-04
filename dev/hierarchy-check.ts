@@ -16,7 +16,7 @@ import { EntityIndex } from "../src/index/EntityIndex";
 import { CalendarRegistry } from "../src/dates/calendars";
 import { isHouse as isHouseOf } from "../src/render/houses";
 import { DEFAULT_SETTINGS } from "../src/settings";
-import { DEFAULT_REGION_WORDS, chainOf, realmTree, tierWords, tierWordsWith, type RealmTree } from "../src/index/realms";
+import { DEFAULT_REGION_WORDS, chainOf, realmTree, tierWords, tierWordsWith, underConflicts, type RealmTree } from "../src/index/realms";
 import { PLACE_ORDER } from "../src/index/placepath";
 import * as old from "./hierarchy-old";
 import type { Entity } from "../src/types";
@@ -116,7 +116,7 @@ function settingsOf(dir: string): any {
 	return { ...structuredClone(DEFAULT_SETTINGS), ...saved };
 }
 
-function checkVault(dir: string, out: string[]): { lands: number; changed: number; buckets: Record<string, number> } {
+function checkVault(dir: string, out: string[]): { lands: number; changed: number; buckets: Record<string, number>; dated: number; conflicts: number } {
 	const app = loadVault(dir);
 	const settings = settingsOf(dir);
 	const calendars = new CalendarRegistry(settings.calendars, settings.defaultCalendar);
@@ -137,8 +137,20 @@ function checkVault(dir: string, out: string[]): { lands: number; changed: numbe
 		buckets[bucket] = (buckets[bucket] ?? 0) + 1;
 		rows.push(`  ${name(key)}: ${name(was)} -> ${name(n.under)}   [${n.source ?? "none"}; ${bucket}]`);
 	}
-	out.push(`## ${dir}`, `${now.nodes.size} lands; ${rows.length} change parent.`, ...Object.entries(buckets).map(([b, c]) => `  ${c} ${b}`), "", ...rows.sort(), "");
-	return { lands: now.nodes.size, changed: rows.length, buckets };
+	// On the time slider: the day before and the day of every transfer, each land listed once (at its first difference).
+	const days = [...new Set(index.all().filter((e) => e.transfers?.length && e.start).map((e) => e.start!.start))].sort((a, b) => a - b);
+	const dated = new Map<string, string>();
+	for (const d of days.flatMap((x) => [x - 1, x])) {
+		const a = old.realmTree(index, isHouse, d, words, regions);
+		const b = realmTree(index, isHouse, d, words, regions);
+		for (const [key, n] of b.nodes) {
+			const was = a.nodes.get(key)?.under;
+			if (was !== n.under && !dated.has(key)) dated.set(key, `  ${name(key)} on day ${d}: ${name(was)} -> ${name(n.under)}   [${n.source ?? "none"}]`);
+		}
+	}
+	const conflicts = underConflicts(now);
+	out.push(`## ${dir}`, `${now.nodes.size} lands; ${rows.length} change parent with no date; ${dated.size} differ on the time slider; ${conflicts.length} conflicts.`, ...Object.entries(buckets).map(([b, c]) => `  ${c} ${b}`), "", ...rows.sort(), "", "On the time slider:", ...[...dated.values()].sort(), "", "Conflicts:", ...conflicts.map((c) => `  ${name(c.key)}: ${name(c.under)} (${c.source}) / ${name(c.other)} (${c.otherSource})`).sort(), "");
+	return { lands: now.nodes.size, changed: rows.length, buckets, dated: dated.size, conflicts: conflicts.length };
 }
 
 /** The rank table: every word whose tier, region level or place order changed, and every pair the place chain now judges differently. */
@@ -176,7 +188,7 @@ for (const v of vaults) {
 		continue;
 	}
 	const r = checkVault(v, out);
-	summary.push(`  ${v}: ${r.changed} of ${r.lands} lands change parent (${Object.entries(r.buckets).map(([b, c]) => `${c} ${b}`).join(", ") || "none"})`);
+	summary.push(`  ${v}: ${r.changed} of ${r.lands} lands change parent with no date (${Object.entries(r.buckets).map(([b, c]) => `${c} ${b}`).join(", ") || "none"}); ${r.dated} differ on the time slider; ${r.conflicts} conflicts`);
 }
 summary.push(`  rank table: ${rankChanges(out)} words changed`);
 fs.writeFileSync(outFile, [...summary, "", ...out].join("\n"));
