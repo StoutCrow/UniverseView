@@ -1,0 +1,716 @@
+import { ROW_INFO } from "../../index/membership";
+import * as L from "leaflet";
+import { Notice } from "obsidian";
+import { ROUGHNESS, cornerDistance, holdRadius, roughenRing } from "../../index/rough";
+import type { Entity, Territory } from "../../types";
+import { placeCategories } from "../../settings";
+import { styleKeyOf } from "../../index/placekinds";
+import { motionMs } from "../../appearance";
+import { bindHover, el, entityColor, glyph, openEntity, resourceUrl, showEntityMenu, warningItem } from "../common";
+import { shownAs, visibleTiers } from "../tiers";
+import { chainOf, tierLabel } from "../../index/realms";
+import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/territorystyle";
+import { boxOf, gridIn, inRing, labelSpot, shapeHash, unionOutline, type P2 } from "../../index/geometry";
+import { groupKind } from "../houses";
+import { nameAt } from "../../index/renames";
+import { areaDatesSheet, bordersFromSheet, newLandSheet } from "../../ui/territoryactions";
+import { toolSheet } from "../../ui/toolsheet";
+import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
+import { foldState } from "../../ui/foldstate";
+import { realmStats, statValue } from "../../index/realmstats";
+import type { MapRenderer } from "./renderer";
+
+/** Lands with no house, culture or faith in the current map mode. */
+const NO_GROUP = "#9a958c";
+
+/** Area-weighted centre of a polygon (falls back to the average of its points). */
+function polygonCentroid(pts: L.LatLng[]): L.LatLng {
+	let a = 0;
+	let cx = 0;
+	let cy = 0;
+	for (let i = 0; i < pts.length; i++) {
+		const p = pts[i];
+		const q = pts[(i + 1) % pts.length];
+		const f = p.lng * q.lat - q.lng * p.lat;
+		a += f;
+		cx += (p.lng + q.lng) * f;
+		cy += (p.lat + q.lat) * f;
+	}
+	if (Math.abs(a) < 1e-9) {
+		const n = pts.length || 1;
+		return L.latLng(pts.reduce((s, p) => s + p.lat, 0) / n, pts.reduce((s, p) => s + p.lng, 0) / n);
+	}
+	return L.latLng(cy / (3 * a), cx / (3 * a));
+}
+
+// ---- Territories ------------------------------------------------------------------------------
+
+/** This map's areas of a note, numbered the way saveTerritory counts them. */
+export function areasHere(mr: MapRenderer, e: Entity, what: "territory" | "route" = "territory"): { t: Territory; n: number }[] {
+	const key = mr.isImageMap ? mr.options.map : "world";
+	const out: { t: Territory; n: number }[] = [];
+	let n = 0;
+	for (const t of what === "territory" ? e.territories : e.routes) {
+		if (t.map !== key && t.map !== "*") continue;
+		const index = n++;
+		if (t.map === "*") {
+			// Areas that don't name a map: on the world map only if they look like lat/lng;
+			// on an image map only for notes that aren't pinned to a different map.
+			const latLngLike = t.points.every(([a, b]) => Math.abs(a) <= 90 && Math.abs(b) <= 180);
+			if (mr.isImageMap ? e.map && e.map.key !== mr.options.map : !latLngLike || e.map) continue;
+		}
+		out.push({ t, n: index });
+	}
+	return out;
+}
+
+export function drawTerritories(mr: MapRenderer) {
+	const layer = mr.territoryLayer;
+	if (!mr.map || !layer) return;
+	layer.clearLayers();
+	mr.drawnAreas = [];
+	if (!mr.options.showTerritories) return;
+	mr.categories = placeCategories(mr.plugin.settings.mapCategories);
+	const idx = mr.plugin.index;
+	const at = mr.options.at;
+	const tree = mr.tiersOn ? mr.plugin.realms(at) : undefined;
+	mr.realmTree = tree;
+	mr.areaPolys = [];
+	mr.drawVersion++;
+	mr.coverCache.clear();
+	mr.shadeValues.clear();
+	mr.shadeRange = undefined;
+	mr.root.querySelector(".uv-shade-legend")?.remove();
+	// The last drawing's clip shapes go with it, or they pile up with every redraw.
+	mr.mapEl.querySelectorAll("#uv-terr-defs clipPath").forEach((c) => c.remove());
+	mr.tierBounds.clear();
+	mr.ownLand.clear();
+	for (const m of mr.tierLabels.values()) m.marker.remove();
+	mr.tierLabels.clear();
+	// Geography underneath, then realms from the greatest down, so smaller lands sit on top.
+	const anyTree = tree ?? mr.plugin.realms(at);
+	const order = (x: Entity) => {
+		const nd = anyTree.nodes.get(x.key);
+		return (nd?.nature === "region" ? 0 : 10) + (nd && nd.rank < 9 ? nd.rank : 8);
+	};
+	const lands = idx.all().filter((x) => x.territories.length).sort((a, b) => order(a) - order(b));
+	// Roughen borders: long straight edges get a hand-drawn wobble, shown only (edges under minLen stay as stored).
+	const rough = ROUGHNESS[mr.plugin.settings.roughBorders ?? "off"] ?? 0;
+	const roughLen = (mr.isImageMap && mr.imageWidth ? Math.max(mr.imageWidth, mr.imageHeight) : 360) * 0.006;
+	const plain = mr.mode !== "none";
+	// Every corner of every land about to be drawn: the wobble holds still near them, so borders two lands share agree.
+	let near: ReturnType<typeof cornerDistance> | undefined;
+	if (rough > 0 && !plain) {
+		const rings: P2[][] = [];
+		for (const e of lands) {
+			if (mr.options.folder && !e.path.startsWith(mr.options.folder + "/")) continue;
+			if (at !== undefined && !idx.existsAt(e, at)) continue;
+			if (!mr.seen(e.key)) continue;
+			for (const { t } of mr.areasHere(e)) if (mr.shapeNow(t)) rings.push(t.points);
+		}
+		near = cornerDistance(rings, holdRadius(roughLen));
+	}
+	for (const e of lands) {
+		if (mr.options.folder && !e.path.startsWith(mr.options.folder + "/")) continue;
+		if (at !== undefined && !idx.existsAt(e, at)) continue;
+		if (!mr.seen(e.key)) continue;
+		const color = entityColor(mr.plugin, e);
+		const chain = tree?.nodes.has(e.key) ? chainOf(tree, e.key) : [e.key];
+		// The title this area shows as right now (its realm, when zoomed out).
+		const shown = () => (mr.tiers && shownAs(chain, mr.tiers)) || e.key;
+		for (const { t, n } of mr.areasHere(e)) {
+			if (!mr.shapeNow(t)) continue;
+			mr.drawnAreas.push({ key: e.key, n, points: t.points });
+			const shownPts = roughenRing(t.points, rough, roughLen, near);
+			const latlngs = (plain ? t.points : shownPts).map((p) => mr.pointToLatLng(p));
+			const poly = L.polygon(latlngs, { className: "universeview-territory", weight: 2, fillOpacity: 0.18, smoothFactor: 1.5 }).addTo(layer);
+			const path = poly.getElement() as HTMLElement | undefined;
+			path?.style.setProperty("--terr-color", color);
+			// Its tier's look (Maps & realms → Territory styles).
+			const nodeHere = anyTree.nodes.get(e.key);
+			const tierCls = tierClass(nodeHere?.rank, nodeHere?.nature);
+			path?.addClass(...tierCls.split(" "));
+			if (path) bindHover(mr.plugin, path, shown, mr.root);
+			// The polished look: an inner band of colour, a double line, or a texture, over the fill and clipped to it.
+			const look = styleFor(mr.plugin, tierNumber(nodeHere?.rank, nodeHere?.nature));
+			let overlay: L.Polygon | undefined;
+			const svgEl = path ? (path as unknown as SVGElement).ownerSVGElement : null;
+			// Made when this area or any realm it can show as has a look (shown whole, a county wears its kingdom's texture).
+			const anyOf = (has: (l: ReturnType<typeof styleFor>) => boolean) => has(look) || chain.some((k) => {
+				const nd = anyTree.nodes.get(k);
+				return has(styleFor(mr.plugin, tierNumber(nd?.rank, nd?.nature)));
+			});
+			// A texture: its own shape over the fill, in the land's colour (no clip needed: it's a fill).
+			let texture: L.Polygon | undefined;
+			if (path && svgEl && anyOf((l) => !!l.pattern && l.pattern !== "flat")) {
+				ensureTerritoryDefs(svgEl);
+				texture = L.polygon(latlngs, { className: `uv-terr-texture uv-pat-${look.pattern ?? "flat"} ${tierCls}`, interactive: false, smoothFactor: 1.5 }).addTo(layer);
+				(texture.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
+			}
+			if (path && svgEl && anyOf((l) => l.edge === "band" || l.edge === "double")) {
+				const n2 = ++mr.terrSeq;
+				path.id = `uv-terr-${n2}`;
+				ensureTerritoryDefs(svgEl);
+				overlay = L.polygon(latlngs, { className: `uv-terr-overlay uv-edge-${look.edge ?? "plain"} ${tierCls}`, interactive: false, smoothFactor: 1.5 }).addTo(layer);
+				const oe = overlay.getElement() as SVGElement | undefined;
+				if (oe) {
+					const clip = createSvg("clipPath");
+					clip.id = `uv-clip-${n2}`;
+					const use = createSvg("use");
+					use.setAttribute("href", `#uv-terr-${n2}`);
+					clip.appendChild(use);
+					svgEl.querySelector("#uv-terr-defs")?.appendChild(clip);
+					oe.setAttribute("clip-path", `url(#uv-clip-${n2})`);
+					oe.style.setProperty("--terr-color", color);
+				}
+			}
+			mr.areaPolys.push({ owner: e.key, poly, chain, color, points: t.points, shown: shownPts, overlay, texture });
+			mr.ownLand.add(e.key);
+			const b = poly.getBounds();
+			for (const k of chain) {
+				const cur = mr.tierBounds.get(k);
+				mr.tierBounds.set(k, cur ? cur.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()));
+			}
+			poly.on("click", (evt: L.LeafletMouseEvent) => {
+				if (mr.mode !== "none" || mr.root.hasClass("is-placing")) return;
+				L.DomEvent.stop(evt);
+				const key = shown();
+				const mod = evt.originalEvent.ctrlKey || evt.originalEvent.metaKey;
+				const tiersNow = mr.tiers;
+				// A split realm's border: show that realm whole again.
+				if (tiersNow && !shownAs(chain, tiersNow) && mr.tiersOn) return mr.showWhole(e.key);
+				// Shift-click goes up a tier: the realm above shows whole again.
+				if (evt.originalEvent.shiftKey && mr.realmTree?.nodes.get(key)?.under) return mr.showWhole(mr.realmTree.nodes.get(key)!.under!);
+				// Ctrl/Cmd-click opens the note; a click picks the realm as it shows now (a kingdom
+				// when zoomed out); a double-click splits it into its duchies.
+				if (mod) openEntity(mr.plugin, key, evt.originalEvent);
+				else {
+				// The area itself was clicked (a vassal's, when its realm shows whole): that's what Delete removes.
+				mr.clickedArea = { key: e.key, n };
+				mr.selectRealm(key);
+				// Straight to the editing panel: for the realm as it shows (when it has land of its
+				// own here), else the area that was clicked.
+				const realm = key !== e.key ? mr.plugin.index.get(key) : undefined;
+				const own = realm ? mr.areasHere(realm).find((a) => mr.shapeNow(a.t)) : undefined;
+				if (realm && own) mr.openTerritoryEditor(realm, own.n);
+				else mr.openTerritoryEditor(e, n);
+			}
+			});
+			poly.on("dblclick", (evt: L.LeafletMouseEvent) => {
+				if (mr.mode !== "none" || mr.root.hasClass("is-placing")) return;
+				L.DomEvent.stop(evt);
+				const key = shown();
+				if (mr.canSplit(key)) mr.drillTo(key);
+				else openEntity(mr.plugin, key, evt.originalEvent);
+			});
+			poly.on("contextmenu", (evt: L.LeafletMouseEvent) => {
+				if (mr.mode !== "none") return;
+				L.DomEvent.stop(evt);
+				// Every title above this area, to see it merged back into one.
+				const above = mr.tiersOn ? chain.slice(0, -1).reverse().filter((k) => mr.plugin.index.get(k) && mr.tierBounds.has(k)) : [];
+				showEntityMenu(mr.plugin, e.key, evt.originalEvent, {
+					// Every territory tool lives in one editor bar, rather than a long menu.
+					top: (menu) => menu.addItem((it) => it.setTitle("Edit territory…").setIcon("pencil-ruler").onClick(() => mr.openTerritoryEditor(e, n))),
+					extra: above.length
+						? (menu) => {
+								for (const k of above) menu.addItem((it) => it.setTitle(`Show ${mr.plugin.index.get(k)!.name} whole`).setIcon("crown").onClick(() => mr.showWhole(k)));
+							}
+						: undefined,
+					// Straight off the map; Undo puts it back. Far from Edit, so it's never hit by mistake.
+					danger: (menu) => warningItem(menu, "Delete this area", "trash-2", () => void mr.plugin.deleteArea(e.key, mr.options.map, n)),
+				});
+			});
+			const label = el("div", { cls: "universeview-territory-label" + (nodeHere?.nature === "region" ? " is-region" : "") });
+			label.style.setProperty("--terr-color", color);
+			// A place's own area carries its icon (or sigil) and event count, in place of a pin.
+			if (e.type === "place") {
+				const logo = resourceUrl(mr.plugin, e.logo);
+				const iconName = e.icon ?? mr.categories.get(styleKeyOf(e.category, e.tags) ?? "")?.icon;
+				if (logo) el("img", { cls: "universeview-territory-icon", attr: { src: logo, alt: "" } }, label);
+				else if (iconName) {
+					const g = el("span", { cls: "universeview-territory-icon" }, label);
+					if (!glyph(g, iconName)) g.remove();
+				}
+			}
+			el("span", { cls: "universeview-territory-name", text: nameAt(e, mr.options.at) }, label);
+			const count = e.type === "place" ? (mr.plugin.index.events(e.key) ?? []).length : 0;
+			if (count) el("span", { cls: "universeview-territory-count", text: String(count) }, label);
+			const center = polygonCentroid(latlngs);
+			const m = L.marker(center, { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false });
+			m.addTo(layer);
+			(poly as L.Polygon & { _label?: HTMLElement })._label = label;
+			const entry = mr.areaPolys[mr.areaPolys.length - 1];
+			if (entry?.poly === poly) entry.labelMarker = m;
+		}
+	}
+	mr.placeAreaLabels();
+	// A title with no area of its own (a realm made of its duchies) gets one label for all of them.
+	if (tree) {
+		for (const [k, b] of mr.tierBounds) {
+			if (mr.ownLand.has(k)) continue;
+			const e = idx.get(k);
+			if (!e) continue;
+			const label = el("div", { cls: "universeview-territory-label is-realm" });
+			label.style.setProperty("--terr-color", entityColor(mr.plugin, e));
+			el("span", { cls: "universeview-territory-name", text: nameAt(e, mr.options.at) }, label);
+			// The middle of all its lands, unless that falls in the sea between them: then the roomiest spot in one.
+			const parts = mr.areaPolys.filter((x) => x.chain.includes(k));
+			const mid = mr.fromLatLng(b.getCenter());
+			let at = b.getCenter();
+			if (parts.length && !parts.some((x) => inRing(mid, x.points))) {
+				const best = parts.map((x) => x.spot ?? labelSpot(x.points as P2[])).sort((x, y) => y.room - x.room)[0];
+				if (best) at = mr.pointToLatLng(best.p);
+			}
+			const marker = L.marker(at, { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false }).addTo(layer);
+			mr.tierLabels.set(k, { marker, el: label });
+		}
+	}
+	mr.applyTiers();
+	mr.sizeTerritoryLabels();
+	mr.prepareRealmShapes();
+}
+
+/** How big a title's land is on screen, in pixels across. */
+export function screenSize(mr: MapRenderer, key: string): number {
+	const b = mr.tierBounds.get(key);
+	if (!b || !mr.map) return 0;
+	const ne = mr.map.latLngToContainerPoint(b.getNorthEast());
+	const sw = mr.map.latLngToContainerPoint(b.getSouthWest());
+	return Math.sqrt(Math.abs(ne.x - sw.x) * Math.abs(ne.y - sw.y));
+}
+
+/**
+ * A title's size for the tiers: on screen, or (with one level held from the map's Tier menu) big
+ * enough to split when it's above that level and small enough to stay whole at it or below.
+ */
+export function tierSize(mr: MapRenderer, key: string): number {
+	const level = mr.options.tierLevel;
+	if (!level) return mr.screenSize(key);
+	const rank = mr.realmTree?.nodes.get(key)?.rank ?? 9;
+	return Math.round(rank) < level ? Infinity : 0;
+}
+
+/** Whether a title shown whole would split into vassals with land of their own. */
+export function canSplit(mr: MapRenderer, key: string): boolean {
+	return !!mr.tiers?.whole.has(key) && !!mr.realmTree?.nodes.get(key)?.children.some((c) => mr.tierBounds.has(c));
+}
+
+/** Zooms out until a title shows as one block again (merged from its duchies), centred on it. */
+export function showWhole(mr: MapRenderer, key: string) {
+	const b = mr.tierBounds.get(key);
+	const map = mr.map;
+	if (!b || !map) return;
+	const split = mr.plugin.settings.tierSplitPx || 420;
+	const fit = map.getBoundsZoom(b);
+	// How big it would be at that zoom, then step out until it's comfortably under the split size.
+	const ne = map.project(b.getNorthEast(), fit);
+	const sw = map.project(b.getSouthWest(), fit);
+	const across = Math.sqrt(Math.abs(ne.x - sw.x) * Math.abs(ne.y - sw.y)) || 1;
+	const zoom = Math.max(map.getMinZoom(), fit + Math.log2((split * 0.75) / across));
+	const duration = motionMs(mr.plugin.settings, 600) / 1000;
+	map.flyTo(b.getCenter(), zoom, { duration: duration || 0.01, animate: duration > 0 });
+}
+
+/** Zooms in on a title far enough for it to split into its vassals. */
+export function drillTo(mr: MapRenderer, key: string) {
+	const b = mr.tierBounds.get(key);
+	if (!b || !mr.map) return;
+	const duration = motionMs(mr.plugin.settings, 600) / 1000;
+	mr.map.flyToBounds(b.pad(0.08), { duration: duration || 0.01, animate: duration > 0 });
+}
+
+/**
+ * The territory editor: a bar along the bottom of the map for one area, with every tool as a
+ * button (reshape, dates, new borders from a date, paint and fill more, split, a new land inside,
+ * grow to the neighbours, erase, delete). It stays while you work; a tool's own banner shows at
+ * the top as it runs. Close it with ✕ or Escape.
+ */
+export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number) {
+	mr.root.querySelector(".uv-terr-editor")?.remove();
+	const area = mr.areasHere(e).find((a) => a.n === n);
+	const all = mr.areasHere(e).length;
+	const bar = toolPanel(mr.root, { cls: "uv-terr-editor", float: true, label: `Edit ${e.name}` });
+	// The legend and other bottom controls move up out of its way while it's open.
+	mr.root.addClass("has-terr-editor");
+	bar.style.setProperty("--terr-color", entityColor(mr.plugin, e));
+	L.DomEvent.disableClickPropagation(bar);
+	L.DomEvent.disableScrollPropagation(bar);
+	const when = area?.t.fromText || area?.t.toText ? `${area?.t.fromText ?? "…"} – ${area?.t.toText ?? "…"}` : "always";
+	const shut = () => {
+		mr.root.removeClass("has-terr-editor");
+		bar.remove();
+		mr.root.doc.removeEventListener("keydown", onKey, true);
+	};
+	panelHead(bar, { title: e.name, sub: `area ${n + 1} of ${all} · ${when}`, swatch: true, onClose: shut, closeTip: "Close the editor (Esc)" });
+	// One-key shortcuts for the panel's tools while it's open and no tool is running (shown on each button's tip).
+	const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d" };
+	const keys = new Map<string, () => void>();
+	const onKey = (evt: KeyboardEvent) => {
+		// Replaced by another area's panel (it now opens on every click): this one's listener goes too.
+		if (!bar.isConnected) {
+			mr.root.doc.removeEventListener("keydown", onKey, true);
+			return;
+		}
+		if (mr.mode !== "none" || mr.root.doc.querySelector(".modal-container")) return;
+		if (evt.key === "Escape") {
+			evt.stopPropagation();
+			shut();
+			return;
+		}
+		const target = evt.target as HTMLElement | null;
+		if (evt.ctrlKey || evt.metaKey || evt.altKey || target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+		const run = keys.get(evt.key.toLowerCase());
+		if (!run) return;
+		evt.preventDefault();
+		evt.stopPropagation();
+		run();
+	};
+	mr.root.doc.addEventListener("keydown", onKey, true);
+	const tabs = el("div", { cls: "uv-tp-across" }, bar);
+	const group = (label: string) => panelSection(tabs, label, "pics");
+	const tool = (parent: HTMLElement, ic: string, label: string, tip: string, run: () => void, cls = "") => {
+		const key = SHORTCUTS[label];
+		if (key) keys.set(key, run);
+		panelTile(parent, { icon: ic, label, tip: key ? `${tip} (${key.toUpperCase()})` : tip, danger: cls === "is-danger", run });
+	};
+	const shape = group("Shape");
+	tool(shape, "pencil", "Reshape", "Drag its corners; shared corners move both borders", () => mr.startEdit(e.key, n));
+	tool(shape, "spline", "Simplify", "Fewer corners where they make little difference; real detail such as a coast stays", () => mr.startSimplify(e.key, n));
+	tool(shape, "lasso", "Expand", "Circle new land and it joins this same area", () => mr.startExpand(e.key, n));
+	tool(shape, "brush", "Brush", "Paint land onto this same area, push a neighbour back, or rub it out", () => mr.startBrush(e.key, n));
+		tool(shape, "flag", "Occupied", "Paint ground this land holds for a while, with dates; its real borders stay", () => mr.startPaint(e.key, true));
+	tool(shape, "expand", "Grow", "Grow it out to its neighbours, filling the gaps between (tried on first)", () => mr.startGrow(e.key, n));
+	tool(shape, "square-plus", "New area", "Paint another, separate area for it (an island, an exclave)", () => mr.startPaint(e.key));
+	if (mr.isImageMap) tool(shape, "paint-bucket", "Fill", "Fill land up to the picture's coasts, rivers and borders, joining this same area", () => void mr.startFill(e.key, n));
+	const time = group("Over time");
+	tool(time, "calendar-range", "Dates", "When this area applies", () => areaDatesSheet(mr.plugin, e, mr.options.map, n, area?.t));
+	tool(time, "history", "New borders", "From a date on, different borders", () => mr.bordersFrom(e, n));
+	const lands = group("Lands");
+	tool(lands, "scissors", "Split", "Cut a land off it along a line", () => mr.startSplit(e.key));
+	tool(lands, "plus-square", "New land", "Make a land inside it and draw its borders", () => newLandSheet(mr.plugin, e, (file) => mr.startPaint(file.path)));
+	// The rest of the top toolbar's Draw menu, here too, so drawing work is all in one place.
+	const more = group("Draw");
+	tool(more, "route", "Route", "Draw a road, river or sea lane belonging to it", () => mr.startRoute(e.key));
+	tool(more, "sticky-note", "Map notes", "Sticky notes, arrows and lines on the map", () => mr.startAnnotate());
+	if (mr.isImageMap) tool(more, "palette", "Import", "Import borders from a coloured political map", () => void mr.importColours());
+	tool(more, "shield-check", "Check", "Check borders: overlaps, gaps, stray pieces…", () => void mr.checkBorders(!mr.checkingBorders));
+	const remove = group("Remove");
+	tool(remove, "box-select", "Erase", "Erase everything in a box you drag", () => mr.startErase());
+	tool(remove, "trash-2", "Delete", all > 1 ? "Delete this area, or all of its areas on this map" : "Delete this area (Undo puts it back)", () => {
+		// Just the one area: gone at once, Undo brings it back. Several: say which.
+		if (all <= 1) {
+			shut();
+			void mr.plugin.deleteArea(e.key, mr.options.map, n);
+			return;
+		}
+		toolSheet(mr.plugin, {
+			title: `Delete ${e.name}'s ${all > 1 ? "areas" : "area"}`,
+			icon: "trash-2",
+			danger: true,
+			intro: "Takes borders off this map. The note stays, and Undo (Ctrl+Alt+Z) puts them back.",
+			fields: all > 1 ? [{ key: "which", kind: "choice", label: "Delete", value: "one", options: [["one", `This area (${n + 1})`], ["all", `All ${all} on this map`]] }] : [],
+			submit: "Delete",
+			run: (v) => {
+				shut();
+				if (v.which === "all") void mr.deleteAreas(e.key, mr.areasHere(e).map((a) => a.n)).then(() => new Notice(`Removed ${all} areas of ${e.name}. Undo puts them back.`));
+				else void mr.plugin.saveTerritory(e.key, mr.options.map, n, null).then(() => new Notice(`Removed an area of ${e.name}. Undo puts it back.`));
+			},
+		});
+	}, "is-danger");
+}
+
+/** New borders from a date: the form, then the map moves to that date and the copy opens for reshaping. */
+export function bordersFrom(mr: MapRenderer, e: Entity, n: number) {
+	bordersFromSheet(mr.plugin, e, mr.options.map, n, mr.options.at, (m, day) => {
+		mr.options.at = day;
+		window.setTimeout(() => {
+			void mr.refresh();
+			mr.startEdit(e.key, m);
+		}, 700);
+	});
+}
+
+export function shade(mr: MapRenderer, key: string): string | undefined {
+	const by = mr.options.shadeBy;
+	if (!by) return undefined;
+	if (!mr.shadeValues.has(key)) mr.shadeValues.set(key, statValue(realmStats(mr.plugin, key, mr.isImageMap ? mr.options.map : "world", mr.options.at), by));
+	const v = mr.shadeValues.get(key);
+	if (v === undefined) return "var(--background-modifier-border)";
+	if (!mr.shadeRange) {
+		const shown = mr.tiers ? [...mr.tiers.whole] : mr.areaPolys.map((a) => a.owner);
+		const vals = shown.map((k) => {
+			if (!mr.shadeValues.has(k)) mr.shadeValues.set(k, statValue(realmStats(mr.plugin, k, mr.isImageMap ? mr.options.map : "world", mr.options.at), by));
+			return mr.shadeValues.get(k);
+		}).filter((x): x is number => x !== undefined);
+		mr.shadeRange = vals.length ? [Math.min(...vals), Math.max(...vals)] : [0, 1];
+		mr.drawShadeLegend();
+	}
+	const [lo, hi] = mr.shadeRange;
+	const t = hi > lo ? (v - lo) / (hi - lo) : 1;
+	return `color-mix(in srgb, var(--interactive-accent) ${Math.round(18 + t * 72)}%, var(--background-primary))`;
+}
+
+export function selectRealm(mr: MapRenderer, key: string | undefined) {
+	mr.selectedRealm = key;
+	mr.root.querySelector(".uv-map-picked")?.remove();
+	const tiers = mr.tiers;
+	for (const a of mr.areaPolys) {
+		const path = a.poly.getElement() as HTMLElement | undefined;
+		const shown = (tiers && shownAs(a.chain, tiers)) || a.owner;
+		path?.toggleClass("is-picked", !!key && (shown === key || a.owner === key));
+	}
+	const e = key ? mr.plugin.index.get(key) : undefined;
+	if (!e || mr.embedded) return;
+	// The inspector follows the pick, when it's open.
+	const insp = mr.plugin.app.workspace.getLeavesOfType("chronicle-inspector")[0];
+	(insp?.view as unknown as { show?: (k: string) => void } | undefined)?.show?.(e.key);
+	const node = mr.realmTree?.nodes.get(e.key) ?? mr.plugin.realms(mr.options.at).nodes.get(e.key);
+	// The shared tool panel, edged in the realm's colour like the territory editor.
+	const card = toolPanel(mr.root, { cls: "uv-map-picked", float: true, label: nameAt(e, mr.options.at) });
+	card.style.setProperty("--terr-color", entityColor(mr.plugin, e));
+	const sub = [tierLabel(node), node?.holder ? `held by ${node.holder.name}` : "", node?.under ? `under ${mr.plugin.index.get(node.under)?.name ?? ""}` : ""].filter(Boolean).join(" · ");
+	panelHead(card, { title: nameAt(e, mr.options.at), sub: sub || undefined, swatch: true, onClose: () => mr.selectRealm(undefined), closeTip: "Clear", fold: foldState(mr.plugin, "picked-card") });
+	const row = panelSection(card, undefined, "rows");
+	row.addClass("uv-map-picked-actions");
+	const act = (ic: string, label: string, run: () => void) => void panelTile(row, { icon: ic, label, run: () => run() });
+	// Delete: the area that was clicked, at once (Undo puts it back). The Delete key does the same.
+	const hit = mr.clickedArea;
+	const hitOwner = hit ? mr.plugin.index.get(hit.key) : undefined;
+	const remove = () => {
+		if (!hit) return;
+		mr.selectRealm(undefined);
+		void mr.plugin.deleteArea(hit.key, mr.options.map, hit.n);
+	};
+	if (hit && hitOwner) {
+		panelTile(row, {
+			icon: "trash-2",
+			label: hitOwner.key === e.key ? "Delete this area" : `Delete ${hitOwner.name}'s area`,
+			tip: `Delete this area of ${hitOwner.name} (Delete key)`,
+			danger: true,
+			cls: "uv-map-picked-delete",
+			run: () => remove(),
+		});
+		const onKey = (evt: KeyboardEvent) => {
+			if (!card.isConnected) {
+				mr.root.doc.removeEventListener("keydown", onKey, true);
+				return;
+			}
+			if ((evt.key !== "Delete" && evt.key !== "Backspace") || mr.mode !== "none") return;
+			if ((evt.target as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']") || mr.root.doc.querySelector(".modal-container")) return;
+			evt.preventDefault();
+			evt.stopPropagation();
+			mr.root.doc.removeEventListener("keydown", onKey, true);
+			remove();
+		};
+		mr.root.doc.addEventListener("keydown", onKey, true);
+	}
+	// Zooming in or out through the realm's tiers (the Split tool, which cuts a land off along a line, is in the toolbar).
+	if (mr.canSplit(e.key)) act("zoom-in", "Zoom in", () => mr.drillTo(e.key));
+	if (node?.under && mr.tierBounds.has(node.under)) act("zoom-out", `Zoom out to ${mr.plugin.index.get(node.under)?.name ?? "the realm"}`, () => {
+		mr.showWhole(node.under!);
+		mr.selectRealm(node.under);
+	});
+	// Its borders on this map, in the territory editor.
+	const first = mr.areasHere(e)[0];
+	if (first) act("pencil-ruler", "Edit borders", () => mr.openTerritoryEditor(e, first.n));
+	act("panel-right", "Inspect", () => void mr.plugin.inspect(e.key, "edit"));
+	act("file-text", "Open note", () => openEntity(mr.plugin, e.key));
+}
+
+/** Whether a realm's own areas cover this area (its middle lies inside one of them). */
+export function coveredBy(mr: MapRenderer, points: [number, number][], key: string): boolean {
+	if (!points.length) return false;
+	const mid: P2 = [points.reduce((s, p) => s + p[0], 0) / points.length, points.reduce((s, p) => s + p[1], 0) / points.length];
+	return mr.drawnAreas.some((a) => a.key === key && inRing(mid, a.points));
+}
+
+/** Shows each area as the title it belongs to at this zoom: whole, merged into its realm, or as an outline. */
+export function applyTiers(mr: MapRenderer) {
+	const tree = mr.realmTree;
+	const split = mr.plugin.settings.tierSplitPx || 420;
+	mr.tiers = tree
+		? visibleTiers({ roots: tree.roots, children: (k) => tree.nodes.get(k)?.children ?? [], hasLand: (k) => mr.tierBounds.has(k), size: (k) => mr.tierSize(k) }, split)
+		: undefined;
+	const tiers = mr.tiers;
+	// Which realms show changes with the zoom: so does the range the shading spans.
+	mr.shadeRange = undefined;
+	// A split-open land whose lands within cover only part of it (a county with one barony in a
+	// corner) keeps the rest: it stays filled and named underneath them, not just an outline.
+	const mostlyCovered = mr.coverCache;
+	const covered = (key: string): boolean => {
+		let v = mostlyCovered.get(key);
+		if (v === undefined) {
+			// Measured where they actually lie: a sub-land drawn beside its liege covers none of it.
+			const own = mr.areaPolys.filter((x) => x.owner === key).map((x) => x.points as P2[]);
+			const subs = mr.areaPolys.filter((x) => x.owner !== key && x.chain.includes(key)).map((x) => x.points as P2[]);
+			const inside = own.length ? gridIn(boxOf(own.flat()), 24).pts.filter((p) => own.some((r) => inRing(p, r))) : [];
+			const hit = inside.filter((p) => subs.some((r) => inRing(p, r))).length;
+			mostlyCovered.set(key, (v = !inside.length || hit >= inside.length * 0.7));
+		}
+		return v;
+	};
+	const paintMode = mr.options.paint ?? "realm";
+	const grouping = paintMode === "culture" || paintMode === "faith" ? paintMode : undefined;
+	const groupRings = new Map<string, P2[][]>();
+	mr.paintKey.clear();
+	for (const a of mr.areaPolys) {
+		const path = a.poly.getElement() as HTMLElement | undefined;
+		if (!path) continue;
+		const label = (a.poly as L.Polygon & { _label?: HTMLElement })._label;
+		let state: "own" | "merged" | "hidden" | "outline" = "own";
+		let color = a.color;
+		if (tiers && tree?.nodes.has(a.owner)) {
+			const shown = shownAs(a.chain, tiers);
+			// Its own land shows when it's split open but its lands don't fill it; otherwise just its border.
+			if (!shown) state = tiers.divided.has(a.owner) && a.chain.every((k) => k === a.owner || tiers.divided.has(k)) && !covered(a.owner) ? "own" : "outline";
+			else if (shown !== a.owner) {
+				// Under a realm shown whole: hidden by the realm's own area, or painted in its colour.
+				// Hidden only where the realm's own area covers it; a land split off it has no cover, so it shows in the realm's colour.
+				state = mr.ownLand.has(shown) && mr.coveredBy(a.points, shown) ? "hidden" : "merged";
+				const se = mr.plugin.index.get(shown);
+				if (se) color = entityColor(mr.plugin, se);
+			}
+		}
+		// The map mode: by realm (as above), title, house, culture or faith.
+		color = mr.paintColor(a, (tiers && shownAs(a.chain, tiers)) || a.owner, color);
+		// Shaded by a statistic: the realm it shows as, from light (least) to dark (most).
+		if (mr.options.shadeBy) color = mr.shade((tiers && shownAs(a.chain, tiers)) || a.owner) ?? color;
+		// Culture and faith modes: what each land counts as, for the key and the borders between groups.
+		if (grouping && state !== "hidden" && state !== "outline") {
+			const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
+			const gs = mr.paintGroups(shownKey);
+			const id = gs[0]?.key ?? "";
+			const row = mr.paintKey.get(id) ?? { label: gs[0] ? nameAt(gs[0], mr.options.at) : `No ${ROW_INFO[grouping].label.toLowerCase()}`, color: gs[0] ? entityColor(mr.plugin, gs[0]) : NO_GROUP, lands: new Set<string>() };
+			row.lands.add(shownKey);
+			mr.paintKey.set(id, row);
+			for (const g of gs.slice(1)) {
+				const extra = mr.paintKey.get(g.key) ?? { label: nameAt(g, mr.options.at), color: entityColor(mr.plugin, g), lands: new Set<string>() };
+				extra.lands.add(shownKey);
+				mr.paintKey.set(g.key, extra);
+			}
+			groupRings.set(id, [...(groupRings.get(id) ?? []), a.points]);
+		}
+		path.style.setProperty("--terr-color", color);
+		// Several cultures or faiths on one land: stripes of each.
+		mr.stripeFill(path, mr.options.shadeBy ? [] : mr.paintColors((tiers && shownAs(a.chain, tiers)) || a.owner));
+		// Its edge and texture are those of the tier it shows as: a county inside a kingdom shown whole wears the kingdom's texture.
+		const asNode = tree?.nodes.get((tiers && shownAs(a.chain, tiers)) || a.owner);
+		const look = styleFor(mr.plugin, tierNumber(asNode?.rank, asNode?.nature));
+		// The fill and line too wear the tier it shows as, so a realm drawn whole looks like a realm and not like its smallest division.
+		if (asNode) {
+			for (const c of Array.from(path.classList)) if (/^uv-tier-\d$/.test(c) || c === "uv-region") path.removeClass(c);
+			path.addClass(...tierClass(asNode.rank, asNode.nature).split(" "));
+		}
+		const ov = a.overlay?.getElement() as HTMLElement | undefined;
+		if (ov) {
+			if (asNode) ov.setAttribute("class", `uv-terr-overlay uv-edge-${look.edge ?? "plain"} ${tierClass(asNode?.rank, asNode?.nature)}`);
+			ov.style.setProperty("--terr-color", color);
+			ov.toggleClass("is-tier-hidden", state === "hidden" || state === "outline");
+			ov.toggleClass("is-tier-merged", state === "merged");
+		}
+		const tex = a.texture?.getElement() as HTMLElement | undefined;
+		if (tex) {
+			if (asNode) tex.setAttribute("class", `uv-terr-texture uv-pat-${look.pattern ?? "flat"} ${tierClass(asNode?.rank, asNode?.nature)}`);
+			tex.style.setProperty("--terr-color", color);
+			tex.toggleClass("is-tier-hidden", state === "hidden" || state === "outline");
+		}
+		path.toggleClass("is-tier-hidden", state === "hidden");
+		path.toggleClass("is-tier-merged", state === "merged");
+		path.toggleClass("is-tier-outline", state === "outline");
+		label?.toggleClass("is-tier-hidden", state !== "own");
+		// Split open, its name moves into the part its sub-lands leave free.
+		const spot = tiers?.divided.has(a.owner) ? a.openSpot : a.spot;
+		if (spot && a.labelMarker && label) {
+			const want = mr.pointToLatLng(spot.p);
+			if (!a.labelMarker.getLatLng().equals(want)) a.labelMarker.setLatLng(want);
+			label.dataset.room = String(spot.room);
+		}
+	}
+	for (const [k, m] of mr.tierLabels) {
+		m.el.toggleClass("is-tier-hidden", !tiers?.whole.has(k));
+		// Sized like the other territory names, by how big the realm is on screen.
+		const across = mr.screenSize(k);
+		m.el.dataset.across = String(Math.round(across));
+		m.el.style.fontSize = `${Math.max(10, Math.min(30, (across * 1.3) / Math.max(4, m.el.textContent.length)))}px`;
+	}
+	// The picked realm stays lit as the tiers change (and through redraws).
+	if (mr.selectedRealm) {
+		const key = mr.selectedRealm;
+		for (const a of mr.areaPolys) {
+			const shown = (tiers && shownAs(a.chain, tiers)) || a.owner;
+			(a.poly.getElement() as HTMLElement | undefined)?.toggleClass("is-picked", shown === key || a.owner === key);
+		}
+	}
+	mr.drawStrategy();
+	mr.drawGroupBorders(mr.options.groupBorders === false || mr.options.showTerritories === false ? new Map<string, P2[][]>() : groupRings);
+	mr.drawFlags();
+	mr.fillPaintKey();
+	mr.drawCrumbs();
+}
+
+/** Colours each land by the map mode: its realm (the default), own title, ruling house, culture or faith. */
+export function paintColor(mr: MapRenderer, a: { owner: string; color: string }, shown: string, realmColour: string): string {
+	const mode = mr.options.paint ?? "realm";
+	if (mode === "realm" || mode === "terrain") return realmColour;
+	if (mode === "title") return a.color;
+	const idx = mr.plugin.index;
+	const node = mr.realmTree?.nodes.get(shown);
+	if (mode === "house") {
+		const house = node?.house ? idx.get(node.house.key) : undefined;
+		return house ? entityColor(mr.plugin, house) : NO_GROUP;
+	}
+	return mr.paintColors(shown)[0] ?? NO_GROUP;
+}
+
+/** Every culture or faith of a land (the realm's own, else its ruler's), as colours: several mean stripes. Empty in the other modes. */
+export function paintColors(mr: MapRenderer, shown: string): string[] {
+	const out: string[] = [];
+	for (const g of mr.paintGroups(shown)) {
+		const c = entityColor(mr.plugin, g);
+		if (!out.includes(c)) out.push(c);
+	}
+	return out;
+}
+
+/** A land's cultures or faiths in the culture and faith map modes: the realm's own, else its ruler's. Empty in the other modes. */
+export function paintGroups(mr: MapRenderer, shown: string): Entity[] {
+	const mode = mr.options.paint ?? "realm";
+	if (mode !== "culture" && mode !== "faith") return [];
+	const idx = mr.plugin.index;
+	// A group counts when it is a culture (or faith) itself, or the land names it under `culture:` (or `faith:`).
+	const of = (refs: { ref: { key: string }; via?: string }[]) => refs.flatMap((r) => {
+		const g = idx.get(r.ref.key);
+		return g?.type === "culture" && (r.via === mode || groupKind(mr.plugin, g) === mode) ? [g] : [];
+	});
+	const own = of(idx.get(shown)?.cultures ?? []);
+	if (own.length) return own;
+	const holder = mr.realmTree?.nodes.get(shown)?.holder;
+	return of(holder ? idx.get(holder.key)?.cultures ?? [] : []);
+}
+
+/**
+ * Borders between cultures (or faiths): one line round all of each group's lands together, so where
+ * one people ends and another begins reads at a glance, whatever realms they're split into.
+ */
+export function drawGroupBorders(mr: MapRenderer, rings: Map<string, P2[][]>) {
+	const map = mr.map;
+	if (!map) return;
+	const sig = rings.size > 1 ? [...rings].map(([k, r]) => `${k}:${r.map(shapeHash).join(",")}`).join("|") : "";
+	if (sig === mr.groupEdgeSig) return;
+	mr.groupEdgeSig = sig;
+	for (const l of mr.groupEdges ?? []) l.remove();
+	mr.groupEdges = [];
+	if (!sig) return;
+	const span = mr.isImageMap && mr.imageWidth ? Math.max(mr.imageWidth, mr.imageHeight) : 360;
+	const toLL = (p: P2) => mr.pointToLatLng(p);
+	// Each group's outline is kept by its own lands' shapes: zooming changes few groups at a time, and
+	// working one out is the slow part (about 0.4 s for 500 lands all at once).
+	if (mr.groupOutlines.size > 300) mr.groupOutlines.clear();
+	for (const [k, rs] of rings) {
+		const gsig = `${k}:${rs.map(shapeHash).join(",")}`;
+		const lines = mr.groupOutlines.get(gsig) ?? unionOutline(rs, span * 0.0015, span * 0.004);
+		mr.groupOutlines.set(gsig, lines);
+		if (!lines.length) continue;
+		mr.groupEdges.push(L.polyline(lines.map((l) => l.map(toLL)), { pane: "uv-realm-edges", interactive: false, fill: false, className: "uv-group-edge", smoothFactor: 1.5 }).addTo(map));
+	}
+}
