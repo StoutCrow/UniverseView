@@ -369,7 +369,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 	/** One page of settings, drawn straight into the dashboard. */
 	renderPage(id: string, host: HTMLElement) {
 		const box = el("div", { cls: "universeview-settings" }, host);
-		this.build(box);
+		this.build(box, id === "common");
 		let page = PAGES[0].id;
 		let hidden = false;
 		let folded = false;
