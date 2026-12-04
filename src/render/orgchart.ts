@@ -1,4 +1,5 @@
 import type UniverseViewPlugin from "../main";
+import { t } from "../i18n";
 import type { ChronDate, Entity, TimedRef } from "../types";
 import { formatSpan } from "../dates/parser";
 import { occupationsAt } from "../index/wars";
@@ -278,9 +279,9 @@ export class OrgChartRenderer {
 		this.bindSplitter();
 		if (embedded) {
 			const box = el("div", { cls: "universeview-embed-controls" }, this.chartEl);
-			iconButton(box, "zoom-in", "Zoom in", () => this.pz.zoomBy(1.25));
-			iconButton(box, "zoom-out", "Zoom out", () => this.pz.zoomBy(1 / 1.25));
-			iconButton(box, "maximize", "Fit", () => this.fit());
+			iconButton(box, "zoom-in", t("toolbar.zoom-in"), () => this.pz.zoomBy(1.25));
+			iconButton(box, "zoom-out", t("toolbar.zoom-out"), () => this.pz.zoomBy(1 / 1.25));
+			iconButton(box, "maximize", t("toolbar.fit"), () => this.fit());
 		}
 		let lastW = 0;
 		this.resizeObs = new ResizeObserver(() => {

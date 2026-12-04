@@ -971,3 +971,8 @@ export type HoverParent = any;
 export function getIconIds(): string[] {
 	return ["lucide-castle", "lucide-crown", "lucide-map-pin", "lucide-flag", "lucide-swords", "lucide-tent", "lucide-church", "lucide-anchor"];
 }
+
+/** Obsidian's interface language (the harness asks for another with ?lang=xx). */
+export function getLanguage(): string {
+	try { return new URLSearchParams(location.search).get("lang") ?? "en"; } catch { return "en"; }
+}

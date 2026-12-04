@@ -4,7 +4,7 @@ import { Sounds } from "./ui/sounds";
 import { metadataEvents } from "./internals";
 import type { DrawHow } from "./views/MapView";
 import { TodayView, VIEW_TODAY } from "./views/TodayView";
-import { addIcon, ItemView, Keymap, Notice, Platform, Plugin, TFile, WorkspaceLeaf, debounce, type Command, type Hotkey, type Modifier } from "obsidian";
+import { addIcon, getLanguage, ItemView, Keymap, Notice, Platform, Plugin, TFile, WorkspaceLeaf, debounce, type Command, type Hotkey, type Modifier } from "obsidian";
 
 // iPhones and iPads before iOS 15.4 have no structuredClone; everything UniverseView copies with it is plain data.
 if (typeof window.structuredClone !== "function") {
@@ -18,7 +18,7 @@ import { EntityIndex } from "./index/EntityIndex";
 import { deduceTies } from "./index/deduce";
 import { openEnd } from "./index/openend";
 import { DEFAULT_REGION_WORDS, realmTree, tierWords, tierWordsWith, type RealmTree } from "./index/realms";
-import { setLocale } from "./i18n";
+import { chooseLanguage } from "./i18n";
 import { isHouse } from "./render/houses";
 import { setHelpDelay } from "./render/common";
 import { applyIconSettings, decorateFileLists } from "./ui/icons";
@@ -84,8 +84,8 @@ export default class UniverseViewPlugin extends Plugin {
 
 	async onload() {
 		trackWindows(this);
-		setLocale((window as unknown as { moment?: { locale(): string } }).moment?.locale());
 		await this.loadSettings();
+		this.applyLanguage();
 		void this.loadHistory().catch((err) => console.error("UniverseView: couldn't read the undo history", err));
 		applyAppearance(this.settings);
 		setHelpDelay(this.settings.helpDelay ?? 350);
@@ -258,6 +258,8 @@ export default class UniverseViewPlugin extends Plugin {
 	}
 
 	loadSettings() { return Settings.loadSettings(this); }
+	/** Picks the interface language: the setting, else Obsidian's own. */
+	applyLanguage() { chooseLanguage(this.settings.language, getLanguage()); }
 
 	saveSettings() { return Settings.saveSettings(this); }
 

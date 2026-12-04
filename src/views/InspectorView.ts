@@ -1,4 +1,5 @@
 import { ItemView, Menu, Notice, TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import { el, entityColor, helpTip, icon, tuckDescriptions, TYPE_ICONS } from "../render/common";
 import type { Entity, EntityType } from "../types";
@@ -218,7 +219,7 @@ export class InspectorView extends ItemView {
 		const hidden = new Set(this.plugin.settings.inspectorHiddenTabs ?? []);
 		const have = tabsFor(this.plugin, e).filter((t) => t === "about" || t === "edit" || !hidden.has(t));
 		if (!have.includes(this.tab)) this.tab = "about";
-		const tabList: [InspectorTab, string, string][] = have.map((id) => (id === "edit" ? [id, this.editLabel(e), "pencil"] : id === "about" ? [id, "About", TYPE_ICONS[e.type]] : [id, TAB_INFO[id][0], TAB_INFO[id][1]]));
+		const tabList: [InspectorTab, string, string][] = have.map((id) => (id === "edit" ? [id, this.editLabel(e), "pencil"] : id === "about" ? [id, t("inspector.about"), TYPE_ICONS[e.type]] : [id, t(`inspector.${id}`), TAB_INFO[id][1]]));
 		for (const [id, label, ic] of tabList) {
 			const b = el("button", { cls: "universeview-insp-tab" + (this.tab === id ? " is-active" : ""), attr: { "aria-label": `${label}: ${TAB_TIPS[id]}` } }, tabs);
 			icon(el("span", {}, b), ic);
@@ -320,12 +321,12 @@ export class InspectorView extends ItemView {
 	/** The editing tab's name: what you're editing. */
 	private editLabel(e: Entity): string {
 		const tree = this.plugin.realms();
-		if (e.type === "place") return "Realm & map";
-		if (tree.nodes.has(e.key)) return "Realm";
+		if (e.type === "place") return t("inspector.edit-place");
+		if (tree.nodes.has(e.key)) return t("inspector.edit-realm");
 		if (e.type === "culture") return GROUP_KINDS[groupKind(this.plugin, e)].label;
-		if (e.type === "person") return holdingsOf(tree, e.key).length ? "Holdings" : "Person";
-		if (e.type === "map") return "Map";
-		return "Event";
+		if (e.type === "person") return holdingsOf(tree, e.key).length ? t("inspector.edit-holdings") : t("inspector.edit-person");
+		if (e.type === "map") return t("inspector.map");
+		return t("inspector.edit-event");
 	}
 
 	/** Taking a place off the map (its pin, its painted areas), and deleting the note, each clearly separate. */

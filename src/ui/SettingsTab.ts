@@ -34,7 +34,7 @@ import { TagStandardModal } from "./tagstandard";
 import { NormaliseTagsModal } from "./NormaliseTags";
 import { CALENDAR_PRESETS } from "../dates/calendar-text";
 import { ConfirmPrompt } from "./TextPrompt";
-import { t as tr } from "../i18n";
+import { LANGUAGES, allForms, t as tr, tIf } from "../i18n";
 import { matchesSetting } from "./settingsearch";
 
 /** The color a CSS variable currently resolves to, for the color pickers. */
@@ -65,7 +65,7 @@ const PAGES: { id: string; label: string; heads: string[] }[] = [
 ];
 
 /** The rows the Common page repeats (by name; they are built again from the same code, so they write the same settings). */
-const COMMON_ROWS = ["Setting", "Colors", "Motion", "Density", "Animations", "Writing sounds", "Volume", "Default calendar", "Default view", "Open notes in a new tab", "Show hover cards", "Opens on"];
+const COMMON_ROWS = ["Setting", "Colors", "Motion", "Density", "Animations", "Writing sounds", "Volume", "Default calendar", "Default view", "Open notes in a new tab", "Show hover cards", "Opens on", "Language"];
 
 /** A row's name or description, without its help mark. */
 function rowText(e: Element | null | undefined): string {
@@ -85,7 +85,10 @@ export const SETTINGS_GROUPS: { id: string; label: string; icon: string; pages: 
 	{ id: "about", label: "About", icon: "info", pages: ["about"] },
 ];
 
-export const pageLabel = (id: string) => PAGES.find((p) => p.id === id)?.label ?? id;
+const pageName = (p: { id: string; label: string }) => tIf(`settings.page.${p.id}`, p.label);
+const groupName = (g: { id: string; label: string }) => tIf(`settings.group.${g.id}`, g.label);
+
+export const pageLabel = (id: string) => { const p = PAGES.find((x) => x.id === id); return p ? pageName(p) : id; };
 
 const PAGE_DESC: Record<string, string> = {
 	common: "The settings changed most: theme, colours, motion, sounds, calendar",
@@ -179,9 +182,9 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		return [
 			...(pinned?.groups ?? []),
 			...SETTINGS_GROUPS.map((g): SettingDefinitionPage => {
-				const sub = g.pages.map((id) => pages.find((p) => p.id === id)).filter((p): p is (typeof pages)[number] => !!p && p !== pinned).map((p): SettingDefinitionPage => ({ type: "page", name: p.label, desc: PAGE_DESC[p.id] ?? p.heads.join(", "), displayValue: PAGE_VALUES[p.id] ? () => PAGE_VALUES[p.id](this.plugin) : undefined, items: p.groups }));
-				if (!sub.length) return { type: "page", name: g.label, items: [] };
-				return sub.length === 1 ? { ...sub[0], name: g.label } : { type: "page", name: g.label, desc: sub.map((x) => x.name).join(", "), items: sub };
+				const sub = g.pages.map((id) => pages.find((p) => p.id === id)).filter((p): p is (typeof pages)[number] => !!p && p !== pinned).map((p): SettingDefinitionPage => ({ type: "page", name: pageName(p), desc: PAGE_DESC[p.id] ?? p.heads.join(", "), displayValue: PAGE_VALUES[p.id] ? () => PAGE_VALUES[p.id](this.plugin) : undefined, items: p.groups }));
+				if (!sub.length) return { type: "page", name: groupName(g), items: [] };
+				return sub.length === 1 ? { ...sub[0], name: groupName(g) } : { type: "page", name: groupName(g), desc: sub.map((x) => x.name).join(", "), items: sub };
 			}).filter((p) => p.items?.length),
 		];
 	}
@@ -424,10 +427,10 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				child.remove();
 				continue;
 			}
-			const here = `${page.label} · ${heading}`;
+			const here = `${pageName(page)} · ${heading}`;
 			if (here !== where) {
 				where = here;
-				box.insertBefore(createDiv({ cls: "uv-settings-hit-where", text: heading ? here : page.label }), child);
+				box.insertBefore(createDiv({ cls: "uv-settings-hit-where", text: heading ? here : pageName(page) }), child);
 			}
 		}
 		return shown;
@@ -445,7 +448,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				continue;
 			}
 			const row = child.hasClass("setting-item") ? child : child.querySelector<HTMLElement>(".setting-item");
-			if (row) keep = COMMON_ROWS.includes(rowText(row.querySelector(".setting-item-name")));
+			if (row) keep = COMMON_ROWS.flatMap(allForms).includes(rowText(row.querySelector(".setting-item-name")));
 			else if (child.hasClass("universeview-theme-groups")) keep = true;
 			if (keep) containerEl.append(child);
 		}
@@ -466,6 +469,19 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				for (const [id, label] of WORLD_SETTINGS) d.addOption(id, label);
 				d.setValue(s.worldSetting ?? "medieval").onChange(async (v) => {
 					await chooseWorldSetting(this.plugin, v as WorldSetting);
+					this.update();
+				});
+			});
+
+		new Setting(containerEl)
+			.setName(tr("settings.language"))
+			.setDesc(tr("settings.language.desc"))
+			.addDropdown((d) => {
+				for (const [id, label] of LANGUAGES) d.addOption(id, label || tr("settings.language.follow"));
+				d.setValue(s.language ?? "").onChange(async (v) => {
+					s.language = v || undefined;
+					await this.plugin.saveSettings();
+					this.plugin.applyLanguage();
 					this.update();
 				});
 			});
@@ -1708,7 +1724,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName(tr("settings.name.opens-on"))
 			.setDesc(tr("settings.desc.the-tab-a-note-opens"))
-			.addDropdown((d) => d.addOptions({ about: "About", edit: "Edit", timeline: "Timeline", map: "Map", links: "Links", note: "Note" }).setValue(s.inspectorDefaultTab ?? "about").onChange(async (v) => {
+			.addDropdown((d) => d.addOptions({ about: tr("inspector.about"), edit: tr("inspector.edit"), timeline: tr("inspector.timeline"), map: tr("inspector.map"), links: tr("inspector.links"), note: tr("inspector.note") }).setValue(s.inspectorDefaultTab ?? "about").onChange(async (v) => {
 				s.inspectorDefaultTab = v;
 				await save();
 			}));

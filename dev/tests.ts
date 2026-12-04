@@ -90,7 +90,8 @@ import { inRing, ringArea, splitRing } from "../src/index/geometry";
 /* Unit tests for the pure parts (dates, calendars, GEDCOM). Run with `npm test`. */
 import { CalendarRegistry, CustomCalendar, civilFromDays, daysFromCivil, holidaysOn, moonPhase, phaseName, seasonOf, yearTicks } from "../src/dates/calendars";
 import { formatDate, parseDate, parseSpan } from "../src/dates/parser";
-import { PACKS, checkPack, hubText, setLocale, t } from "../src/i18n";
+import { PACKS, allForms, checkPack, chooseLanguage, coverage, hubText, setLocale, t } from "../src/i18n";
+import { en } from "../src/i18n/en";
 import { findKinship, guessType } from "../src/detect/classify";
 import { convertGedcomDate, parseGedcom } from "../src/import/gedcom";
 import { normalizeType, readCategory, readIcon, readLayer, readPair, readPinSize, readPoints, typeFromTag, writePoints } from "../src/index/reader";
@@ -257,9 +258,26 @@ setLocale("fr-CA");
 eq(t("common.cancel"), "Annuler", "French by language part");
 eq(t("common.open", { name: "Anna" }), "Ouvrir Anna", "French {name}");
 setLocale("de");
+eq(t("common.cancel"), "Abbrechen", "German");
+setLocale("es-MX");
+eq(t("common.cancel"), "Cancelar", "Spanish by language part");
+setLocale("ja");
 eq(t("common.cancel"), "Cancel", "no translation: English");
+setLocale("fr");
+eq(t("hub.set-common"), "Essentiels", "French Common page label");
+chooseLanguage("de", "fr");
+eq(t("common.save"), "Speichern", "the setting wins over Obsidian");
+chooseLanguage("", "fr");
+eq(t("common.save"), "Enregistrer", "no setting: Obsidian's language");
+chooseLanguage(undefined, undefined);
+eq(t("common.save"), "Save", "nothing known: English");
 setLocale(undefined);
-eq(checkPack(PACKS.fr), [], "French keys and {names} match English");
+for (const lang of Object.keys(PACKS)) {
+	eq(checkPack(PACKS[lang]), [], `${lang}: keys and {names} match English`);
+	const cov = coverage(lang);
+	eq(cov.missing, [], `${lang}: every English key is translated or listed in NOT_YET (${cov.done}/${cov.total} done, ${cov.allowed.length} not yet)`);
+}
+eq(allForms("Common").includes("Essentiels") && allForms("Language").includes("Sprache"), true, "row names are found in every language");
 eq(checkPack({ "common.open": "Ouvrir" }), ["common.open: {names} differ from English"], "a lost {name} is caught");
 eq([hubText("chronicle-map", "x"), hubText("chronicle-houses", "Houses"), hubText("chronicle-map", "", ".desc")], ["Map", "Houses", "Places, territories and journeys."], "dashboard names: by id, without the old prefix; no key keeps the given name");
 

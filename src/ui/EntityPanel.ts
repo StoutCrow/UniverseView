@@ -2,6 +2,7 @@ import { AddRelativesModal, type RelativeKind } from "./AddRelatives";
 import { societySpec } from "../index/societies";
 import { partnersInOrder, partnerWord } from "../index/ties";
 import { TFile } from "obsidian";
+import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import type { Entity, Side, TimedRef } from "../types";
 import { formatDate, formatSpan } from "../dates/parser";
@@ -433,7 +434,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const s = el("section", { cls: "universeview-ep-section" }, root);
 		const h = el("div", { cls: "universeview-ep-section-head" }, s);
 		icon(el("span", {}, h), "list");
-		el("span", { text: "Details" }, h);
+		el("span", { text: t("inspector.details") }, h);
 		const table = el("dl", { cls: "universeview-ep-facts" }, s);
 		for (const [k, v] of facts) {
 			el("dt", { text: k }, table);
@@ -490,7 +491,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		if (f instanceof TFile) changeNoteIcon(p, f);
 	});
 	act("settings", "Settings", () => p.openSettings(e.type === "place" || node ? "maps" : e.type === "event" ? "time" : "notes"));
-	if (opts.tab) act("pencil", "Edit", () => opts.tab!("edit"));
+	if (opts.tab) act("pencil", t("inspector.edit"), () => opts.tab!("edit"));
 }
 
 /** Properties that are shown elsewhere, or are for the plugin rather than the reader. */
