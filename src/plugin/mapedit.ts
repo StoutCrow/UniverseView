@@ -1,0 +1,351 @@
+import { Notice, TFile } from "obsidian";
+import { FieldName, buildFieldAliases } from "../settings";
+import { absorbGaps, untangle } from "../index/merge";
+import { isFolderNote, makeFolderNote } from "../ui/foldernotes";
+import { choiceTags } from "../ui/tagstandard";
+import { syncAfterMapEdit } from "../ui/mapsync";
+import { WORLD_MAP } from "../render/map";
+import { readPoints, writePoints } from "../index/reader";
+import { asText } from "../index/text";
+import type UniverseViewPlugin from "../main";
+
+function round2(n: number): number {
+	return Math.round(n * 100) / 100;
+}
+
+/** Writes a place's location: coordinates on the world map, or map + position on an image map. */
+export async function setPlacePosition(plugin: UniverseViewPlugin, key: string, mapKey: string, pos: [number, number], imageHeight = 0) {
+		const file = plugin.app.vault.getAbstractFileByPath(key);
+		if (!(file instanceof TFile)) return;
+		const aliases = buildFieldAliases(plugin.settings.fieldAliases);
+		const existing = (front: Record<string, unknown>, field: FieldName) => aliases[field].find((a) => a in front) ?? plugin.fieldName(field);
+		await plugin.editFrontmatter(file, (front) => {
+			// Notes managed by Charted Roots keep its format, so both plugins show the same pin.
+			const chartedRoots = "cr_type" in front || "custom_coordinates_x" in front || "coordinates_lat" in front;
+			if (chartedRoots) {
+				if (mapKey === WORLD_MAP) {
+					front.coordinates_lat = pos[0];
+					front.coordinates_long = pos[1];
+				} else {
+					const map = plugin.index.get(mapKey);
+					const mapId = typeof map?.props.map_id === "string" ? map.props.map_id : undefined;
+					front.custom_coordinates_x = pos[0];
+					front.custom_coordinates_y = imageHeight ? Math.round(imageHeight - pos[1]) : pos[1];
+					if (mapId) {
+						front.custom_coordinates_map = mapId;
+						const maps: unknown[] = Array.isArray(front.maps) ? front.maps : front.maps ? [front.maps] : [];
+						if (!maps.includes(mapId)) front.maps = [...maps, mapId];
+					}
+				}
+				return;
+			}
+			if (mapKey === WORLD_MAP) {
+				const mapField = aliases.map.find((a) => a in front);
+				if (mapField) delete front[mapField];
+				front[existing(front, "coordinates")] = pos;
+			} else {
+				const map = plugin.index.get(mapKey);
+				front[existing(front, "map")] = `[[${map?.name ?? mapKey}]]`;
+				front[existing(front, "position")] = pos;
+			}
+		}, `Move ${file.basename}`);
+		syncAfterMapEdit(plugin, key, mapKey);
+	}
+
+/**
+	 * Adds, replaces (index) or removes (points null) one painted area in a note's `territory` list.
+	 * Areas are stored as `{ map, points: "x,y x,y …" }` so several maps and islands fit in one note.
+	 */
+/** `exact` writes the points as given, without the clean-up a drawn border gets (the weld has already done its own). */
+export async function saveTerritory(plugin: UniverseViewPlugin, key: string, mapKey: string, index: number | null, points: [number, number][] | null, more: [number, number][][] = [], exact = false) {
+		await plugin.saveShapes("territory", key, mapKey, index, points, more, undefined, exact);
+	}
+
+/**
+	 * After the map picture is swapped for one of another size (or cropped): every pin, area, route and
+	 * map note on that map is moved to match, x' = x·sx + dx and y' = y·sy + dy, and the new size noted.
+	 */
+export async function rescaleMap(plugin: UniverseViewPlugin, mapKey: string, sx: number, sy: number, dx = 0, dy = 0, newSize?: [number, number]) {
+		const mapEntity = plugin.index.get(mapKey);
+		if (!mapEntity) return;
+		const mapRef = `[[${mapEntity.name}]]`;
+		const fix = ([x, y]: [number, number]): [number, number] => [round2(x * sx + dx), round2(y * sy + dy)];
+		const aliases = buildFieldAliases(plugin.settings.fieldAliases);
+		let notes = 0;
+		// One undo step, however many notes are on the map.
+		await plugin.undoGroup(`Fit ${mapEntity.name} to its new picture`, async () => {
+			for (const e of plugin.index.all()) {
+				const file = plugin.app.vault.getAbstractFileByPath(e.path);
+				if (!(file instanceof TFile)) continue;
+				const onThis = (m: string) => m === mapKey || (m === "*" && e.map?.key === mapKey);
+				const fronts = e.fronts ?? [];
+				const hasShapes = [...e.territories, ...e.routes, ...fronts].some((t) => onThis(t.map));
+				const hasPin = !!e.position && e.map?.key === mapKey;
+				if (!hasShapes && !hasPin) continue;
+				await plugin.editFrontmatter(file, (front) => {
+					for (const [names, list] of [[["territory", "territories", "borders"], e.territories], [["routes", "route", "roads"], e.routes], [["occupied-areas"], fronts]] as const) {
+						if (!list.some((t) => onThis(t.map))) continue;
+						const field = names.find((k) => k in front) ?? names[0];
+						front[field] = list.map((t) => ({
+							map: t.map === "world" ? "world" : onThis(t.map) ? mapRef : `[[${plugin.index.get(t.map)?.name ?? t.map}]]`,
+							points: writePoints(onThis(t.map) ? t.points.map(fix) : t.points),
+							...(t.kind ? { kind: t.kind } : {}),
+							...(t.name ? { name: t.name } : {}),
+							...(t.fromText ? { from: t.fromText } : {}),
+							...(t.toText ? { to: t.toText } : {}),
+						}));
+					}
+					if (hasPin && e.position) {
+						if ("custom_coordinates_x" in front) {
+							front.custom_coordinates_x = round2(Number(front.custom_coordinates_x) * sx + dx);
+							// Charted Roots counts y from the bottom: scaling keeps that, a shift reverses.
+							front.custom_coordinates_y = round2(Number(front.custom_coordinates_y) * sy - dy);
+						} else {
+							const k = aliases.position.find((a) => a in front) ?? plugin.fieldName("position");
+							front[k] = fix(e.position);
+						}
+					}
+				});
+				notes++;
+			}
+			// The map note's own drawings (sticky notes, arrows), and its new size.
+			const mf = plugin.app.vault.getAbstractFileByPath(mapKey);
+			if (mf instanceof TFile) {
+				await plugin.editFrontmatter(mf, (front) => {
+					if (Array.isArray(front.annotations)) {
+						front.annotations = (front.annotations as Record<string, unknown>[]).map((a) => (typeof a?.points === "string" ? { ...a, points: writePoints(readPoints(a.points).map(fix)) } : a));
+					}
+					// Map making's land cover, names and markers.
+					const move = (v: unknown) => (typeof v === "string" ? writePoints(readPoints(v).map(fix)) : v);
+					for (const key of ["land-cover", "map-labels", "markers"]) {
+						if (!Array.isArray(front[key])) continue;
+						front[key] = (front[key] as Record<string, unknown>[]).map((a) => (a && typeof a === "object" ? { ...a, ...("points" in a ? { points: move(a.points) } : {}), ...("at" in a ? { at: move(a.at) } : {}), ...(Array.isArray(a.holes) ? { holes: a.holes.map(move) } : {}) } : a));
+					}
+					if (newSize) front["image-size"] = newSize;
+				});
+			}
+		});
+		new Notice(`Moved the pins and areas of ${notes} note${notes === 1 ? "" : "s"} to fit ${mapEntity.name}'s new image.`);
+	}
+
+/**
+	 * Borders that change over time. `change`: from `date` on, this area has new borders. The area as it
+	 * is now ends at that date, and a copy starting then is added (returned as its number on this map)
+	 * to be reshaped. `dates`: when this one area applies, written as `from:` and `to:` (empty clears).
+	 */
+export async function shapeDates(plugin: UniverseViewPlugin, key: string, mapKey: string, n: number, how: { change: string } | { dates: [string, string] }): Promise<number | undefined> {
+		const file = plugin.app.vault.getAbstractFileByPath(key);
+		const entity = plugin.index.get(key);
+		if (!(file instanceof TFile) || !entity) return undefined;
+		const mapRef = mapKey === WORLD_MAP ? "world" : `[[${plugin.index.get(mapKey)?.name ?? mapKey}]]`;
+		let added: number | undefined;
+		await plugin.editFrontmatter(file, (front) => {
+			const field = ["territory", "territories", "borders"].find((k) => k in front) ?? "territory";
+			const list: Record<string, unknown>[] = entity.territories.map((t) => ({
+				map: t.map === "world" ? "world" : t.map === "*" ? mapRef : `[[${plugin.index.get(t.map)?.name ?? t.map}]]`,
+				points: writePoints(t.points),
+				...(t.kind ? { kind: t.kind } : {}),
+				...(t.name ? { name: t.name } : {}),
+				...(t.fromText ? { from: t.fromText } : {}),
+				...(t.toText ? { to: t.toText } : {}),
+			}));
+			const onMap = list.map((t, i) => ({ t, i })).filter(({ t }) => t.map === mapRef || (mapKey === WORLD_MAP && t.map === "world"));
+			const at = onMap[n]?.i;
+			if (at === undefined) return;
+			if ("change" in how) {
+				const copy: Record<string, unknown> = { ...list[at], from: how.change };
+				list[at] = { ...list[at], to: how.change };
+				list.push(copy);
+				added = onMap.length;
+			} else {
+				const [from, to] = how.dates.map((d) => d.trim());
+				const next: Record<string, unknown> = { ...list[at] };
+				delete next.from;
+				delete next.to;
+				if (from) next.from = from;
+				if (to) next.to = to;
+				list[at] = next;
+			}
+			front[field] = list;
+		}, "change" in how ? `${entity.name}: new borders from ${how.change}` : `${entity.name}: dates of an area`);
+		return added;
+	}
+
+/**
+	 * Adds, replaces (index) or removes (points null) one painted area or drawn route in a note's
+	 * `territory` / `routes` list. Shapes are stored as `{ map, points: "x,y x,y …", kind? }` so several
+	 * maps and islands fit in one note.
+	 */
+export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" | "route", key: string, mapKey: string, index: number | number[] | null, points: [number, number][] | null, more: [number, number][][] = [], kind?: string, exact = false) {
+		const file = plugin.app.vault.getAbstractFileByPath(key);
+		if (!(file instanceof TFile)) return;
+		const mapRef = mapKey === WORLD_MAP ? "world" : `[[${plugin.index.get(mapKey)?.name ?? mapKey}]]`;
+		const names = what === "territory" ? ["territory", "territories", "borders"] : ["routes", "route", "roads"];
+		const label = points === null ? (Array.isArray(index) ? `Delete ${index.length} ${what === "territory" ? "areas" : "routes"}` : `Delete a ${what}`) : index === null ? `Add a ${what}` : `Edit a ${what}`;
+		await plugin.editFrontmatter(file, (front) => {
+			const field = names.find((k) => k in front) ?? names[0];
+			const raw = front[field];
+			// Normalise whatever was there into the list form.
+			let list: Record<string, unknown>[] = [];
+			const entity = plugin.index.get(key);
+			if (entity) {
+				list = (what === "territory" ? entity.territories : entity.routes).map((t) => ({
+					map: t.map === "world" ? "world" : t.map === "*" ? mapRef : `[[${plugin.index.get(t.map)?.name ?? t.map}]]`,
+					points: writePoints(t.points),
+					...(t.kind ? { kind: t.kind } : {}),
+					...(t.name ? { name: t.name } : {}),
+					// Borders that change over time keep their dates.
+					...(t.fromText ? { from: t.fromText } : {}),
+					...(t.toText ? { to: t.toText } : {}),
+				}));
+			} else if (Array.isArray(raw)) list = raw as Record<string, unknown>[];
+			// `index` counts only this map's shapes, as the map view numbers them.
+			const onMap = list.map((t, i) => ({ t, i })).filter(({ t }) => t.map === mapRef || (mapKey === WORLD_MAP && t.map === "world"));
+			const at = index === null || Array.isArray(index) ? -1 : onMap[index]?.i ?? -1;
+			// Other lands on this map (with no dates of their own), for closing the gaps a new border leaves.
+			const neighbours = what === "territory" && points ? plugin.index.all().filter((x) => x.key !== key).flatMap((x) => x.territories.filter((t) => (t.map === mapKey || t.map === "*") && !t.fromText && !t.toText && t.points.length >= 3).map((t) => t.points)) : [];
+			const span = (() => {
+				let [a, b, c, d] = [Infinity, Infinity, -Infinity, -Infinity];
+				for (const r of neighbours) for (const [x, y] of r) [a, b, c, d] = [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)];
+				return Number.isFinite(a) ? Math.max(c - a, d - b) : 0;
+			})();
+			const entry = (pts: [number, number][], keepFrom?: Record<string, unknown>) => {
+				// A territory is always saved sound: whatever drew it, no spikes or loops get written, and no
+				// small gaps left enclosed between it and its neighbours (they join it).
+				const sound = what === "territory" && !exact ? absorbGaps(untangle(pts), neighbours, (span * 0.015) ** 2) : pts;
+				const e: Record<string, unknown> = { map: mapRef, points: writePoints(sound.map(([a, b]) => [round2(a), round2(b)] as [number, number])) };
+				const k = kind ?? keepFrom?.kind;
+				if (k) e.kind = k;
+				if (keepFrom?.name) e.name = keepFrom.name;
+				if (keepFrom?.from) e.from = keepFrom.from;
+				if (keepFrom?.to) e.to = keepFrom.to;
+				return e;
+			};
+			if (points === null && Array.isArray(index)) {
+				// Several at once, from the back so the positions stay right.
+				const ats = index.map((n) => onMap[n]?.i ?? -1).filter((i) => i >= 0).sort((a, b) => b - a);
+				for (const i of ats) list.splice(i, 1);
+			} else if (points === null) {
+				if (at >= 0) list.splice(at, 1);
+			} else {
+				if (at >= 0) list[at] = entry(points, list[at]);
+				else list.push(entry(points));
+			}
+			// Extra areas (islands of one fill, pieces a brush left apart) are saved in the same write: the
+			// index hasn't caught up between writes. Pieces of an area being edited keep its dates.
+			const from = at >= 0 && points !== null ? list[at] : undefined;
+			for (const pts of more) list.push(entry(pts, from));
+			if (list.length) front[field] = list;
+			else delete front[field];
+		}, label);
+		// A land drawn or redrawn inside another: file it there.
+		if (what === "territory" && points) syncAfterMapEdit(plugin, key, mapKey);
+	}
+
+/** Adds areas to a note on one map, first removing its other areas there when `replace` is set. */
+export async function setAreas(plugin: UniverseViewPlugin, key: string, mapKey: string, rings: [number, number][][], replace: boolean) {
+		const file = plugin.app.vault.getAbstractFileByPath(key);
+		if (!(file instanceof TFile) || !rings.length) return;
+		const name = mapKey === WORLD_MAP ? "world" : plugin.index.get(mapKey)?.name ?? mapKey;
+		const mapRef = mapKey === WORLD_MAP ? "world" : `[[${name}]]`;
+		await plugin.editFrontmatter(file, (front) => {
+			const field = ["territory", "territories", "borders"].find((k) => k in front) ?? "territory";
+			let list = Array.isArray(front[field]) ? (front[field] as unknown[]) : front[field] ? [front[field]] : [];
+			if (replace) {
+				list = list.filter((t) => {
+					const m = t && typeof t === "object" ? asText((t as Record<string, unknown>).map ?? "") : "";
+					return m.replace(/^\[\[|\]\]$/g, "").toLowerCase() !== name.toLowerCase();
+				});
+			}
+			for (const r of rings) list.push({ map: mapRef, points: writePoints(r.map(([a, b]) => [round2(a), round2(b)] as [number, number])) });
+			front[field] = list;
+		}, `Borders for ${file.basename}`);
+	}
+
+/** Takes a place's pin off the map (every way a pin is written); the note stays, and Undo puts it back. */
+export async function removePin(plugin: UniverseViewPlugin, key: string) {
+		const file = plugin.app.vault.getAbstractFileByPath(key);
+		const e = plugin.index.get(key);
+		if (!(file instanceof TFile) || !e) return;
+		const pinKeys = ["position", "map-position", "pos", "xy", "coordinates", "coords", "latlng", "lat-lng", "custom_coordinates", "custom_coordinates_x", "custom_coordinates_y", "custom_coordinates_map", "coordinates_lat", "coordinates_long"];
+		const aliases = buildFieldAliases(plugin.settings.fieldAliases);
+		await plugin.editFrontmatter(file, (fm) => {
+			for (const k of [...pinKeys, ...aliases.position, ...aliases.coordinates]) delete fm[k];
+		}, `Removed ${e.name}'s pin`);
+		new Notice(`Removed ${e.name}'s pin. Undo (Ctrl+Alt+Z) puts it back.`);
+	}
+
+/** Deletes one area of a note on a map, at once; Undo puts it back. */
+export async function deleteArea(plugin: UniverseViewPlugin, key: string, mapKey: string, n: number) {
+		const name = plugin.index.get(key)?.name ?? "it";
+		await plugin.saveTerritory(key, mapKey, n, null);
+		new Notice(`Deleted an area of ${name}. Undo (Ctrl+Alt+Z) puts it back.`);
+	}
+
+/**
+	 * A new land under another: a tier smaller (a duchy's county, a region's sub-region), under it,
+	 * and filed inside its folder note (made one if it isn't yet, unless new notes go in type folders).
+	 */
+export async function createChildLand(plugin: UniverseViewPlugin, parentKey: string, name: string, open = true, extra: Record<string, unknown> = {}): Promise<TFile | undefined> {
+		const parent = plugin.index.get(parentKey);
+		const parentFile = plugin.app.vault.getAbstractFileByPath(parentKey);
+		if (!parent || !(parentFile instanceof TFile)) return undefined;
+		const node = plugin.realms().nodes.get(parentKey);
+		const region = node?.nature === "region";
+		const tier = String(Math.min(6, Math.max(2, Math.round(node && node.rank < 9 ? node.rank : 3) + 1)));
+		const fm: Record<string, unknown> = {
+			tags: choiceTags({ nature: region ? "region" : "realm", tier, settlement: "City", landform: "", size: "" }),
+		};
+		fm[region ? "located-in" : "under"] = plugin.wikilink(parent.key);
+		let folder = plugin.settings.newNoteFolders.place ?? "";
+		if ((plugin.settings.placeNewNotes ?? "parent") !== "off") {
+			const file = isFolderNote(parentFile) ? parentFile : await makeFolderNote(plugin, parentFile).catch(() => undefined);
+			folder = file?.parent?.path ?? parentFile.parent?.path ?? folder;
+		}
+		const file = await plugin.createEntityNote(name.replace(/[\\/:*?"<>|#^[\]]/g, "-"), folder, { ...fm, ...extra }, "place", open);
+		new Notice(`Made ${name} inside ${parent.name}.`);
+		return file;
+	}
+
+/** A new realm made from the map (its land palette): a top realm, or a land under `parentKey`, in its colour, not opened. */
+export async function createLand(plugin: UniverseViewPlugin, name: string, color: string, parentKey?: string): Promise<TFile | undefined> {
+		const extra = { [plugin.fieldName("color")]: color };
+		if (parentKey) return plugin.createChildLand(parentKey, name, false, extra);
+		const fm = { tags: choiceTags({ nature: "realm", tier: "2", settlement: "City", landform: "", size: "" }), ...extra };
+		const file = await plugin.createEntityNote(name.replace(/[\\/:*?"<>|#^[\]]/g, "-"), plugin.settings.newNoteFolders.place ?? "", fm, "place", false);
+		new Notice(`Made ${name}. Paint its land.`);
+		return file;
+	}
+
+/** Cuts one of a note's areas in two: it keeps one part, a new land under it takes the other. */
+export async function splitLand(plugin: UniverseViewPlugin, parentKey: string, mapKey: string, n: number, keep: [number, number][], piece: [number, number][], name: string) {
+		const parent = plugin.index.get(parentKey);
+		if (!parent) return;
+		// The parent's shape first, while it's still where the index knows it (it may move into a folder of its own next).
+		await plugin.saveTerritory(parentKey, mapKey, n, keep);
+		const file = await plugin.createChildLand(parentKey, name);
+		if (!file) return;
+		await plugin.saveTerritory(file.path, mapKey, null, piece);
+		new Notice(`Split ${name} off ${parent.name}. Zoomed out it shows as part of ${parent.name}; zoom in or click it to see it apart.`);
+	}
+
+/** Keeps ground a realm holds for a while, drawn apart from its borders. */
+export async function saveFront(plugin: UniverseViewPlugin, key: string, mapKey: string, points: [number, number][], from: string, to: string) {
+		const file = plugin.app.vault.getAbstractFileByPath(key);
+		if (!(file instanceof TFile)) return;
+		const map = mapKey === WORLD_MAP ? "world" : `[[${plugin.index.get(mapKey)?.name ?? mapKey}]]`;
+		await plugin.editFrontmatter(file, (front) => {
+			const list = Array.isArray(front["occupied-areas"]) ? (front["occupied-areas"] as unknown[]) : [];
+			front["occupied-areas"] = [...list, { map, points: writePoints(points), ...(from ? { from } : {}), ...(to ? { to } : {}) }];
+		}, "Occupied area");
+	}
+
+export async function deleteFront(plugin: UniverseViewPlugin, key: string, index: number) {
+		const file = plugin.app.vault.getAbstractFileByPath(key);
+		if (!(file instanceof TFile)) return;
+		await plugin.editFrontmatter(file, (front) => {
+			const list = Array.isArray(front["occupied-areas"]) ? (front["occupied-areas"] as unknown[]).filter((_, i) => i !== index) : [];
+			if (list.length) front["occupied-areas"] = list;
+			else delete front["occupied-areas"];
+		}, "Delete an occupied area");
+	}
