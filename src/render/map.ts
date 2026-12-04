@@ -1,3 +1,4 @@
+import { TIMED, mark, span, spanAsync } from "../timing";
 import { ROW_INFO } from "../index/membership";
 import { groupsByRow } from "../ui/groupsplit";
 import { journeyOf } from "../index/journey";
@@ -492,6 +493,7 @@ export class MapRenderer {
 
 	/** Never rejects: failures are shown inside the map area instead of disappearing silently. */
 	async refresh() {
+		if (TIMED) mark("map.refresh");
 		try {
 			await this.render();
 		} catch (err) {
@@ -505,7 +507,7 @@ export class MapRenderer {
 		this.root.querySelector(".universeview-empty")?.remove();
 		if (base !== this.currentBase || !this.map) {
 			this.endMode();
-			const ok = await this.createBase(base, token);
+			const ok = TIMED ? await spanAsync("map.open.base", () => this.createBase(base, token)) : await this.createBase(base, token);
 			if (token !== this.token) return;
 			if (!ok) return;
 			this.currentBase = base;
@@ -519,7 +521,7 @@ export class MapRenderer {
 		// The time slider moved into another era of the map: show that era's image.
 		if (this.isImageMap && this.map) {
 			const want = this.imageFor(this.plugin.index.get(base));
-			if (want && want !== this.currentImage) await this.swapImage(want, token);
+			if (want && want !== this.currentImage) await (TIMED ? spanAsync("map.open.image", () => this.swapImage(want, token)) : this.swapImage(want, token));
 			if (token !== this.token) return;
 		}
 		this.draw();
@@ -535,6 +537,11 @@ export class MapRenderer {
 	}
 
 	private draw() {
+		if (TIMED) span("map.draw", () => this.drawLayers());
+		else this.drawLayers();
+	}
+
+	private drawLayers() {
 		// Freshly drawn lands and names take their tier and crowding state at once: the fades are for
 		// zooming, and on a redraw (each step of the time slider) every land would visibly morph into
 		// its state. On for two frames, past the name sorting that runs on the next one.
@@ -543,20 +550,26 @@ export class MapRenderer {
 		this.settleFrame = window.requestAnimationFrame(() => {
 			this.settleFrame = window.requestAnimationFrame(() => this.root.removeClass("uv-settling"));
 		});
-		this.drawTerritories();
-		this.drawOccupation();
-		this.drawRoutes();
-		this.drawMovements();
-		this.drawWars();
-		this.drawPeople();
-		this.drawPins();
-		this.drawHeat();
-		this.drawNotes();
-		this.drawMapMaking();
-		this.drawLegend();
-		this.drawRanking();
-		this.applyClusters();
-		this.scheduleDeclutter();
+		const layers: [string, () => void][] = [
+			["territories", () => this.drawTerritories()],
+			["occupation", () => this.drawOccupation()],
+			["routes", () => this.drawRoutes()],
+			["movements", () => this.drawMovements()],
+			["wars", () => this.drawWars()],
+			["people", () => this.drawPeople()],
+			["pins", () => this.drawPins()],
+			["heat", () => this.drawHeat()],
+			["notes", () => this.drawNotes()],
+			["mapMaking", () => this.drawMapMaking()],
+			["legend", () => this.drawLegend()],
+			["ranking", () => this.drawRanking()],
+			["clusters", () => this.applyClusters()],
+			["scheduleDeclutter", () => this.scheduleDeclutter()],
+		];
+		for (const [name, run] of layers) {
+			if (TIMED) span(`map.draw.${name}`, run);
+			else run();
+		}
 		// An open border check follows the map as it changes (an edit, the time slider).
 		if (this.checkPanel) void this.checkBorders();
 	}
@@ -1264,7 +1277,7 @@ export class MapRenderer {
 
 	private scheduleDeclutter() {
 		window.cancelAnimationFrame(this.declutterFrame);
-		this.declutterFrame = window.requestAnimationFrame(() => this.declutter());
+		this.declutterFrame = window.requestAnimationFrame(() => (TIMED ? span("map.declutter", () => this.declutter()) : this.declutter()));
 	}
 
 	/**

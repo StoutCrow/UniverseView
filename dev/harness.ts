@@ -1,3 +1,4 @@
+import { installBench } from "./bench";
 import { TidyModal, tidyPlan } from "../src/ui/tidy";
 import { NormaliseTagsModal, schemeMigrations, tagFacts } from "../src/ui/NormaliseTags";
 import { tagFixes } from "../src/index/tagrules";
@@ -228,6 +229,7 @@ const plugin = new UniverseViewPlugin(app, { id: "UniverseView", version: "dev" 
 (window as any).universeViewRelations = relations;
 (window as any).universeViewWebsite = website;
 (window as any).app = app;
+(window as any).uvBench = installBench(plugin, app, leaf);
 (window as any).saveArmsPicture = saveArmsPicture;
 (window as any).armoria = { renderCoa, generate };
 (window as any).universeViewExport = { viewToSvg };

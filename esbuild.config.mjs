@@ -89,6 +89,8 @@ const context = await esbuild.context({
 	define: {
 		// The build number is the commit count, so it goes up on its own; "dirty" marks a build made from uncommitted changes.
 		UV_BUILD_INFO: JSON.stringify(buildInfo()),
+		// Map timing spans (src/timing.ts): off here, so a build carries none of that code.
+		UV_TIMING: "false",
 		UV_BUILD_VERSION: JSON.stringify(JSON.parse(fs.readFileSync("manifest.json", "utf8")).version),
 		UV_CHANGELOG: JSON.stringify(fs.readFileSync("CHANGELOG.md", "utf8")),
 	},

@@ -13,6 +13,6 @@ await esbuild.build({
 	minify: false,
 	keepNames: true,
 	outfile: process.argv[2] ?? "dev/out/main-profile.js",
-	define: { UV_BUILD_INFO: JSON.stringify({ build: 0, dirty: true, at: "" }), UV_BUILD_VERSION: JSON.stringify("profile"), UV_CHANGELOG: JSON.stringify(fs.readFileSync("CHANGELOG.md", "utf8")) },
+	define: { UV_TIMING: "true", UV_BUILD_INFO: JSON.stringify({ build: 0, dirty: true, at: "" }), UV_BUILD_VERSION: JSON.stringify("profile"), UV_CHANGELOG: JSON.stringify(fs.readFileSync("CHANGELOG.md", "utf8")) },
 	logLevel: "warning",
 });

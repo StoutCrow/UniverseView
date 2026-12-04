@@ -36,7 +36,7 @@ await esbuild.build({
 	outfile: "dev/out/harness.js",
 	sourcemap: "inline",
 	alias: { obsidian: "./dev/obsidian-mock.ts" },
-	define: { VAULT_FILES: JSON.stringify(files), PLUGIN_DATA: JSON.stringify(pluginData), UV_CHANGELOG: JSON.stringify(fs.readFileSync("CHANGELOG.md", "utf8")) },
+	define: { UV_TIMING: "true", VAULT_FILES: JSON.stringify(files), PLUGIN_DATA: JSON.stringify(pluginData), UV_CHANGELOG: JSON.stringify(fs.readFileSync("CHANGELOG.md", "utf8")) },
 	logLevel: "info",
 });
 // The running server serves images from whichever vault was bundled last.

@@ -15,6 +15,7 @@ import { relOne } from "../index/relkinds";
 import type { PinColorBy } from "../settings";
 import { EntityPickerModal } from "../ui/suggest";
 import { UniverseViewBase, TimeSlider } from "./base";
+import { TIMED, mark } from "../timing";
 import { exportTimelapse, type ExportExtras } from "../ui/export";
 import { toolSheet } from "../ui/toolsheet";
 import { panelSection, panelTile, toolPanel } from "../ui/toolpanel";
@@ -710,6 +711,7 @@ export class MapView extends UniverseViewBase {
 	/** Whether Map making was on when the toolbar was built: switching the module rebuilds it. */
 	private makingShown?: boolean;
 	protected onIndexChanged() {
+		if (TIMED) mark("map.indexChanged");
 		if (this.makingShown !== undefined && this.plugin.moduleOn(MAPMAKING_MODULE) !== this.makingShown) this.fillToolbar();
 		this.slider?.updateRange();
 		void this.renderer?.refresh();

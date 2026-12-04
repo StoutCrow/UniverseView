@@ -21,6 +21,7 @@ import { openEnd } from "./index/openend";
 import { presetKinds, relKind } from "./index/relkinds";
 import { knownTo } from "./index/knowledge";
 import { setPlaceTraits } from "./index/placekinds";
+import { TIMED, span } from "./timing";
 import { DEFAULT_REGION_WORDS, realmTree, setTierNames, tierWords, tierWordsWith, type RealmTree } from "./index/realms";
 import { absorbGaps, untangle } from "./index/merge";
 import { BUILT_IN_PRESETS, applyLook, type MapPreset } from "./ui/mappresets";
@@ -574,7 +575,9 @@ export default class UniverseViewPlugin extends Plugin {
 		const id = String(at ?? "");
 		let tree = this.realmCache.get(id);
 		if (!tree) {
-			tree = realmTree(this.index, (c) => isHouse(this, c), at, tierWordsWith(this.settings.tierWords), { ...DEFAULT_REGION_WORDS, ...tierWords(this.settings.regionWords ?? "") });
+			// Timed only on a cache miss: that is the real work.
+			const build = () => realmTree(this.index, (c) => isHouse(this, c), at, tierWordsWith(this.settings.tierWords), { ...DEFAULT_REGION_WORDS, ...tierWords(this.settings.regionWords ?? "") });
+			tree = TIMED ? span("realms", build) : build();
 			// Playing through time asks for a tree a frame: keep the latest few, not every one.
 			if (this.realmCache.size >= 24) this.realmCache.delete(this.realmCache.keys().next().value as string);
 			this.realmCache.set(id, tree);
