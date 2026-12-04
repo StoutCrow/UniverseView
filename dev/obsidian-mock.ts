@@ -283,12 +283,15 @@ function toastHost() {
 }
 export class Notice {
 	noticeEl: HTMLElement;
-	constructor(message: string, timeout = 4000) {
-		this.noticeEl = toastHost().createDiv({ cls: "notice", text: message });
+	constructor(message: string | DocumentFragment, timeout = 4000) {
+		this.noticeEl = toastHost().createDiv({ cls: "notice" });
+		this.setMessage(message);
 		if (timeout) window.setTimeout(() => this.hide(), timeout);
 	}
-	setMessage(m: string) {
-		this.noticeEl.setText(m);
+	/** Like Obsidian's, takes text or a fragment (clickable notices pass one). */
+	setMessage(m: string | DocumentFragment) {
+		if (typeof m === "string") this.noticeEl.setText(m);
+		else this.noticeEl.replaceChildren(m);
 		return this;
 	}
 	hide() {
