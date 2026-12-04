@@ -108,7 +108,7 @@ export interface TierName {
 /** Ready-made sets of names, by tier. The first is the built-in one. */
 export const TIER_NAME_PRESETS: [string, string, Record<string, TierName>][] = [
 	["medieval", "Medieval (empire, kingdom, duchy, county, barony)", {}],
-	["modern", "Modern (union, country, state, county, district, city)", { "1": { one: "Union" }, "2": { one: "Country", many: "Countries" }, "3": { one: "State" }, "4": { one: "County", many: "Counties" }, "5": { one: "District" }, "6": { one: "City", many: "Cities" } }],
+	["modern", "Modern (union, country, state, county, borough, city)", { "1": { one: "Union" }, "2": { one: "Country", many: "Countries" }, "3": { one: "State" }, "4": { one: "County", many: "Counties" }, "5": { one: "Borough" }, "6": { one: "City", many: "Cities" } }],
 	["provincial", "Provincial (empire, kingdom, province, county, parish)", { "3": { one: "Province" }, "5": { one: "Parish", many: "Parishes" } }],
 	["galactic", "Galactic (empire, sector, system, planet, moon, colony)", { "2": { one: "Sector" }, "3": { one: "System" }, "4": { one: "Planet" }, "5": { one: "Moon" }, "6": { one: "Colony", many: "Colonies" } }],
 ];

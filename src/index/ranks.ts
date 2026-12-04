@@ -19,8 +19,8 @@ export const LAND_RANKS: Record<string, LandRank> = {
 	principality: { tier: 2, place: 6 }, commonwealth: { tier: 2 }, dominion: { tier: 2 }, sultanate: { tier: 2 }, emirate: { tier: 2 }, khanate: { tier: 2 }, tsardom: { tier: 2 }, shogunate: { tier: 2 }, electorate: { tier: 2 },
 	duchy: { tier: 3, place: 6 }, province: { tier: 3, place: 6 }, archduchy: { tier: 3 }, grandduchy: { tier: 3 }, prefecture: { tier: 3 }, palatinate: { tier: 3 }, margraviate: { tier: 3 }, landgraviate: { tier: 3 },
 	county: { tier: 4, place: 7 }, earldom: { tier: 4 }, march: { tier: 4, place: 6 }, canton: { tier: 4 }, viscounty: { tier: 4 },
-	barony: { tier: 5, place: 7 }, shire: { tier: 5 }, district: { tier: 5, place: 9 }, territory: { tier: 5 }, lordship: { tier: 5 }, fief: { tier: 5 }, parish: { tier: 5 }, hundred: { tier: 5 }, thanedom: { tier: 5 }, seigneury: { tier: 5 },
-	city: { tier: 6, place: 8 }, town: { tier: 6, place: 8 }, village: { tier: 6, place: 9 }, hamlet: { tier: 6, place: 9 }, manor: { tier: 6 }, settlement: { tier: 6, place: 9 }, castle: { tier: 6, place: 10 }, fort: { tier: 6, place: 10 },
+	barony: { tier: 5, place: 7 }, shire: { tier: 5 }, borough: { tier: 5 }, territory: { tier: 5 }, lordship: { tier: 5 }, fief: { tier: 5 }, parish: { tier: 5 }, hundred: { tier: 5 }, thanedom: { tier: 5 }, seigneury: { tier: 5 },
+	city: { tier: 6, place: 8 }, town: { tier: 6, place: 8 }, village: { tier: 6, place: 9 }, hamlet: { tier: 6, place: 9 }, manor: { tier: 6 }, settlement: { tier: 6, place: 9 }, district: { tier: 6, place: 9 }, castle: { tier: 6, place: 10 }, fort: { tier: 6, place: 10 },
 	fortress: { tier: 6 }, municipality: { tier: 6 }, metropolis: { tier: 6, place: 8 }, megacity: { tier: 6 },
 	// Regions, by level.
 	supercontinent: { region: 1 }, continent: { region: 1, place: 3 }, ocean: { region: 1 }, world: { region: 1 }, galaxy: { region: 1, place: 0 },

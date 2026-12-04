@@ -998,6 +998,11 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const loop = [mk("A.md", "culture", { tags: ["Kingdom"], props: { under: "[[B]]" } }), mk("B.md", "culture", { tags: ["Kingdom"], props: { under: "[[A]]" } })];
 	eq([at(loop, "A.md"), at(loop, "B.md")].filter((x) => x === ":").length, 1, "where things sit: a loop is broken by dropping one link");
 	eq([DEFAULT_TIER_WORDS.county, DEFAULT_REGION_WORDS.island, PLACE_ORDER.findIndex((l) => l.includes("county")), PLACE_ORDER.length], [LAND_RANKS.county.tier, LAND_RANKS.island.region, LAND_RANKS.county.place, 12], "rank table: the realm tiers, region levels and place order all read one table");
+	// A kind bigger as a realm is never smaller as a place (a district sits below a city in both, Oli_G 2026-12-04).
+	const both = Object.entries(LAND_RANKS).filter(([, r]) => r.tier !== undefined && r.place !== undefined);
+	const flips = both.flatMap(([a, ra]) => both.filter(([, rb]) => ra.tier! < rb.tier! && ra.place! > rb.place!).map(([b]) => `${a}/${b}`));
+	eq(flips, [], "rank table: tier and place order never disagree");
+	eq(DEFAULT_TIER_WORDS.district >= DEFAULT_TIER_WORDS.city, true, "rank table: a district is no bigger than a city, so it can answer to one");
 }
 // ---- Names over time ----
 {
