@@ -14,6 +14,9 @@ export function drawOccupation(mr: MapRenderer) {
 	const layer = mr.territoryLayer;
 	const at = mr.options.at;
 	mr.mapEl.querySelectorAll("#uv-terr-defs pattern[id^='uv-occ-']").forEach((p) => p.remove());
+	// The territories are kept between draws now (keyed), so the last stripes go on their own.
+	for (const p of mr.occupationPolys) p.remove();
+	mr.occupationPolys = [];
 	if (!mr.map || !layer || at === undefined || !mr.options.showTerritories) return;
 	const idx = mr.plugin.index;
 	const patterns = new Map<string, string>();
@@ -44,7 +47,9 @@ export function drawOccupation(mr: MapRenderer) {
 		if (!by) continue;
 		for (const a of mr.areaPolys) {
 			if (a.owner !== o.land.key && !a.chain.includes(o.land.key)) continue;
-			stripe(L.polygon(a.points.map((p) => mr.pointToLatLng(p)), { className: "uv-occupied", interactive: false, fillOpacity: 1, smoothFactor: 1.5 }).addTo(layer), by);
+			const poly = L.polygon(a.points.map((p) => mr.pointToLatLng(p)), { className: "uv-occupied", interactive: false, fillOpacity: 1, smoothFactor: 1.5 }).addTo(layer);
+			mr.occupationPolys.push(poly);
+			stripe(poly, by);
 		}
 	}
 	const here = mr.isImageMap ? mr.options.map : "world";
@@ -53,6 +58,7 @@ export function drawOccupation(mr: MapRenderer) {
 			if (t.map !== here && t.map !== "*") return;
 			if ((t.from && t.from.start > at) || (t.to && t.to.end < at)) return;
 			const poly = L.polygon(t.points.map((p) => mr.pointToLatLng(p)), { className: "uv-occupied is-front", fillOpacity: 1, smoothFactor: 1.5 }).addTo(layer);
+			mr.occupationPolys.push(poly);
 			stripe(poly, e);
 			poly.bindTooltip(`Held by ${e.name}${t.fromText ? ` (${t.fromText}${t.toText ? ` – ${t.toText}` : ""})` : ""}`);
 			poly.on("contextmenu", (evt: L.LeafletMouseEvent) => {

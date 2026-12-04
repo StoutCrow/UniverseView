@@ -10,7 +10,7 @@ import { bindHover, el, entityColor, glyph, openEntity, resourceUrl, showEntityM
 import { shownAs, visibleTiers } from "../tiers";
 import { chainOf, tierLabel } from "../../index/realms";
 import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/territorystyle";
-import { boxOf, gridIn, inRing, labelSpot, shapeHash, unionOutline, type P2 } from "../../index/geometry";
+import { boxOf, gridIn, inRing, labelSpot, ringKey, shapeHash, textKey, unionOutline, type P2 } from "../../index/geometry";
 import { groupKind } from "../houses";
 import { nameAt } from "../../index/renames";
 import { areaDatesSheet, bordersFromSheet, newLandSheet } from "../../ui/territoryactions";
@@ -64,29 +64,162 @@ export function areasHere(mr: MapRenderer, e: Entity, what: "territory" | "route
 	return out;
 }
 
+/** One area's elements, kept between draws; its event handlers read `ctx`, which each draw brings up to date. */
+export interface KeyedArea {
+	/** The geometry (and roughening) the elements were built from: a change rebuilds them. */
+	geo: string;
+	/** Which texture and edge overlay it wears. */
+	decor: string;
+	/** What its label says. */
+	labelSig: string;
+	poly: L.Polygon;
+	overlay?: L.Polygon;
+	texture?: L.Polygon;
+	clip?: Element;
+	labelMarker: L.Marker;
+	label: HTMLElement;
+	shownPts: [number, number][];
+	ctx: { e: Entity; n: number; chain: string[] };
+}
+
+function dropArea(a: KeyedArea) {
+	a.poly.remove();
+	a.overlay?.remove();
+	a.texture?.remove();
+	a.clip?.remove();
+	a.labelMarker.remove();
+}
+
+function dropDecor(a: KeyedArea) {
+	a.overlay?.remove();
+	a.texture?.remove();
+	a.clip?.remove();
+	a.overlay = a.texture = a.clip = undefined;
+}
+
+/** Swaps an element's tier classes for these. */
+function setTierClasses(path: HTMLElement | SVGElement, cls: string) {
+	for (const c of Array.from(path.classList)) if (/^uv-tier-\d$/.test(c) || c === "uv-region") path.classList.remove(c);
+	path.classList.add(...cls.split(" ").filter(Boolean));
+}
+
+/** A new area's polygon, label and handlers. The handlers read `ctx`, so they stay right when the area is kept. */
+function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], latlngs: L.LatLng[], shownPts: [number, number][], geo: string): KeyedArea {
+	const poly = L.polygon(latlngs, { className: "universeview-territory", weight: 2, fillOpacity: 0.18, smoothFactor: 1.5 }).addTo(layer);
+	const path = poly.getElement() as HTMLElement | undefined;
+	// The title this area shows as right now (its realm, when zoomed out).
+	const shown = () => (mr.tiers && shownAs(ctx.chain, mr.tiers)) || ctx.e.key;
+	if (path) bindHover(mr.plugin, path, shown, mr.root);
+	poly.on("click", (evt: L.LeafletMouseEvent) => {
+		if (mr.mode !== "none" || mr.root.hasClass("is-placing")) return;
+		L.DomEvent.stop(evt);
+		const { e, n, chain } = ctx;
+		const key = shown();
+		const mod = evt.originalEvent.ctrlKey || evt.originalEvent.metaKey;
+		const tiersNow = mr.tiers;
+		// A split realm's border: show that realm whole again.
+		if (tiersNow && !shownAs(chain, tiersNow) && mr.tiersOn) return mr.showWhole(e.key);
+		// Shift-click goes up a tier: the realm above shows whole again.
+		if (evt.originalEvent.shiftKey && mr.realmTree?.nodes.get(key)?.under) return mr.showWhole(mr.realmTree.nodes.get(key)!.under!);
+		// Ctrl/Cmd-click opens the note; a click picks the realm as it shows now (a kingdom
+		// when zoomed out); a double-click splits it into its duchies.
+		if (mod) openEntity(mr.plugin, key, evt.originalEvent);
+		else {
+			// The area itself was clicked (a vassal's, when its realm shows whole): that's what Delete removes.
+			mr.clickedArea = { key: e.key, n };
+			mr.selectRealm(key);
+			// Straight to the editing panel: for the realm as it shows (when it has land of its
+			// own here), else the area that was clicked.
+			const realm = key !== e.key ? mr.plugin.index.get(key) : undefined;
+			const own = realm ? mr.areasHere(realm).find((a) => mr.shapeNow(a.t)) : undefined;
+			if (realm && own) mr.openTerritoryEditor(realm, own.n);
+			else mr.openTerritoryEditor(e, n);
+		}
+	});
+	poly.on("dblclick", (evt: L.LeafletMouseEvent) => {
+		if (mr.mode !== "none" || mr.root.hasClass("is-placing")) return;
+		L.DomEvent.stop(evt);
+		const key = shown();
+		if (mr.canSplit(key)) mr.drillTo(key);
+		else openEntity(mr.plugin, key, evt.originalEvent);
+	});
+	poly.on("contextmenu", (evt: L.LeafletMouseEvent) => {
+		if (mr.mode !== "none") return;
+		L.DomEvent.stop(evt);
+		const { e, n, chain } = ctx;
+		// Every title above this area, to see it merged back into one.
+		const above = mr.tiersOn ? chain.slice(0, -1).reverse().filter((k) => mr.plugin.index.get(k) && mr.tierBounds.has(k)) : [];
+		showEntityMenu(mr.plugin, e.key, evt.originalEvent, {
+			// Every territory tool lives in one editor bar, rather than a long menu.
+			top: (menu) => menu.addItem((it) => it.setTitle("Edit territory…").setIcon("pencil-ruler").onClick(() => mr.openTerritoryEditor(e, n))),
+			extra: above.length
+				? (menu) => {
+						for (const k of above) menu.addItem((it) => it.setTitle(`Show ${mr.plugin.index.get(k)!.name} whole`).setIcon("crown").onClick(() => mr.showWhole(k)));
+					}
+				: undefined,
+			// Straight off the map; Undo puts it back. Far from Edit, so it's never hit by mistake.
+			danger: (menu) => warningItem(menu, "Delete this area", "trash-2", () => void mr.plugin.deleteArea(e.key, mr.options.map, n)),
+		});
+	});
+	const label = el("div", { cls: "universeview-territory-label" });
+	const labelMarker = L.marker(polygonCentroid(latlngs), { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false });
+	labelMarker.addTo(layer);
+	(poly as L.Polygon & { _label?: HTMLElement })._label = label;
+	return { geo, decor: "", labelSig: "", poly, labelMarker, label, shownPts, ctx };
+}
+
+/**
+ * The territories, keyed (spec 5.2 §4.3): each area's elements are kept by note and area number
+ * and only what changed is touched; a draw from the same notes, options and stretch of time
+ * (`mapStep`) does nothing at all.
+ */
 export function drawTerritories(mr: MapRenderer) {
 	const layer = mr.territoryLayer;
 	if (!mr.map || !layer) return;
-	layer.clearLayers();
-	mr.drawnAreas = [];
-	if (!mr.options.showTerritories) return;
-	mr.categories = placeCategories(mr.plugin.settings.mapCategories);
+	if (mr.keyedLayer !== layer) {
+		mr.keyedAreas.clear();
+		mr.keyedOrder = [];
+		mr.keyedLayer = layer;
+		mr.territorySig = "";
+	}
 	const idx = mr.plugin.index;
 	const at = mr.options.at;
-	const tree = mr.tiersOn ? mr.plugin.realms(at) : undefined;
-	mr.realmTree = tree;
+	const plain = mr.mode !== "none";
+	// Fog of war and shading read things that change on other days: with either, every day counts.
+	const exact = mr.options.pov || mr.options.shadeBy ? String(at ?? "") : "";
+	const sig = [
+		idx.version,
+		idx.mapStep(at),
+		exact,
+		JSON.stringify(mr.options, (k, v: unknown) => (k === "at" || k === "views" || k === "focus" ? undefined : v)),
+		textKey(JSON.stringify(mr.plugin.settings)),
+		mr.mode,
+		mr.isImageMap,
+		mr.imageWidth,
+		mr.imageHeight,
+	].join("|");
+	if (sig === mr.territorySig) return;
+	mr.territorySig = sig;
+	mr.drawnAreas = [];
 	mr.areaPolys = [];
 	mr.drawVersion++;
 	mr.coverCache.clear();
 	mr.shadeValues.clear();
 	mr.shadeRange = undefined;
 	mr.root.querySelector(".uv-shade-legend")?.remove();
-	// The last drawing's clip shapes go with it, or they pile up with every redraw.
-	mr.mapEl.querySelectorAll("#uv-terr-defs clipPath").forEach((c) => c.remove());
 	mr.tierBounds.clear();
 	mr.ownLand.clear();
 	for (const m of mr.tierLabels.values()) m.marker.remove();
 	mr.tierLabels.clear();
+	if (!mr.options.showTerritories) {
+		for (const a of mr.keyedAreas.values()) dropArea(a);
+		mr.keyedAreas.clear();
+		mr.keyedOrder = [];
+		return;
+	}
+	mr.categories = placeCategories(mr.plugin.settings.mapCategories);
+	const tree = mr.tiersOn ? mr.plugin.realms(at) : undefined;
+	mr.realmTree = tree;
 	// Geography underneath, then realms from the greatest down, so smaller lands sit on top.
 	const anyTree = tree ?? mr.plugin.realms(at);
 	const order = (x: Entity) => {
@@ -94,155 +227,147 @@ export function drawTerritories(mr: MapRenderer) {
 		return (nd?.nature === "region" ? 0 : 10) + (nd && nd.rank < 9 ? nd.rank : 8);
 	};
 	const lands = idx.all().filter((x) => x.territories.length).sort((a, b) => order(a) - order(b));
-	// Roughen borders: long straight edges get a hand-drawn wobble, shown only (edges under minLen stay as stored).
-	const rough = ROUGHNESS[mr.plugin.settings.roughBorders ?? "off"] ?? 0;
-	const roughLen = (mr.isImageMap && mr.imageWidth ? Math.max(mr.imageWidth, mr.imageHeight) : 360) * 0.006;
-	const plain = mr.mode !== "none";
-	// Every corner of every land about to be drawn: the wobble holds still near them, so borders two lands share agree.
-	let near: ReturnType<typeof cornerDistance> | undefined;
-	if (rough > 0 && !plain) {
-		const rings: P2[][] = [];
-		for (const e of lands) {
-			if (mr.options.folder && !e.path.startsWith(mr.options.folder + "/")) continue;
-			if (at !== undefined && !idx.existsAt(e, at)) continue;
-			if (!mr.seen(e.key)) continue;
-			for (const { t } of mr.areasHere(e)) if (mr.shapeNow(t)) rings.push(t.points);
-		}
-		near = cornerDistance(rings, holdRadius(roughLen));
-	}
+	// Every area to draw now.
+	const todo: { e: Entity; t: Territory; n: number }[] = [];
 	for (const e of lands) {
 		if (mr.options.folder && !e.path.startsWith(mr.options.folder + "/")) continue;
 		if (at !== undefined && !idx.existsAt(e, at)) continue;
 		if (!mr.seen(e.key)) continue;
+		for (const { t, n } of mr.areasHere(e)) if (mr.shapeNow(t)) todo.push({ e, t, n });
+	}
+	// Roughen borders: long straight edges get a hand-drawn wobble, shown only (edges under minLen stay as stored).
+	const rough = ROUGHNESS[mr.plugin.settings.roughBorders ?? "off"] ?? 0;
+	const roughLen = (mr.isImageMap && mr.imageWidth ? Math.max(mr.imageWidth, mr.imageHeight) : 360) * 0.006;
+	const roughOn = rough > 0 && !plain;
+	// The wobble holds still near every corner of every land drawn, so borders two lands share agree:
+	// any land's change moves the wobble of others, so with roughening on every shape counts.
+	const allRings = roughOn ? textKey(todo.map((x) => ringKey(x.t.points)).join(",")) : "";
+	let near: ReturnType<typeof cornerDistance> | undefined;
+	let nearMade = false;
+	const nearNow = () => {
+		if (!nearMade && roughOn) near = cornerDistance(todo.map((x) => x.t.points), holdRadius(roughLen));
+		nearMade = true;
+		return near;
+	};
+	const live = new Set<string>();
+	const sequence: string[] = [];
+	// Something was built anew (it went on top): the stacking order is put right below.
+	let restack = false;
+	for (const { e, t, n } of todo) {
+		const key = `${e.key}#${n}`;
+		live.add(key);
+		sequence.push(key);
 		const color = entityColor(mr.plugin, e);
 		const chain = tree?.nodes.has(e.key) ? chainOf(tree, e.key) : [e.key];
-		// The title this area shows as right now (its realm, when zoomed out).
-		const shown = () => (mr.tiers && shownAs(chain, mr.tiers)) || e.key;
-		for (const { t, n } of mr.areasHere(e)) {
-			if (!mr.shapeNow(t)) continue;
-			mr.drawnAreas.push({ key: e.key, n, points: t.points });
-			const shownPts = roughenRing(t.points, rough, roughLen, near);
+		const geo = `${ringKey(t.points)}|${rough}|${roughLen}|${plain}|${allRings}`;
+		let a = mr.keyedAreas.get(key);
+		if (a && a.geo !== geo) {
+			dropArea(a);
+			a = undefined;
+		}
+		if (a) {
+			a.ctx.e = e;
+			a.ctx.chain = chain;
+		} else {
+			const shownPts = roughenRing(t.points, rough, roughLen, nearNow());
 			const latlngs = (plain ? t.points : shownPts).map((p) => mr.pointToLatLng(p));
-			const poly = L.polygon(latlngs, { className: "universeview-territory", weight: 2, fillOpacity: 0.18, smoothFactor: 1.5 }).addTo(layer);
-			const path = poly.getElement() as HTMLElement | undefined;
-			path?.style.setProperty("--terr-color", color);
-			// Its tier's look (Maps & realms → Territory styles).
-			const nodeHere = anyTree.nodes.get(e.key);
-			const tierCls = tierClass(nodeHere?.rank, nodeHere?.nature);
-			path?.addClass(...tierCls.split(" "));
-			if (path) bindHover(mr.plugin, path, shown, mr.root);
-			// The polished look: an inner band of colour, a double line, or a texture, over the fill and clipped to it.
-			const look = styleFor(mr.plugin, tierNumber(nodeHere?.rank, nodeHere?.nature));
-			let overlay: L.Polygon | undefined;
-			const svgEl = path ? (path as unknown as SVGElement).ownerSVGElement : null;
-			// Made when this area or any realm it can show as has a look (shown whole, a county wears its kingdom's texture).
-			const anyOf = (has: (l: ReturnType<typeof styleFor>) => boolean) => has(look) || chain.some((k) => {
-				const nd = anyTree.nodes.get(k);
-				return has(styleFor(mr.plugin, tierNumber(nd?.rank, nd?.nature)));
-			});
+			a = buildArea(mr, layer, { e, n, chain }, latlngs, shownPts, geo);
+			mr.keyedAreas.set(key, a);
+			restack = true;
+		}
+		mr.drawnAreas.push({ key: e.key, n, points: t.points });
+		const path = a.poly.getElement() as HTMLElement | undefined;
+		path?.style.setProperty("--terr-color", color);
+		// Its tier's look (Maps & realms → Territory styles).
+		const nodeHere = anyTree.nodes.get(e.key);
+		const tierCls = tierClass(nodeHere?.rank, nodeHere?.nature);
+		if (path) setTierClasses(path, tierCls);
+		// The polished look: an inner band of colour, a double line, or a texture, over the fill and clipped to it.
+		const look = styleFor(mr.plugin, tierNumber(nodeHere?.rank, nodeHere?.nature));
+		const svgEl = path ? (path as unknown as SVGElement).ownerSVGElement : null;
+		// Made when this area or any realm it can show as has a look (shown whole, a county wears its kingdom's texture).
+		const anyOf = (has: (l: ReturnType<typeof styleFor>) => boolean) => has(look) || chain.some((k) => {
+			const nd = anyTree.nodes.get(k);
+			return has(styleFor(mr.plugin, tierNumber(nd?.rank, nd?.nature)));
+		});
+		const wantTexture = !!path && !!svgEl && anyOf((l) => !!l.pattern && l.pattern !== "flat");
+		const wantOverlay = !!path && !!svgEl && anyOf((l) => l.edge === "band" || l.edge === "double");
+		const decor = `${wantTexture ? look.pattern ?? "flat" : ""}|${wantOverlay ? look.edge ?? "plain" : ""}|${tierCls}`;
+		if (decor !== a.decor) {
+			dropDecor(a);
+			a.decor = decor;
+			restack = true;
+			const latlngs = a.poly.getLatLngs()[0] as L.LatLng[];
 			// A texture: its own shape over the fill, in the land's colour (no clip needed: it's a fill).
-			let texture: L.Polygon | undefined;
-			if (path && svgEl && anyOf((l) => !!l.pattern && l.pattern !== "flat")) {
+			if (wantTexture && svgEl) {
 				ensureTerritoryDefs(svgEl);
-				texture = L.polygon(latlngs, { className: `uv-terr-texture uv-pat-${look.pattern ?? "flat"} ${tierCls}`, interactive: false, smoothFactor: 1.5 }).addTo(layer);
-				(texture.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
+				a.texture = L.polygon(latlngs, { className: `uv-terr-texture uv-pat-${look.pattern ?? "flat"} ${tierCls}`, interactive: false, smoothFactor: 1.5 }).addTo(layer);
 			}
-			if (path && svgEl && anyOf((l) => l.edge === "band" || l.edge === "double")) {
-				const n2 = ++mr.terrSeq;
-				path.id = `uv-terr-${n2}`;
+			if (wantOverlay && path && svgEl) {
+				if (!path.id) path.id = `uv-terr-${++mr.terrSeq}`;
 				ensureTerritoryDefs(svgEl);
-				overlay = L.polygon(latlngs, { className: `uv-terr-overlay uv-edge-${look.edge ?? "plain"} ${tierCls}`, interactive: false, smoothFactor: 1.5 }).addTo(layer);
-				const oe = overlay.getElement() as SVGElement | undefined;
+				a.overlay = L.polygon(latlngs, { className: `uv-terr-overlay uv-edge-${look.edge ?? "plain"} ${tierCls}`, interactive: false, smoothFactor: 1.5 }).addTo(layer);
+				const oe = a.overlay.getElement() as SVGElement | undefined;
 				if (oe) {
 					const clip = createSvg("clipPath");
-					clip.id = `uv-clip-${n2}`;
+					clip.id = `uv-clip-${++mr.terrSeq}`;
 					const use = createSvg("use");
-					use.setAttribute("href", `#uv-terr-${n2}`);
+					use.setAttribute("href", `#${path.id}`);
 					clip.appendChild(use);
 					svgEl.querySelector("#uv-terr-defs")?.appendChild(clip);
-					oe.setAttribute("clip-path", `url(#uv-clip-${n2})`);
-					oe.style.setProperty("--terr-color", color);
+					oe.setAttribute("clip-path", `url(#${clip.id})`);
+					a.clip = clip;
 				}
 			}
-			mr.areaPolys.push({ owner: e.key, poly, chain, color, points: t.points, shown: shownPts, overlay, texture });
-			mr.ownLand.add(e.key);
-			const b = poly.getBounds();
-			for (const k of chain) {
-				const cur = mr.tierBounds.get(k);
-				mr.tierBounds.set(k, cur ? cur.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()));
+		}
+		(a.texture?.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
+		(a.overlay?.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
+		mr.areaPolys.push({ owner: e.key, poly: a.poly, chain, color, points: t.points, shown: a.shownPts, overlay: a.overlay, texture: a.texture, labelMarker: a.labelMarker });
+		mr.ownLand.add(e.key);
+		const b = a.poly.getBounds();
+		for (const k of chain) {
+			const cur = mr.tierBounds.get(k);
+			mr.tierBounds.set(k, cur ? cur.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()));
+		}
+		// A place's own area carries its icon (or sigil) and event count, in place of a pin.
+		const logo = e.type === "place" ? resourceUrl(mr.plugin, e.logo) : undefined;
+		const iconName = e.type === "place" && !logo ? e.icon ?? mr.categories.get(styleKeyOf(e.category, e.tags) ?? "")?.icon : undefined;
+		const count = e.type === "place" ? (idx.events(e.key) ?? []).length : 0;
+		const name = nameAt(e, at);
+		const region = nodeHere?.nature === "region";
+		const labelSig = [region, logo ?? "", iconName ?? "", name, count].join("|");
+		const label = a.label;
+		label.style.setProperty("--terr-color", color);
+		if (labelSig !== a.labelSig) {
+			a.labelSig = labelSig;
+			label.empty();
+			label.toggleClass("is-region", region);
+			if (logo) el("img", { cls: "universeview-territory-icon", attr: { src: logo, alt: "" } }, label);
+			else if (iconName) {
+				const g = el("span", { cls: "universeview-territory-icon" }, label);
+				if (!glyph(g, iconName)) g.remove();
 			}
-			poly.on("click", (evt: L.LeafletMouseEvent) => {
-				if (mr.mode !== "none" || mr.root.hasClass("is-placing")) return;
-				L.DomEvent.stop(evt);
-				const key = shown();
-				const mod = evt.originalEvent.ctrlKey || evt.originalEvent.metaKey;
-				const tiersNow = mr.tiers;
-				// A split realm's border: show that realm whole again.
-				if (tiersNow && !shownAs(chain, tiersNow) && mr.tiersOn) return mr.showWhole(e.key);
-				// Shift-click goes up a tier: the realm above shows whole again.
-				if (evt.originalEvent.shiftKey && mr.realmTree?.nodes.get(key)?.under) return mr.showWhole(mr.realmTree.nodes.get(key)!.under!);
-				// Ctrl/Cmd-click opens the note; a click picks the realm as it shows now (a kingdom
-				// when zoomed out); a double-click splits it into its duchies.
-				if (mod) openEntity(mr.plugin, key, evt.originalEvent);
-				else {
-				// The area itself was clicked (a vassal's, when its realm shows whole): that's what Delete removes.
-				mr.clickedArea = { key: e.key, n };
-				mr.selectRealm(key);
-				// Straight to the editing panel: for the realm as it shows (when it has land of its
-				// own here), else the area that was clicked.
-				const realm = key !== e.key ? mr.plugin.index.get(key) : undefined;
-				const own = realm ? mr.areasHere(realm).find((a) => mr.shapeNow(a.t)) : undefined;
-				if (realm && own) mr.openTerritoryEditor(realm, own.n);
-				else mr.openTerritoryEditor(e, n);
-			}
-			});
-			poly.on("dblclick", (evt: L.LeafletMouseEvent) => {
-				if (mr.mode !== "none" || mr.root.hasClass("is-placing")) return;
-				L.DomEvent.stop(evt);
-				const key = shown();
-				if (mr.canSplit(key)) mr.drillTo(key);
-				else openEntity(mr.plugin, key, evt.originalEvent);
-			});
-			poly.on("contextmenu", (evt: L.LeafletMouseEvent) => {
-				if (mr.mode !== "none") return;
-				L.DomEvent.stop(evt);
-				// Every title above this area, to see it merged back into one.
-				const above = mr.tiersOn ? chain.slice(0, -1).reverse().filter((k) => mr.plugin.index.get(k) && mr.tierBounds.has(k)) : [];
-				showEntityMenu(mr.plugin, e.key, evt.originalEvent, {
-					// Every territory tool lives in one editor bar, rather than a long menu.
-					top: (menu) => menu.addItem((it) => it.setTitle("Edit territory…").setIcon("pencil-ruler").onClick(() => mr.openTerritoryEditor(e, n))),
-					extra: above.length
-						? (menu) => {
-								for (const k of above) menu.addItem((it) => it.setTitle(`Show ${mr.plugin.index.get(k)!.name} whole`).setIcon("crown").onClick(() => mr.showWhole(k)));
-							}
-						: undefined,
-					// Straight off the map; Undo puts it back. Far from Edit, so it's never hit by mistake.
-					danger: (menu) => warningItem(menu, "Delete this area", "trash-2", () => void mr.plugin.deleteArea(e.key, mr.options.map, n)),
-				});
-			});
-			const label = el("div", { cls: "universeview-territory-label" + (nodeHere?.nature === "region" ? " is-region" : "") });
-			label.style.setProperty("--terr-color", color);
-			// A place's own area carries its icon (or sigil) and event count, in place of a pin.
-			if (e.type === "place") {
-				const logo = resourceUrl(mr.plugin, e.logo);
-				const iconName = e.icon ?? mr.categories.get(styleKeyOf(e.category, e.tags) ?? "")?.icon;
-				if (logo) el("img", { cls: "universeview-territory-icon", attr: { src: logo, alt: "" } }, label);
-				else if (iconName) {
-					const g = el("span", { cls: "universeview-territory-icon" }, label);
-					if (!glyph(g, iconName)) g.remove();
-				}
-			}
-			el("span", { cls: "universeview-territory-name", text: nameAt(e, mr.options.at) }, label);
-			const count = e.type === "place" ? (mr.plugin.index.events(e.key) ?? []).length : 0;
+			el("span", { cls: "universeview-territory-name", text: name }, label);
 			if (count) el("span", { cls: "universeview-territory-count", text: String(count) }, label);
-			const center = polygonCentroid(latlngs);
-			const m = L.marker(center, { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false });
-			m.addTo(layer);
-			(poly as L.Polygon & { _label?: HTMLElement })._label = label;
-			const entry = mr.areaPolys[mr.areaPolys.length - 1];
-			if (entry?.poly === poly) entry.labelMarker = m;
 		}
 	}
+	// Areas no longer drawn (gone, out of their dates, filtered out) go.
+	for (const [key, a] of mr.keyedAreas) {
+		if (live.has(key)) continue;
+		dropArea(a);
+		mr.keyedAreas.delete(key);
+	}
+	// Smaller lands on top: when the order changed or something went on top, stack them again.
+	const before = mr.keyedOrder.filter((k) => live.has(k));
+	if (restack || before.length !== sequence.length || before.some((k, i) => k !== sequence[i])) {
+		for (const key of sequence) {
+			const a = mr.keyedAreas.get(key)!;
+			a.poly.bringToFront();
+			a.texture?.bringToFront();
+			a.overlay?.bringToFront();
+		}
+	}
+	mr.keyedOrder = sequence;
 	mr.placeAreaLabels();
 	// A title with no area of its own (a realm made of its duchies) gets one label for all of them.
 	if (tree) {
@@ -256,12 +381,12 @@ export function drawTerritories(mr: MapRenderer) {
 			// The middle of all its lands, unless that falls in the sea between them: then the roomiest spot in one.
 			const parts = mr.areaPolys.filter((x) => x.chain.includes(k));
 			const mid = mr.fromLatLng(b.getCenter());
-			let at = b.getCenter();
+			let spot = b.getCenter();
 			if (parts.length && !parts.some((x) => inRing(mid, x.points))) {
 				const best = parts.map((x) => x.spot ?? labelSpot(x.points as P2[])).sort((x, y) => y.room - x.room)[0];
-				if (best) at = mr.pointToLatLng(best.p);
+				if (best) spot = mr.pointToLatLng(best.p);
 			}
-			const marker = L.marker(at, { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false }).addTo(layer);
+			const marker = L.marker(spot, { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false }).addTo(layer);
 			mr.tierLabels.set(k, { marker, el: label });
 		}
 	}

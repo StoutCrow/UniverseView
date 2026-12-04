@@ -26,16 +26,46 @@ export function drawRanking(mr: MapRenderer) {
 		return;
 	}
 	const by: StatKey = o.rankBy ?? "area";
-	// Worked out again only when what it counts changes: the lands drawn, the date, the measure.
-	const sig = [o.map, by, o.at ?? "", mr.drawVersion].join("|");
-	if (sig === mr.rankingSig && mr.ranking) return;
-	mr.rankingSig = sig;
+	const idx = mr.plugin.index;
+	// Every measure reads the date only through the realm tree and the borders' dates, so the figures
+	// change only on the map's change days (`mapStep`).
+	const idOf = (at: number | undefined) => [o.map, by, idx.mapStep(at), idx.version].join("|");
+	// Worked out again only when what it counts changes: the notes, the stretch of time, the measure.
+	const sig = idOf(o.at);
 	const mapKey = mr.isImageMap ? o.map : WORLD_MAP;
 	const rankAt = (at: number | undefined) => {
-		const tree = at === o.at && mr.realmTree ? mr.realmTree : mr.plugin.realms(at);
+		const id = idOf(at);
+		const kept = mr.rankCache.get(id);
+		if (kept) return kept;
+		const tree = mr.realmTree && idx.mapStep(at) === idx.mapStep(o.at) ? mr.realmTree : mr.plugin.realms(at);
 		const tops = [...tree.nodes.values()].filter((n) => n.depth === 0 && n.nature !== "region");
-		return rankRealms(tops.map((n) => ({ key: n.key, stats: realmStats(mr.plugin, n.key, mapKey, at) })).filter((r) => r.stats.area > 0), by);
+		const ranked = rankRealms(tops.map((n) => ({ key: n.key, stats: realmStats(mr.plugin, n.key, mapKey, at) })).filter((r) => r.stats.area > 0), by);
+		if (mr.rankCache.size > 200) mr.rankCache.clear();
+		mr.rankCache.set(id, ranked);
+		return ranked;
 	};
+	if (sig === mr.rankingSig && mr.ranking) {
+		// Same figures: only the dot on each line follows the date.
+		mr.drawRankingHistory(rankAt);
+		return;
+	}
+	window.clearTimeout(mr.rankingTimer);
+	// Folded away: nothing to show, so nothing is worked out until it's opened again.
+	if (mr.rankingCollapsed && mr.ranking) {
+		mr.rankingSig = "";
+		return;
+	}
+	// Not worked out for this stretch of time yet: done just after the map is drawn, so the map
+	// (a step of the time slider, a save) never waits for the panel.
+	if (!mr.rankCache.has(sig) && mr.ranking) {
+		mr.rankingTimer = window.setTimeout(() => {
+			if (!mr.map || mr.options !== o || idOf(o.at) !== sig) return;
+			rankAt(o.at);
+			mr.drawRanking();
+		}, 30);
+		return;
+	}
+	mr.rankingSig = sig;
 	const ranked = rankAt(o.at).slice(0, 12);
 	if (!ranked.length) {
 		mr.ranking?.remove();
@@ -95,6 +125,8 @@ export function buildRanking(mr: MapRenderer) {
 		mr.rankingCollapsed = !mr.rankingCollapsed;
 		box.toggleClass("is-collapsed", mr.rankingCollapsed);
 		head.setAttribute("aria-expanded", String(!mr.rankingCollapsed));
+		// Not kept up to date while folded: catch up on opening.
+		if (!mr.rankingCollapsed) mr.drawRanking();
 	});
 	const measures = el("div", { cls: "uv-ranking-by" }, box);
 	for (const [k, label] of [["area", "Land"], ["population", "People living"], ["places", "Places"], ["people", "Notables"]] as [StatKey, string][]) {
@@ -147,7 +179,8 @@ export function drawRankingHistory(mr: MapRenderer, rankAt: (at: number | undefi
 	const parts = mr.rankingParts;
 	if (!parts) return;
 	const o = mr.options;
-	const sig = [o.map, o.rankBy ?? "area", mr.drawVersion].join("|");
+	// The rows shown count too: a realm that climbs into the list needs its own line (the figures themselves are in `rankCache`).
+	const sig = [o.map, o.rankBy ?? "area", mr.plugin.index.version, [...parts.rows.keys()].sort().join(",")].join("|");
 	const paint = () => {
 		const h = mr.rankingHistory;
 		if (!h || h.sig !== sig) return;

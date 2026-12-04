@@ -16,6 +16,7 @@ import type { PinColorBy } from "../settings";
 import { EntityPickerModal } from "../ui/suggest";
 import { UniverseViewBase, TimeSlider } from "./base";
 import { TIMED, mark } from "../timing";
+import { coalesce } from "../index/coalesce";
 import { exportTimelapse, type ExportExtras } from "../ui/export";
 import { toolSheet } from "../ui/toolsheet";
 import { panelSection, panelTile, toolPanel } from "../ui/toolpanel";
@@ -712,6 +713,17 @@ export class MapView extends UniverseViewBase {
 	private makingShown?: boolean;
 	protected onIndexChanged() {
 		if (TIMED) mark("map.indexChanged");
+		this.indexBatch();
+	}
+
+	/** Notes saved together (a stroke, a batch edit) arrive one by one: one redraw for all of them. */
+	private indexBatch = coalesce(
+		() => this.indexSettled(),
+		(fire) => window.setTimeout(fire, 30),
+	);
+
+	private indexSettled() {
+		if (!this.renderer) return;
 		if (this.makingShown !== undefined && this.plugin.moduleOn(MAPMAKING_MODULE) !== this.makingShown) this.fillToolbar();
 		this.slider?.updateRange();
 		void this.renderer?.refresh();

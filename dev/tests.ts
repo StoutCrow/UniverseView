@@ -70,7 +70,8 @@ import { resourcePaths, splitSpan } from "../src/index/text";
 import { followPath, moveTarget } from "../src/index/moves";
 import { isKindTag, kindLabel, markedType, readCategory, typeFromTag } from "../src/index/reader";
 import { kindChoices } from "../src/index/kinds";
-import { timeBoundaries, timeStep } from "../src/index/timesteps";
+import { mapChangeDays, timeBoundaries, timeStep, type MapDated } from "../src/index/timesteps";
+import { coalesce } from "../src/index/coalesce";
 import { markPath, shapeFor } from "../src/render/categories";
 import { historyOf } from "../src/render/history";
 import { causePath, packRows, rowLayout, stackLevels } from "../src/render/timelinerows";
@@ -1582,6 +1583,30 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	const bounds = timeBoundaries([{ start: { start: 10, end: 12 }, territories: [{ from: { start: 20, end: 20 }, to: { start: 30, end: 35 } }], names: [{ name: "X", day: 25 }], file: { parent: { start: 99, end: 99 } } }]);
 	eq(bounds, [10, 13, 20, 21, 25, 30, 36], "time: every start, the day after every end, and one-day changes (not the file's)");
 	eq([timeStep(bounds, undefined), timeStep(bounds, 5), timeStep(bounds, 10), timeStep(bounds, 12), timeStep(bounds, 13), timeStep(bounds, 40)], [-1, 0, 1, 1, 2, 7], "time: days in one stretch share a step");
+	{
+		// The map's change days (spec 5.2 §4.3): lands, groups and transfers count; other events and people's own lives don't.
+		const days = mapChangeDays([
+			{ type: "place", territories: [{ from: { start: 20, end: 20 } }], start: { start: 10, end: 10 } },
+			{ type: "culture", territories: [], holders: [{ from: { start: 40, end: 40 }, to: { start: 50, end: 50 } }] },
+			{ type: "event", territories: [], start: { start: 60, end: 60 }, transfers: [{ land: { key: "a" } }] },
+			{ type: "event", territories: [], start: { start: 70, end: 70 } },
+			{ type: "person", territories: [], start: { start: 80, end: 80 }, cultures: [{ from: { start: 90, end: 90 } }] },
+			{ type: "object", territories: [{ to: { start: 100, end: 100 } }] },
+		] as unknown as MapDated[]);
+		eq(days, [10, 11, 20, 21, 40, 41, 50, 51, 60, 90, 91, 100, 101], "map days: lands, holders, transfers, people's houses; not a plain event or a birth");
+		eq([timeStep(days, 61), timeStep(days, 89)], [9, 9], "map days: a slider step between a transfer and the next change redraws no territory");
+	}
+	{
+		// One refresh per batch: calls before the scheduled run fold into it; a later call schedules again.
+		let runs = 0;
+		const queue: (() => void)[] = [];
+		const go = coalesce(() => runs++, (f) => queue.push(f));
+		for (let i = 0; i < 12; i++) go();
+		eq([runs, queue.length], [0, 1], "batch: twelve notes saved schedule one refresh");
+		queue.shift()!();
+		go();
+		eq([runs, queue.length], [1, 1], "batch: it runs once, and the next change schedules again");
+	}
 	eq(moveTarget("A/Note.md", false, "B/C"), "B/C/Note.md", "move: a note lands in the folder");
 	eq(moveTarget("A/Note.md", false, ""), "Note.md", "move: the root is a place too");
 	eq(moveTarget("A/Note.md", false, "A"), undefined, "move: already there");

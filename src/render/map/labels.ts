@@ -1,6 +1,6 @@
 import { TIMED, span } from "../../timing";
 import * as L from "leaflet";
-import { labelSpot, mainAxis, type P2 } from "../../index/geometry";
+import { labelSpot, mainAxis, ringKey, type P2 } from "../../index/geometry";
 import type { MapRenderer } from "./renderer";
 
 export function scheduleDeclutter(mr: MapRenderer) {
@@ -63,12 +63,23 @@ export function declutter(mr: MapRenderer) {
 export function placeAreaLabels(mr: MapRenderer) {
 	// World maps store [lat, lng]: turned to screen-like x right, y down for the angle.
 	const screenish = (p: P2): P2 => (mr.isImageMap ? p : [p[1], -p[0]]);
+	// Spots are kept by shape: a redraw that moves no border works none of them out again.
+	const cache = mr.spotCache;
+	if (cache.size > 4000) cache.clear();
+	const keys = new Map(mr.areaPolys.map((a) => [a, ringKey(a.points as P2[])]));
+	const spotFor = (id: string, make: () => { p: P2; room: number }) => {
+		let s = cache.get(id);
+		if (!s) cache.set(id, (s = make()));
+		return s;
+	};
 	for (const a of mr.areaPolys) {
 		if (!a.labelMarker || a.points.length < 3) continue;
 		const ring = a.points as P2[];
-		a.spot = labelSpot(ring);
-		const subs = mr.areaPolys.filter((x) => x.owner !== a.owner && x.chain.includes(a.owner)).map((x) => x.points as P2[]);
-		const open = subs.length ? labelSpot(ring, subs) : a.spot;
+		const own = keys.get(a)!;
+		a.spot = spotFor(own, () => labelSpot(ring));
+		const subAreas = mr.areaPolys.filter((x) => x.owner !== a.owner && x.chain.includes(a.owner));
+		const subs = subAreas.map((x) => x.points as P2[]);
+		const open = subs.length ? spotFor(`${own}|${subAreas.map((x) => keys.get(x)).join(",")}`, () => labelSpot(ring, subs)) : a.spot;
 		a.openSpot = open.room > 0 ? open : a.spot;
 		a.labelMarker.setLatLng(mr.pointToLatLng(a.spot.p));
 		const label = (a.poly as L.Polygon & { _label?: HTMLElement })._label;

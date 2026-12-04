@@ -18,7 +18,7 @@ import { PARENT_KINDS, parseDetails } from "./ties";
 import { ROW_PROPERTY, rowOfKind } from "./membership";
 import { parseTag } from "./tagscheme";
 import { clearInferred, noteSignature } from "./derived";
-import { timeBoundaries, timeStep } from "./timesteps";
+import { mapChangeDays, timeBoundaries, timeStep } from "./timesteps";
 import {
 	PropReader, cleanLinkText, genderFromTags, normalizeGender, normalizeType, normalizeValue, readCategory, readIcon, readLayer, readPair, readPinSize,
 	readPoints, readRefs, readTimedRefs, typeFromTag,
@@ -74,6 +74,14 @@ export class EntityIndex extends Events {
 	timeStep(at: number | undefined): number {
 		if (this.steps?.version !== this.version) this.steps = { version: this.version, bounds: timeBoundaries(this.all()) };
 		return timeStep(this.steps.bounds, at);
+	}
+
+	private mapSteps?: { version: number; bounds: number[] };
+
+	/** Which stretch of time a day falls in for the map's lands (`mapChangeDays`): within one, territories look the same. */
+	mapStep(at: number | undefined): number {
+		if (this.mapSteps?.version !== this.version) this.mapSteps = { version: this.version, bounds: mapChangeDays(this.all()) };
+		return timeStep(this.mapSteps.bounds, at);
 	}
 
 	private aliases = buildFieldAliases("");

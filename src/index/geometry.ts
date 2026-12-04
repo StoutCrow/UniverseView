@@ -181,6 +181,23 @@ export function shapeHash(ring: P2[]): string {
 	return `${ring.length}:${(h >>> 0).toString(36)}`;
 }
 
+/** Like `shapeHash`, but exact to a millionth: a world map's degrees change below `shapeHash`'s hundredths. */
+export function ringKey(ring: P2[]): string {
+	let h = 2166136261;
+	for (const [x, y] of ring) {
+		h = Math.imul(h ^ Math.round(x * 1e6), 16777619);
+		h = Math.imul(h ^ Math.round(y * 1e6), 16777619);
+	}
+	return `${ring.length}:${(h >>> 0).toString(36)}`;
+}
+
+/** A short fingerprint of a long string. */
+export function textKey(s: string): string {
+	let h = 2166136261;
+	for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+	return `${s.length}:${(h >>> 0).toString(36)}`;
+}
+
 function searchSpot(ring: P2[], avoid: P2[][]): { p: P2; room: number } {
 	const box = boxOf(ring);
 	const score = (p: P2) => {

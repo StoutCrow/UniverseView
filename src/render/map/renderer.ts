@@ -27,6 +27,8 @@ import * as Labels from "./labels";
 import * as Legend from "./legend";
 import * as Ranking from "./ranking";
 import * as Territories from "./territories";
+import type { KeyedArea } from "./territories";
+import type { rankRealms } from "../../index/realmstats";
 import * as Occupation from "./occupation";
 import * as ToolsRead from "./tools/read";
 import * as ToolsPaint from "./tools/paint";
@@ -245,6 +247,7 @@ export class MapRenderer {
 
 	destroy() {
 		window.clearTimeout(this.watchdog);
+		window.clearTimeout(this.rankingTimer);
 		this.endMode();
 		this.resizeObs.disconnect();
 		this.rankingObs?.disconnect();
@@ -602,6 +605,9 @@ export class MapRenderer {
 
 	/** @internal */ ranking?: L.Control;
 	/** @internal */ rankingSig = "";
+	/** The ranking's figures, by map, measure, stretch of time and index version. */
+	/** @internal */ rankCache = new Map<string, ReturnType<typeof rankRealms>>();
+	/** @internal */ rankingTimer = 0;
 	/** @internal */ rankingCollapsed = false;
 	/** The panel's parts, kept while the map lives, so a new date moves its rows rather than redrawing them. */
 	/** @internal */ rankingParts?: { box: HTMLElement; list: HTMLElement; measures: HTMLElement; rows: Map<string, { row: HTMLElement; place: HTMLElement; name: HTMLElement; value: HTMLElement; fill: HTMLElement; spark: HTMLElement }> };
@@ -667,6 +673,19 @@ export class MapRenderer {
 		spot?: { p: P2; room: number };
 		openSpot?: { p: P2; room: number };
 	}[] = [];
+
+	/** Each drawn area's elements, by `noteKey#areaIndex`, kept between draws (spec 5.2 §4.3). */
+	/** @internal */ keyedAreas = new Map<string, KeyedArea>();
+	/** The order the keyed areas sit in, bottom first. */
+	/** @internal */ keyedOrder: string[] = [];
+	/** What the territories were last drawn from; the same again skips the layer. */
+	/** @internal */ territorySig = "";
+	/** The layer the keyed areas live in (a new base map makes a new one). */
+	/** @internal */ keyedLayer?: L.LayerGroup;
+	/** Occupation stripes, drawn into the territory layer and taken off on each draw. */
+	/** @internal */ occupationPolys: L.Polygon[] = [];
+	/** Label spots by shape (and by the shapes inside it): working one out is slow. */
+	/** @internal */ spotCache = new Map<string, { p: P2; room: number }>();
 
 	/** @internal */ placeAreaLabels() {
 		return Labels.placeAreaLabels(this);
