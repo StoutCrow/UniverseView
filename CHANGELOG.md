@@ -6,6 +6,33 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 5.2.0 — not released yet
+
+### Where things sit
+- **One fixed order decides what a land or group answers to.** A written `under:` (or a group's `liege:`) comes first, then a dated transfer, then *located in* a realm, a belonging tag, the folder note, and last location, allegiance and parent cultures. The old scoring is gone.
+- **A group's `liege:` now counts.** It puts the group under that realm in the realm tree (it used to be ignored). The New group form writes `under:` for a realm and `liege:` only for a person.
+- **Dated transfers decide who holds a land on any day.** The latest transfer on or before the day wins; before the first one the land stays with its own parent; with no date, the latest state counts, so no date means now.
+- **The inspector says where it came from.** *Ruled under* shows the source, with a **Keep** button that writes a worked-out parent as `under:` (one undo step).
+- **Check data has a "Where things sit" tab** that lists lands whose sources disagree ("answers to A, but its folder says B").
+- **A district now ranks below a city**, level with settlements. The Modern tier-name preset calls tier 5 "Borough"; vaults already using the old Modern names keep them.
+
+### Faster
+- **The map redraws only what changed.** Each land is kept and rebuilt only when its shape, roughening or tool changes; scrubbing the time slider redraws only on days when something changes; several saved notes give one refresh; the realm ranking is worked out after the map is drawn. On a test vault of 500 lands, opening is about three times faster and a scrub step about three times faster.
+
+### Settings
+- **Search all settings** in the dashboard's Settings tabs, and a new first page, **Common**, with the settings changed most (theme, colours, motion, sounds, calendar, hover cards).
+- **"Settings for this view…"** in a view's options menu opens the dashboard's own Settings tab on that view's page when the view is shown there (the Portraits page has it too), and Obsidian's settings window otherwise. The family tree's link opens the Views page.
+- **Obsidian's own settings search finds every row** again, including the folded Motion, Sounds, Fonts and Roundness rows.
+- **Dashboard settings pages open faster**: a page no longer builds the Common rows it doesn't show.
+
+### Smoother
+- **Inspector tabs no longer move when you switch**: in a narrow panel every tab gets the same width, so the tab under the pointer stays put.
+
+### For people who build it
+- A `UV_TIMING` build flag with timing spans and counters (off in release builds), `dev/bench.ts` and a generated 500-land test vault (`dev/gen-vault.mjs`).
+- `src/main.ts` is split into `src/plugin/*.ts` and `src/render/map.ts` into `src/render/map/`, with no change in behaviour.
+- A dev-only dependency (cross-spawn) is updated for a Dependabot alert.
+
 ## 5.1.3 — 2026-12-02
 
 - **The welcome video is the new 5.1 trailer** (45 seconds, remade for the 5.1 look), shown once, on a first install and after this update. *Skip* closes it and a tick turns it off for good; the *Watch the trailer* action plays it again.

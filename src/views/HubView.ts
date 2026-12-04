@@ -6,6 +6,7 @@ import { drawToolsPage } from "../ui/toolspage";
 import type UniverseViewPlugin from "../main";
 import { el, icon } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
+import { HUB_SETTINGS_EVENT } from "../render/optionsmenu";
 import { dragToReorder } from "../ui/cardlayout";
 import { ARMS_MODULE, FLAGS_MODULE, renderHeraldry } from "../ui/arms";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
@@ -277,6 +278,8 @@ export class HubView extends ItemView {
 		observer.observe(this.stageEl);
 		this.register(() => observer.disconnect());
 		this.registerEvent(this.plugin.index.on("changed", () => this.redrawPages()));
+		// "Settings for this view…" in a view or page here: this dashboard's own Settings tab, on that page.
+		this.registerDomEvent(root, HUB_SETTINGS_EVENT as never, ((evt: CustomEvent<string>) => this.showSettings(evt.detail)) as never);
 		this.refresh();
 		this.preload();
 		// Not every change a view makes announces itself, so the open one is looked at now and then.
@@ -481,6 +484,16 @@ export class HubView extends ItemView {
 				beside.addEventListener("click", () => void this.plugin.openHubBeside("split", { section: section.id, tab: current.id }));
 		}
 		this.show(current);
+	}
+
+	/** Shows the Settings tab on the group holding a settings page (a page id such as "maps"). */
+	private showSettings(page: string) {
+		const g = SETTINGS_GROUPS.find((x) => x.pages.includes(page)) ?? SETTINGS_GROUPS[0];
+		subTab.set(g.id, g.pages.includes(page) ? page : g.pages[0]);
+		// An open settings tab is kept as it was left: draw it again so it lands on the page.
+		const open = this.panes.get(`set-${g.id}`);
+		if (open) this.drawPage(open.el, open.module);
+		this.go("settings", `set-${g.id}`);
 	}
 
 	/** Opens a view on its tab here, as a link from another view asks. */

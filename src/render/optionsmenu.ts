@@ -59,12 +59,25 @@ export function setOptionsSettingsOpener(fn: (tab: string) => void) {
 	openSettings = fn;
 }
 
+/** Fired on the dashboard's root by `openSettingsFrom`; the dashboard answers by showing its Settings tab. */
+export const HUB_SETTINGS_EVENT = "uv-open-settings";
+
+/**
+ * Opens the settings page for a view: inside the dashboard, its own Settings tab on that page; anywhere
+ * else, `fallback` (Obsidian's settings window).
+ */
+export function openSettingsFrom(from: HTMLElement, tab: string, fallback?: (tab: string) => void) {
+	const hub = from.closest(".uv-hub");
+	if (hub) hub.dispatchEvent(new CustomEvent<string>(HUB_SETTINGS_EVENT, { detail: tab }));
+	else fallback?.(tab);
+}
+
 /**
  * The "Options" button every view's toolbar uses for what isn't needed at a glance: switches, number
  * boxes and one-off actions. The panel is built when it opens (so a layout's own options show), stays
  * open while you change several things, and closes on a click elsewhere or Esc.
  */
-export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[], label = "Options", look: { icon?: string; title?: string; count?: string } = {}): HTMLElement {
+export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[], label = "Options", look: { icon?: string; title?: string; count?: string; /** The settings page to link to, for a page outside a view's toolbar. */ settings?: string } = {}): HTMLElement {
 	const btn = el("button", { cls: "universeview-chip uv-options-btn" + (look.count ? " uv-has-count" : ""), title: look.title ?? "Options for this view", attr: { "aria-haspopup": "dialog" } }, parent);
 	icon(el("span", { cls: "universeview-chip-icon" }, btn), look.icon ?? "sliders-horizontal");
 	el("span", { text: label }, btn);
@@ -111,14 +124,14 @@ export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[],
 			}
 		}
 		// A way to the settings this view's options belong with (set on the toolbar by the view's shell).
-		const tab = btn.closest<HTMLElement>("[data-uv-settings]")?.dataset.uvSettings;
-		if (tab && openSettings) {
+		const tab = btn.closest<HTMLElement>("[data-uv-settings]")?.dataset.uvSettings ?? look.settings;
+		if (tab && (openSettings || btn.closest(".uv-hub"))) {
 			const more = el("button", { cls: "uv-options-action uv-options-settings" }, pop);
 			icon(el("span", { cls: "universeview-chip-icon" }, more), "settings");
 			el("span", { text: "Settings for this view…" }, more);
 			more.addEventListener("click", () => {
 				close();
-				openSettings?.(tab);
+				openSettingsFrom(btn, tab, openSettings);
 			});
 		}
 		const r = btn.getBoundingClientRect();
