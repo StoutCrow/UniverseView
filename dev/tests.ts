@@ -96,7 +96,9 @@ import { asText, excerptOf } from "../src/index/text";
 import { fillFrom, rasterize, simplifyRing, snapPoint, snapRing, traceOutlines } from "../src/render/fill";
 import { settle } from "../src/render/layout";
 import { cappedSize, levelFor, MAX_PIXELS, piecesIn } from "../src/render/bigimage";
-import { TIER_NAME_PRESETS, tierPresetOf, chainOf, holdingsOf, natureOf, rankOf, realmTree, regionRankOf, setTierNames, tierLabel, tierName, tierRenamed, tierWordsWith } from "../src/index/realms";
+import { TIER_NAME_PRESETS, tierPresetOf, chainOf, holdingsOf, natureOf, rankOf, realmTree, regionRankOf, setTierNames, tierLabel, tierName, tierRenamed, tierWordsWith, underConflicts, DEFAULT_TIER_WORDS, DEFAULT_REGION_WORDS } from "../src/index/realms";
+import { LAND_RANKS } from "../src/index/ranks";
+import { PLACE_ORDER } from "../src/index/placepath";
 import { shownAs, visibleTiers } from "../src/render/tiers";
 import { fitRange } from "../src/render/layout";
 import { buildGedcom, gedcomDate } from "../src/import/gedcom-export";
@@ -850,7 +852,7 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const src = { all: () => ents as never[], get: (k?: string) => ents.find((e) => e.key === k) as never, findByName: (n: string) => ents.find((e) => e.name === n) as never };
 	const tree = realmTree(src, (c) => (c.tags as string[]).includes("Family"));
 	const name = (k?: string) => (k ? k.split("/").pop()!.replace(/\.md$/, "") : "");
-	eq(chainOf(tree, "W/United States/California/Los Angeles County/Los Angeles County.md").map(name), ["North America", "United States", "California", "Los Angeles County"], "realms: a county's chain follows folder notes over a too-high location");
+	eq(chainOf(tree, "W/United States/California/Los Angeles County/Los Angeles County.md").map(name), ["North America", "Los Angeles County"], "realms: located-in a realm comes before the folder note (the fixed order; it used to be the folder)");
 	eq(name(tree.nodes.get("W/United States/California/Orange County/Orange County.md")?.under), "California", "realms: an explicit location that fits wins");
 	const nelian = tree.nodes.get("W/United States/California/Orange County/Orange County.md")!;
 	eq([nelian.holder?.name, nelian.house?.name, nelian.ruler?.name], ["lena ortiz", "house ortiz", "James"], "realms: holder and house without notes yet, ruler from the top");
@@ -937,6 +939,65 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const src = { all: () => ents as never[], get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
 	const tree = realmTree(src, () => false);
 	eq(["Kingdom.md", "Realm.md", "Duchy.md"].map((k) => [tree.nodes.get(k)!.under?.replace(".md", ""), tree.nodes.get(k)!.rank]), [[undefined, 2], ["Kingdom", 3], ["Kingdom", 3]], "ranks: a realm under a kingdom is a duchy; a province already is one");
+}
+// ---- Where things sit: who a land answers to, and why (spec 5.1 and 12) ----
+{
+	const d = (n: number) => ({ start: n, end: n, precision: "year" }) as never;
+	const ref = (key: string) => ({ key, name: key.split("/").pop()!.replace(/\.md$/, ""), resolved: true });
+	const mk = (path: string, type: string, extra: Record<string, unknown> = {}) => {
+		const name = path.split("/").pop()!.replace(/\.md$/, "");
+		return { key: path, path, name, type, folder: path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [], ...extra } as never;
+	};
+	const treeOf = (ents: Record<string, unknown>[], at?: number) => {
+		const src = { all: () => ents as never[], get: (k?: string) => ents.find((e) => e.key === k) as never, findByName: (n: string) => ents.find((e) => e.name === n) as never };
+		return realmTree(src, () => false, at);
+	};
+	const name = (k?: string) => (k ? k.split("/").pop()!.replace(/\.md$/, "") : "");
+	const at = (ents: Record<string, unknown>[], key: string, day?: number) => {
+		const n = treeOf(ents, day).nodes.get(key)!;
+		return `${name(n.under)}:${n.source ?? ""}`;
+	};
+
+	// `liege:` on a group is read as `under:` (the New group form wrote it, and the tree ignored it).
+	const lg = [mk("England.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"], props: { liege: "[[England]]" } })];
+	eq(at(lg, "Wales.md"), "England:liege", "where things sit: a group's liege: puts it under that realm");
+
+	// Ownership over time (5.1): the latest transfer on or before the day; before the first, under: if the first from agrees.
+	const realms = ["Tudor England", "Mexico", "Spain", "Burgundy"].map((n) => mk(`${n}.md`, "culture", { tags: ["Kingdom"] }));
+	const war = (day: number, from?: string, to?: string) => mk(`War ${day}.md`, "event", { start: d(day), transfers: [{ land: ref("Calais.md"), from: from ? ref(`${from}.md`) : undefined, to: to ? ref(`${to}.md`) : undefined }] });
+	const calais = (under?: string) => mk("Calais.md", "place", { tags: ["County"], props: under ? { under: `[[${under}]]` } : {} });
+	const v1 = [...realms, calais("Tudor England"), war(100, "Tudor England", "Mexico"), war(200, "Mexico", "Spain")];
+	eq([at(v1, "Calais.md", 50), at(v1, "Calais.md", 150), at(v1, "Calais.md", 250)], ["Tudor England:under", "Mexico:transfer", "Spain:transfer"], "ownership: before, between and after the transfers");
+	eq(at(v1, "Calais.md"), "Spain:transfer", "ownership: no date means now, the last transfer's to, even over under:");
+	const v2 = [...realms, calais("Tudor England"), war(100, "Burgundy", "Mexico")];
+	eq(at(v2, "Calais.md", 50), "Burgundy:transfer", "ownership: before the first transfer, a from that disagrees with under: wins");
+	const v3 = [...realms, calais("Tudor England"), war(100, undefined, "Mexico")];
+	eq([at(v3, "Calais.md", 50), at(v3, "Calais.md", 150)], ["Tudor England:under", "Mexico:transfer"], "ownership: an empty from keeps under: before the first transfer");
+	const v4 = [...realms, calais("Tudor England"), war(100, "Tudor England", undefined)];
+	eq([at(v4, "Calais.md", 50), at(v4, "Calais.md")], ["Tudor England:under", ":"], "ownership: an empty to makes it independent from then on");
+
+	// A fixed order: written under:, then located-in (a realm), then a belonging tag, then the folder note, then location:/allegiance.
+	const order = [
+		mk("W/England/England.md", "culture", { tags: ["Kingdom"] }),
+		mk("W/England/Kent/Kent.md", "place", { tags: ["Duchy"] }),
+		mk("W/Mexico.md", "culture", { tags: ["Kingdom"] }),
+		mk("W/North America.md", "place", { tags: ["Continent"] }),
+		mk("W/England/Kent/Dover.md", "place", { tags: ["County"] }),
+		mk("W/England/Kent/Canterbury.md", "place", { tags: ["County", "Group_Kingdom_Mexico"] }),
+		mk("W/England/Kent/Rochester.md", "place", { tags: ["County"], locatedIn: ref("W/Mexico.md") }),
+		mk("W/England/Kent/Deal.md", "place", { tags: ["County"], locatedIn: ref("W/North America.md") }),
+		mk("W/England/Kent/Hythe.md", "place", { tags: ["County"], props: { under: "[[Mexico]]" }, locatedIn: ref("W/England/England.md") }),
+		mk("W/Sandwich.md", "place", { tags: ["County"], cultures: [{ ref: ref("W/Mexico.md") }] }),
+	];
+	const key = (n: string) => (order as { key: string; name: string }[]).find((e) => e.name === n)!.key;
+	eq(["Dover", "Canterbury", "Rochester", "Deal", "Hythe", "Sandwich"].map((n) => at(order, key(n))), ["Kent:folder", "Mexico:tag", "Mexico:located-in", "Kent:folder", "Mexico:under", "Mexico:other"], "where things sit: the first source with an answer wins, a region is never a liege");
+	const small = [mk("W/Kent.md", "place", { tags: ["Duchy"] }), mk("W/Dover.md", "place", { tags: ["County"] }), mk("W/Kent2/Kent2.md", "place", { tags: ["Duchy"], locatedIn: ref("W/Dover.md") })];
+	eq(at(small, "W/Kent2/Kent2.md"), ":", "where things sit: a liege is never a smaller tier");
+	const conflicts = underConflicts(treeOf(order)).map((c) => `${name(c.key)}: ${name(c.under)} (${c.source}) / ${name(c.other)} (${c.otherSource})`);
+	eq(conflicts.sort(), ["Canterbury: Mexico (tag) / Kent (folder)", "Hythe: Mexico (under) / England (located-in)", "Hythe: Mexico (under) / Kent (folder)", "Rochester: Mexico (located-in) / Kent (folder)"], "where things sit: sources that disagree are listed; one above or below the answer agrees");
+	const loop = [mk("A.md", "culture", { tags: ["Kingdom"], props: { under: "[[B]]" } }), mk("B.md", "culture", { tags: ["Kingdom"], props: { under: "[[A]]" } })];
+	eq([at(loop, "A.md"), at(loop, "B.md")].filter((x) => x === ":").length, 1, "where things sit: a loop is broken by dropping one link");
+	eq([DEFAULT_TIER_WORDS.county, DEFAULT_REGION_WORDS.island, PLACE_ORDER.findIndex((l) => l.includes("county")), PLACE_ORDER.length], [LAND_RANKS.county.tier, LAND_RANKS.island.region, LAND_RANKS.county.place, 12], "rank table: the realm tiers, region levels and place order all read one table");
 }
 // ---- Names over time ----
 {

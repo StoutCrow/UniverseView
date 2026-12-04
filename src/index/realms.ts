@@ -1,5 +1,6 @@
 import type { Entity, Ref, TimedRef } from "../types";
 import { parseTag } from "./tagscheme";
+import { rankColumn } from "./ranks";
 
 /**
  * A kind or tag as the words the tier readers look at: #Place_County → ["county"], #Place_Size_Small
@@ -51,7 +52,29 @@ export interface RealmNode {
 	nature: Nature;
 	/** The region it lies in (the nearest one above, by folder or `located-in:`), for realms and regions alike. */
 	region?: string;
+	/** Which rule put it under `under`, so the inspector can say why ("from the folder"). */
+	source?: UnderSource;
+	/** What the sources after the winning one would have said, when it differs: what the conflicts report reads. */
+	others?: { source: UnderSource; key: string }[];
 }
+
+/**
+ * Where an "answers to" came from, in the order they are tried: written `under:` (or a group's `liege:`), a dated
+ * transfer, `located-in:` when that is a realm, a belonging tag (#Nation_X, #Group_Kingdom_X), the nearest folder
+ * note above, then the rest (`location:`, allegiance, `parent-cultures:`). The first source with an answer wins.
+ */
+export type UnderSource = "under" | "liege" | "transfer" | "located-in" | "tag" | "folder" | "other";
+
+/** "from the folder": why a land is under what it is under, in plain words. */
+export const UNDER_SOURCE_WORDS: Record<UnderSource, string> = {
+	under: "written as under:",
+	liege: "from its liege:",
+	transfer: "from a dated change of hands",
+	"located-in": "from where it lies (located-in:)",
+	tag: "from a tag",
+	folder: "from the folder",
+	other: "from its places or allegiance",
+};
 
 /** A realm is ruled; a region is only geography. */
 export type Nature = "realm" | "region";
@@ -62,29 +85,14 @@ export interface RealmTree {
 	roots: string[];
 }
 
-/** Words that name a tier of title, as a kind or a tag; lower is bigger. */
-export const DEFAULT_TIER_WORDS: Record<string, number> = {
-	empire: 1, hegemony: 1, imperium: 1, federation: 1, confederation: 1, caliphate: 1,
-	kingdom: 2, realm: 2, nation: 2, country: 2, state: 2, republic: 2, principality: 2, commonwealth: 2, dominion: 2,
-	sultanate: 2, emirate: 2, khanate: 2, tsardom: 2, shogunate: 2, electorate: 2,
-	duchy: 3, province: 3, archduchy: 3, grandduchy: 3, prefecture: 3, palatinate: 3, margraviate: 3, landgraviate: 3,
-	county: 4, earldom: 4, march: 4, canton: 4, viscounty: 4,
-	barony: 5, shire: 5, district: 5, territory: 5, lordship: 5, fief: 5, parish: 5, hundred: 5, thanedom: 5, seigneury: 5,
-	city: 6, town: 6, village: 6, hamlet: 6, manor: 6, settlement: 6, castle: 6, fort: 6, fortress: 6, municipality: 6, metropolis: 6, megacity: 6,
-};
+/** Words that name a tier of title, as a kind or a tag; lower is bigger. From the one rank table (`ranks.ts`). */
+export const DEFAULT_TIER_WORDS: Record<string, number> = rankColumn("tier");
 
 /**
  * Words that name geography rather than rule, with their scale (lower is bigger). A note named only
  * by these (#Region, #Continent, `kind: island`) is a region: it holds land, but no one holds it.
  */
-export const DEFAULT_REGION_WORDS: Record<string, number> = {
-	supercontinent: 1, continent: 1, ocean: 1, world: 1, galaxy: 1,
-	subcontinent: 2, landmass: 2, sea: 2, nebula: 2,
-	region: 3, archipelago: 3, expanse: 3, wilds: 3,
-	area: 4, peninsula: 4, island: 4, isle: 4, mountains: 4, range: 4, desert: 4, highlands: 4, lowlands: 4, steppe: 4, tundra: 4,
-	forest: 5, wood: 5, woods: 5, valley: 5, plain: 5, plains: 5, coast: 5, marsh: 5, swamp: 5, moor: 5, hills: 5, bay: 5, gulf: 5, strait: 5,
-	lake: 6, glade: 6, pass: 6, locale: 5, spot: 6,
-};
+export const DEFAULT_REGION_WORDS: Record<string, number> = rankColumn("region");
 
 /** The built-in names of each realm tier (1 empire … 6 settlement), one and many. */
 export const DEFAULT_TIER_NAMES: [string, string][] = [["", ""], ["Empire", "Empires"], ["Kingdom", "Kingdoms"], ["Duchy", "Duchies"], ["County", "Counties"], ["Barony", "Baronies"], ["Settlement", "Settlements"]];
@@ -269,9 +277,20 @@ function ownFolder(e: Entity): string | undefined {
 	return e.folder && e.path === `${e.folder}/${last}.md` ? e.folder : undefined;
 }
 
+/** A group's `liege:` names the realm it answers to; on a person it is a tie, and `lord:` is a holder. */
+const GROUP_LIEGE_KEYS = ["liege"];
+
 /**
  * Builds the tree of titles. `isHouse` tells families apart (they hold titles, they aren't titles);
  * `at` (a universal day) picks the holders and ties that applied then.
+ *
+ * Who a land answers to is worked out in two layers. First the static parent: the sources in
+ * `UnderSource` order, the first with an answer winning (within one source, the more specific
+ * candidate; regions are never lieges and a liege is never a smaller tier). Then, for a land with
+ * `transfers:` (one rule, spec 5.1): the latest transfer on or before the day; before the first,
+ * the static parent if the first transfer's `from` agrees or is empty, else that `from`; with no
+ * day, the latest state (the last transfer's `to`, or the static parent with none). An empty `to`
+ * makes the land independent; a `from` or `to` with no note leaves the static parent.
  */
 export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?: number, words: Record<string, number> = DEFAULT_TIER_WORDS, regionWords: Record<string, number> = DEFAULT_REGION_WORDS): RealmTree {
 	const now = (l: TimedRef) => at === undefined || ((!l.from || l.from.start <= at) && (!l.to || l.to.end >= at));
@@ -290,14 +309,23 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 	// Regions are ranked on their own scale (continent … spot), realms on theirs (empire … settlement).
 	const rank = new Map(titles.map((t) => [t.key, isRegion(t) ? regionRankOf(t, regionWords) : rankOf(t, words)]));
 
-	const candidatesOf = (e: Entity): Entity[] => {
-		const out: Entity[] = [];
+	// What each source says, in the order they are tried (see `UnderSource`); written ones aren't here.
+	// `all` is every candidate in the order they were met, `under:` first: what the region it lies in is picked from.
+	const sourcesOf = (e: Entity): { lists: [UnderSource, Entity[]][]; all: Entity[] } => {
+		const lists: Record<"located-in" | "tag" | "folder" | "other", Entity[]> = { "located-in": [], tag: [], folder: [], other: [] };
+		const all: Entity[] = [];
+		let out: Entity[] = all;
 		const push = (x: Entity | undefined) => {
-			if (isTitle(x) && x.key !== e.key && !out.includes(x)) out.push(x);
+			if (!isTitle(x) || x.key === e.key) return;
+			if (!out.includes(x)) out.push(x);
+			if (!all.includes(x)) all.push(x);
 		};
 		for (const k of UNDER_KEYS) for (const n of asNames(e.props[k])) push(src.findByName(n));
+		out = lists["located-in"];
 		if (e.locatedIn) push(src.get(e.locatedIn.key));
+		out = lists.other;
 		for (const c of e.cultures) if (now(c)) push(src.get(c.ref.key));
+		out = lists.tag;
 		for (const t of e.tags) {
 			// #Group_Nation_United_States, #Place_Continent_North_America: the land or realm it belongs to.
 			const p = parseTag(t);
@@ -310,6 +338,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		}
 		// The nearest folder note above; for a realm, also the nearest realm above it, past any regions
 		// (United States' folder sits in North America's, but North America rules nothing).
+		out = lists.folder;
 		let dir = ownFolder(e) ?? e.folder;
 		if (ownFolder(e)) dir = dir.includes("/") ? dir.slice(0, dir.lastIndexOf("/")) : "";
 		let found = false;
@@ -323,6 +352,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 				break;
 			}
 		}
+		out = lists.other;
 		if (e.type === "culture") {
 			for (const p of e.parentCultures) push(src.get(p.key));
 			// A realm's `location:` (its places), but not its seat or anything that doesn't say what it is.
@@ -332,7 +362,15 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 				if (x && !seats.has(x.name.toLowerCase()) && (rank.get(x.key) ?? 9) < 9) push(x);
 			}
 		}
-		return out;
+		return { lists: [["located-in", lists["located-in"]], ["tag", lists.tag], ["folder", lists.folder], ["other", lists.other]], all };
+	};
+	// What the note says outright: `under:` (any spelling), else a group's `liege:`.
+	const writtenOf = (e: Entity): [UnderSource, Entity] | undefined => {
+		const find = (keys: string[]) => keys.flatMap((k) => asNames(e.props[k])).map((n) => src.findByName(n)).find((x): x is Entity => isTitle(x) && x.key !== e.key);
+		const under = find(UNDER_KEYS);
+		if (under) return ["under", under];
+		const liege = e.type === "culture" ? find(GROUP_LIEGE_KEYS) : undefined;
+		return liege ? ["liege", liege] : undefined;
 	};
 
 	// A candidate inside another's folder, or a smaller tier, is the more specific liege.
@@ -353,34 +391,34 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		for (const x of pool) if (score(x) > score(best)) best = x;
 		return best;
 	};
+	const source = new Map<string, UnderSource>();
+	const others = new Map<string, { source: UnderSource; key: string }[]>();
+	const tier = (k: string) => Math.round(rank.get(k) ?? 9);
 	for (const t of titles) {
-		const c = candidatesOf(t);
+		const { lists, all: c } = sourcesOf(t);
 		// The region it lies in: geography, whoever rules it.
 		const regions = c.filter(isRegion).filter((x) => !(isRegion(t) && (rank.get(x.key) ?? 9) > (rank.get(t.key) ?? 9) && (rank.get(t.key) ?? 9) < 9));
 		if (regions.length) regionOf.set(t.key, pick(t, regions).key);
-		// Said outright (`under: [[United States]]`, as the inspector writes it): that's the answer.
-		const explicit = UNDER_KEYS.flatMap((k) => asNames(t.props[k])).map((n) => src.findByName(n)).find((x) => isTitle(x) && x.key !== t.key);
-		if (explicit) {
-			under.set(t.key, explicit.key);
-			continue;
-		}
-		// A realm answers only to a realm: a kingdom lying in a sub-continent is still sovereign.
-		const liege = isRegion(t) ? c : c.filter((x) => !isRegion(x));
-		if (!liege.length) continue;
-		// A liege is never a smaller tier than its vassal (when both say what they are and are the
-		// same kind of thing; sizes aside). A region inside a realm (a forest in a duchy) is under it.
-		const tier = (k: string) => Math.round(rank.get(k) ?? 9);
 		const r = tier(t.key);
 		const same = (x: Entity) => isRegion(x) === isRegion(t);
-		// Only smaller tiers to choose from (a realm whose `location:` is a region): it's on top.
-		const pool = liege.filter((x) => !same(x) || r === 9 || tier(x.key) === 9 || tier(x.key) <= r);
-		if (!pool.length) continue;
-		under.set(t.key, pick(t, pool).key);
+		// Each source's answer, in order. Said outright (`under: [[United States]]`, as the inspector writes it) stands as written.
+		const answers: { source: UnderSource; key: string }[] = [];
+		const written = writtenOf(t);
+		if (written) answers.push({ source: written[0], key: written[1].key });
+		for (const [from, list] of lists) {
+			// A realm answers only to a realm: a kingdom lying in a sub-continent is still sovereign. A liege is
+			// never a smaller tier than its vassal (when both say what they are and are the same kind of thing;
+			// sizes aside). A region inside a realm (a forest in a duchy) is under it.
+			const pool = (isRegion(t) ? list : list.filter((x) => !isRegion(x))).filter((x) => !same(x) || r === 9 || tier(x.key) === 9 || tier(x.key) <= r);
+			if (pool.length) answers.push({ source: from, key: pick(t, pool).key });
+		}
+		if (!answers.length) continue;
+		under.set(t.key, answers[0].key);
+		source.set(t.key, answers[0].source);
+		const differ = answers.slice(1).filter((a) => a.key !== answers[0].key);
+		if (differ.length) others.set(t.key, differ);
 	}
-	// Wars and treaties: an event's `transfers:` move a land to another liege on its date. On the
-	// time slider, the land answers to whoever the latest transfer before that day gave it to (and
-	// before the first, to whoever it was taken from). With no date, the note's own `under:` stands,
-	// and the latest transfer only fills in when the note doesn't say.
+	// Wars and treaties: an event's `transfers:` move a land to another liege on its date (rule 5.1, above).
 	const moves = new Map<string, { day: number; from?: Ref; to?: Ref }[]>();
 	for (const ev of all) {
 		if (!ev.transfers?.length || !ev.start) continue;
@@ -393,18 +431,23 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		const t = src.get(land);
 		if (!isTitle(t)) continue;
 		list.sort((a, b) => a.day - b.day);
-		const said = UNDER_KEYS.some((k) => asNames(t.props[k]).length);
-		let liege: Ref | undefined | null = null;
-		if (at === undefined) {
-			if (said) continue;
-			liege = list[list.length - 1].to;
-		} else {
-			const past = list.filter((m) => m.day <= at);
-			liege = past.length ? past[past.length - 1].to : list[0].from;
+		const past = at === undefined ? list : list.filter((m) => m.day <= at);
+		let liege: Ref | undefined;
+		if (past.length) liege = past[past.length - 1].to;
+		else {
+			// Before the first transfer: the land's own parent, unless the first transfer says it was taken from someone else.
+			const first = list[0].from;
+			if (!first || (first.resolved && first.key === under.get(land))) continue;
+			liege = first;
 		}
 		const lord = liege?.resolved ? src.get(liege.key) : undefined;
-		if (lord && isTitle(lord) && lord.key !== land) under.set(land, lord.key);
-		else if (liege === undefined) under.delete(land);
+		if (lord && isTitle(lord) && lord.key !== land) {
+			under.set(land, lord.key);
+			source.set(land, "transfer");
+		} else if (liege === undefined) {
+			under.delete(land);
+			source.delete(land);
+		}
 	}
 	// Break any cycle by dropping the link that closes it.
 	for (const t of titles) {
@@ -412,6 +455,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		for (let k = under.get(t.key); k; k = under.get(k)) {
 			if (seen.has(k)) {
 				under.delete(t.key);
+				source.delete(t.key);
 				break;
 			}
 			seen.add(k);
@@ -457,7 +501,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		// Nobody holds a region.
 		const region = isRegion(t);
 		const holder = region ? undefined : holderOf(t);
-		nodes.set(t.key, { key: t.key, under: under.get(t.key), children: [], depth: 0, rank: rank.get(t.key) ?? 9, holder, house: region ? undefined : houseOf(t, holder), nature: nature.get(t.key) ?? "realm", region: regionOf.get(t.key) });
+		nodes.set(t.key, { key: t.key, under: under.get(t.key), children: [], depth: 0, rank: rank.get(t.key) ?? 9, holder, house: region ? undefined : houseOf(t, holder), nature: nature.get(t.key) ?? "realm", region: regionOf.get(t.key), source: source.get(t.key), others: others.get(t.key) });
 	}
 	for (const n of nodes.values()) if (n.under) nodes.get(n.under)?.children.push(n.key);
 	// A land never ranks level with the one it is under: a realm inside a kingdom is a duchy, whatever its own word says
@@ -487,6 +531,33 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 export function chainOf(tree: RealmTree, key: string): string[] {
 	const out: string[] = [];
 	for (let k: string | undefined = key, i = 0; k && i < 20; k = tree.nodes.get(k)?.under, i++) out.unshift(k);
+	return out;
+}
+
+/** A land whose sources disagree: it is under `under` (from `source`), but `otherSource` says `other`. */
+export interface UnderConflict {
+	key: string;
+	under: string;
+	source: UnderSource;
+	other: string;
+	otherSource: UnderSource;
+}
+
+/**
+ * "Says under A, but its folder says B": for each realm, every later source naming a different liege. An answer
+ * above or below A in the tree agrees with it (a county in its duchy's folder, tagged with the kingdom). Dated
+ * transfers and regions are left out: a land changing hands, or geography, is not a contradiction.
+ */
+export function underConflicts(tree: RealmTree): UnderConflict[] {
+	const out: UnderConflict[] = [];
+	for (const n of tree.nodes.values()) {
+		if (!n.under || !n.source || n.source === "transfer" || n.nature === "region") continue;
+		const above = chainOf(tree, n.under);
+		for (const o of n.others ?? []) {
+			if (above.includes(o.key) || chainOf(tree, o.key).includes(n.under)) continue;
+			out.push({ key: n.key, under: n.under, source: n.source, other: o.key, otherSource: o.source });
+		}
+	}
 	return out;
 }
 

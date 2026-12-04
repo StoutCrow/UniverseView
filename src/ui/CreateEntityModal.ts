@@ -906,7 +906,7 @@ export class CreateEntityModal extends Modal {
 			words[s.dates[0]] = `When it began. ${s.use}`;
 			words[s.dates[1]] = "When it ended. Leave empty if it still exists.";
 			if (s.leader) words[s.leader] = "Who leads it. Written as `leader`; roles held by its members count too.";
-			if (s.liege) words["Under (its liege)"] = "The realm or ruler it answers to. The realm tree and the map's colouring follow it.";
+			if (s.liege) words["Under (its liege)"] = "The realm or ruler it answers to. A realm is written as `under:`, which the realm tree and the map's colouring follow; a person as `liege:`.";
 			words[s.places] = `Places tied to it (${s.places.toLowerCase()}). They show as pins on the map.`;
 			words[s.parent] = `What it comes from, as ${s.parent.toLowerCase()}. The organisation chart and lineage draw this.`;
 		}
@@ -1238,7 +1238,12 @@ export class CreateEntityModal extends Modal {
 				setIf(f("dissolved"), this.dates.dissolved?.trim());
 				setIf(f("parentCultures"), links("parentCultures"));
 				setIf("leader", links("leaders"));
-				setIf("liege", links("liege")[0]);
+				{
+					// A realm it answers to is `under:` (the realm tree reads it); a person stays a `liege:` tie.
+					const liege = (this.lists.liege?.collect() ?? [])[0];
+					const realm = liege ? p.index.findByName(liege) : undefined;
+					setIf(realm && (realm.type === "culture" || realm.type === "place") ? "under" : "liege", links("liege")[0]);
+				}
 				setIf("places", links("societyPlaces"));
 				setIf(f("color"), this.extra.color);
 				if (this.arms && this.groupKind === "house") fm["arms-coa"] = JSON.stringify(this.arms);

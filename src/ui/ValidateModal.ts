@@ -1,13 +1,13 @@
 import { Modal, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { readAliases } from "../index/aliases";
-import { Issue, Severity, validate } from "../index/validate";
+import { Issue, Severity, hierarchyIssues, validate } from "../index/validate";
 import { el, icon, openEntity } from "../render/common";
 
 const ICONS: Record<Severity, string> = { error: "circle-x", warning: "triangle-alert", info: "info" };
 
 export class ValidateModal extends Modal {
-	private filter: Severity | "all" = "all";
+	private filter: Severity | "all" | "where" = "all";
 
 	constructor(private plugin: UniverseViewPlugin) {
 		super(plugin.app);
@@ -22,14 +22,14 @@ export class ValidateModal extends Modal {
 	private render() {
 		const { contentEl } = this;
 		contentEl.empty();
-		const issues = validate(this.plugin.index);
+		const issues = [...validate(this.plugin.index), ...hierarchyIssues(this.plugin.index, this.plugin.realms())];
 		const counts = { error: 0, warning: 0, info: 0 };
 		issues.forEach((i) => counts[i.severity]++);
 		const summary = el("div", { cls: "universeview-validate-summary" }, contentEl);
 		const total = this.plugin.index.entities.size;
 		el("span", { text: `${total} notes checked.` }, summary);
 		const tabs = el("div", { cls: "universeview-validate-tabs" }, contentEl);
-		const tab = (key: Severity | "all", label: string) => {
+		const tab = (key: Severity | "all" | "where", label: string) => {
 			const b = el("button", { cls: "universeview-chip" + (this.filter === key ? " is-active" : ""), text: label }, tabs);
 			b.addEventListener("click", () => {
 				this.filter = key;
@@ -40,8 +40,9 @@ export class ValidateModal extends Modal {
 		tab("error", `Errors ${counts.error}`);
 		tab("warning", `Warnings ${counts.warning}`);
 		tab("info", `Notes ${counts.info}`);
+		tab("where", `Where things sit ${issues.filter((i) => i.group === "where").length}`);
 		const list = el("div", { cls: "universeview-validate-list" }, contentEl);
-		const shown = issues.filter((i) => this.filter === "all" || i.severity === this.filter);
+		const shown = issues.filter((i) => this.filter === "all" || (this.filter === "where" ? i.group === "where" : i.severity === this.filter));
 		if (!shown.length) {
 			const ok = el("div", { cls: "universeview-validate-ok" }, list);
 			const ic = el("span", {}, ok);

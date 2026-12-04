@@ -2,7 +2,7 @@ import { ItemView, Menu, Notice, TFile, type ViewStateResult, type WorkspaceLeaf
 import type UniverseViewPlugin from "../main";
 import { el, entityColor, helpTip, icon, tuckDescriptions, TYPE_ICONS } from "../render/common";
 import type { Entity, EntityType } from "../types";
-import { chainOf, holdingsOf } from "../index/realms";
+import { UNDER_SOURCE_WORDS, chainOf, holdingsOf } from "../index/realms";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { placeStyleFields } from "../ui/PlaceStyleModal";
 import { entityPanel, noteChip } from "../ui/EntityPanel";
@@ -632,7 +632,7 @@ export class InspectorView extends ItemView {
 			const s = section(
 				node.nature === "region" ? "Region" : "Realm",
 				"crown",
-				"Ruled under is political: the title it answers to (a county under its duchy, a duchy under its kingdom). It's read from `under:`, `nation:`, a tag like #Nation_United_States, the folder note above it, or else where it lies; choosing one here writes `under:`, which wins over all of those.\n\nLies in is geographic: the region, island or continent it's in, whoever rules it (`located-in:` or `location:`). The two often match, but an enclave, a colony or a conquered province lies in one place and is ruled from another.\n\nHeld by is read from `lord:`, `holder:`, `owner:` or `ruler:`; choosing one here writes into whichever of those the note already uses.",
+				"Ruled under is political: the title it answers to (a county under its duchy, a duchy under its kingdom). The first of these that names one wins: `under:` (or a group's `liege:`), a dated change of hands (an event's `transfers:`), `located-in:` when that is a realm, a tag like #Nation_United_States, the folder note above it, then its places or allegiance (`location:`, `nation:`). The line below says which it came from; Keep writes a worked-out one as `under:`. Choosing one here writes `under:`; on the time slider, and with no date once a land has changed hands, its transfers decide.\n\nLies in is geographic: the region, island or continent it's in, whoever rules it (`located-in:` or `location:`). The two often match, but an enclave, a colony or a conquered province lies in one place and is ruled from another.\n\nHeld by is read from `lord:`, `holder:`, `owner:` or `ruler:`; choosing one here writes into whichever of those the note already uses.",
 			);
 			picker(s, node.nature === "region" ? "Part of" : "Ruled under", node.under ? idx.get(node.under)?.name : undefined, ["place", "culture"], (name) =>
 				write(name ? `${e.name} under ${name}` : `${e.name} under no one`, (fm) => {
@@ -640,6 +640,16 @@ export class InspectorView extends ItemView {
 					else delete fm.under;
 				}),
 			);
+			// Why it is under that: written, or worked out (then Keep writes it as `under:`, so it stays if the folder or tags change).
+			const above = node.under ? idx.get(node.under) : undefined;
+			if (above && node.source) {
+				const why = el("div", { cls: "universeview-insp-why" }, s);
+				el("span", { text: UNDER_SOURCE_WORDS[node.source] }, why);
+				if (node.source !== "under" && node.source !== "liege" && node.source !== "transfer") {
+					const keep = el("button", { text: "Keep", attr: { "aria-label": `Write ${above.name} into this note as under:, so it stays even if what it was worked out from changes` } }, why);
+					keep.addEventListener("click", () => write(`Keep ${e.name} under ${above.name}`, (fm) => (fm.under = `[[${above.name}]]`)));
+				}
+			}
 			// Geography, kept apart from rule: a place's `located-in:` (or the `location:` it already has).
 			if (e.type === "place") {
 				picker(s, "Lies in", e.locatedIn?.name, ["place"], (name) =>
@@ -676,7 +686,7 @@ export class InspectorView extends ItemView {
 				noteChip(p, c, node.ruler, { pick: (k) => this.show(k), host: this.contentEl }, "from the realm above");
 			}
 			if (node.children.length) {
-				const v = section(`Vassals (${node.children.length})`, "git-fork", "Titles directly under this one, with who holds each. A title goes under this one when it names it in `location:` or `under:`, or sits in this note's folder.");
+				const v = section(`Vassals (${node.children.length})`, "git-fork", "Titles directly under this one, with who holds each. A title goes under this one when it names it in `under:` (or a group's `liege:`), lies in it, carries its tag, sits in this note's folder, or names it in `location:`.");
 				const c = chips(v);
 				for (const k of node.children) {
 					const n = tree.nodes.get(k);

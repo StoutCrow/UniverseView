@@ -748,6 +748,20 @@
 	width: 14px;
 	height: 14px;
 }
+/* Why a land is under what it is under, below the picker: "from the folder", with Keep when it was worked out. */
+.universeview-inspector .universeview-insp-why {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding-left: 66px;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.universeview-inspector .universeview-insp-why button {
+	height: auto;
+	padding: 1px 8px;
+	font-size: var(--font-ui-smaller);
+}
 .universeview-inspector .universeview-insp-section .setting-item {
 	padding: 4px 0;
 	border-top: none;

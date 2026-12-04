@@ -4,6 +4,7 @@ import { clashes } from "./whereabouts";
 import { chapterDateClashes, chapterLookup } from "./chapters";
 import { chainLoop, orderProblem } from "./placepath";
 import { aliasCandidate } from "./aliases";
+import { UNDER_SOURCE_WORDS, underConflicts, type RealmTree, type UnderSource } from "./realms";
 import { days, haversineKm, kmPerUnit, parseScale, SPEED_KM } from "../render/travel";
 
 export type Severity = "error" | "warning" | "info";
@@ -15,6 +16,8 @@ export interface Issue {
 	message: string;
 	/** A fix that's clear enough to offer as one button. */
 	fix?: IssueFix;
+	/** "where": about where a land sits (what it answers to, what it lies in), shown on its own tab. */
+	group?: "where";
 }
 
 /** What a fix button does: make the missing notes, put a place on its map, or make its map note. */
@@ -149,6 +152,21 @@ function roleClashes(index: EntityIndex, key: string, name: string, push: Push) 
 /** The last check of each index, kept until any note changes (views ask for it on every redraw). */
 const checked = new WeakMap<EntityIndex, { version: number; issues: Issue[] }>();
 
+/** Where a source points, as the second half of a conflict: "its folder says Kent". */
+const SAYS: Record<UnderSource, string> = { under: "its under:", liege: "its liege:", transfer: "a dated change of hands", "located-in": "where it lies (located-in:)", tag: "a tag", folder: "its folder", other: "its places or allegiance" };
+
+/** Lands whose sources disagree on what they answer to ("Answers to Mexico (from a tag), but its folder says Texas"). */
+export function hierarchyIssues(index: Pick<EntityIndex, "get">, tree: RealmTree): Issue[] {
+	const nameOf = (k: string) => index.get(k)?.name ?? k;
+	return underConflicts(tree).map((c) => ({
+		key: c.key,
+		name: nameOf(c.key),
+		severity: "info" as const,
+		message: `Answers to ${nameOf(c.under)} (${UNDER_SOURCE_WORDS[c.source]}), but ${SAYS[c.otherSource]} says ${nameOf(c.other)}`,
+		group: "where" as const,
+	}));
+}
+
 /** Consistency checks across the whole index (impossible dates, cycles, missing links…). */
 export function validate(index: EntityIndex): Issue[] {
 	const version = (index as unknown as { version?: number }).version;
@@ -161,7 +179,7 @@ export function validate(index: EntityIndex): Issue[] {
 
 function runChecks(index: EntityIndex): Issue[] {
 	const out: Issue[] = [];
-	const push = (key: string, name: string, severity: Severity, message: string, fix?: IssueFix) => out.push({ key, name, severity, message, fix });
+	const push = (key: string, name: string, severity: Severity, message: string, fix?: IssueFix, group?: Issue["group"]) => out.push({ key, name, severity, message, fix, group });
 	const byType = new Map<string, Entity[]>();
 	for (const x of index.entities.values()) byType.set(x.type, [...(byType.get(x.type) ?? []), x]);
 
@@ -233,10 +251,10 @@ function runChecks(index: EntityIndex): Issue[] {
 			if (e.map && !hasMap) push(e.key, e.name, "warning", `Map “${e.map.name}” doesn't exist`, { kind: "create-map", name: e.map.name });
 			// Where it sits: a loop (A in B in A), or a bigger kind of place inside a smaller one (a county inside a city).
 			const loop = chainLoop((k) => index.get(k), e.key);
-			if (loop?.every((x) => x.key >= e.key)) push(e.key, e.name, "error", `Is inside itself: ${loop.map((x) => x.name).join(" in ")} in ${loop[0].name}`);
+			if (loop?.every((x) => x.key >= e.key)) push(e.key, e.name, "error", `Is inside itself: ${loop.map((x) => x.name).join(" in ")} in ${loop[0].name}`, undefined, "where");
 			const parent = e.locatedIn?.resolved ? index.get(e.locatedIn.key) : undefined;
 			const wrong = parent && !loop ? orderProblem(e, parent) : undefined;
-			if (wrong) push(e.key, e.name, "info", wrong);
+			if (wrong) push(e.key, e.name, "info", wrong, undefined, "where");
 		}
 
 		// Memberships that start after death or before birth.

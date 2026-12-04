@@ -1,5 +1,6 @@
 import type { Entity } from "../types";
 import { normaliseKind } from "./placekinds";
+import { placeLevels } from "./ranks";
 
 /**
  * Where a place sits, from the whole down: Oklahoma City is in Oklahoma County, in Oklahoma, in the United States.
@@ -7,21 +8,8 @@ import { normaliseKind } from "./placekinds";
  * of kinds says what can sit inside what. No Obsidian here, so it is all testable.
  */
 
-/** Kinds from the largest to the smallest; kinds on one line are level with each other. A kind not listed has no fixed place. */
-export const PLACE_ORDER: string[][] = [
-	["galaxy", "nebula", "system"],
-	["star", "planet"],
-	["moon", "station", "asteroid"],
-	["continent", "archipelago"],
-	["empire"],
-	["kingdom", "country", "nation", "republic", "realm"],
-	["state", "province", "duchy", "principality", "march"],
-	["county", "barony"],
-	["metropolis", "city", "colony", "town"],
-	["village", "hamlet", "settlement", "outpost", "district"],
-	["castle", "fort", "temple", "campus", "stadium", "airport", "spaceport", "base", "factory", "office", "building", "landmark", "monument", "ruin"],
-	["tower", "room"],
-];
+/** Kinds from the largest to the smallest; kinds on one line are level with each other. A kind not listed has no fixed place. From the one rank table (`ranks.ts`). */
+export const PLACE_ORDER: string[][] = placeLevels();
 
 /** How far down the order a kind is (0 the largest), or undefined when it has no fixed place. */
 export function rankOf(kind: string | undefined): number | undefined {
