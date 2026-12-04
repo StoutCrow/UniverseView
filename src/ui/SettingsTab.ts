@@ -35,6 +35,7 @@ import { NormaliseTagsModal } from "./NormaliseTags";
 import { CALENDAR_PRESETS } from "../dates/calendar-text";
 import { ConfirmPrompt } from "./TextPrompt";
 import { t as tr } from "../i18n";
+import { matchesSetting } from "./settingsearch";
 
 /** The color a CSS variable currently resolves to, for the color pickers. */
 function resolveColor(key: string): string {
@@ -59,10 +60,24 @@ const PAGES: { id: string; label: string; heads: string[] }[] = [
 	{ id: "realms", label: "Realms & tiers", heads: ["Realms and tiers", "Coats of arms and flags"] },
 	{ id: "tools", label: "Map tools", heads: ["Drawing and snapping", "Fill", "Shaping borders"] },
 	{ id: "about", label: "About", heads: ["About"] },
+	// Last, because a heading that no page names lands on the first one.
+	{ id: "common", label: "Common", heads: ["Common"] },
 ];
+
+/** The rows the Common page repeats (by name; they are built again from the same code, so they write the same settings). */
+const COMMON_ROWS = ["Setting", "Colors", "Motion", "Density", "Animations", "Writing sounds", "Volume", "Default calendar", "Default view", "Open notes in a new tab", "Show hover cards", "Opens on"];
+
+/** A row's name or description, without its help mark. */
+function rowText(e: Element | null | undefined): string {
+	if (!e) return "";
+	const copy = e.cloneNode(true) as HTMLElement;
+	copy.querySelectorAll(".universeview-help").forEach((x) => x.remove());
+	return (copy.textContent ?? "").trim();
+}
 
 /** The settings in the top tabs and, inside the larger ones, sub-tabs: shared by the settings window and the dashboard. */
 export const SETTINGS_GROUPS: { id: string; label: string; icon: string; pages: string[] }[] = [
+	{ id: "common", label: "Common", icon: "sliders-horizontal", pages: ["common"] },
 	{ id: "look", label: "Look & cards", icon: "palette", pages: ["appearance", "surface", "views"] },
 	{ id: "notes", label: "Notes & families", icon: "file-text", pages: ["notes"] },
 	{ id: "time", label: "Time & calendars", icon: "calendar-days", pages: ["time"] },
@@ -73,6 +88,7 @@ export const SETTINGS_GROUPS: { id: string; label: string; icon: string; pages: 
 export const pageLabel = (id: string) => PAGES.find((p) => p.id === id)?.label ?? id;
 
 const PAGE_DESC: Record<string, string> = {
+	common: "The settings changed most: theme, colours, motion, sounds, calendar",
 	appearance: "World setting, theme cards, colours, fonts",
 	surface: "The selected theme's buttons, tabs, edges, icons, headings, surface, motion and density",
 	views: "Timeline and family tree sizes, tints",
@@ -184,17 +200,14 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const sections: Section[] = [];
 		let items: SettingDefinition[] | undefined;
 		let last: Entry | undefined;
-		// A row's name or description, without its help mark.
-		const text = (e: Element | null | undefined) => {
-			if (!e) return "";
-			const copy = e.cloneNode(true) as HTMLElement;
-			copy.querySelectorAll(".universeview-help").forEach((x) => x.remove());
-			return (copy.textContent ?? "").trim();
-		};
+		const text = rowText;
 		let fold: string | undefined;
+		// The Common page repeats rows found elsewhere, so Obsidian's search lists only the originals.
+		let repeated = false;
 		const section = (heading: string, help?: string) => {
 			items = [];
 			last = undefined;
+			repeated = heading === "Common";
 			fold = FOLD_SECTIONS.includes(heading) ? heading : undefined;
 			const buttons: NonNullable<SettingDefinitionGroup["extraButtons"]> = [];
 			if (help) buttons.push((b) => b.setIcon("info").setTooltip(help));
@@ -227,7 +240,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				visible: foldName ? () => this.open.has(foldName) : undefined,
 				name: text(row?.querySelector(".setting-item-name")),
 				desc: text(row?.querySelector(".setting-item-description")) || undefined,
-				searchable: !!row,
+				searchable: !!row && !repeated,
 				render: (setting) => this.show(i, setting),
 			});
 		}
@@ -383,9 +396,64 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		}
 	}
 
-	/** Every row, in order, under its section headings. */
-	private build(containerEl: HTMLElement) {
+	/** The settings that answer a search, drawn into the dashboard under a muted "page · section" line each; returns how many. */
+	searchPage(query: string, host: HTMLElement): number {
+		const box = el("div", { cls: "universeview-settings" }, host);
+		this.build(box, false);
+		let heading = "";
+		let page = PAGES[0];
+		let keep = false;
+		let where = "";
+		let shown = 0;
+		for (const child of Array.from(box.children) as HTMLElement[]) {
+			if (child.hasClass("setting-item-heading")) {
+				heading = rowText(child.querySelector(".setting-item-name"));
+				page = PAGES.find((p) => p.heads.some((h) => heading.startsWith(h))) ?? PAGES[0];
+				keep = false;
+				child.remove();
+				continue;
+			}
+			const row = child.hasClass("setting-item") ? child : child.querySelector<HTMLElement>(".setting-item");
+			if (row) {
+				const name = rowText(row.querySelector(".setting-item-name"));
+				keep = !!name && matchesSetting({ name, desc: rowText(row.querySelector(".setting-item-description")), heading }, query);
+				if (keep) shown++;
+			}
+			if (!keep) {
+				child.remove();
+				continue;
+			}
+			const here = `${page.label} · ${heading}`;
+			if (here !== where) {
+				where = here;
+				box.insertBefore(createDiv({ cls: "uv-settings-hit-where", text: heading ? here : page.label }), child);
+			}
+		}
+		return shown;
+	}
+
+	/** The Common page's rows: the same builders run again, so each writes the same setting as its original. */
+	private commonRows(containerEl: HTMLElement) {
+		new Setting(containerEl).setName("Common").setHeading();
+		const tmp = createDiv();
+		this.build(tmp, false);
+		let keep = false;
+		for (const child of Array.from(tmp.children) as HTMLElement[]) {
+			if (child.hasClass("setting-item-heading")) {
+				keep = false;
+				continue;
+			}
+			const row = child.hasClass("setting-item") ? child : child.querySelector<HTMLElement>(".setting-item");
+			if (row) keep = COMMON_ROWS.includes(rowText(row.querySelector(".setting-item-name")));
+			else if (child.hasClass("universeview-theme-groups")) keep = true;
+			if (keep) containerEl.append(child);
+		}
+	}
+
+	/** Every row, in order, under its section headings (the Common page's first, unless it's left out for a search). */
+	private build(containerEl: HTMLElement, withCommon = true) {
 		const s = this.plugin.settings;
+		if (withCommon) this.commonRows(containerEl);
 
 		// ---- World setting -------------------------------------------------------------------
 		const worldHead = new Setting(containerEl).setName("World setting").setHeading();

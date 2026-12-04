@@ -77,6 +77,9 @@ const toolsTab = (section: string): HubModule => ({
 	draw: (host, hub) => drawToolsPage(host, hub.owner, section, (id) => hub.run(id)),
 });
 
+/** What the settings search box holds, kept across the dashboard's settings tabs and redraws. */
+let settingsQuery = "";
+
 /** The sub-tab last open in each settings tab that has several pages. */
 const subTab = new Map<string, string>();
 
@@ -84,6 +87,30 @@ const subTab = new Map<string, string>();
 const settingsGroup = (gid: string) => (host: HTMLElement, hub: HubView) => {
 	const g = SETTINGS_GROUPS.find((x) => x.id === gid);
 	if (!g) return;
+	// One search over every page; while it has words, its hits replace the tab's own page.
+	const box = el("input", { cls: "uv-settings-search", attr: { type: "search", placeholder: "Search all settings", "aria-label": "Search all settings" } }, host);
+	box.value = settingsQuery;
+	const hits = el("div", { cls: "uv-settings-hits" }, host);
+	const page = el("div", { cls: "uv-settings-page" }, host);
+	const sync = () => {
+		const q = settingsQuery.trim();
+		hits.empty();
+		page.toggleClass("uv-settings-off", !!q);
+		if (q && !hub.settingsSearch(q, hits)) el("p", { cls: "uv-hub-lead", text: `No setting matches “${q}”.` }, hits);
+	};
+	box.addEventListener("input", () => {
+		settingsQuery = box.value;
+		sync();
+	});
+	box.addEventListener("keydown", (evt) => {
+		if (evt.key === "Escape" && box.value) {
+			evt.stopPropagation();
+			box.value = settingsQuery = "";
+			sync();
+		}
+	});
+	if (settingsQuery.trim()) sync();
+	host = page;
 	if (g.pages.length === 1) return hub.settingsInto(g.pages[0], host);
 	const bar = el("div", { cls: "uv-subtabs" }, host);
 	const body = el("div", { cls: "uv-subtab-body" }, host);
@@ -154,6 +181,7 @@ export const HUB_SECTIONS: HubSection[] = [
 	{
 		id: "settings", name: "Settings", icon: "settings", modules: [
 			{ id: "set-modules", name: "Modules", icon: "toggle-right", desc: "", fixed: true, draw: (host, hub) => hub.modulesInto(host) },
+			{ id: "set-common", name: "Common", icon: "sliders-horizontal", desc: "", fixed: true, draw: settingsGroup("common") },
 			{ id: "set-look", name: "Look & cards", icon: "palette", desc: "", fixed: true, draw: settingsGroup("look") },
 			{ id: "set-notes", name: "Notes & families", icon: "file-text", desc: "", fixed: true, draw: settingsGroup("notes") },
 			{ id: "set-time", name: "Time & calendars", icon: "calendar-days", desc: "", fixed: true, draw: settingsGroup("time") },
@@ -614,7 +642,19 @@ export class HubView extends ItemView {
 		const tab = this.plugin.settingTab;
 		if (!tab) return;
 		tab.renderPage(page, host);
-		// A change that adds or removes rows redraws whichever settings page is open here.
+		this.redrawSettingsOnChange(tab);
+	}
+
+	/** The settings that answer a search (how many), drawn into the host. */
+	settingsSearch(query: string, host: HTMLElement): number {
+		const tab = this.plugin.settingTab;
+		if (!tab) return 0;
+		this.redrawSettingsOnChange(tab);
+		return tab.searchPage(query, host);
+	}
+
+	/** A change that adds or removes rows redraws whichever settings page is open here. */
+	private redrawSettingsOnChange(tab: NonNullable<UniverseViewPlugin["settingTab"]>) {
 		tab.hubRedraw = () => {
 			const p = this.activePane();
 			if (p?.module.id.startsWith("set-") && p.module.id !== "set-modules") this.drawPage(p.el, p.module);

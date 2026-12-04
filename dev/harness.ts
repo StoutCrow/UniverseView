@@ -294,14 +294,17 @@ function boot() {
 		navButton("New note…", "plus", () => plugin.createEntityPrompt({ type: "event" }));
 		navButton("Check data", "shield-check", () => app._commands.find((c: any) => c.id === "check-data").callback());
 		navButton("Detect types…", "wand-2", () => app._commands.find((c: any) => c.id === "detect-types").callback());
-		navButton("Settings", "settings", () => {
+		const showSettings = () => {
 			leaf.view?.unload();
 			leaf.view = null;
 			main.empty();
 			const tab = app._settingTab;
 			main.appendChild(tab.containerEl);
 			tab.display();
-		});
+		};
+		// What plugin.openSettings() calls in Obsidian (a view's "Settings for this view…" goes through it).
+		(app as any).setting = { open() {}, openTabById: showSettings };
+		navButton("Settings", "settings", showSettings);
 		const theme = nav.createEl("button", { cls: "nav-btn theme-toggle", text: "Toggle dark mode" });
 		theme.addEventListener("click", () => {
 			document.body.classList.toggle("theme-dark");

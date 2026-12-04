@@ -87,3 +87,17 @@
 .setting-item-description.is-tucked { display: none; }
 .setting-item-name.has-tucked-help { cursor: help; }
 .setting-item-name .universeview-help { margin-left: 6px; }
+
+/* ---- Search across every settings page (dashboard) ---- */
+.uv-settings-search {
+	width: 100%;
+	margin: 0 0 var(--size-4-3);
+}
+.uv-settings-page.uv-settings-off {
+	display: none;
+}
+.uv-settings-hit-where {
+	margin: var(--size-4-4) 0 var(--size-4-1);
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}

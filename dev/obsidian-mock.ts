@@ -699,6 +699,10 @@ export class Setting {
 		this.settingEl.addClass(c);
 		return this;
 	}
+	then(cb: (s: Setting) => any) {
+		cb(this);
+		return this;
+	}
 	addText(cb: (c: TextComponent) => any) {
 		cb(new TextComponent(this.controlEl));
 		return this;

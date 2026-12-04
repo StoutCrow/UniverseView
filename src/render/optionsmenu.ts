@@ -115,7 +115,7 @@ export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[],
 		if (tab && openSettings) {
 			const more = el("button", { cls: "uv-options-action uv-options-settings" }, pop);
 			icon(el("span", { cls: "universeview-chip-icon" }, more), "settings");
-			el("span", { text: "More settings for this view…" }, more);
+			el("span", { text: "Settings for this view…" }, more);
 			more.addEventListener("click", () => {
 				close();
 				openSettings?.(tab);

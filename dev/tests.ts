@@ -1,4 +1,5 @@
 import { societySpec } from "../src/index/societies";
+import { matchesSetting } from "../src/ui/settingsearch";
 import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
 import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
 import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
@@ -2533,6 +2534,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	// Small panels and toolbars fold to their arrow, and the choice is kept.
 	eq([isFolded(undefined, "picked-card"), isFolded(["toolbar:chronicle-map"], "toolbar:chronicle-map"), isFolded(["a"], "b")], [false, true, false], "fold: a panel is folded only when listed");
 	eq([toggleFolded(undefined, "a"), toggleFolded(["a", "b"], "a"), toggleFolded(["b"], "a")], [["a"], ["b"], ["b", "a"]], "fold: toggling adds or removes, keeping the others");
+}
+{
+	// Settings search: every word, any order, in name, description or section; blank finds nothing.
+	const row = { name: "Default calendar", desc: "Which calendar dates are shown in", heading: "Calendars" };
+	eq([matchesSetting(row, "calendar"), matchesSetting(row, "SHOWN dates"), matchesSetting(row, "calendars"), matchesSetting(row, "calendar map"), matchesSetting(row, "  "), matchesSetting(row, "")], [true, true, true, false, false, false], "settings search: all words must match, case ignored, blank finds nothing");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
