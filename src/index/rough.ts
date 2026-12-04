@@ -73,16 +73,27 @@ export const holdRadius = (minLen: number) => minLen * 4;
  * without it only this ring's own corners count.
  */
 export function roughenRing(ring: P2[], amount: number, minLen: number, near?: CornerDistance): P2[] {
-	if (amount <= 0 || ring.length < 3) return ring;
+	if (ring.length < 3) return ring;
+	return roughenLine(ring, amount, minLen, true, near);
+}
+
+/**
+ * A line with its long edges roughened (a shared arc: spec 5.2 §4.5). Its corners, ends included, stay
+ * where they are and the wobble fades out near them, so arcs meeting at a junction still meet. Both
+ * lands along an arc draw this one result, so they always agree.
+ */
+export function roughenLine(line: P2[], amount: number, minLen: number, closed: boolean, near?: CornerDistance): P2[] {
+	if (amount <= 0 || line.length < 2) return line;
 	const hold = holdRadius(minLen);
-	const dist = near ?? cornerDistance([ring], hold);
+	const dist = near ?? cornerDistance([line], hold);
 	const wave = minLen * 12;
 	const amp = amount * wave;
 	const step = minLen / 2;
 	const out: P2[] = [];
-	for (let i = 0; i < ring.length; i++) {
-		const a = ring[i];
-		const b = ring[(i + 1) % ring.length];
+	const edges = closed ? line.length : line.length - 1;
+	for (let i = 0; i < edges; i++) {
+		const a = line[i];
+		const b = line[(i + 1) % line.length];
 		out.push(a);
 		const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
 		if (len < minLen) continue;
@@ -96,5 +107,6 @@ export function roughenRing(ring: P2[], amount: number, minLen: number, near?: C
 			out.push([x + field(x / wave, y / wave) * amp * w, y + field(x / wave + 57.3, y / wave - 31.7) * amp * w]);
 		}
 	}
+	if (!closed) out.push(line[line.length - 1]);
 	return out;
 }

@@ -28,6 +28,7 @@ import * as Legend from "./legend";
 import * as Ranking from "./ranking";
 import * as Territories from "./territories";
 import type { KeyedArea } from "./territories";
+import type { Topology } from "../../index/arcs";
 import type { rankRealms } from "../../index/realmstats";
 import * as Occupation from "./occupation";
 import * as ToolsRead from "./tools/read";
@@ -680,6 +681,10 @@ export class MapRenderer {
 	/** @internal */ keyedOrder: string[] = [];
 	/** What the territories were last drawn from; the same again skips the layer. */
 	/** @internal */ territorySig = "";
+	/** This map's shared arcs and the shapes they were built from (spec 5.2 §4.5; `mapArcs`). */
+	/** @internal */ arcCache?: { sig: string; topo: Topology };
+	/** Roughened arcs by their points and roughness, kept between draws. */
+	/** @internal */ roughArcs = new Map<string, [number, number][]>();
 	/** The layer the keyed areas live in (a new base map makes a new one). */
 	/** @internal */ keyedLayer?: L.LayerGroup;
 	/** Occupation stripes, drawn into the territory layer and taken off on each draw. */

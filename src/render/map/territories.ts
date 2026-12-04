@@ -1,7 +1,9 @@
 import { ROW_INFO } from "../../index/membership";
 import * as L from "leaflet";
 import { Notice } from "obsidian";
-import { ROUGHNESS, cornerDistance, holdRadius, roughenRing } from "../../index/rough";
+import { ROUGHNESS, roughenLine, roughenRing } from "../../index/rough";
+import { buildArcs, ringOf, type Arc, type Topology } from "../../index/arcs";
+import { TIMED, span } from "../../timing";
 import type { Entity, Territory } from "../../types";
 import { placeCategories } from "../../settings";
 import { styleKeyOf } from "../../index/placekinds";
@@ -62,6 +64,25 @@ export function areasHere(mr: MapRenderer, e: Entity, what: "territory" | "route
 		out.push({ t, n: index });
 	}
 	return out;
+}
+
+/**
+ * The shared arcs of every area on this map (whatever day is shown, so moving the time slider never
+ * rebuilds them), worked out again only when a shape changes. Areas are named `noteKey#areaNumber`.
+ */
+export function mapArcs(mr: MapRenderer): Topology {
+	const input: { id: string; ring: [number, number][] }[] = [];
+	for (const e of mr.plugin.index.all()) {
+		if (!e.territories.length) continue;
+		for (const { t, n } of mr.areasHere(e)) input.push({ id: `${e.key}#${n}`, ring: t.points });
+	}
+	const sig = textKey(input.map((x) => `${x.id}:${ringKey(x.ring)}`).join(","));
+	if (mr.arcCache?.sig === sig) return mr.arcCache.topo;
+	const span0 = mr.isImageMap && mr.imageWidth ? Math.max(mr.imageWidth, mr.imageHeight) : 360;
+	const build = () => buildArcs(input, span0 * 1e-9);
+	const topo = TIMED ? span("map.arcs", build) : build();
+	mr.arcCache = { sig, topo };
+	return topo;
 }
 
 /** One area's elements, kept between draws; its event handlers read `ctx`, which each draw brings up to date. */
@@ -238,16 +259,20 @@ export function drawTerritories(mr: MapRenderer) {
 	// Roughen borders: long straight edges get a hand-drawn wobble, shown only (edges under minLen stay as stored).
 	const rough = ROUGHNESS[mr.plugin.settings.roughBorders ?? "off"] ?? 0;
 	const roughLen = (mr.isImageMap && mr.imageWidth ? Math.max(mr.imageWidth, mr.imageHeight) : 360) * 0.006;
-	const roughOn = rough > 0 && !plain;
-	// The wobble holds still near every corner of every land drawn, so borders two lands share agree:
-	// any land's change moves the wobble of others, so with roughening on every shape counts.
-	const allRings = roughOn ? textKey(todo.map((x) => ringKey(x.t.points)).join(",")) : "";
-	let near: ReturnType<typeof cornerDistance> | undefined;
-	let nearMade = false;
-	const nearNow = () => {
-		if (!nearMade && roughOn) near = cornerDistance(todo.map((x) => x.t.points), holdRadius(roughLen));
-		nearMade = true;
-		return near;
+	// Rough borders roughen shared arcs, not rings (spec 5.2 §4.5): both lands along a border draw the
+	// one roughened arc, so they never gap or overlap, and a change to one land only redraws its neighbours.
+	const topo = rough > 0 ? mapArcs(mr) : undefined;
+	if (mr.roughArcs.size > 20000) mr.roughArcs.clear();
+	const roughArc = (arc: Arc) => {
+		const k = `${ringKey(arc.points)}|${arc.closed}|${rough}|${roughLen}`;
+		let p = mr.roughArcs.get(k);
+		if (!p) mr.roughArcs.set(k, (p = roughenLine(arc.points, rough, roughLen, arc.closed)));
+		return p;
+	};
+	const shownOf = (id: string, ring: [number, number][]) => {
+		if (!topo) return ring;
+		const r = ringOf(topo, id, roughArc);
+		return r.length >= 3 ? r : roughenRing(ring, rough, roughLen);
 	};
 	const live = new Set<string>();
 	const sequence: string[] = [];
@@ -259,7 +284,8 @@ export function drawTerritories(mr: MapRenderer) {
 		sequence.push(key);
 		const color = entityColor(mr.plugin, e);
 		const chain = tree?.nodes.has(e.key) ? chainOf(tree, e.key) : [e.key];
-		const geo = `${ringKey(t.points)}|${rough}|${roughLen}|${plain}|${allRings}`;
+		const shownPts = shownOf(key, t.points);
+		const geo = `${ringKey(t.points)}|${ringKey(shownPts)}|${plain}`;
 		let a = mr.keyedAreas.get(key);
 		if (a && a.geo !== geo) {
 			dropArea(a);
@@ -269,7 +295,6 @@ export function drawTerritories(mr: MapRenderer) {
 			a.ctx.e = e;
 			a.ctx.chain = chain;
 		} else {
-			const shownPts = roughenRing(t.points, rough, roughLen, nearNow());
 			const latlngs = (plain ? t.points : shownPts).map((p) => mr.pointToLatLng(p));
 			a = buildArea(mr, layer, { e, n, chain }, latlngs, shownPts, geo);
 			mr.keyedAreas.set(key, a);
