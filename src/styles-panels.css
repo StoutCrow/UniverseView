@@ -889,6 +889,9 @@
 .universeview-insp-head { container-type: inline-size; }
 .universeview-insp-tabs { flex-wrap: nowrap; overflow: hidden; }
 @container (max-width: 460px) {
+	/* Every tab the same width, so switching never moves the others; a long name is cut short. */
+	.universeview-insp-tab { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 4px; }
+	.universeview-insp-tab > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 	.universeview-insp-tab:not(.is-active) > span:last-child:not(:first-child) { display: none; }
 	/* The icon, hidden while names show (styles-tools.css), stands in for the name. */
 	.universeview-insp-tab:not(.is-active) > span:first-child:not(:last-child):not(#uv-strong) { display: inline-flex; }
