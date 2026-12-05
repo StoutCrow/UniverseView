@@ -230,6 +230,7 @@ const plugin = new UniverseViewPlugin(app, { id: "UniverseView", version: "dev" 
 (window as any).universeViewWebsite = website;
 (window as any).app = app;
 (window as any).uvBench = installBench(plugin, app, leaf);
+(window as any).uvPlugin = plugin;
 (window as any).saveArmsPicture = saveArmsPicture;
 (window as any).armoria = { renderCoa, generate };
 (window as any).universeViewExport = { viewToSvg };
