@@ -9,7 +9,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ## 5.2.0 — not released yet
 
 ### Guided windows
-- **New person, event, place and group (guided).** One question at a time, with Back and Next, progress dots and a live box showing what will be written. Enter moves on, Esc cancels. Skipped when they do not apply: Plain story has no realms or lands changing hands. An event starts at the story clock's date and can write 	ransfers:. Found in the command list, the New note window (Guided) and Home.
+- **New person, event, place and group (guided).** One question at a time, with Back and Next, progress dots and a live box showing what will be written. Enter moves on, Esc cancels. Skipped when they do not apply: Plain story has no realms or lands changing hands. An event starts at the story clock's date and can write `transfers:`. Found in the command list, the New note window (Guided) and Home.
 
 ### Realm tree, connections and inspector order
 - **The Realms list is an outline by kind:** independent groups first, then what answers to each, then the lands lying inside it, with a count on every row, the holder as a line under the name (never a row), the kind's icon from the setting pack, folding, a filter, arrow keys (Right opens, Left folds, Enter picks) and the story clock's date, which it follows and shows ("As at ..."); lands not yet founded or already ended on that date are dimmed.
