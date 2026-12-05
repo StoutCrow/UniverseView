@@ -177,7 +177,7 @@ export class ExplorerView extends UniverseViewBase {
 		}));
 		this.registerEvent(this.app.workspace.on("universeview:history-changed" as "quit", () => this.syncUndo()));
 		this.registerEvent(this.app.workspace.on(TREE_OPTIONS_CHANGED as "quit", () => this.tree.render()));
-		// The Library follows the story clock: what does not exist at the set date is dimmed.
+		// The Library follows the story clock: what does not exist at the story clock's date is dimmed.
 		this.register(this.plugin.clock.on(() => this.tree.render()));
 		// The other tree view (Library or Files panel) changed folders, search or filters.
 		this.registerEvent(this.app.workspace.on(TREE_SHARED_CHANGED as "quit", () => {

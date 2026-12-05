@@ -16,7 +16,7 @@ export type PaintMode = "realm" | "title" | "house" | "culture" | "faith" | "ter
 
 /** The ways to colour lands, in the world setting's words (tier names, what a family is called). */
 export const paintModes = (): [PaintMode, string, string, string][] => [
-	["realm", "Realms", "crown", `Each land in the colour of the realm it shows as (its ${tierName(2).toLowerCase()} from afar, its ${tierName(4).toLowerCase()} close up)`],
+	["realm", GROUP_KINDS.realm.plural, "crown", `Each land in the colour of the realm it shows as (its ${tierName(2).toLowerCase()} from afar, its ${tierName(4).toLowerCase()} close up)`],
 	["title", "Titles", "layers", `Every title in its own colour, whatever ${realmWord()} it's in`],
 	["house", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon, `Coloured by the ${GROUP_KINDS.house.label.toLowerCase()} that holds each ${realmWord()}`],
 	["culture", "Cultures", "languages", `Coloured by each ${realmWord()}'s culture or people`],

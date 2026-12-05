@@ -482,7 +482,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			card.addEventListener("click", () => void chooseWorldSetting(this.plugin, id).then(() => this.update()));
 		}
 		// Words of your own: leave a box empty for the setting's word. Tier names have their own list under Realms and tiers.
-		new Setting(containerEl).setName("Words of your own").setDesc("Rename a word of the setting for this vault (house to clan, say). Empty keeps the setting's word.");
+		new Setting(containerEl).setName("Words of your own").setDesc("Rename a word of the world setting for this vault (house to clan, say). Leave a box empty to keep the setting's word.");
 		const wordBox = containerEl.createDiv({ cls: "uv-tier-names" });
 		const base = builtInWords(current);
 		for (const [key, label] of WORD_OVERRIDES) {
@@ -767,7 +767,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			}));
 		new Setting(containerEl)
 			.setName("Your tab presets")
-			.setDesc("One per line: Name = Tab one | Tab two: rumour. They join the list under Insert story block.")
+			.setDesc("One per line, like “name = tab one | tab two: rumour”. They join the list under “insert story block”.")
 			.addTextArea((t) => t.setValue(s.tabPresets ?? "").onChange(async (v) => {
 				s.tabPresets = v.trim() || undefined;
 				await this.save(false);

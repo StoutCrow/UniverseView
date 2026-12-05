@@ -471,7 +471,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			new TextPrompt(plugin, "Story clock: which date? (empty clears it)", "", (v) => {
 				if (!v.trim()) return void plugin.clock.set(undefined);
 				const d = plugin.parseDate(v, cal.id);
-				if (!d) return void new Notice("That date was not understood.");
+				if (!d) return void new Notice("Couldn't read that date.");
 				plugin.clock.set(d.start);
 			}).open();
 		} });
@@ -488,7 +488,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			const cal = plugin.calendars.get(e.calendar);
 			new TextPrompt(plugin, `${e.name}: from which date?`, "", (when) => {
 				const d = plugin.parseDate(when, cal.id);
-				if (!d) return void new Notice("That date was not understood.");
+				if (!d) return void new Notice("Couldn't read that date.");
 				new TextPrompt(plugin, "Where is it from then? (x, y on an image map, or latitude, longitude)", "", (where) => {
 					const pair = readPair(where);
 					if (!pair) return void new Notice("A position is two numbers, like 120, 340.");

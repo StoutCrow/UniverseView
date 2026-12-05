@@ -1,6 +1,6 @@
 /**
  * Time checks: what the dates say about each other over time. Pure, no Obsidian. They add to `validate()`'s list
- * (same `Issue`, shown in the same window under "Over time"); what it already finds (end before start, a child born
+ * (same `Issue`, shown in the same window under "Time checks"); what it already finds (end before start, a child born
  * before a parent, a person at an event or in a group outside their life) is not repeated here.
  */
 import type { ChronDate, Entity } from "../types";

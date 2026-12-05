@@ -82,7 +82,7 @@ export function treeOptionEntries(plugin: UniverseViewPlugin, state: TreeState, 
 		flag("counts", "Show counts on folders"),
 		flag("compact", "Compact rows"),
 		{ type: "choice", label: "Colours", options: [["both", "Names and bars"], ["text", "Names only"], ["bar", "Bars only"], ["none", "None"]], get: () => o().colors, set: (v) => set({ colors: v as TreeOptions["colors"] }) },
-		{ type: "choice", label: "At a set date", options: [["dim", "Dim what does not exist yet"], ["hide", "Hide it"], ["off", "Show everything"]], get: () => o().atDate, set: (v) => set({ atDate: v as TreeOptions["atDate"] }) },
+		{ type: "choice", label: "At the story clock's date", options: [["dim", "Dim what does not exist yet"], ["hide", "Hide it"], ["off", "Show everything"]], get: () => o().atDate, set: (v) => set({ atDate: v as TreeOptions["atDate"] }) },
 		{ type: "action", label: "Colour strength by tier…", icon: "palette", run: () => plugin.openSettings("appearance") },
 	];
 }
@@ -420,7 +420,7 @@ export class FileTree {
 		if (when === "no" && this.options.atDate === "hide") { row.remove(); return; }
 		if (when !== "yes") row.classList.add(when === "no" ? "uv-at-no" : "uv-at-maybe");
 		el("span", { cls: "universeview-dash-row-name", text: f.basename }, row);
-		if (when === "maybe") el("span", { cls: "universeview-dash-row-meta", text: "~", attr: { title: "May not exist yet or any more at the set date" } }, row);
+		if (when === "maybe") el("span", { cls: "universeview-dash-row-meta", text: "~", attr: { title: "May not exist yet or any more at the story clock's date" } }, row);
 		if (this.options.kinds && e?.category) el("span", { cls: "universeview-dash-row-meta", text: kindLabel(e.category) }, row);
 		if (e?.issues.length) el("span", { cls: "universeview-dash-issue", text: "!", attr: { title: e.issues.join("\n") } }, row);
 		row.addEventListener("click", (evt) => {

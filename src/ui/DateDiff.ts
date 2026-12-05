@@ -11,7 +11,7 @@ export function askDateDiff(plugin: UniverseViewPlugin) {
 	const read = (title: string, then: (day: number) => void) => new TextPrompt(plugin, title, "", (v) => {
 		const d = plugin.parseDate(v, cal.id);
 		if (d) then(d.start);
-		else new Notice("That date was not understood.");
+		else new Notice("Couldn't read that date.");
 	}).open();
 	read("What changed: from which date?", (a) => read("…to which date?", (b) => new DateDiffModal(plugin, a, b).open()));
 }

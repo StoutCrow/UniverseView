@@ -8,7 +8,7 @@ import { validate } from "../index/validate";
 import { kindLabel } from "../index/reader";
 import { formatSpan } from "../dates/parser";
 import { TYPE_LABELS, el, entityColor, helpTip, icon } from "../render/common";
-import { GROUP_KINDS, groupKind } from "../render/houses";
+import { GROUP_KINDS, groupKind, realmWord, realmsWord } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
 import { groupsByRow } from "./groupsplit";
 import { noteChip } from "./EntityPanel";
@@ -115,7 +115,7 @@ export function timelineTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity,
 export function mapTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, ctx: Ctx) {
 	const tree = p.realms();
 	const node = tree.nodes.get(e.key);
-	const s = section(body, "Where", "map", "Its own borders filled in, the realm or region it lies in drawn dashed around them.");
+	const s = section(body, "Where", "map", `Its own borders filled in, the ${realmWord()} or region it lies in drawn dashed around them.`);
 	if (!miniMap(p, s, e)) el("div", { cls: "universeview-dash-muted", text: e.territories.length ? "Its areas are on a map that isn't open here." : "No borders drawn yet." }, s);
 	const facts = el("div", { cls: "uv-insp-facts" }, s);
 	const fact = (k: string, v: string) => {
@@ -335,7 +335,7 @@ export function noteTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, ctx
 	fact("Type", e.type === "culture" ? `${TYPE_LABELS[e.type]} · ${GROUP_KINDS[groupKind(p, e)].label}` : TYPE_LABELS[e.type]);
 	fact("Kind", kindLabel(e.category));
 	if (node) {
-		fact("Land", node.nature === "region" ? `Geography: ${tierLabel(node) || "a region"}. Nobody rules it; realms lie in it.` : `Ruled land: ${tierLabel(node) || "a title"}${node.holder ? `, held by ${node.holder.name}` : ""}.`);
+		fact("Land", node.nature === "region" ? `Geography: ${tierLabel(node) || "a region"}. Nobody rules it; ${realmsWord()} lie in it.` : `Ruled land: ${tierLabel(node) || "a title"}${node.holder ? `, held by ${node.holder.name}` : ""}.`);
 		fact("Chain", chainOf(tree, e.key).map((k) => p.index.get(k)?.name).join(" › "));
 		if (node.region) fact("Lies in", p.index.get(node.region)?.name);
 	}

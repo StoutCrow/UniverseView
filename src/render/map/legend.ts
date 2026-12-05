@@ -2,7 +2,7 @@ import { ROW_INFO } from "../../index/membership";
 import * as L from "leaflet";
 import { PinColorBy } from "../../settings";
 import { bindHover, el, glyph, helpTip, icon } from "../common";
-import { GROUP_KINDS } from "../houses";
+import { GROUP_KINDS, realmWord } from "../houses";
 import { STAT_NAMES } from "../../index/realmstats";
 import { coverSwatch } from "../mapmaking";
 import type { MapRenderer } from "./renderer";
@@ -41,10 +41,10 @@ export function drawLegend(mr: MapRenderer) {
 		const titles: Record<PinColorBy, string> = { realm: GROUP_KINDS.realm.plural, region: GROUP_KINDS.realm.plural, liege: "Held under", house: `Held by ${GROUP_KINDS.house.label.toLowerCase()}`, culture: "Societies", category: "Kinds of place", type: "" };
 		el("span", { text: pinsKey ? titles[mr.colorBy] : "Map key" }, head);
 		const legendHelp: Record<PinColorBy, string> = {
-			realm: "Pins and areas coloured by the realm they belong to: the highest title above them that someone holds. Each row says who holds it; click a row to hide or show it (Alt-click shows only it), or the target to zoom there.",
-			region: "Pins and areas coloured by the realm they belong to.",
+			realm: `Pins and areas coloured by the ${realmWord()} they belong to: the highest title above them that someone holds. Each row says who holds it; click a row to hide or show it (Alt-click shows only it), or the target to zoom there.`,
+			region: `Pins and areas coloured by the ${realmWord()} they belong to.`,
 			liege: "Pins coloured by the title directly above each place, with who holds it.",
-			house: "Pins coloured by the house holding each place: its holder's house, or the one the note names.",
+			house: `Pins coloured by the ${GROUP_KINDS.house.label.toLowerCase()} holding each place: its holder's ${GROUP_KINDS.house.label.toLowerCase()}, or the one the note names.`,
 			culture: "Pins coloured by the first group each place lists.",
 			category: "Pins coloured by kind of place (city, fort, temple…), from `kind:` or a tag like #City.",
 			type: "",
@@ -141,7 +141,7 @@ export function fillPaintKey(mr: MapRenderer) {
 	if (!mr.paintKey.size || (mode !== "culture" && mode !== "faith" && mode !== "house" && mode !== "diplomacy" && mode !== "war")) return;
 	if (mode === "diplomacy" || mode === "war") {
 		const picked = mr.plugin.diplomacyFocus ? mr.plugin.index.get(mr.plugin.diplomacyFocus)?.name : undefined;
-		mr.keySection(host, mode === "war" ? settingWords(mr.plugin.settings.worldSetting).standing.war : picked ? `Standing with ${picked}` : "Standing", legendRows(mr.paintKey));
+		mr.keySection(host, mode === "war" ? settingWords(mr.plugin.settings.worldSetting).standing.war : picked ? `Diplomacy with ${picked}` : "Diplomacy", legendRows(mr.paintKey));
 		return;
 	}
 	mr.keySection(host, `Lands by ${ROW_INFO[mode].label.toLowerCase()}`, legendRows(mr.paintKey));

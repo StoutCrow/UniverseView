@@ -2715,6 +2715,15 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const now: Record<string, number> = sweep("src");
 	const worse = Object.entries(now).filter(([f, n]) => n > (base[f] ?? 0)).map(([f, n]) => `${f}: ${base[f] ?? 0} -> ${n}`);
 	eq(worse, [], "words: no file has more hard-coded medieval words than its baseline");
+}
+{
+	// Wording guide (docs/superpowers/specs/2026-12-05-wording-guide.md): phrases retired for one term per concept must not come back.
+	const RETIRED = ["That date was not understood", "the set date", "a set date", "Add a perspective", "Forget a saved moment", "Save this date"];
+	const files: string[] = [];
+	const walkSrc = (d: string) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${x.name}`; if (x.isDirectory()) walkSrc(p); else if (p.endsWith(".ts")) files.push(p); } };
+	walkSrc("src");
+	const back = files.flatMap((f) => { const t = readFileSync(f, "utf8"); return RETIRED.filter((w) => t.includes(w)).map((w) => `${f}: ${w}`); });
+	eq(back, [], "wording: no retired phrase is back in src");
 }// Calendar presets with eras: the star calendar writes "SE 412" and reads a bare year in its default era.
 {
 	const p = CALENDAR_PRESETS.find((x) => x.id === "star-calendar")!;

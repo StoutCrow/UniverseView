@@ -67,7 +67,7 @@ export interface TabPreset {
 }
 
 export const TAB_PRESETS: TabPreset[] = [
-	{ id: "perspectives", label: "Perspectives: each side tells it", tabs: [["Neutral", "What the records say."]] },
+	{ id: "perspectives", label: "Seen by: each side tells it", tabs: [["Neutral", "What the records say."]] },
 	{ id: "whatif", label: "What if: other versions", tabs: [["As it happened", "The version in the main story."], ["What if", "How it could have gone.", "draft"]] },
 	{ id: "sources", label: "Sources: what each source says", tabs: [["Chronicle", "What the official record says."], ["Folk tale", "How people tell it.", "rumour"], ["Lost account", "A version nobody can check.", "questionable"]] },
 	{ id: "sides", label: "Sides of a conflict", tabs: [["Neutral", "What happened."], ["Side A", "How side A saw it."], ["Side B", "How side B saw it."]] },

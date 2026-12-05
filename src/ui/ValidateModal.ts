@@ -48,9 +48,9 @@ export class ValidateModal extends Modal {
 		tab("all", `All ${issues.length}`);
 		tab("error", `Errors ${counts.error}`);
 		tab("warning", `Warnings ${counts.warning}`);
-		tab("info", `Notes ${counts.info}`);
-		tab("where", `Where things sit ${issues.filter((i) => i.group === "where").length}`);
-		tab("time", `Over time ${issues.filter((i) => i.group === "time").length}`);
+		tab("info", `Info ${counts.info}`);
+		tab("where", `Place checks ${issues.filter((i) => i.group === "where").length}`);
+		tab("time", `Time checks ${issues.filter((i) => i.group === "time").length}`);
 		const list = el("div", { cls: "universeview-validate-list" }, contentEl);
 		const shown = issues.filter((i) => this.filter === "all" || (this.filter === "where" || this.filter === "time" ? i.group === this.filter : i.severity === this.filter));
 		if (!shown.length) {

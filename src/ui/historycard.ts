@@ -81,7 +81,7 @@ export function historyCard(p: UniverseViewPlugin, root: HTMLElement, e: Entity,
 	);
 	if (items.length > 1) {
 		const word = words.realm.toLowerCase();
-		const box = section(e.type === "place" ? "Timeline of this land" : `Timeline of this ${word}`, "history");
+		const box = section(e.type === "place" ? "Timeline of this land" : `Timeline of this ${word}`, "milestone");
 		for (const i of items) noteChip(p, box, { key: i.key, name: i.name }, opts, `${formatDate(stamp(i.day), cal)} · ${i.text}`);
 	}
 }

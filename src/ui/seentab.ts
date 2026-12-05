@@ -3,7 +3,7 @@ import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { CANON_LEVELS } from "../index/canon";
 import { perspectivesOf, type Perspective } from "../index/perspectives";
-import { el, icon, openEntity } from "../render/common";
+import { el, helpTip, icon, openEntity } from "../render/common";
 import { EntityPickerModal } from "./suggest";
 
 const STANCES = ["for", "against", "mixed", "unaware"];
@@ -19,7 +19,7 @@ export function seenTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, red
 	const head = el("div", { cls: "universeview-insp-section-head" }, sec);
 	icon(el("span", {}, head), "eye");
 	el("span", { text: "Seen by" }, head);
-	el("p", { cls: "setting-item-description", text: "How a group (a culture, faith, race or country) tells this note: its own name for it, whether it is for or against, how sure it is, and its own account under a “Seen by …” heading." }, sec);
+	helpTip(head, "How a group (a culture, faith, race or country) tells this note: its own name for it, whether it is for or against, how sure it is, and its own account under a “Seen by …” heading.");
 
 	/** Changes one group's row in `perspectives:`, making it if the group only had a heading. */
 	const save = (by: string, patch: Partial<Perspective>) => {
@@ -33,7 +33,7 @@ export function seenTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, red
 		}, `${e.name}: seen by ${by}`);
 	};
 
-	if (!list.length) el("p", { cls: "setting-item-description", text: "No group has told this note yet." }, sec);
+	if (!list.length) el("div", { cls: "universeview-dash-muted", text: "No groups have told this note yet." }, sec);
 	for (const v of list) {
 		const card = el("div", { cls: "uv-seen-card" }, sec);
 		const title = el("a", { cls: "uv-seen-by", text: v.by }, card);
@@ -45,7 +45,7 @@ export function seenTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, red
 		const field = (label: string, value: string, set: (v: string) => void, list?: string[]) => {
 			const wrap = el("label", { cls: "uv-seen-field" }, row);
 			el("span", { text: label }, wrap);
-			const input = el("input", { attr: { type: "text", value, placeholder: label === "Their name for it" ? e.name : "" } }, wrap) as HTMLInputElement;
+			const input = el("input", { attr: { type: "text", value, placeholder: label === "Their name for it" ? e.name : "" } }, wrap);
 			if (list) {
 				const dl = el("datalist", { attr: { id: `uv-stance-${v.by}` } }, wrap);
 				for (const o of list) el("option", { attr: { value: o } }, dl);
@@ -55,7 +55,7 @@ export function seenTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, red
 		};
 		field("Their name for it", v.name ?? "", (x) => save(v.by, { name: x }));
 		field("Stance", v.stance ?? "", (x) => save(v.by, { stance: x }), STANCES);
-		const sel = el("select", { cls: "dropdown uv-seen-canon", attr: { "aria-label": "How sure they are" } }, row) as HTMLSelectElement;
+		const sel = el("select", { cls: "dropdown uv-seen-canon", attr: { "aria-label": "How sure they are" } }, row);
 		for (const l of CANON_LEVELS) el("option", { text: l.label, attr: { value: l.id } }, sel);
 		sel.value = v.canon ?? "canon";
 		sel.addEventListener("change", () => save(v.by, { canon: sel.value === "canon" ? "" : sel.value }));
@@ -65,7 +65,7 @@ export function seenTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, red
 			void p.editBody(file, (text) => `${text.replace(/\s*$/, "")}\n\n## Seen by ${v.by}\n\n`, `${e.name}: seen by ${v.by}`).then(redraw);
 		});
 	}
-	const add = el("button", { cls: "mod-cta", text: "Add a perspective" }, sec);
+	const add = el("button", { cls: "mod-cta", text: "Add a group" }, sec);
 	add.addEventListener("click", () => new EntityPickerModal(p, ["culture"], (g) => {
 		if (list.some((x) => x.by.toLowerCase() === g.name.toLowerCase())) return;
 		save(g.name, {});

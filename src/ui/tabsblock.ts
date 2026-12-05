@@ -12,7 +12,7 @@ export function registerTabsBlock(plugin: UniverseViewPlugin) {
 		const child = new MarkdownRenderChild(host);
 		ctx.addChild(child);
 		host.addClass("uv-tabs-block");
-		if (!tabs.length) return void host.createDiv({ cls: "uv-tabs-empty", text: "Start a tab with === Name" });
+		if (!tabs.length) return void host.createDiv({ cls: "uv-tabs-empty", text: "Start a tab with === name" });
 		const bar = host.createDiv({ cls: "uv-tabs-bar", attr: { role: "tablist" } });
 		const panel = host.createDiv({ cls: "uv-tabs-panel", attr: { role: "tabpanel" } });
 		const buttons: HTMLElement[] = [];
