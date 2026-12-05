@@ -2305,3 +2305,7 @@ button.universeview-theme-card.is-active > .uv-tc-back {
 	background: var(--uv-sel-bg);
 	box-shadow: var(--uv-sel-sh);
 }
+
+/* The story clock chip: quiet until a date is set. */
+.uv-clock-chip:not(.is-set) { color: var(--text-muted); }
+.uv-clock-chip.is-set { color: var(--text-accent); }

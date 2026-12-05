@@ -105,7 +105,7 @@ export default class UniverseViewPlugin extends Plugin {
 		const treeAt = (idx: Parameters<typeof realmTree>[0], at?: number) => realmTree(idx, (c) => isHouse(this, c), at, tierWordsWith(this.settings.tierWords), { ...DEFAULT_REGION_WORDS, ...tierWords(this.settings.regionWords ?? "") });
 		this.index.deducer = (idx) => {
 			deduceTies(idx, { isHouse: (c) => isHouse(this, c), tree: () => treeAt(idx) });
-			deducePolities(idx, { isHouse: (c) => isHouse(this, c), earlyTree: () => treeAt(idx, -1e9) });
+			deducePolities(idx, { isHouse: (c) => isHouse(this, c), earlyTree: () => treeAt(idx, -1e9), settings: { window: this.settings.changeWindowDays ?? 30, same: (this.settings.changeSharedPercent ?? 80) / 100 } });
 		};
 
 		addIcon(LOGO_ICON, LOGO_SVG);
