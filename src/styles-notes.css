@@ -133,3 +133,22 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 /* ---- Quick add: several at once, completion ---- */
 .uv-quickadd-many { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: var(--font-ui-small); }
 .uv-quickadd-keys.has-completion { color: var(--text-accent); }
+
+/* ---- Guided windows (wizards) ---- */
+.uv-wizard { width: min(520px, 100%); max-width: 100%; }
+.uv-wizard-icon { display: inline-flex; margin-right: 6px; vertical-align: middle; }
+.uv-wizard-dots { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
+.uv-wizard-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--background-modifier-border); cursor: pointer; }
+.uv-wizard-dot.is-done { background: var(--text-faint); }
+.uv-wizard-dot.is-current { background: var(--interactive-accent); }
+.uv-wizard-count { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.uv-wizard-ask { margin: 2px 0 10px; font-size: var(--font-ui-medium); font-weight: var(--font-semibold); }
+.uv-wizard-input { width: 100%; }
+.uv-wizard-hint, .uv-wizard-note { min-height: 1.4em; margin-top: 4px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.uv-wizard-hint.is-error, .uv-wizard-note.is-error { color: var(--text-error); }
+.uv-wizard-write { margin-top: 10px; border-top: 1px solid var(--background-modifier-border); padding-top: 6px; }
+.uv-wizard-write-head { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.uv-wizard-write-body { margin: 4px 0 0; max-height: 9em; overflow: auto; white-space: pre-wrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.uv-wizard-foot { flex-wrap: wrap; gap: 6px; }
+.uv-create-guided { margin-left: auto; }
+@media (max-width: 480px) { .uv-wizard-foot button { flex: 1 1 auto; } }

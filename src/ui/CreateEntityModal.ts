@@ -16,6 +16,8 @@ import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms
 import { EntityInputSuggest } from "./suggest";
 import { lightTile, panelTile } from "./toolpanel";
 import { QuickCreator } from "./QuickCreator";
+import { openWizard, wizardMenu } from "./wizardflows";
+import type { WizardId } from "../index/wizards";
 import { essentialFields, fullWindowPrefill, parseQuickAdd, splitBatch } from "../import/quickadd";
 import { generateNames, givenNames, trainNames } from "../index/names";
 import { presetKinds, relKind } from "../index/relkinds";
@@ -394,6 +396,16 @@ export class CreateEntityModal extends Modal {
 			});
 			this.typeButtons.set(t, b);
 		}
+		// The guided version of the type on show: one question at a time.
+		const guided = el("button", { cls: "universeview-type-btn uv-create-guided", attr: { "aria-label": "Answer one question at a time" } }, types);
+		icon(el("span", {}, guided), "wand-2");
+		el("span", { text: "Guided" }, guided);
+		guided.addEventListener("click", (evt) => {
+			const id = ({ person: "person", event: "event", place: "place", culture: "group" } as Partial<Record<EntityType, WizardId>>)[this.type];
+			this.close();
+			if (id) openWizard(this.plugin, id, this.prefill.scope);
+			else wizardMenu(this.plugin, evt, this.prefill.scope);
+		});
 		this.subEl = el("div", { cls: "universeview-sub-switch" }, contentEl);
 		let nameInput: HTMLInputElement | undefined;
 		const nameSetting = new Setting(contentEl).setName("Name").addText((t) => {
