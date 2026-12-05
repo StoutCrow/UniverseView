@@ -1,3 +1,4 @@
+import { nameAt } from "../index/renames";
 import { revealInExplorer } from "../internals";
 import { TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
@@ -49,9 +50,12 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 	addCrest(p, pic, e, 16);
 
 	const main = el("div", { cls: "uv-id-main" }, box);
-	el("div", { cls: "uv-id-name", text: e.name }, main);
+	// The name it goes by on the story clock's date; the other names follow, each with its years.
+	const shownName = nameAt(e, p.clock.get());
+	el("div", { cls: "uv-id-name", text: shownName }, main);
 	const aka = aliasesOf(e);
-	const others = [...new Set([...(e.names ?? []).map((n) => n.name).filter((n) => n !== e.name), ...aka])];
+	const dated = (e.names ?? []).filter((n) => n.name !== shownName).map((n) => (n.from || n.to ? `${n.name} (${formatSpan(n.from, n.to, cal)})` : n.name));
+	const others = [...new Set([...dated, ...(e.name !== shownName ? [e.name] : []), ...aka.filter((a) => a !== shownName)])];
 	if (others.length) el("div", { cls: "uv-id-aka", text: `also ${others.slice(0, 4).join(", ")}${others.length > 4 ? ` +${others.length - 4}` : ""}` }, main);
 
 	// What it is.
@@ -61,9 +65,11 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 		if (ic) icon(el("span", {}, b), ic);
 		el("span", { text }, b);
 	};
-	badge(e.type === "culture" ? GROUP_KINDS[groupKind(p, e)].label : TYPE_LABELS[e.type], e.type === "culture" ? GROUP_KINDS[groupKind(p, e)].icon : TYPE_ICONS[e.type]);
-	// Its kind, unless the tier badge says the same ("County" once, with its crown).
+	// Its tier says what a ruled land is ("State", with its crown), so the group kind ("Realm") is not said beside it.
 	const tier = node ? tierLabel(node) || (node.nature === "region" ? "Region" : "Title") : undefined;
+	const realmTier = e.type === "culture" && groupKind(p, e) === "realm" && !!node && node.nature !== "region" && !!tierLabel(node);
+	if (!realmTier) badge(e.type === "culture" ? GROUP_KINDS[groupKind(p, e)].label : TYPE_LABELS[e.type], e.type === "culture" ? GROUP_KINDS[groupKind(p, e)].icon : TYPE_ICONS[e.type]);
+	// Its kind, unless the tier badge says the same ("County" once, with its crown).
 	if (e.category && e.category !== groupKind(p, e) && e.category.toLowerCase() !== tier?.toLowerCase()) badge(e.category.charAt(0).toUpperCase() + e.category.slice(1));
 	if (node && tier) badge(tier, node.nature === "region" ? "mountain" : "crown", node.nature === "region" ? "is-region" : "is-realm");
 	if (node?.holder) badge(`held by ${node.holder.name}`, "user-round");

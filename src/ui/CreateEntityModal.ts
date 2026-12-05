@@ -10,7 +10,7 @@ import { formatDate, parseDate } from "../dates/parser";
 import { readAliases } from "../index/aliases";
 import { Calendar, GREGORIAN_ID } from "../dates/calendars";
 import { TYPE_ICONS, TYPE_LABELS, el, helpTip, icon, importanceControl } from "../render/common";
-import { GROUP_KINDS, groupKind } from "../render/houses";
+import { GROUP_KINDS, groupKind, realmWord } from "../render/houses";
 import type { Coa } from "../armoria/types";
 import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms";
 import { EntityInputSuggest } from "./suggest";
@@ -40,7 +40,7 @@ export function suggestionPool(plugin: UniverseViewPlugin, type: EntityType, gro
 const TYPE_TIPS: Record<EntityType, string> = {
 	event: "Something that happened: a battle, a wedding, a coronation. It goes on the timeline.",
 	person: "A character. They go in the family tree and on the timeline.",
-	place: "A location, from a tavern to a kingdom's land. It goes on the map.",
+	place: "A location, from a single building to a whole country. It goes on the map.",
 	culture: "A group of people: a realm, house, people, language, faith or organisation.",
 	object: "A crown, a sword, a relic: something with a maker, holders and a journey.",
 	creature: "A species or a single beast. No dates, so it stays off the timeline.",
@@ -385,7 +385,7 @@ export class CreateEntityModal extends Modal {
 			const b = el("button", { cls: "universeview-type-btn" }, types);
 			icon(el("span", {}, b), TYPE_ICONS[t]);
 			el("span", { text: TYPE_LABELS[t] }, b);
-			b.setAttr("aria-label", TYPE_TIPS[t]);
+			b.setAttr("aria-label", t === "culture" ? `A group of people: a ${realmWord()}, ${GROUP_KINDS.house.label.toLowerCase()}, people, language, faith or organisation.` : TYPE_TIPS[t]);
 			b.addEventListener("click", () => {
 				this.typeLocked = true;
 				if (t === this.type) return;
