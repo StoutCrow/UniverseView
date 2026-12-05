@@ -70,6 +70,8 @@ import * as Typing from "./plugin/typing";
 import * as Mapedit from "./plugin/mapedit";
 import * as World from "./plugin/world";
 import * as Settings from "./plugin/settings";
+import * as Prefs from "./plugin/prefs";
+import { PrefsCache, type EffectivePrefs } from "./index/worldprefs";
 import * as Startup from "./plugin/startup";
 import * as Views from "./plugin/views";
 import { VIEWS } from "./plugin/views";
@@ -220,6 +222,11 @@ export default class UniverseViewPlugin extends Plugin {
 			const file = args[1];
 			if (this.settings.useDataview && file instanceof TFile) this.index.requestUpdate(file, true);
 		}));
+
+		// The world in play follows the view (its folder) or note in front, and the notes that name a world's choices.
+		const follow = () => this.activateWorld(this.worldInPlay());
+		this.registerEvent(this.app.workspace.on("active-leaf-change", follow));
+		this.registerEvent(this.index.on("changed", follow));
 
 		this.app.workspace.onLayoutReady(() => {
 			this.index.rebuild();
@@ -445,8 +452,32 @@ export default class UniverseViewPlugin extends Plugin {
 		mainBody().toggleClass("uv-hud-parchment", tone === "parchment");
 	}
 
+	/** The world in play (the note or view in front) and what it decides for itself, with the vault's under it. */
+	activePath?: string;
+	activePrefs?: EffectivePrefs;
+	prefsCache = new PrefsCache();
+	/** The vault's settings with the world's map look over them, when it has one. */
+	lookOverlay?: UniverseViewSettings;
+
+	/** What a world decides (setting, size names, words, tabs, look); with a path, the world that note is in. */
+	prefsFor(path?: string): EffectivePrefs { return Prefs.prefsFor(this, path); }
+
+	/** The story setting of a note's world, or of the world in play. */
+	settingFor(path?: string): string | undefined { return Prefs.prefsFor(this, path).setting; }
+
+	activateWorld(path?: string) { Prefs.activateWorld(this, path); }
+
+	/** A path inside the world in front: the folder a UniverseView view is looking at, else the open note. */
+	worldInPlay(): string | undefined {
+		const options = this.app.workspace.getActiveViewOfType(ItemView)?.getState().options as { folder?: unknown } | undefined;
+		const folder = options?.folder;
+		return typeof folder === "string" && folder ? folder : this.app.workspace.getActiveFile()?.path;
+	}
+
+	lookSettings(): UniverseViewSettings { return this.lookOverlay ?? this.settings; }
+
 	moduleOn(id: string): boolean {
-		return !this.settings.modulesOff.includes(id);
+		return !(this.activePrefs?.modulesOff ?? this.settings.modulesOff).includes(id);
 	}
 
 	setModule(id: string, on: boolean) { return Settings.setModule(this, id, on); }

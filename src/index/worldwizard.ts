@@ -9,17 +9,18 @@ import type { EntityType } from "../types";
 import { DEFAULT_TIER_NAMES, TIER_NAME_PRESETS, type TierName } from "./realms";
 import { WORLD_SETTINGS, builtInWords, guidedPlaceKinds, type WorldSetting } from "./worldsetting";
 import { cleanName, type Answers, type Step } from "./wizards";
+import { MANAGED_TABS, WORLD_TABS, formatTabsOff, type WorldPrefs } from "./worldprefs";
 
 export const REAL_CALENDAR = "gregorian";
 /** The id a calendar preset is saved under in the vault (the same one `chooseWorldSetting` uses). */
 export const presetCalendarId = (id: string) => `preset-${id}`;
 
 /** The tabs a world may do without. Ids are the view types, so `setModule` takes them as they are. */
-const TABS = { network: "chronicle-network", lineage: "chronicle-lineage", groups: "chronicle-realms", chart: "chronicle-orgchart", calendar: "chronicle-calendar", today: "chronicle-today", board: "chronicle-dashboard" };
+const TABS = WORLD_TABS;
 /** Plain story keeps these two hidden whatever the preset says. */
 export const PLAIN_OFF = [TABS.groups, TABS.chart];
 /** Every tab a preset decides about. */
-export const MANAGED_TABS = Object.values(TABS);
+export { MANAGED_TABS };
 
 export interface WorldPreset {
 	id: string;
@@ -45,12 +46,10 @@ const presetOf = (id: unknown) => WORLD_PRESETS.find((p) => p.id === id) ?? WORL
 export const SETTING_THEMES: Record<WorldSetting, string> = { medieval: "manuscript", modern: "obsidian", futuristic: "cosmos", plain: "journal" };
 
 export interface WorldEnv {
-	/** The vault's setting now. */
+	/** The vault's setting now: the first answer. */
 	setting: WorldSetting;
-	/** No worlds and no typed notes yet: only then are the vault-wide steps (setting, size names, tabs, look) asked, so no other world changes. */
-	vaultWide: boolean;
-	/** The vault has size names of its own; they are kept. */
-	ownTierNames: boolean;
+	/** No worlds and no typed notes yet: only then does the look also set the vault's theme. */
+	firstWorld: boolean;
 	/** Whether a date can be read in the calendar answer ("real", "preset:<id>"). */
 	isDate: (text: string, calendar: string) => boolean;
 	/** Whether the folder already holds a world note. */
@@ -74,12 +73,13 @@ export interface WorldPlan {
 	worldNote: string;
 	calendar: { kind: "real" | "preset" | "custom"; id: string };
 	today: string;
-	vaultWide: boolean;
+	firstWorld: boolean;
 	setting: WorldSetting;
-	scale: "setting" | "none" | "keep";
+	scale: "setting" | "none";
 	tabsOff: string[];
-	tabsOn: string[];
 	look: boolean;
+	/** What the world note gets: its own setting, size names, tabs and map look. */
+	prefs: WorldPrefs;
 	theme?: string;
 	starter: StarterNote[];
 	lines: string[];
@@ -115,7 +115,7 @@ export function tierNamesFor(scale: "setting" | "none", s: WorldSetting): Record
 /** The first answers: the default preset's bundle and the vault's setting. */
 export function startWorldAnswers(env: WorldEnv): Answers {
 	const p = presetOf(DEFAULT_PRESET);
-	return { name: "", folder: "", preset: p.id, setting: env.setting, calendar: calendarAnswerFor(env.setting), today: "", scale: p.scale, look: p.look, starter: env.vaultWide ? p.starter : "empty" };
+	return { name: "", folder: "", preset: p.id, setting: env.setting, calendar: calendarAnswerFor(env.setting), today: "", scale: p.scale, look: p.look, starter: p.starter };
 }
 
 /** Called after an answer: a preset sets the answers it bundles, a new setting sets its own calendar. */
@@ -145,27 +145,23 @@ export function worldSteps(env: WorldEnv, a: Answers): Step[] {
 		{ id: "name", title: "Name", ask: "What is the world called?", type: "text", optional: false },
 		{ id: "folder", title: "Folder", ask: "Which folder holds it? Leave it empty to use the name.", type: "text", optional: true },
 	];
-	if (env.vaultWide) {
-		steps.push({
-			id: "preset", title: "Modules", ask: "How much of UniverseView do you want on?", type: "choice", optional: false,
-			options: WORLD_PRESETS.map((p) => [p.id, p.label]),
-			cards: WORLD_PRESETS.map((p) => ({ value: p.id, label: p.label, text: p.desc, icon: "layout-grid" })),
-		});
-		steps.push({
-			id: "setting", title: "Setting", ask: "What kind of story is it?", type: "choice", optional: false,
-			options: WORLD_SETTINGS.map(([v, l]) => [v, l]),
-			cards: WORLD_SETTINGS.map(([v, l, who]) => {
-				const w = builtInWords(v);
-				return { value: v, label: l, text: who, sub: [w.houses, w.realms, [w.liege, w.vassals].join("/"), sizeNamesLine(v)].join(" · "), icon: w.houseIcon };
-			}),
-		});
-	}
+	steps.push({
+		id: "preset", title: "Modules", ask: "How much of UniverseView do you want on in this world?", type: "choice", optional: false,
+		options: WORLD_PRESETS.map((p) => [p.id, p.label]),
+		cards: WORLD_PRESETS.map((p) => ({ value: p.id, label: p.label, text: p.desc, icon: "layout-grid" })),
+	});
+	steps.push({
+		id: "setting", title: "Setting", ask: "What kind of story is it?", type: "choice", optional: false,
+		options: WORLD_SETTINGS.map(([v, l]) => [v, l]),
+		cards: WORLD_SETTINGS.map(([v, l, who]) => {
+			const w = builtInWords(v);
+			return { value: v, label: l, text: who, sub: [w.houses, w.realms, [w.liege, w.vassals].join("/"), sizeNamesLine(v)].join(" · "), icon: w.houseIcon };
+		}),
+	});
 	steps.push({ id: "calendar", title: "Calendar", ask: "Which calendar does it use?", type: "choice", optional: false, options: calendars });
 	steps.push({ id: "today", title: "Start date", ask: "What is today's date in the story? Leave it empty if you don't know.", type: "date", optional: true });
-	if (env.vaultWide) {
-		steps.push({ id: "scale", title: "Size names", ask: `Name the sizes of land (${sizeNamesLine(setting)}) or start with none?`, type: "choice", optional: false, options: [["setting", `This setting's names (${words.tiers})`], ["none", "None yet (Top level, Second level…)"]] });
-		steps.push({ id: "look", title: "Look", ask: "Use the setting's map look and theme?", type: "choice", optional: false, options: [["setting", "Yes, use the setting's"], ["keep", "No, keep my look"]] });
-	}
+	steps.push({ id: "scale", title: "Size names", ask: `Name the sizes of land (${sizeNamesLine(setting)}) or start with none?`, type: "choice", optional: false, options: [["setting", `This setting's names (${words.tiers})`], ["none", "None yet (Top level, Second level…)"]] });
+	steps.push({ id: "look", title: "Look", ask: "Use the setting's map look for this world?", type: "choice", optional: false, options: [["setting", "Yes, use the setting's"], ["keep", "No, use the vault's look"]] });
 	steps.push({ id: "starter", title: "Starter", ask: "Start with a few example notes, or empty?", type: "choice", optional: false, options: [["empty", "Empty"], ["example", "A tiny example family"]] });
 	steps.push({ id: "summary", title: "Summary", ask: "Here is everything it will write. Create it, or go back to change an answer.", type: "note", optional: false });
 	return steps;
@@ -215,27 +211,25 @@ export function planWorld(a: Answers, env: WorldEnv): WorldPlan {
 	const folder = worldFolder(a);
 	const cal = str(a, "calendar");
 	const calendar: WorldPlan["calendar"] = cal === "custom" ? { kind: "custom", id: "" } : cal.startsWith("preset:") ? { kind: "preset", id: cal.slice(7) } : { kind: "real", id: REAL_CALENDAR };
-	const setting = (env.vaultWide ? (str(a, "setting") || env.setting) : env.setting) as WorldSetting;
+	const setting = (str(a, "setting") || env.setting) as WorldSetting;
 	const preset = presetOf(a.preset);
-	const off = env.vaultWide ? preset.off.concat(setting === "plain" ? PLAIN_OFF : []).filter((t, i, all) => all.indexOf(t) === i) : [];
-	const on = env.vaultWide ? MANAGED_TABS.filter((t) => !off.includes(t) && !(setting === "plain" && PLAIN_OFF.includes(t))) : [];
-	const scale: WorldPlan["scale"] = !env.vaultWide || env.ownTierNames ? "keep" : str(a, "scale") === "none" ? "none" : "setting";
-	const look = env.vaultWide && str(a, "look") !== "keep";
+	const off = preset.off.concat(setting === "plain" ? PLAIN_OFF : []).filter((t, i, all) => all.indexOf(t) === i);
+	const scale: WorldPlan["scale"] = str(a, "scale") === "none" ? "none" : "setting";
+	const look = str(a, "look") !== "keep";
+	const prefs: WorldPrefs = { setting, tierNames: tierNamesFor(scale, setting) ?? {}, tabsOff: off, mapLook: look ? builtInWords(setting).mapLook : undefined };
 	const starter = str(a, "starter") === "example" ? starterNotes(setting, calendar.kind, folder, env) : [];
 	const dir = folder.split("/").pop() ?? folder;
 	const worldNote = `${folder}/${dir} world.md`;
 	const today = str(a, "today");
 	const lines = [`calendar: ${calendarName(calendar)}`];
 	if (today) lines.push(`today: ${today}`);
-	if (env.vaultWide) {
-		lines.push(`+ setting for the vault: ${WORLD_SETTINGS.find(([v]) => v === setting)?.[1] ?? setting}`);
-		lines.push(scale === "keep" ? "+ size names: kept as they are" : `+ size names: ${scale === "setting" ? sizeNamesLine(setting) : "none yet (Top level, Second level…)"}`);
-		lines.push(`+ tabs off: ${off.length ? off.length : "none"}`);
-		lines.push(look ? `+ look: the setting's map look and theme (${SETTING_THEMES[setting]})` : "+ look: kept as it is");
-	} else lines.push("+ vault-wide choices (setting, size names, tabs, look): kept as they are, so other worlds don't change");
+	lines.push(`setting: ${WORLD_SETTINGS.find(([v]) => v === setting)?.[1] ?? setting}`);
+	lines.push(`size-names: ${scale === "setting" ? sizeNamesLine(setting) : "none yet (Top level, Second level…)"}`);
+	lines.push(`tabs-off: ${formatTabsOff(off).replace(/chronicle-/g, "")}`);
+	lines.push(look ? `map-look: ${builtInWords(setting).mapLook}${env.firstWorld ? `, and the vault's theme (${SETTING_THEMES[setting]})` : ""}` : "map-look: none, so the vault's look");
 	for (const n of starter) lines.push(`+ new note: ${n.folder ? `${n.folder}/` : ""}${n.name}.md`);
 	if (!starter.length) lines.push("+ no starter notes");
-	return { name, folder, worldNote, calendar, today, vaultWide: env.vaultWide, setting, scale, tabsOff: off, tabsOn: on, look, theme: look ? SETTING_THEMES[setting] : undefined, starter, lines };
+	return { name, folder, worldNote, calendar, today, firstWorld: env.firstWorld, setting, scale, tabsOff: off, look, theme: look && env.firstWorld ? SETTING_THEMES[setting] : undefined, prefs, starter, lines };
 }
 
 /** The live preview: the world note, then what else gets written. */

@@ -24,7 +24,7 @@ export function leadershipCard(p: UniverseViewPlugin, root: HTMLElement, e: Enti
 	};
 
 	const { chain, land, via } = ledChain(p, e, at);
-	const words = settingWords(p.settings.worldSetting);
+	const words = settingWords(p.settingFor(e.path));
 	// One undated leader is already in "Held by".
 	if (chain.length > 1 || chain.some((t) => t.from || t.to)) {
 		const box = card(via ? `Led by (via ${via.name})` : "Led by", "crown");

@@ -4,6 +4,10 @@ import { formatDay } from "../dates/parser";
 import { REL_KINDS, presetKinds } from "../index/relkinds";
 import { SPEED_KM } from "../render/travel";
 import { el } from "../render/common";
+import { DEFAULT_TIER_NAMES, TIER_NAME_PRESETS, pluralOf, tierPresetOf, type TierName } from "../index/realms";
+import { builtInWords, WORD_OVERRIDES } from "../index/worldsetting";
+import { writePrefs } from "../index/worldprefs";
+import { settingGallery } from "./worldsettingui";
 
 const MODES: [string, string][] = [["foot", "On foot"], ["horse", "By horse"], ["wagon", "By wagon"], ["boat", "By river boat"], ["ship", "By ship"]];
 
@@ -70,6 +74,89 @@ export class WorldSettingsModal extends Modal {
 			d.setValue(v.map).onChange((x) => (v.map = x));
 		});
 
+		// What a world can decide for itself. Left on "Use the vault's", the world note says nothing and the vault's value applies.
+		const vault = p.settings;
+		const own = { setting: world?.prefs.setting !== undefined, tiers: world?.prefs.tierNames !== undefined, words: world?.prefs.wordOverrides !== undefined };
+		const pr = {
+			setting: world?.prefs.setting ?? vault.worldSetting ?? "medieval",
+			tiers: structuredClone<Record<string, TierName>>(world?.prefs.tierNames ?? vault.tierNames ?? {}),
+			words: { ...(world?.prefs.wordOverrides ?? vault.wordOverrides ?? {}) } as Record<string, string>,
+		};
+		const choice = (title: string, desc: string, key: keyof typeof own, draw: (body: HTMLElement) => void) => {
+			el("h4", { text: title }, box);
+			const body = el("div", {}, box);
+			const paint = () => {
+				body.empty();
+				new Setting(body).setName("Use the vault's").setDesc(desc).addToggle((t) => t.setValue(!own[key]).onChange((v) => {
+					own[key] = !v;
+					paint();
+				}));
+				if (own[key]) draw(el("div", {}, body));
+			};
+			paint();
+		};
+		choice("Story setting", "Words, defaults and kinds of place for notes in this world.", "setting", (b) => {
+			const draw = () => {
+				b.empty();
+				settingGallery(b, pr.setting, (id) => {
+					pr.setting = id;
+					draw();
+				});
+			};
+			draw();
+		});
+		choice("Size names", "What this world calls each size of land.", "tiers", (b) => {
+			const draw = () => {
+				b.empty();
+				new Setting(b).setName("Start from").addDropdown((d) => {
+					for (const [id, label] of TIER_NAME_PRESETS) d.addOption(id, label);
+					d.addOption("own", "Your own names");
+					d.setValue(tierPresetOf(pr.tiers) ?? "own").onChange((v) => {
+						const preset = TIER_NAME_PRESETS.find(([id]) => id === v)?.[2];
+						if (preset) pr.tiers = structuredClone(preset);
+						draw();
+					});
+				});
+				const rows = el("div", { cls: "uv-tier-names" }, b);
+				for (const t of [1, 2, 3, 4, 5, 6]) {
+					const [one, many] = DEFAULT_TIER_NAMES[t];
+					const row = pr.tiers[t];
+					new Setting(rows).setName(`Level ${t}`).setClass("uv-tier-name-row")
+						.addText((x) => {
+							x.setPlaceholder(one).setValue(row?.one ?? "");
+							x.inputEl.setAttr("aria-label", `Level ${t}, one`);
+							x.onChange((v) => {
+								const next = { ...(pr.tiers[t] ?? { one: "" }), one: v.trim() };
+								if (next.one) pr.tiers[t] = next;
+								else delete pr.tiers[t];
+							});
+						})
+						.addText((x) => {
+							x.setPlaceholder(row?.one ? pluralOf(row.one) : many).setValue(row?.many ?? "");
+							x.inputEl.setAttr("aria-label", `Level ${t}, many`);
+							x.onChange((v) => {
+								if (pr.tiers[t]) pr.tiers[t] = { ...pr.tiers[t], many: v.trim() };
+							});
+						});
+				}
+			};
+			draw();
+		});
+		choice("Words of your own", "Rename a word of the setting for this world only. Leave a box empty to keep the setting's word.", "words", (b) => {
+			const base = builtInWords(pr.setting);
+			const rows = el("div", { cls: "uv-tier-names" }, b);
+			for (const [key, label] of WORD_OVERRIDES) {
+				new Setting(rows).setName(label).setClass("uv-tier-name-row").addText((x) => {
+					x.setPlaceholder(base[key]).setValue(pr.words[key] ?? "");
+					x.inputEl.setAttr("aria-label", `Word for ${label}`);
+					x.onChange((v) => {
+						if (v.trim()) pr.words[key] = v.trim();
+						else delete pr.words[key];
+					});
+				});
+			}
+		});
+
 		el("h4", { text: "Travel speeds (km a day)" }, box);
 		el("div", { cls: "setting-item-description", text: "Used for journeys, travel times and the rings of how far you get in a day." }, box);
 		const speeds = el("div", { cls: "universeview-world-speeds" }, box);
@@ -113,6 +200,8 @@ export class WorldSettingsModal extends Modal {
 					f.succession = v.succession;
 					f["person-relations"] = REL_KINDS.filter((k) => v.person.has(k.key)).map((k) => k.key).join(", ");
 					f["group-relations"] = REL_KINDS.filter((k) => v.culture.has(k.key)).map((k) => k.key).join(", ");
+					// What stays on "Use the vault's" is left off the note; tabs and map look are kept as the note has them.
+					writePrefs(f, { setting: own.setting ? pr.setting : undefined, tierNames: own.tiers ? pr.tiers : undefined, wordOverrides: own.words ? pr.words : undefined, tabsOff: world?.prefs.tabsOff, mapLook: world?.prefs.mapLook });
 				}, `World settings for ${folder || "the vault"}`);
 				new Notice("Saved the world settings.");
 				this.close();

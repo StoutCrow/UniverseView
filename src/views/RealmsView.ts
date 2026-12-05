@@ -118,7 +118,7 @@ export class RealmsView extends UniverseViewBase {
 				{ type: "action", label: "Open the lineage over time", icon: "git-branch", run: () => void this.plugin.openLineage(s.selected) },
 				{ type: "action", label: "Show on the map", icon: "map", run: () => void this.plugin.openMap(s.selected) },
 			]);
-			iconButton(slots.create, "plus", s.tab === "realms" ? `New ${settingWords(this.plugin.settings.worldSetting).realm.toLowerCase()} or title` : s.tab === "houses" ? "New house" : "New culture", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: s.tab === "realms" ? "realm" : s.tab === "houses" ? "house" : undefined, scope: s.folder || undefined }), "mod-cta-icon");
+			iconButton(slots.create, "plus", s.tab === "realms" ? `New ${settingWords(this.plugin.settingFor()).realm.toLowerCase()} or title` : s.tab === "houses" ? "New house" : "New culture", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: s.tab === "realms" ? "realm" : s.tab === "houses" ? "house" : undefined, scope: s.folder || undefined }), "mod-cta-icon");
 		});
 	}
 

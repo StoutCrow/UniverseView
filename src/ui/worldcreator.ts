@@ -6,12 +6,11 @@ import { CALENDAR_PRESETS } from "../dates/calendar-text";
 import { formatDate, parseDate } from "../dates/parser";
 import type { CalendarDef, EntityType } from "../types";
 import type { Answers } from "../index/wizards";
-import { tierPresetOf } from "../index/realms";
-import { afterAnswer, planWorld, presetCalendarId, previewWorld, startWorldAnswers, tierNamesFor, worldProblem, worldSteps, type WorldEnv, type WorldPlan } from "../index/worldwizard";
+import { afterAnswer, planWorld, presetCalendarId, previewWorld, startWorldAnswers, worldProblem, worldSteps, type WorldEnv, type WorldPlan } from "../index/worldwizard";
+import { writePrefs } from "../index/worldprefs";
 import { CalendarEditorModal } from "./CalendarEditor";
 import type { ThemeId } from "../settings";
 import { Wizard } from "./Wizard";
-import { chooseWorldSetting } from "./worldsettingui";
 
 /** A calendar answer ("real", "preset:<id>") as a calendar object; undefined for "custom" (not made yet). */
 function calendarOf(plugin: UniverseViewPlugin, answer: string): CustomCalendar | ReturnType<UniverseViewPlugin["calendars"]["get"]> | undefined {
@@ -29,8 +28,7 @@ function envFor(plugin: UniverseViewPlugin): WorldEnv {
 	const typed = idx.all().length > 0;
 	return {
 		setting: s.worldSetting ?? "medieval",
-		vaultWide: idx.worlds.size === 0 && !typed,
-		ownTierNames: !!s.tierNames && !tierPresetOf(s.tierNames),
+		firstWorld: idx.worlds.size === 0 && !typed,
 		isDate: (text, answer) => {
 			const cal = calendarOf(plugin, answer);
 			return !cal || !!parseDate(text, cal);
@@ -49,20 +47,15 @@ async function ensureFolder(plugin: UniverseViewPlugin, path: string) {
 	}
 }
 
-/** Writes the plan with the code worlds already use: the world note, `chooseWorldSetting`, `setModule`, `createEntityNote`. */
+/** Writes the plan with the code worlds already use: the world note and `createEntityNote`. The world's own choices go on its note. */
 async function writeWorld(plugin: UniverseViewPlugin, plan: WorldPlan) {
 	const s = plugin.settings;
-	if (plan.vaultWide) {
-		await chooseWorldSetting(plugin, plan.setting, { look: !plan.look, tiers: true });
-		if (plan.scale !== "keep") s.tierNames = tierNamesFor(plan.scale, plan.setting);
-		for (const t of plan.tabsOff) if (plugin.moduleOn(t)) await plugin.setModule(t, false);
-		for (const t of plan.tabsOn) if (!plugin.moduleOn(t)) await plugin.setModule(t, true);
-		if (plan.theme) {
-			s.theme = plan.theme as ThemeId;
-			applyAppearance(s);
-		}
+	// A first world also sets the vault's theme; every other choice stays on the world.
+	if (plan.theme) {
+		s.theme = plan.theme as ThemeId;
+		applyAppearance(s);
 	}
-	// A calendar preset is saved like `chooseWorldSetting` saves one, so the world note can name it.
+	// A calendar preset is saved the way the setting picker saves one, so the world note can name it.
 	let calendarId = GREGORIAN_ID;
 	if (plan.calendar.kind === "preset") {
 		const p = CALENDAR_PRESETS.find((x) => x.id === plan.calendar.id);
@@ -82,6 +75,7 @@ async function writeWorld(plugin: UniverseViewPlugin, plan: WorldPlan) {
 			else delete fm.today;
 		}, `New world ${plan.name}`);
 	};
+	await plugin.editFrontmatter(file, (fm) => writePrefs(fm, plan.prefs), `New world ${plan.name}`);
 	if (plan.calendar.kind !== "custom") await setCalendar(file, calendarId);
 	for (const n of plan.starter) await plugin.createEntityNote(n.name, n.folder, n.fm, n.type, false);
 	plugin.index.trigger("changed");

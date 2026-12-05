@@ -30,7 +30,7 @@ export function personTitle(plugin: UniverseViewPlugin, e: Entity): PersonTitle 
 		.sort((a, b) => a.rank - b.rank)
 		.map((t) => idx.get(t.k)?.name)
 		.filter((x): x is string => !!x);
-	const setting = plugin.settings.worldSetting;
+	const setting = plugin.settingFor(e.path);
 	const gender = e.gender === "f" ? "female" : e.gender === "m" ? "male" : undefined;
 	const ruled = held.flatMap((k) => {
 		const node = tree.nodes.get(k);

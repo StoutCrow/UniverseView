@@ -21,7 +21,7 @@ export function wizardList(): [WizardId, string, string][] {
 }
 
 function envFor(plugin: UniverseViewPlugin, scope?: string): WizardEnv {
-	const setting = plugin.settings.worldSetting;
+	const setting = plugin.settingFor(scope);
 	const folderOf = (t: EntityType) => {
 		const base = plugin.settings.newNoteFolders[t] ?? "";
 		return scope ? [scope, base].filter(Boolean).join("/") : base;

@@ -7,7 +7,7 @@ import { kindChoices, type KindChoice } from "../index/kinds";
 
 /** The kinds a type has in this vault and setting. */
 export function kindsFor(plugin: UniverseViewPlugin, type: EntityType): KindChoice[] {
-	const hint = type === "place" ? "" : settingWords(plugin.settings.worldSetting).hints[type] ?? "";
+	const hint = type === "place" ? "" : settingWords(plugin.settingFor()).hints[type] ?? "";
 	return kindChoices(plugin.index.all().filter((e) => e.type === type).map((e) => e.category), hint);
 }
 

@@ -1,9 +1,9 @@
 import type UniverseViewPlugin from "../main";
-import { TIER_NAME_PRESETS, tierPresetOf } from "../index/realms";
-import { WORLD_SETTINGS, guessSetting, settingWords, type WorldSetting } from "../index/worldsetting";
+import { DEFAULT_TIER_NAMES, TIER_NAME_PRESETS, tierPresetOf } from "../index/realms";
+import { WORLD_SETTINGS, builtInWords, guessSetting, settingWords, type WorldSetting } from "../index/worldsetting";
 import { BUILT_IN_PRESETS, applyLook, matchingPreset } from "./mappresets";
 import { CALENDAR_PRESETS } from "../dates/calendar-text";
-import { clickNotice } from "../render/common";
+import { clickNotice, el, icon } from "../render/common";
 
 /** The realm-only tabs Plain story hides: Realms and Organisation. */
 const PLAIN_HIDES = ["chronicle-realms", "chronicle-orgchart"];
@@ -46,6 +46,27 @@ export async function chooseWorldSetting(plugin: UniverseViewPlugin, id: WorldSe
 	plugin.restyleTerritories?.();
 	plugin.refreshMaps();
 	plugin.index.requestRebuild();
+}
+
+/** The cards that pick a story setting (the vault's Settings page and each world's settings share them). */
+export function settingGallery(parent: HTMLElement, current: string, pick: (id: WorldSetting) => void) {
+	const gallery = el("div", { cls: "uv-setting-gallery" }, parent);
+	const tierNameOf = (id: string, t: number) => {
+		const preset = TIER_NAME_PRESETS.find(([p]) => p === builtInWords(id).tiers)?.[2] ?? {};
+		return preset[t]?.one ?? DEFAULT_TIER_NAMES[t][0];
+	};
+	for (const [id, label, forWhom] of WORLD_SETTINGS) {
+		const w = builtInWords(id);
+		const card = el("button", { cls: "uv-setting-card", attr: { type: "button", "aria-pressed": String(id === current) } }, gallery);
+		card.toggleClass("is-on", id === current);
+		const head = el("div", { cls: "uv-setting-card-head" }, card);
+		icon(el("span", { cls: "uv-setting-card-icon" }, head), w.houseIcon);
+		el("strong", { text: label }, head);
+		el("p", { cls: "uv-setting-card-for", text: forWhom }, card);
+		el("p", { cls: "uv-setting-card-words", text: [w.houses, w.realms, [w.liege, w.vassals].join("/"), tierNameOf(id, 2), tierNameOf(id, 3)].join(" · ") }, card);
+		card.addEventListener("click", () => pick(id));
+	}
+	return gallery;
 }
 
 /** Once per vault: when its places look modern or futuristic and no setting was picked, offers the fitting one. */

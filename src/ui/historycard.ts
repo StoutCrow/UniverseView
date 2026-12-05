@@ -26,7 +26,7 @@ export function termTitle(p: UniverseViewPlugin, land: Entity, ruler: Ref): stri
 	const g = p.index.get(ruler.key)?.gender;
 	const gender = g === "f" ? "female" : g === "m" ? "male" : undefined;
 	const rank = p.realms().nodes.get(land.key)?.rank ?? 9;
-	return rulerWord(realmWords(land.props), gender) ?? (rank < 9 ? titleFor(p.settings.worldSetting, rank, gender) : undefined);
+	return rulerWord(realmWords(land.props), gender) ?? (rank < 9 ? titleFor(p.settingFor(land.path), rank, gender) : undefined);
 }
 
 function capitalIn(p: UniverseViewPlugin, e: Entity): CapitalIn {
@@ -54,7 +54,7 @@ export function historyCard(p: UniverseViewPlugin, root: HTMLElement, e: Entity,
 	if (e.type !== "culture" && e.type !== "place") return;
 	const cal = p.calendars.get(e.calendar);
 	const at = p.clock.get();
-	const words = settingWords(p.settings.worldSetting);
+	const words = settingWords(p.settingFor(e.path));
 	const section = (title: string, ic: string) => {
 		const s = el("section", { cls: "universeview-ep-section" }, root);
 		const head = el("div", { cls: "universeview-ep-section-head" }, s);

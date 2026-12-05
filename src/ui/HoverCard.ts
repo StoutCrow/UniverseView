@@ -639,7 +639,7 @@ export class HoverCards {
 			const nodes = p.realms(day).nodes;
 			const s = landStanding(focus, ancestry(e.key, (k) => nodes.get(k)?.under), standingMap(idx.relationsOf.get(focus), (k) => idx.get(k)?.type === "culture", day));
 			if (s.change) {
-				const words = settingWords(p.settings.worldSetting).standing;
+				const words = settingWords(p.settingFor(e.path)).standing;
 				add("Diplomacy", [words[s.change.state], s.change.phrase].filter(Boolean).join(" · "));
 				const src = s.change.source ? idx.get(s.change.source) : undefined;
 				if (src) add("Source", [{ key: src.key, name: src.name, resolved: true }]);

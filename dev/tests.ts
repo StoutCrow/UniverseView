@@ -135,6 +135,7 @@ import { validate } from "../src/index/validate";
 import { findMapping, parseMapCategories, placeCategories, setMapping } from "../src/settings";
 import { build, preview, problem, startAnswers, stepsFor, type Answers, type WizardEnv, type WizardId } from "../src/index/wizards";
 import { guidedEventKinds, guidedPlaceKinds, builtInWords, guessSetting, realmsWord, setWordOverrides, setWorldSettingNow, settingWords } from "../src/index/worldsetting";
+import { PrefsCache, formatTierNames, parseTabsOff, parseTierNames, parseWords, readPrefs, resolvePrefs, writePrefs } from "../src/index/worldprefs";
 import { CALENDAR_PRESETS, formatLeaps, formatMonths, monthIndex, parseHolidays, parseLeaps, parseMonths, parseMoons, parseSeasons } from "../src/dates/calendar-text";
 import { knownTo } from "../src/index/knowledge";
 import { pageName } from "../src/index/pagename";
@@ -3117,8 +3118,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 }
 // New world wizard: presets, steps and what the answers write.
 {
-	const mk = (vaultWide: boolean, own = false): WorldEnv => ({
-		setting: "medieval", vaultWide, ownTierNames: own,
+	const mk = (firstWorld: boolean): WorldEnv => ({
+		setting: "medieval", firstWorld,
 		isDate: (t) => /^\d+$/.test(t), hasWorld: (f) => f === "Taken",
 		field: (f) => (f === "locatedIn" ? "located-in" : f),
 		folderOf: (w, t) => [w, t === "person" ? "People" : ""].filter(Boolean).join("/"),
@@ -3126,7 +3127,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const e = mk(true);
 	const a = startWorldAnswers(e);
 	eq(worldSteps(e, a).map((s) => s.id).join(","), "name,folder,preset,setting,calendar,today,scale,look,starter,summary", "world wizard: steps in a fresh vault");
-	eq(worldSteps(mk(false), a).map((s) => s.id).join(","), "name,folder,calendar,today,starter,summary", "world wizard: no vault-wide steps once a world exists");
+	eq(worldSteps(mk(false), a).map((s) => s.id).join(","), "name,folder,preset,setting,calendar,today,scale,look,starter,summary", "world wizard: a later world is asked the setting, size names, look and modules too");
 	eq(WORLD_PRESETS.map((p) => p.label), ["Just people and places", "Family saga", "Full world"], "world wizard: presets");
 	a.name = "Test World";
 	const def = planWorld(a, e);
@@ -3136,15 +3137,16 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([full.scale, full.tabsOff.length, full.look, full.theme], ["setting", 0, true, "manuscript"], "world wizard: full world bundles");
 	afterAnswer("preset", Object.assign(a, { preset: "people-places" }), e);
 	const pp = planWorld(a, e);
-	eq([pp.starter.length, pp.look, pp.tabsOn.includes("chronicle-map")], [0, false, false], "world wizard: people and places is bare");
-	eq(pp.tabsOff.includes("chronicle-lineage"), true, "world wizard: people and places hides tabs");
+	eq([pp.starter.length, pp.look, pp.prefs.mapLook], [0, false, undefined], "world wizard: people and places is bare");
+	eq(pp.tabsOff.includes("chronicle-lineage") && pp.prefs.tabsOff!.includes("chronicle-lineage"), true, "world wizard: people and places hides tabs");
 	afterAnswer("setting", Object.assign(a, { setting: "futuristic" }), e);
 	eq([a.calendar, settingCalendar("futuristic"), settingCalendar("medieval")], ["preset:star-calendar", "star-calendar", undefined], "world wizard: a setting brings its calendar");
 	const plain = planWorld({ ...a, setting: "plain", preset: "full-world" }, e);
-	eq(plain.tabsOff.includes("chronicle-realms") && !plain.tabsOn.includes("chronicle-realms"), true, "world wizard: plain story keeps group tabs off");
+	eq(plain.tabsOff.includes("chronicle-realms") && plain.prefs.tabsOff!.includes("chronicle-orgchart"), true, "world wizard: plain story keeps group tabs off");
 	const other = planWorld({ ...a, setting: "modern", look: "setting", scale: "setting" }, mk(false));
-	eq([other.vaultWide, other.setting, other.scale, other.tabsOff.length, other.look], [false, "medieval", "keep", 0, false], "world wizard: a later world leaves vault-wide choices alone");
-	eq(planWorld({ ...a, scale: "setting" }, mk(true, true)).scale, "keep", "world wizard: own size names are kept");
+	eq([other.firstWorld, other.setting, other.scale, other.look, other.theme], [false, "modern", "setting", true, undefined], "world wizard: a later world gets its own setting and leaves the vault's theme alone");
+	eq([other.prefs.setting, other.prefs.tierNames?.["2"]?.one, other.prefs.mapLook], ["modern", "Country", "clean-political"], "world wizard: the world note gets the setting, size names and map look");
+	eq(planWorld({ ...a, setting: "medieval", scale: "setting", look: "keep" }, mk(false)).prefs.tierNames, {}, "world wizard: built-in size names are written as none, so the vault's do not leak in");
 	eq(worldProblem(worldSteps(e, a)[0], { name: " " }, e), "Give the world a name first.", "world wizard: a name is needed");
 	eq(worldProblem(worldSteps(e, a)[1], { name: "Taken" }, e), "That folder already holds a world.", "world wizard: a taken folder is refused");
 	eq(worldProblem(worldSteps(e, a).find((s) => s.id === "today")!, { today: "x", calendar: "real" }, e), "Couldn't read that date in this calendar.", "world wizard: a bad date is refused");
@@ -3152,6 +3154,56 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const st = starterNotes("modern", "real", "W", e);
 	eq([st.map((n) => n.name).join("|"), st[2].fm.parents], ["Ada Whitmore|Ben Whitmore|Cara Whitmore|Whitmore Family|Brightwater|The Whitmores settle in Brightwater", ["[[Ben Whitmore]]", "[[Ada Whitmore]]"]], "world wizard: starter is neutral and in the setting's words");
 	eq(st[0].folder, "W/People", "world wizard: starter goes in the world's folder");
+}
+// Per-world setting, size names, words, tabs and map look, falling back on the vault's.
+{
+	const vault = { setting: "medieval", tierNames: { "3": { one: "Province" } }, wordOverrides: undefined, modulesOff: ["arms", "chronicle-lineage"] };
+	const plain = resolvePrefs(undefined, vault);
+	eq([plain.setting, plain.tierNames, plain.wordOverrides, plain.modulesOff, plain.mapLook], ["medieval", vault.tierNames, undefined, vault.modulesOff, undefined], "world prefs: no world means the vault's values");
+	eq(resolvePrefs(readPrefs({ type: "world", calendar: "gregorian", today: "1 Jan" }), vault).key, plain.key, "world prefs: a world note that says nothing reads exactly like the vault");
+	eq(resolvePrefs(readPrefs({ setting: "modern" }), vault).tierNames, vault.tierNames, "world prefs: a field the world leaves out is the vault's");
+
+	eq(parseTierNames("2 Country/Countries; 3 State"), { "2": { one: "Country", many: "Countries" }, "3": { one: "State" } }, "world prefs: size names read from text");
+	eq(parseTierNames(formatTierNames({ "4": { one: "Parish", many: "Parishes" } })), { "4": { one: "Parish", many: "Parishes" } }, "world prefs: size names round-trip");
+	eq([parseTierNames("none"), parseTierNames(""), parseTierNames(undefined), formatTierNames({})], [{}, undefined, undefined, "none"], "world prefs: none is its own answer, empty is not set");
+	eq(parseWords("house=Clan; realms=Nations"), { house: "Clan", realms: "Nations" }, "world prefs: words read from text");
+	eq([parseTabsOff("none"), parseTabsOff("chronicle-network, chronicle-today"), parseTabsOff(["a", "b"])], [[], ["chronicle-network", "chronicle-today"], ["a", "b"]], "world prefs: tabs off read from text or a list");
+	const fm: Record<string, unknown> = { setting: "modern", words: "house=Clan", "map-look": "old-atlas" };
+	writePrefs(fm, { setting: undefined, tierNames: {}, wordOverrides: undefined, tabsOff: ["chronicle-today"], mapLook: undefined });
+	eq([fm.setting, fm["size-names"], fm.words, fm["tabs-off"], fm["map-look"]], [undefined, "none", undefined, "chronicle-today", undefined], "world prefs: what is left on the vault's is taken off the note");
+
+	// Two worlds in one vault: the readers without a note follow the world in play.
+	const fantasy = readPrefs({ setting: "medieval", "size-names": "none" });
+	const modern = readPrefs({ setting: "modern", "size-names": "2 Country/Countries; 3 State", words: "house=Clan; realms=Nations", "tabs-off": "chronicle-network", "map-look": "clean-political" });
+	const enter = (w: ReturnType<typeof readPrefs> | undefined) => {
+		const e = resolvePrefs(w, vault);
+		setTierNames(e.tierNames);
+		setWordOverrides(e.wordOverrides);
+		setWorldSettingNow(e.setting);
+		return e;
+	};
+	const a = enter(fantasy);
+	eq([tierName(3), tierName(2, true), realmsWord(), settingWords(a.setting).house], ["Duchy", "Kingdoms", undefined, "House"], "world prefs: a medieval world with its own built-in names");
+	const b = enter(modern);
+	eq([tierName(3), tierName(2, true), realmsWord(), settingWords(b.setting).house, settingWords(b.setting).liege], ["State", "Countries", "Nations", "Clan", "Superior"], "world prefs: a modern world in the same vault reads its own names and words");
+	eq([b.modulesOff.slice().sort(), b.mapLook, a.mapLook], [["arms", "chronicle-network"], "clean-political", undefined], "world prefs: a world's tabs replace the vault's managed ones only; look is per world");
+	const c = enter(undefined);
+	eq([tierName(3), realmsWord(), settingWords(c.setting).house, c.modulesOff], ["Province", undefined, "House", vault.modulesOff], "world prefs: a note in no world falls back on the vault's values");
+	enter(undefined);
+	setTierNames(undefined);
+	setWordOverrides(undefined);
+	setWorldSettingNow(undefined);
+
+	// One resolution per world, until the notes or the vault change.
+	const cache = new PrefsCache();
+	let made = 0;
+	const make = () => (made++, resolvePrefs(modern, vault));
+	const first = cache.get(1, "w:Modern", make);
+	eq([cache.get(1, "w:Modern", make) === first, made], [true, 1], "world prefs: cached per world");
+	cache.get(2, "w:Modern", make);
+	cache.clear();
+	cache.get(2, "w:Modern", make);
+	eq(made, 3, "world prefs: a new index version or a cleared cache resolves again");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -3,10 +3,11 @@ import { setPlaceTraits } from "../index/placekinds";
 import { setTierNames } from "../index/realms";
 import { setWordOverrides, setWorldSettingNow } from "../index/worldsetting";
 import { setHelpDelay } from "../render/common";
+import { refreshPrefs } from "./prefs";
 import { applyIconSettings } from "../ui/icons";
 import { VIEW_TIMELINE } from "../views/TimelineView";
 import { VIEW_FILES } from "../views/FilesPanelView";
-import { THEMES, applyAppearance, currentThemeId } from "../appearance";
+import { THEMES, currentThemeId } from "../appearance";
 import type UniverseViewPlugin from "../main";
 
 export async function loadSettings(plugin: UniverseViewPlugin) {
@@ -82,12 +83,10 @@ export async function loadSettings(plugin: UniverseViewPlugin) {
 
 export async function saveSettings(plugin: UniverseViewPlugin) {
 		await plugin.saveData(plugin.settings);
-		setTierNames(plugin.settings.tierNames);
-		setWordOverrides(plugin.settings.wordOverrides);
-		setWorldSettingNow(plugin.settings.worldSetting);
 		setPlaceTraits(plugin.settings.placeRoles, plugin.settings.placeStatuses);
 		plugin.calendars.load(plugin.settings.calendars, plugin.settings.defaultCalendar);
-		applyAppearance(plugin.settings);
+		// The vault's values changed: the world in play falls back on them again (names, words, setting, look).
+		refreshPrefs(plugin);
 		setHelpDelay(plugin.settings.helpDelay ?? 350);
 		applyIconSettings(plugin);
 		plugin.applyMapToolStyle();
