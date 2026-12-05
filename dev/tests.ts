@@ -127,7 +127,7 @@ import { storyPrompts } from "../src/index/prompts";
 import type { EntityType } from "../src/types";
 import { validate } from "../src/index/validate";
 import { findMapping, parseMapCategories, placeCategories, setMapping } from "../src/settings";
-import { guessSetting, settingWords } from "../src/index/worldsetting";
+import { builtInWords, guessSetting, setWordOverrides, settingWords } from "../src/index/worldsetting";
 import { CALENDAR_PRESETS, formatLeaps, formatMonths, monthIndex, parseHolidays, parseLeaps, parseMonths, parseMoons, parseSeasons } from "../src/dates/calendar-text";
 import { knownTo } from "../src/index/knowledge";
 import { pageName } from "../src/index/pagename";
@@ -1920,6 +1920,15 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	eq([settingWords("modern").liege, settingWords("futuristic").houses, settingWords("futuristic").tiers], ["Superior", "Families", "galactic"], "setting: later worlds' words");
 	eq(TIER_NAME_PRESETS.some(([id]) => id === settingWords("modern").tiers), true, "setting: its tier names are a preset");
 	eq([guessSetting(["planet", "moon", "station", "city"]), guessSetting(["airport", "base", "factory"]), guessSetting(["castle", "planet"]), guessSetting([])], ["futuristic", "modern", undefined, undefined], "setting: guessed from kinds of place");
+{
+	// Existing vaults read identically: no overrides, the same words as before; plain is new and neutral.
+	eq([settingWords("medieval").realm, settingWords("medieval").liege, settingWords("modern").realms, settingWords("futuristic").realm, settingWords("bogus").house], ["Realm", "Liege", "Countries", "Polity", "House"], "setting: existing words unchanged");
+	eq(settingWords("plain").realm, "Group", "setting: plain is neutral");
+	setWordOverrides({ realm: " Company ", house: "", nope: "x" });
+	eq([settingWords("medieval").realm, settingWords("medieval").house, builtInWords("medieval").realm, settingWords("modern").liege], ["Company", "House", "Realm", "Superior"], "setting: overrides replace only the words given");
+	setWordOverrides(undefined);
+	eq(settingWords("medieval").realm, "Realm", "setting: no overrides, setting's words");
+}
 	eq([tierPresetOf(undefined), tierPresetOf(TIER_NAME_PRESETS[1][2]), tierPresetOf({ "3": { one: "Shire" } })], ["medieval", TIER_NAME_PRESETS[1][0], undefined], "setting: tier names as a preset, or the vault's own");
 	eq([readCategory({ org_type: "Corporation" }, [], "culture"), readCategory({ event_type: "conflict" }, [], "event"), readCategory({ kind: "house", org_type: "nation" }, [], "culture")], ["corporation", "conflict", "house"], "setting: org_type and event_type are kinds, after kind:");
 	const words = tierWordsWith("");

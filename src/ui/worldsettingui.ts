@@ -5,6 +5,9 @@ import { BUILT_IN_PRESETS, applyLook, matchingPreset } from "./mappresets";
 import { CALENDAR_PRESETS } from "../dates/calendar-text";
 import { clickNotice } from "../render/common";
 
+/** The realm-only tabs Plain story hides: Realms and Organisation. */
+const PLAIN_HIDES = ["chronicle-realms", "chronicle-orgchart"];
+
 /**
  * Switches the world's setting. Tier names and the map look follow it only while they are still
  * built-in ones: names or a look of the vault's own are kept.
@@ -14,6 +17,15 @@ export async function chooseWorldSetting(plugin: UniverseViewPlugin, id: WorldSe
 	const w = settingWords(id);
 	s.worldSetting = id;
 	s.worldSettingAsked = true;
+	// Plain story hides the realm tabs (VIEW_REALMS, VIEW_ORG); any other setting puts back what it hid. No data is touched.
+	const hid = s.plainHid ?? [];
+	for (const m of hid) if (id !== "plain") await plugin.setModule(m, true);
+	s.plainHid = undefined;
+	if (id === "plain") {
+		const now = PLAIN_HIDES.filter((m) => plugin.moduleOn(m));
+		for (const m of now) await plugin.setModule(m, false);
+		s.plainHid = now.length ? now : undefined;
+	}
 	if (tierPresetOf(s.tierNames)) {
 		const names = TIER_NAME_PRESETS.find(([p]) => p === w.tiers)?.[2] ?? {};
 		s.tierNames = Object.keys(names).length ? structuredClone(names) : undefined;

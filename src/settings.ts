@@ -445,6 +445,10 @@ export interface UniverseViewSettings {
 	sizeNames?: Record<string, string>;
 	/** The world's setting (medieval, modern, futuristic): words, tier names, map look. Unset is medieval. */
 	worldSetting?: WorldSetting;
+	/** The vault's own words over the setting's (house, realm, liege...): see WORD_OVERRIDES. */
+	wordOverrides?: Record<string, string>;
+	/** Modules the Plain story setting hid (put back when another setting is picked). */
+	plainHid?: string[];
 	/** The one-time "this looks like a futuristic world" suggestion has been shown. */
 	worldSettingAsked?: boolean;
 	/** The language of UniverseView's own words: "" or unset follows Obsidian, else "en", "es", "fr" or "de". */
