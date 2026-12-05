@@ -83,6 +83,8 @@ export interface TimedRef {
 	reason?: string;
 	/** For a deduced tie: what it was worked out from ("the sides of the Wars of the Roses"). */
 	why?: string;
+	/** For a deduced tie: key of the note it was worked out from (the war or battle). */
+	source?: string;
 	/** For a deduced tie that is only a good guess. */
 	maybe?: boolean;
 	/** The property it was written under (family, allegiance, cultures…). */

@@ -2796,5 +2796,27 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(tabsFromPreset(TAB_PRESETS[1]).includes("=== What if | draft"), true, "preset marks draft");
 	eq(tabsFromPreset(TAB_PRESETS[0], ["Elves"]).includes("=== Elves"), true, "perspectives uses groups");
 }
+// relations over time
+{
+	const { relationTimeline, relationsAt, stateOfKind } = require("../src/index/diplomacy");
+	eq(stateOfKind("allies"), "allied", "allies is allied");
+	eq(stateOfKind("enemies"), "war", "enemies is war");
+	eq(stateOfKind("rivals"), "rivals", "rivals state");
+	eq(stateOfKind("peace treaty"), "peace", "treaty is peace");
+	eq(stateOfKind("liege"), undefined, "liege is not a standing");
+	const ties = [
+		{ other: "b", kind: "allies", from: 0, to: 99 },
+		{ other: "b", kind: "enemies", from: 100, to: 199, source: "war1" },
+		{ other: "b", kind: "rivals", from: 300, label: "wary of" },
+		{ other: "c", kind: "enemies", from: 50, to: 60, source: "war2" },
+	];
+	const tl = relationTimeline(ties).get("b");
+	eq(tl.map((c: { state: string }) => c.state).join(), "allied,war,peace,rivals", "b's changes in order");
+	eq(tl[2].day, 200, "peace starts the day after the war");
+	eq(relationsAt(ties, 150).find((r: { other: string }) => r.other === "b").now.source, "war1", "war source at 150");
+	eq(relationsAt(ties, 350).find((r: { other: string }) => r.other === "b").now.phrase, "wary of", "opinion phrase");
+	eq(relationsAt(ties, 10).some((r: { other: string }) => r.other === "c"), false, "no standing before it began");
+	eq(relationsAt(ties, 70)[0].other + relationsAt(ties, 70)[0].now.state, "cpeace", "ended war reads as peace; war sorts first otherwise");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

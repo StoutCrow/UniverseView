@@ -5,9 +5,11 @@ import { TFile } from "obsidian";
 import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import type { Entity, Side, TimedRef } from "../types";
-import { formatDate, formatSpan } from "../dates/parser";
+import { formatDate, formatDay, formatSpan } from "../dates/parser";
 import { atText } from "../dates/at";
 import { changeSentence } from "../index/changes";
+import { relationsAt, type RelTie } from "../index/diplomacy";
+import { settingWords } from "../index/worldsetting";
 import { eventChanges, storyOf } from "../index/polities";
 import { locate, peopleAmong, placesBeen } from "../index/whereabouts";
 import { branchesOf, eventsOfGroup, groupChain, membersWithin } from "../index/grouppath";
@@ -414,6 +416,23 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	const nameOf = (k: string) => idx.get(k)?.name ?? k;
 	list("Story", "git-merge", (storyOf.get(e.key) ?? []).map((c) => ({ key: c.others[0] ?? e.key, name: changeSentence(c, nameOf), sub: [c.event ? nameOf(c.event) : "", formatSpan(stamp(c.day), stamp(c.day), cal), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
 	list("What changed", "git-merge", (eventChanges.get(e.key) ?? []).map(({ group, change: c }) => ({ key: group, name: nameOf(group), sub: [changeSentence(c, nameOf), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
+	// How this group stands with each other group on the story clock's date, with a mini timeline (index/diplomacy.ts).
+	if (e.type === "culture") {
+		const ties: RelTie[] = (idx.relationsOf.get(e.key) ?? []).filter((r) => idx.get(r.ref.key)?.type === "culture").map((r) => ({ other: r.ref.key, kind: r.kind ?? "", from: r.from?.start, to: r.to?.end, label: r.label, source: r.source }));
+		const rows = relationsAt(ties, clockDay);
+		if (rows.length) {
+			const words = settingWords(p.settings.worldSetting).standing;
+			const yr = (d: number) => formatDay(d, cal, "year");
+			const s = section(`Relations${clockDay === undefined ? "" : ` at ${yr(clockDay)}`} (${rows.length})`, "handshake", undefined, "How this group stands with each other group on the story clock's date: allied, at war, rivals or at peace, worked out from allies, enemies and rivals rows and from the sides of wars. A short phrase is the tie's own label. Nothing is scored.");
+			for (const r of rows.slice(0, 12)) {
+				const since = r.now.day === undefined ? "" : `since ${yr(r.now.day)}`;
+				person(s, { key: r.other, name: nameOf(r.other) }, [words[r.now.state], r.now.phrase, since].filter(Boolean).join(" · "), relTone(r.now.state === "allied" ? "allies" : r.now.state === "peace" ? "friends" : "enemies"));
+				if (r.changes.length > 1) el("span", { cls: "universeview-ep-more", text: r.changes.map((c) => `${c.day === undefined ? "start" : yr(c.day)}: ${words[c.state].toLowerCase()}`).join(" → ") }, s);
+				if (r.now.source && idx.get(r.now.source)) person(s, { key: r.now.source, name: nameOf(r.now.source) }, "Source");
+			}
+			if (rows.length > 12) el("span", { cls: "universeview-ep-more", text: `+${rows.length - 12} more` }, s);
+		}
+	}
 	if (e.holders?.length) list("Holders over time", "crown", e.holders.map((h) => ({ ...h.ref, sub: formatSpan(h.from, h.to, cal) })));
 	// Occupied by someone, in any war.
 	const occupiers = (occupationsByLand(idx).get(e.key) ?? []).map((o) => ({ ...o.by, sub: [o.event.name, formatSpan(o.from ?? o.event.start, o.to ?? o.event.end, cal)].filter(Boolean).join(" · ") }));

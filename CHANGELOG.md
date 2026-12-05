@@ -8,6 +8,11 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.2.0 — not released yet
 
+### Relations over time
+- **A group's inspector has a "Relations at <date>" card.** For each other group it says how they stand on the story clock's date (allied, at war, rivals, at peace), worked out from `allies:`, `enemies:` and `rivals:` rows and from the `sides:` of wars, with a short timeline of when it changed and a link to the war it came from. A war that ended with nothing after it reads as peace. The words come from the world setting.
+- **A tie's `label` is an opinion.** "wary of" or "owes a debt to" shows beside the standing, as plain text. There are no numbers or scores.
+- Two wars between the same groups are now two ties, not one.
+
 ### Where things sit
 - **One fixed order decides what a land or group answers to.** A written `under:` (or a group's `liege:`) comes first, then a dated transfer, then *located in* a realm, a belonging tag, the folder note, and last location, allegiance and parent cultures. The old scoring is gone.
 - **A group's `liege:` now counts.** It puts the group under that realm in the realm tree (it used to be ignored). The New group form writes `under:` for a realm and `liege:` only for a person.
