@@ -44,6 +44,7 @@ import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
 import { rankRealms, sampleDays, sparkPath } from "../src/index/realmstats";
 import { chargeAt, copyCentre, emblemFileName, fromShield, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import { slimSvg } from "./slimsvg.mjs";
+import { leadershipChain } from "../src/index/leadership";
 import * as fs from "fs";
 import * as zlib from "zlib";
 import * as crypto from "crypto";
@@ -2681,6 +2682,19 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([kinds(uni, "E"), uni.get("E")!.find((c) => c.kind === "united")!.others], [["founded", "united"], ["S"]], "changes: one ruler of two groups is a union");
 	eq(kinds(changesOf([g("Q")], [ev("Undated", 0, [])]), "Q"), [], "changes: nothing known, nothing said");
 	eq(kinds(changesOf([g("L", 0)], [{ key: "e", name: "e", day: undefined, transfers: lands(1, "L", "M"), sides: [] }]), "L"), ["founded"], "changes: an undated event changes nothing");
+}
+{
+	const D = 365;
+	const r = (n: string) => ({ key: n, name: n, resolved: true });
+	const dt = (y: number) => ({ start: y * D, end: y * D + D - 1, precision: "year" as const, approx: false, calendar: "", raw: "" });
+	const held = (n: string, a?: number, b?: number) => ({ ref: r(n), from: a === undefined ? undefined : dt(a), to: b === undefined ? undefined : dt(b) });
+	const chain = leadershipChain({ holders: [held("C", 1409), held("A", 1380, 1402), held("B", 1403, 1403)], relations: [] } as never, 1405 * D);
+	eq(chain.map((t) => (t.kind === "vacant" ? "vacant" : t.ref!.name)), ["A", "B", "vacant", "C"], "leadership: sorted, a gap between B and C");
+	eq(chain.map((t) => !!t.now), [false, false, true, false], "leadership: the gap holds the clock's day");
+	eq(leadershipChain({ holders: [held("A", 1380), held("B", 1400)], relations: [] } as never, 1390 * D).map((t) => !!t.now), [true, false], "leadership: an open term runs until the next starts, no gap");
+	eq(leadershipChain({ holders: [held("A", 1380), held("B", 1400)], relations: [] } as never, 1500 * D).map((t) => !!t.now), [false, true], "leadership: the last open term runs on");
+	eq(leadershipChain({ relations: [{ ref: r("Q"), kind: "ruler" }, { ref: r("X"), kind: "ally" }] } as never).map((t) => t.ref?.name), ["Q"], "leadership: without holders, ruler ties count");
+	eq(leadershipChain({ relations: [] } as never, 5), [], "leadership: nothing known, empty chain");
 }
 {
 	// Terminology sweep (5.2 rule): no file gains a hard-coded medieval word in its text. Lower the baseline with `node dev/word-sweep.mjs --write` after removing some.

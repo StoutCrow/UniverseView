@@ -431,6 +431,19 @@
 	border-style: dashed;
 	opacity: 0.8;
 }
+.universeview-ep .universeview-ep-person.is-now {
+	border-color: var(--ep-accent);
+	background: color-mix(in srgb, var(--ep-accent) 14%, transparent);
+}
+.universeview-ep .universeview-ep-vacant {
+	color: var(--text-muted);
+	font-style: italic;
+	padding: 2px var(--size-4-2);
+}
+.universeview-ep .universeview-ep-vacant.is-now {
+	color: var(--text-normal);
+	border-left: 2px solid var(--ep-accent);
+}
 .universeview-ep .universeview-ep-person.tone-ally { border-color: color-mix(in srgb, var(--color-green, #3a3) 55%, transparent); }
 .universeview-ep .universeview-ep-person.tone-hostile { border-color: color-mix(in srgb, var(--color-red, #d33) 55%, transparent); }
 .universeview-ep .universeview-ep-person.tone-rank { border-color: color-mix(in srgb, var(--color-purple, #84c) 55%, transparent); }

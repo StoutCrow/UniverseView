@@ -275,7 +275,7 @@ export function rankOf(e: Entity, words: Record<string, number> = DEFAULT_TIER_W
 }
 
 const UNDER_KEYS = ["under", "liege-realm", "liege_realm", "part-of", "part_of", "overlord-realm"];
-const HOLDER_KINDS = ["holder", "owner", "lord", "lady", "ruler", "leader", "head"];
+export const HOLDER_KINDS =["holder", "owner", "lord", "lady", "ruler", "leader", "head"];
 
 function asNames(v: unknown): string[] {
 	return ([] as unknown[]).concat(v ?? []).filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim());
