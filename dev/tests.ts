@@ -1,4 +1,6 @@
 import { societySpec } from "../src/index/societies";
+import { aliveAt, ageAt, spanAt } from "../src/dates/at";
+import type { ChronDate } from "../src/types";
 import { changesOf, changeSentence, successorTies } from "../src/index/changes";
 import { matchesSetting } from "../src/ui/settingsearch";
 import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
@@ -2540,6 +2542,22 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	// Settings search: every word, any order, in name, description or section; blank finds nothing.
 	const row = { name: "Default calendar", desc: "Which calendar dates are shown in", heading: "Calendars" };
 	eq([matchesSetting(row, "calendar"), matchesSetting(row, "SHOWN dates"), matchesSetting(row, "calendars"), matchesSetting(row, "calendar map"), matchesSetting(row, "  "), matchesSetting(row, "")], [true, true, true, false, false, false], "settings search: all words must match, case ignored, blank finds nothing");
+}
+{
+	// spanAt / aliveAt / ageAt (time spec 2.4, 2.5): yes, no or maybe, never a false exact answer.
+	const Y = 365.25;
+	const dt = (a: number, b = a, o: Partial<ChronDate> = {}): ChronDate => ({ start: a, end: b, precision: "day", approx: false, calendar: "", raw: "", ...o });
+	const yr = (n: number, o: Partial<ChronDate> = {}) => dt(n * Y, (n + 1) * Y - 1, { precision: "year", ...o });
+	eq([spanAt(undefined, undefined, 5), spanAt(dt(100), undefined, 99), spanAt(dt(100), undefined, 100), spanAt(dt(100), dt(200), 201)], ["yes", "no", "yes", "no"], "spanAt: exact dates and none at all");
+	eq([spanAt(yr(10), undefined, 10 * Y - 1), spanAt(yr(10), undefined, 10 * Y + 5), spanAt(yr(10), undefined, 11 * Y + 5)], ["no", "maybe", "yes"], "spanAt: a year-only start is maybe inside the year");
+	eq([spanAt(yr(10, { approx: true }), undefined, 10 * Y - 6 * Y), spanAt(yr(10, { approx: true }), undefined, 10 * Y - 2 * Y)], ["no", "maybe"], "spanAt: c. means loose by the fuzz");
+	eq([spanAt(yr(10, { qualifier: "before" }), undefined, 5 * Y), spanAt(yr(10, { qualifier: "after" }), undefined, 12 * Y)], ["maybe", "maybe"], "spanAt: before and after never give a firm yes");
+	eq([spanAt(undefined, dt(200), 200), spanAt(undefined, dt(200), 201), spanAt(undefined, dt(200, 200, { openEnded: true }), 900)], ["yes", "no", "yes"], "spanAt: an end, and an open end");
+	eq([spanAt(dt(0), yr(10), 9 * Y), spanAt(dt(0), yr(10), 10 * Y + 3), spanAt(dt(0), yr(10), 12 * Y)], ["yes", "maybe", "no"], "spanAt: a year-only end is maybe inside the year");
+	const born = (n: number, extra: { end?: ChronDate; maxAge?: number } = {}) => ({ start: yr(n), ...extra });
+	eq([aliveAt(born(1491), 1491 * Y + 400), aliveAt(born(1491), 1560 * Y), aliveAt(born(1491), 1580 * Y), aliveAt(born(1491), 1603 * Y)], ["yes", "yes", "maybe", "no"], "aliveAt: no death date is yes to 80, maybe to 110, then no");
+	eq([aliveAt(born(1491, { maxAge: 120 }), 1610 * Y), aliveAt(born(1491, { end: yr(1547) }), 1548 * Y + 10), aliveAt(born(1491, { end: yr(1547, { openEnded: true }) }), 1560 * Y)], ["maybe", "no", "yes"], "aliveAt: max-age, a written death, and an open end");
+	eq([ageAt(born(1491), 1520 * Y)?.text, ageAt(born(1491, {}), 1520 * Y + 100)?.min, ageAt({ start: yr(1491, { approx: true }) }, 1520 * Y)?.text, ageAt({ start: yr(1491, { qualifier: "before" }) }, 1520 * Y)?.text, ageAt(born(1491), 1480 * Y)], ["28 or 29", 28, "about 29", "at least 28", undefined], "ageAt: a range, never a false exact age");
 }
 {
 	// Changes over time (spec time-polities): merge, absorb, split, break away, rename-not-merge, conquest, union, and no change from nothing.
