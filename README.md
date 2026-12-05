@@ -504,6 +504,23 @@ People and groups are joined by properties that list links. Write one side and t
 
 Any other property listing links (`sworn-brother: "[[X]]"`) is a relationship of that name. **New people and groups start with these properties empty**, ready to fill in, and the new-note form has a *Relationships* section. Choose which ones, or turn this off, in *Settings → Relationships*, which also has the full table.
 
+## How UV reads what sits under what
+
+A land or group can say what it answers to in several ways, and they can disagree. UniverseView does not score them: it tries them in one fixed order and the first that has an answer wins.
+
+1. **Written by you**: `under:` on the note (or `liege:` on a group). Always final.
+2. **A dated transfer**: a `transfers:` row on an event (see below).
+3. **Located in a realm**: `located-in:` pointing at a realm.
+4. **A belonging tag**: such as `#Group_Realm_…`.
+5. **The folder note**: the note of the folder it sits in.
+6. **The rest**: `location:`, allegiance and `parent-cultures:`.
+
+Within one source, a region is never a liege and a liege is never a smaller tier than the land under it.
+
+**Why, in the inspector.** Under *Ruled under* (or *Part of*, for a region) a small line says where the answer came from: "written as under:", "from a dated change of hands", "from the folder" and so on. When UniverseView worked the answer out rather than reading it from `under:`, a **Keep** button writes it into the note as `under:` (one undo step), so it stays even if the folder or tag changes later. *Check data → Where things sit* lists lands whose sources disagree.
+
+**Dated transfers.** For a land with `transfers:` rows, the realm that holds it on a day is the latest transfer dated on or before that day. Before its first transfer, the land stays under its own parent when the first transfer's `from` agrees with it (or is empty), and under that `from` otherwise. With no date set, the latest state counts: **no date means now**. For example, a land `under: [[Kingdom of England]]` with a transfer to `[[Kingdom of France]]` in 1558 shows England on the day before and France on the day of it, and France when you set no date.
+
 ## Writing and story tools
 
 - **Quick creator** (Ctrl+Alt+Q): one line like “Battle of Bosworth Field, 1485, at Bosworth Field, Henry VII vs Richard III” becomes a note.

@@ -130,7 +130,7 @@ export function renderPortraits(p: UniverseViewPlugin, host: HTMLElement, query 
 	optionsButton(bar, () => [
 		{ type: "action", label: `Portraits folder: ${folderOf(p) || "the whole vault"}…`, icon: "folder", run: () => chooseFolder(p, redraw) },
 		...(Platform.isDesktopApp ? [{ type: "action" as const, label: "Portrait app…", icon: "app-window", run: () => choosePortraitApp(p, redraw) }] : []),
-	]);
+	], "Options", { settings: "notes" });
 
 	// New pictures: in the portraits folder and nobody's portrait yet.
 	const people = p.index.all("person");
