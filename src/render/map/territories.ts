@@ -96,6 +96,8 @@ export interface KeyedArea {
 	poly: L.Polygon;
 	overlay?: L.Polygon;
 	texture?: L.Polygon;
+	/** The faint outline of the realm that held it before (Maps → Show lost lands). */
+	ghost?: L.Polygon;
 	clip?: Element;
 	labelMarker: L.Marker;
 	label: HTMLElement;
@@ -107,6 +109,7 @@ function dropArea(a: KeyedArea) {
 	a.poly.remove();
 	a.overlay?.remove();
 	a.texture?.remove();
+	a.ghost?.remove();
 	a.clip?.remove();
 	a.labelMarker.remove();
 }
@@ -114,8 +117,9 @@ function dropArea(a: KeyedArea) {
 function dropDecor(a: KeyedArea) {
 	a.overlay?.remove();
 	a.texture?.remove();
+	a.ghost?.remove();
 	a.clip?.remove();
-	a.overlay = a.texture = a.clip = undefined;
+	a.overlay = a.texture = a.ghost = a.clip = undefined;
 }
 
 /** Swaps an element's tier classes for these. */
@@ -274,6 +278,10 @@ export function drawTerritories(mr: MapRenderer) {
 		const r = ringOf(topo, id, roughArc);
 		return r.length >= 3 ? r : roughenRing(ring, rough, roughLen);
 	};
+	// A land that changed hands within the last stretch pulses once, with its old holder's outline faint behind it.
+	const windowDays = mr.plugin.settings.mapChangeDays ?? 365;
+	const prevTree = at !== undefined && windowDays > 0 ? mr.plugin.realms(at - windowDays) : undefined;
+	const showGhosts = mr.plugin.settings.ghostBorders !== false;
 	const live = new Set<string>();
 	const sequence: string[] = [];
 	// Something was built anew (it went on top): the stacking order is put right below.
@@ -303,6 +311,12 @@ export function drawTerritories(mr: MapRenderer) {
 		mr.drawnAreas.push({ key: e.key, n, points: t.points });
 		const path = a.poly.getElement() as HTMLElement | undefined;
 		path?.style.setProperty("--terr-color", color);
+		const topNow = (anyTree.nodes.has(e.key) ? chainOf(anyTree, e.key) : [e.key])[0];
+		const topThen = prevTree && (prevTree.nodes.has(e.key) ? chainOf(prevTree, e.key) : [e.key])[0];
+		const moved = !!topThen && topThen !== topNow;
+		path?.classList.toggle("uv-terr-changed", moved);
+		const ghostOf = moved && showGhosts && topThen !== e.key ? idx.get(topThen!) : undefined;
+		const ghostColor = ghostOf ? entityColor(mr.plugin, ghostOf) : "";
 		// Its tier's look (Maps & realms → Territory styles).
 		const nodeHere = anyTree.nodes.get(e.key);
 		const tierCls = tierClass(nodeHere?.rank, nodeHere?.nature);
@@ -317,7 +331,7 @@ export function drawTerritories(mr: MapRenderer) {
 		});
 		const wantTexture = !!path && !!svgEl && anyOf((l) => !!l.pattern && l.pattern !== "flat");
 		const wantOverlay = !!path && !!svgEl && anyOf((l) => l.edge === "band" || l.edge === "double");
-		const decor = `${wantTexture ? look.pattern ?? "flat" : ""}|${wantOverlay ? look.edge ?? "plain" : ""}|${tierCls}`;
+		const decor = `${wantTexture ? look.pattern ?? "flat" : ""}|${wantOverlay ? look.edge ?? "plain" : ""}|${tierCls}|${ghostColor}`;
 		if (decor !== a.decor) {
 			dropDecor(a);
 			a.decor = decor;
@@ -343,6 +357,10 @@ export function drawTerritories(mr: MapRenderer) {
 					oe.setAttribute("clip-path", `url(#${clip.id})`);
 					a.clip = clip;
 				}
+			}
+			if (ghostColor) {
+				a.ghost = L.polygon(latlngs, { className: "uv-terr-ghost", interactive: false, fill: false, smoothFactor: 1.5 }).addTo(layer);
+				(a.ghost.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", ghostColor);
 			}
 		}
 		(a.texture?.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);

@@ -429,6 +429,10 @@ export interface UniverseViewSettings {
 	brushSize?: number;
 	/** Days within which a new group counts as the successor of one that ended (merge, split, rename): default 30. */
 	changeWindowDays?: number;
+	/** Days a land that changed hands stays marked on the map (a pulse, and its old holder's outline); 0 turns it off. Default 365. */
+	mapChangeDays?: number;
+	/** Draw the old holder's outline behind a land that just changed hands. Default on. */
+	ghostBorders?: boolean;
 	/** Share of lands, in percent, that must carry over for a new name rather than a merge: default 80. */
 	changeSharedPercent?: number;
 	/** The vault's own names for realm tiers ("3" → State); unset tiers keep the built-in names. */
