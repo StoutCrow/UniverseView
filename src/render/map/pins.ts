@@ -10,7 +10,8 @@ import { styleKeyOf } from "../../index/placekinds";
 import { formatDate, formatSpan } from "../../dates/parser";
 import { activeAt } from "../../index/EntityIndex";
 import { motionMs } from "../../appearance";
-import { bindHover, clickNotice, cultureColor, el, entityColor, glyph, hashColor, icon, openEntity, ownershipLines, resourceUrl, showEntityMenu, typeColorVar, warningItem } from "../common";
+import { forTheme, parseColour, readableOn } from "../../index/placecolour";
+import { bindHover, clickNotice, cssVar, cultureColor, el, entityColor, glyph, hashColor, icon, isDarkTheme, openEntity, placeColours, ownershipLines, resourceUrl, showEntityMenu, typeColorVar, warningItem } from "../common";
 import { totalPopulation } from "../../index/tidy";
 import { chainOf } from "../../index/realms";
 import { nameAt } from "../../index/renames";
@@ -189,12 +190,25 @@ export function applyLayers(mr: MapRenderer) {
 
 export function makeMarker(mr: MapRenderer, place: Entity, ll: L.LatLngExpression, events: Entity[], group: Group, i: number, pinSize?: PinSize): L.Marker {
 	const size = events.length >= 8 ? "lg" : events.length >= 3 ? "md" : "sm";
-	const color = mr.colorBy === "culture" || mr.colorBy === "type" ? place.color ?? group.color : group.color;
+	// A colour the note, its kind or the settings give wins in these two modes (as the note's own always did); the others colour by their group.
+	const pc = placeColours(mr.plugin, place);
+	const own = mr.colorBy === "culture" || mr.colorBy === "type" ? pc.color : undefined;
+	const color = own ?? group.color;
+	const dark = isDarkTheme();
 	const html = el("div", { cls: `universeview-pin size-${size}` + (pinSize ? ` pin-size-${pinSize}` : "") + (place.importance >= 4 ? " is-important" : "") });
 	html.dataset.key = place.key;
 	const sure = canonOf(place.props.canon);
 	if (sure) html.addClass(`is-canon-${sure.id}`);
 	html.style.setProperty("--pin-color", color);
+	// Icon colour: the one set, else black or white against the fill, but only when a colour was set (pins nobody coloured look as before).
+	const fill = parseColour(color, cssVar);
+	const iconCol = pc.iconColor ?? (own && fill ? readableOn(fill) : undefined);
+	if (iconCol) html.style.setProperty("--pin-icon-color", iconCol);
+	const second = pc.color2 ? parseColour(pc.color2, cssVar) : undefined;
+	if (second && pc.style && pc.style !== "none") {
+		html.addClass(`pin-2-${pc.style}`);
+		html.style.setProperty("--pin-color-2", forTheme(second, dark));
+	}
 	if (pinSize) {
 		const hasGlyph = !!(place.logo || place.icon || mr.categories.get(styleKeyOf(place.category, place.tags) ?? "")?.icon);
 		html.style.setProperty("--dot", `${hasGlyph ? Math.max(22, DOT_PX[pinSize] + 6) : DOT_PX[pinSize]}px`);

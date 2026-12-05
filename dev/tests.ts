@@ -1,3 +1,4 @@
+import { PALETTES, contrast, forTheme, iconContrast, parseColour, readStyle as readColourStyle, readableOn, resolvePlaceColours } from "../src/index/placecolour";
 import { connectionHeading, connectionKind, groupConnections } from "../src/index/connections";
 import { outline, splitChildren, treeMove } from "../src/index/realmoutline";
 import { cardPhase, orderCards } from "../src/ui/cardorder";
@@ -3289,6 +3290,22 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(cardPhase("Details", "notes"), "notes", "card order: a card can name its own phase (so a translated heading still sorts)");
 	const built = ["Relationships (2)", "Parents", "Story", "Held by", "Details", "Led by", "Children"];
 	eq(orderCards(built, (h) => (h === "Details" ? "notes" : cardPhase(h))), ["Held by", "Story", "Led by", "Parents", "Children", "Relationships (2)", "Details"], "card order: the same sequence for every note, built order kept inside a phase");
+}
+
+{
+	const vars = (n: string) => ({ "--color-red": "#e93147", "--x": "var(--color-red)" } as Record<string, string>)[n];
+	eq([parseColour("#fff"), parseColour("#0072B2"), parseColour("rgb(255, 0, 128)"), parseColour("rgb(10 20 30 / 50%)"), parseColour("hsl(120, 100%, 25%)")], [[255, 255, 255], [0, 114, 178], [255, 0, 128], [10, 20, 30], [0, 128, 0]], "colour: hex, rgb() and hsl() read");
+	eq([parseColour("var(--color-red)", vars), parseColour("var(--x)", vars), parseColour("var(--none, #000)", vars), parseColour("var(--none)", vars), parseColour("color-mix(in srgb, red, blue)")], [[233, 49, 71], [233, 49, 71], [0, 0, 0], undefined, undefined], "colour: theme tokens resolve (also through another token), a fallback is used, the unreadable is undefined");
+	eq([contrast([0, 0, 0], [255, 255, 255]).toFixed(1), contrast([255, 255, 255], [255, 255, 255]).toFixed(1)], ["21.0", "1.0"], "colour: contrast ratio runs 1 to 21");
+	eq([readableOn([255, 255, 0]), readableOn([0, 0, 80]), readableOn([128, 128, 128])], ["#000000", "#ffffff", "#000000"], "colour: the icon is black on light fills and white on dark ones");
+	eq([iconContrast("#777777", "#808080")?.ok, iconContrast("#ffffff", "#0072b2")?.ok, iconContrast("nonsense", "#fff")], [false, true, undefined], "colour: low contrast is flagged, unreadable colours are not judged");
+	eq([forTheme([10, 10, 40], true) !== "#0a0a28", forTheme([10, 10, 40], false), forTheme([250, 250, 200], false) !== "#fafac8", forTheme([250, 250, 200], true)], [true, "#0a0a28", true, "#fafac8"], "colour: lightness is nudged only where the theme would hide it");
+	const note = { color: "#111111", style: "stripe" as const, color2: "#222222" };
+	eq(resolvePlaceColours({ note, kind: { color: "#333333", iconColor: "#444444" }, setting: { color: "#555555", iconColor: "#666666" } }), { from: { color: "note", color2: "note", iconColor: "kind" }, color: "#111111", color2: "#222222", iconColor: "#444444", style: "stripe" }, "colour: note, then kind, then setting, part by part");
+	eq(resolvePlaceColours({ kind: { color: "#333333" }, setting: { color: "#555555", color2: "#777777" } }).color2, "#777777", "colour: a part only the setting gives still comes through");
+	eq(resolvePlaceColours({}), { from: {}, style: "none" }, "colour: nothing set means nothing (so views keep their old colours)");
+	eq([resolvePlaceColours({ note: { color2: "#222222" } }).style, resolvePlaceColours({ note: { style: "glow" } }).style], ["ring", "none"], "colour: a second colour alone is a ring; a style without one is none");
+	eq([readColourStyle(" Gradient "), readColourStyle("wavy"), PALETTES.every((p) => p.colours.length >= 7)], ["gradient", undefined, true], "colour: styles read back, palettes are full");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

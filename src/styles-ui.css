@@ -1051,7 +1051,20 @@ button.universeview-ov-tile {
 	--dot: 30px;
 }
 .universeview-pin-dot.has-icon {
-	color: #fff;
+	color: var(--pin-icon-color, #fff);
+}
+/* Second colour of a pin (color2:), by its style. */
+.universeview-pin.pin-2-ring .universeview-pin-dot {
+	border-color: var(--pin-color-2);
+}
+.universeview-pin.pin-2-stripe .universeview-pin-dot {
+	background: repeating-linear-gradient(45deg, var(--pin-color) 0 4px, var(--pin-color-2) 4px 8px);
+}
+.universeview-pin.pin-2-gradient .universeview-pin-dot {
+	background: linear-gradient(135deg, var(--pin-color), var(--pin-color-2));
+}
+.universeview-pin.pin-2-glow .universeview-pin-dot {
+	box-shadow: 0 0 0 1px var(--pin-color), 0 0 8px 3px var(--pin-color-2);
 }
 .universeview-pin-glyph {
 	display: flex;
@@ -2309,3 +2322,15 @@ button.universeview-theme-card.is-active > .uv-tc-back {
 /* The story clock chip: quiet until a date is set. */
 .uv-clock-chip:not(.is-set) { color: var(--text-muted); }
 .uv-clock-chip.is-set { color: var(--text-accent); }
+
+/* Place colours: the preview of a pin and its land, and the palette swatches. */
+.uv-colour-preview { display: flex; align-items: center; gap: 16px; padding: 8px 0; }
+.universeview-pin.uv-static { position: static; transform: none; }
+.uv-land-preview { width: 72px; height: 40px; border-radius: var(--uv-r-md); border: 2px solid var(--c1); background: color-mix(in srgb, var(--c1) 55%, transparent); box-sizing: border-box; }
+.uv-land-preview[data-style="ring"] { border-color: var(--c2); }
+.uv-land-preview[data-style="stripe"] { background: repeating-linear-gradient(45deg, var(--c1) 0 6px, var(--c2) 6px 12px); }
+.uv-land-preview[data-style="gradient"] { background: linear-gradient(135deg, var(--c1), var(--c2)); }
+.uv-land-preview[data-style="glow"] { border-color: var(--c2); box-shadow: 0 0 6px 1px var(--c2); }
+.uv-colour-fields .is-warning { color: var(--text-warning); }
+.uv-swatches { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
+.uv-swatch { width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid var(--background-primary); box-shadow: 0 0 0 1px var(--background-modifier-border); }

@@ -662,7 +662,8 @@ export class ExplorerView extends UniverseViewBase {
 		const imp = new Setting(body).setName("Importance").setDesc("Higher stays visible when zoomed out or filtered, and is bigger in lists.");
 		imp.settingEl.addClass("universeview-importance-setting");
 		importanceControl(imp.controlEl, e.importance, (v) => void write(keyFor("importance"), v));
-		new Setting(body).setName("Color").addColorPicker((c) => {
+		// A place's colours (primary, secondary, icon) are in its style fields above.
+		if (e.type !== "place") new Setting(body).setName("Color").addColorPicker((c) => {
 			c.setValue(toHex(e.color) ?? "#888888");
 			c.onChange((v) => void write(keyFor("color"), v));
 		}).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Automatic color").onClick(() => void write(keyFor("color"), null)));

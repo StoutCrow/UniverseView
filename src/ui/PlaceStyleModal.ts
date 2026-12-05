@@ -1,11 +1,12 @@
-import { Setting, TFile } from "obsidian";
+import { Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { PIN_SIZES, type Entity, type PinSize } from "../types";
 import { CATEGORY_SCALE, parseMapCategories, placeCategories } from "../settings";
 import { FUTURE_KINDS, MODERN_KINDS } from "../index/worldsetting";
 import { PLACE_GROUPS, PLACE_KINDS, TERRITORY_WORDS, groupOfKind, normaliseKind, type PlaceGroup } from "../index/placekinds";
 import { TextPrompt } from "../views/DashboardView";
-import { helpTip } from "../render/common";
+import { cssVar, entityColor, helpTip, isDarkTheme, placeColours } from "../render/common";
+import { PALETTES, SECONDARY_STYLES, forTheme, iconContrast, parseColour, readableOn, toHex, type PlaceColours, type SecondaryStyle } from "../index/placecolour";
 
 const SIZE_KEYS = ["pin-size", "pin_size", "pinsize", "map-size", "size"];
 const LAYER_KEYS = ["layer", "map-layer", "map_layer", "zoom-layer", "zoom_layer"];
@@ -61,11 +62,11 @@ export function kindDefaults(plugin: UniverseViewPlugin, kind?: string): { size?
 }
 
 /** Writes a place's kind, pin size and layer, reusing whichever property name the note already has. */
-export async function savePlaceStyle(plugin: UniverseViewPlugin, key: string, values: { kind?: string | null; size?: PinSize | null; layer?: number | null }) {
+export async function savePlaceStyle(plugin: UniverseViewPlugin, key: string, values: { kind?: string | null; size?: PinSize | null; layer?: number | null; color?: string | null; color2?: string | null; iconColor?: string | null; colorStyle?: SecondaryStyle | null }) {
 	const file = plugin.app.vault.getAbstractFileByPath(key);
 	if (!(file instanceof TFile)) return;
 	const current = plugin.index.get(key)?.category;
-	const label = values.kind !== undefined ? "Change kind" : values.size !== undefined ? "Change pin size" : "Change map layer";
+	const label = values.kind !== undefined ? "Change kind" : values.size !== undefined ? "Change pin size" : values.layer !== undefined ? "Change map layer" : "Change colours";
 	await plugin.editFrontmatter(file, (fm) => {
 		const put = (keys: string[], fallback: string, v: unknown, owns: (old: unknown) => boolean = () => true) => {
 			const existing = keys.find((k) => k in fm && owns(fm[k]));
@@ -77,6 +78,10 @@ export async function savePlaceStyle(plugin: UniverseViewPlugin, key: string, va
 		// "size:" may mean something else in a note (a population, an area), so only reuse it when it holds a pin size.
 		if (values.size !== undefined) put(SIZE_KEYS, "pin-size", values.size, (old) => /^(tiny|small|medium|large|huge|[1-5])$/i.test(String(old)));
 		if (values.layer !== undefined) put(LAYER_KEYS, "layer", values.layer);
+		if (values.color !== undefined) put(["color", "colour"], "color", values.color);
+		if (values.color2 !== undefined) put(["color2", "colour2", "secondary-color", "secondary-colour", "secondary_color"], "color2", values.color2);
+		if (values.iconColor !== undefined) put(["icon-color", "icon-colour", "icon_color"], "icon-color", values.iconColor);
+		if (values.colorStyle !== undefined) put(["color-style", "colour-style", "color_style"], "color-style", values.colorStyle);
 	}, label);
 }
 
@@ -153,4 +158,138 @@ export function placeStyleFields(container: HTMLElement, plugin: UniverseViewPlu
 			d.onChange((v) => save({ layer: v ? Number(v) : null }));
 		});
 	autoLabels();
+	placeColourFields(container, plugin, place, onSaved);
+}
+
+/** A colour as the picker wants it (#rrggbb), from hex, rgb(), hsl() or a theme token. */
+const asHex = (c: string | undefined, fallback = "#888888") => {
+	const rgb = parseColour(c, cssVar);
+	return rgb ? toHex(rgb) : fallback;
+};
+
+/**
+ * Primary, secondary and icon colour pickers for a place, with a live preview of its pin and its land, palettes
+ * (the theme's own and colour-blind-safe sets) and a contrast check. Saved to the note as they change; "Use for this
+ * kind" keeps them as the default for every place of its kind (Settings).
+ */
+export function placeColourFields(container: HTMLElement, plugin: UniverseViewPlugin, place: Entity, onSaved?: () => void) {
+	const own: PlaceColours = { color: place.color, color2: place.color2, iconColor: place.iconColor, style: place.colorStyle };
+	const wrap = container.createDiv({ cls: "uv-colour-fields" });
+	const preview = wrap.createDiv({ cls: "uv-colour-preview" });
+	const pinHost = preview.createDiv({ cls: "universeview-pin uv-static" });
+	const dot = pinHost.createSpan({ cls: "universeview-pin-dot has-icon" });
+	const glyphEl = dot.createSpan({ cls: "universeview-pin-glyph" });
+	setIcon(glyphEl, place.icon && /^[a-z0-9-]+$/.test(place.icon) ? place.icon : "map-pin");
+	const land = preview.createDiv({ cls: "uv-land-preview" });
+	const note = wrap.createDiv({ cls: "universeview-dash-muted" });
+
+	/** What each part shows now: the note, else its kind, else the setting, else what the map falls back to. */
+	const effective = () => {
+		const r = placeColours(plugin, { ...place, ...own, color: own.color, color2: own.color2, iconColor: own.iconColor, colorStyle: own.style });
+		const fill = r.color ?? entityColor(plugin, { ...place, color: undefined });
+		const fillRgb = parseColour(fill, cssVar);
+		const icon = r.iconColor ?? (fillRgb ? readableOn(fillRgb) : "#ffffff");
+		return { fill, icon, second: r.color2, style: r.style ?? "none", autoIcon: !r.iconColor };
+	};
+	const draw = () => {
+		const e = effective();
+		const second = parseColour(e.second, cssVar);
+		const sc = second ? forTheme(second, isDarkTheme()) : undefined;
+		for (const c of Array.from(pinHost.classList)) if (c.startsWith("pin-2-")) pinHost.removeClass(c);
+		pinHost.style.setProperty("--pin-color", e.fill);
+		pinHost.style.setProperty("--pin-icon-color", e.icon);
+		pinHost.style.setProperty("--dot", "30px");
+		if (sc && e.style !== "none") {
+			pinHost.addClass(`pin-2-${e.style}`);
+			pinHost.style.setProperty("--pin-color-2", sc);
+		}
+		land.style.setProperty("--c1", e.fill);
+		land.style.setProperty("--c2", sc ?? e.fill);
+		land.dataset.style = sc ? e.style : "none";
+		const k = iconContrast(e.icon, e.fill, cssVar);
+		note.setText(!k ? "" : k.ok ? `Icon on fill: ${k.ratio.toFixed(1)} to 1.${e.autoIcon ? " Black or white is picked for you." : ""}` : `Low contrast, ${k.ratio.toFixed(1)} to 1: the icon is hard to see. Pick a lighter or darker icon colour.`);
+		note.toggleClass("is-warning", !!k && !k.ok);
+	};
+	let timer = 0;
+	const keep = (values: Parameters<typeof savePlaceStyle>[2]) => {
+		draw();
+		window.clearTimeout(timer);
+		timer = window.setTimeout(() => void savePlaceStyle(plugin, place.key, values).then(() => onSaved?.()), 400);
+	};
+	type Part = "color" | "color2" | "iconColor";
+	const pickers: Record<Part, { setValue(v: string): unknown } | undefined> = { color: undefined, color2: undefined, iconColor: undefined };
+	const set = (part: Part, value: string | undefined) => {
+		own[part] = value;
+		pickers[part]?.setValue(asHex(value ?? (part === "color" ? effective().fill : part === "iconColor" ? effective().icon : undefined)));
+		keep({ [part]: value ?? null });
+	};
+	const row = (part: Part, name: string, help: string, auto: string) => {
+		const s = tipped(wrap, name, help);
+		s.addColorPicker((c) => {
+			pickers[part] = c;
+			c.setValue(asHex(own[part], part === "color" ? asHex(effective().fill) : part === "iconColor" ? asHex(effective().icon) : "#888888"));
+			c.onChange((v) => {
+				own[part] = v;
+				keep({ [part]: v });
+			});
+		});
+		s.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip(auto).onClick(() => set(part, undefined)));
+	};
+	row("color", "Primary colour", "The pin and the land's fill. Map modes that paint by group still paint over the land.", "Back to the kind's colour or the automatic one");
+	tipped(wrap, "Secondary style", "How the secondary colour shows: a ring round the pin and the land's edge, stripes, a gradient to the secondary colour, or a glow.")
+		.addDropdown((d) => {
+			for (const [id, label] of SECONDARY_STYLES) d.addOption(id, label);
+			d.setValue(own.style ?? (own.color2 ? "ring" : "none"));
+			d.onChange((v) => {
+				own.style = v as SecondaryStyle;
+				keep({ colorStyle: v as SecondaryStyle });
+			});
+		});
+	row("color2", "Secondary colour", "The ring, stripe, gradient end or glow, as chosen under Secondary style.", "Remove the secondary colour");
+	row("iconColor", "Icon colour", "The icon on the pin. Left automatic, it is black or white, whichever reads better on the fill.", "Automatic icon colour");
+
+	// Palettes: click a swatch to set the colour chosen beside them.
+	let target: Part = "color";
+	const pal = tipped(wrap, "Palette", "Colours from your theme, and two sets that stay apart for people with colour blindness. Click a swatch to use it for the part chosen here.");
+	let swatches: HTMLElement | undefined;
+	const fillPalette = (id: string) => {
+		swatches?.empty();
+		const list = PALETTES.find((p) => p.id === id)?.colours ?? [];
+		for (const c of list) {
+			const hex = asHex(c, "");
+			if (!hex) continue;
+			const b = swatches?.createEl("button", { cls: "uv-swatch", attr: { "aria-label": hex } });
+			b?.style.setProperty("--c", hex);
+			b?.addEventListener("click", () => set(target, hex));
+		}
+	};
+	pal.addDropdown((d) => {
+		for (const p of PALETTES) d.addOption(p.id, p.label);
+		d.onChange(fillPalette);
+	});
+	pal.addDropdown((d) => {
+		d.addOption("color", "Primary").addOption("color2", "Secondary").addOption("iconColor", "Icon");
+		d.onChange((v) => (target = v as Part));
+	});
+	swatches = wrap.createDiv({ cls: "uv-swatches" });
+	fillPalette(PALETTES[0].id);
+
+	if (place.category) {
+		const kind = place.category;
+		new Setting(wrap).setName(`Default for ${kind} places`).setDesc("Every place of this kind wears these colours unless its own note says otherwise.")
+			.addButton((b) => b.setButtonText("Use for this kind").onClick(async () => {
+				const next: PlaceColours = { color: own.color, color2: own.color2, iconColor: own.iconColor, style: own.style };
+				plugin.settings.kindColours = { ...plugin.settings.kindColours, [kind]: next };
+				await plugin.saveSettings();
+				onSaved?.();
+			}))
+			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Clear this kind's default").onClick(async () => {
+				const all = { ...plugin.settings.kindColours };
+				delete all[kind];
+				plugin.settings.kindColours = all;
+				await plugin.saveSettings();
+				onSaved?.();
+			}));
+	}
+	draw();
 }

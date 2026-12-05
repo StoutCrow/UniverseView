@@ -615,3 +615,7 @@ body.uv-map-compass .universeview-map:not(.is-embedded) .universeview-map-canvas
 /* Drop-shadow filters re-draw every shape on every frame of a pan or zoom: they wait until the map stops moving. */
 .leaflet-dragging .universeview-map :is(.uv-realm-edge, .uv-realm-arms, .universeview-territory, .uv-terr-texture):not(#uv-strong):not(#uv-strong):not(#uv-strong),
 .universeview-map .leaflet-zoom-anim :is(.uv-realm-edge, .uv-realm-arms, .universeview-territory, .uv-terr-texture):not(#uv-strong):not(#uv-strong):not(#uv-strong) { filter: none; }
+
+/* A place's second colour on its land (color2:): a ring in its colour, or a wide soft edge. */
+.universeview-territory.uv-terr-2-ring:not(.is-draft):not(#uv-strong) { stroke: var(--terr-color-2); }
+.universeview-territory.uv-terr-2-glow:not(.is-draft):not(#uv-strong) { stroke: var(--terr-color-2); stroke-width: 4px; stroke-opacity: 0.55; }

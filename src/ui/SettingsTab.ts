@@ -5,6 +5,7 @@ import { App, Component, Notice, PluginSettingTab, Setting, debounce, type Setti
 import type UniverseViewPlugin from "../main";
 import { ENTITY_TYPES } from "../types";
 import type { CalendarDef } from "../types";
+import { SECONDARY_STYLES, parseColour, readStyle, toHex, type PlaceColours } from "../index/placecolour";
 import { DEFAULT_FIELD_ALIASES, DEFAULT_SETTINGS, parseMapCategories, parseMappingLines, type TreeClick } from "../settings";
 import { CustomCalendar } from "../dates/calendars";
 import { formatDay } from "../dates/parser";
@@ -970,6 +971,46 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				await writeKinds();
 			}, { blank: () => ({ kind: "", color: "#888888", icon: "", size: "", layer: "" }), addLabel: "Add a kind of place" });
 		}
+		// Colours per kind: every place of a kind wears them unless its note says otherwise. Empty until you add one.
+		type KindColourRow = { kind: string; color: string; color2: string; style: string; icon: string };
+		const hexOr = (c: string | undefined, d: string) => { const rgb = parseColour(c); return rgb ? toHex(rgb) : d; };
+		const iconChoices = (): [string, string][] => [["", "Automatic"], ["#ffffff", "White"], ["#111111", "Black"]];
+		const kindColourRows = Object.entries(s.kindColours ?? {}).map(([kind, c]): KindColourRow => ({ kind, color: hexOr(c.color, "#888888"), color2: hexOr(c.color2, "#444444"), style: c.style ?? "none", icon: c.iconColor ?? "" }));
+		this.rows(containerEl, "Place colours by kind", "One set of colours for every place of a kind (all cities one colour). A place's own note wins over its kind, and a kind wins over the default below. Kinds you don't list keep the colours they have now.", [
+			{ key: "kind", label: "Kind", kind: "text", width: "1.2fr", placeholder: "city" },
+			{ key: "color", label: "Primary", kind: "color", width: "64px" },
+			{ key: "color2", label: "Secondary", kind: "color", width: "76px" },
+			{ key: "style", label: "Secondary style", kind: "select", options: () => SECONDARY_STYLES.map(([id, label]): [string, string] => [id, label]), width: "120px" },
+			{ key: "icon", label: "Icon", kind: "select", options: iconChoices, width: "96px" },
+		], kindColourRows, async (rows) => {
+			const next: Record<string, PlaceColours> = {};
+			for (const r of rows) {
+				const kind = String(r.kind ?? "").trim().toLowerCase();
+				if (!kind) continue;
+				const style = readStyle(r.style) ?? "none";
+				next[kind] = { color: String(r.color), ...(style !== "none" ? { color2: String(r.color2), style } : {}), ...(r.icon ? { iconColor: String(r.icon) } : {}) };
+			}
+			s.kindColours = Object.keys(next).length ? next : undefined;
+			await this.save(false);
+			this.plugin.refreshMaps();
+		}, { blank: (): KindColourRow => ({ kind: "", color: "#888888", color2: "#444444", style: "none", icon: "" }), addLabel: "Add a kind" });
+		new Setting(containerEl)
+			.setName("Default place colour")
+			.setDesc("Every place without a colour of its own or from its kind. Leave it off to keep the automatic colours.")
+			.addColorPicker((c) => {
+				c.setValue(hexOr(s.placeColours?.color, "#888888"));
+				c.onChange(async (v) => {
+					s.placeColours = { ...s.placeColours, color: v };
+					await this.save(false);
+					this.plugin.refreshMaps();
+				});
+			})
+			.addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Back to automatic").onClick(async () => {
+				s.placeColours = undefined;
+				await this.save(false);
+				this.plugin.refreshMaps();
+				this.update();
+			}));
 		new Setting(lastKinds)
 			.setName(tr("settings.name.traits"))
 			.setDesc(tr("settings.desc.what-is-special-about-a"));

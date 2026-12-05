@@ -148,6 +148,12 @@ export interface Entity {
 	category?: string;
 	/** Map pin size ("pin-size: large"). */
 	pinSize?: PinSize;
+	/** Second colour (color2:): the ring, stripe, gradient end or glow. */
+	color2?: string;
+	/** Icon colour on the pin (icon-color:). */
+	iconColor?: string;
+	/** How the second colour is used (color-style:). */
+	colorStyle?: import("./index/placecolour").SecondaryStyle;
 	/** Map layer, 1 (always shown) to 5 (only when zoomed far in): "layer: 3". */
 	layer?: number;
 	/** "population: 12,000". */

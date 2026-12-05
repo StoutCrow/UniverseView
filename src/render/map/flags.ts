@@ -52,18 +52,32 @@ export function drawFlags(mr: MapRenderer) {
 }
 
 /** Fills a land with equal stripes of each colour when it has several cultures or faiths; clears it otherwise. */
-export function stripeFill(mr: MapRenderer, path: HTMLElement | SVGElement, colours: string[]) {
+export function stripeFill(mr: MapRenderer, path: HTMLElement | SVGElement, colours: string[], soft = false) {
 	const svgEl = (path as SVGElement).ownerSVGElement;
 	if (colours.length < 2 || !svgEl) {
 		path.setCssStyles({ fill: "" });
 		return;
 	}
 	ensureTerritoryDefs(svgEl);
-	const key = colours.join("|");
+	const key = (soft ? "soft|" : "") + colours.join("|");
 	let id = mr.stripePatterns.get(key);
 	if (!id || !svgEl.querySelector(`#${id}`)) {
 		id = `uv-multi-${++mr.terrSeq}`;
 		mr.stripePatterns.set(key, id);
+		// A gradient (a place's second colour): a smooth blend across the land instead of stripes.
+		if (soft) {
+			const grad = createSvg("linearGradient");
+			for (const [k, v] of Object.entries({ id, x1: "0", y1: "0", x2: "1", y2: "1" })) grad.setAttribute(k, v);
+			colours.forEach((c, i) => {
+				const stop = createSvg("stop");
+				stop.setAttribute("offset", String(i / Math.max(1, colours.length - 1)));
+				stop.setCssStyles({ stopColor: c });
+				grad.appendChild(stop);
+			});
+			svgEl.querySelector("#uv-terr-defs")?.appendChild(grad);
+			path.setCssStyles({ fill: `url(#${id})` });
+			return;
+		}
 		const n = colours.length;
 		const pattern = createSvg("pattern");
 		for (const [k, v] of Object.entries({ id, patternUnits: "userSpaceOnUse", width: String(10 * n), height: String(10 * n), patternTransform: "rotate(45)" })) pattern.setAttribute(k, v);

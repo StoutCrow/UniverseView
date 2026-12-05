@@ -9,7 +9,7 @@ import { placeCategories } from "../../settings";
 import { styleKeyOf } from "../../index/placekinds";
 import { motionMs } from "../../appearance";
 import { BorderChangeModal } from "../../ui/BorderChangeModal";
-import { bindHover, el, entityColor, glyph, openEntity, resourceUrl, showEntityMenu, warningItem } from "../common";
+import { bindHover, el, entityColor, glyph, openEntity, placeColours, resourceUrl, showEntityMenu, warningItem } from "../common";
 import { shownAs, visibleTiers } from "../tiers";
 import { chainOf, tierLabel } from "../../index/realms";
 import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/territorystyle";
@@ -791,7 +791,18 @@ export function applyTiers(mr: MapRenderer) {
 		}
 		path.style.setProperty("--terr-color", color);
 		// Several cultures or faiths on one land: stripes of each (a war side's hatching in the war mode).
-		mr.stripeFill(path, stripes ?? (mr.options.shadeBy || landMode ? [] : mr.paintColors((tiers && shownAs(a.chain, tiers)) || a.owner)));
+		// A place's own second colour (color2:), only in the default realm mode and where it shows as itself: the map modes still paint over it.
+		const shownOwner = (tiers && shownAs(a.chain, tiers)) || a.owner;
+		const self = !keyed && !landMode && !mr.options.shadeBy && paintMode === "realm" && state === "own" && shownOwner === a.owner ? mr.plugin.index.get(a.owner) : undefined;
+		const two = self?.type === "place" ? placeColours(mr.plugin, self) : undefined;
+		const second = two?.color2 && two.style !== "none" ? two : undefined;
+		for (const c of ["uv-terr-2-ring", "uv-terr-2-glow"]) path.removeClass(c);
+		if (second?.color2 && (second.style === "ring" || second.style === "glow")) {
+			path.addClass(`uv-terr-2-${second.style}`);
+			path.style.setProperty("--terr-color-2", second.color2);
+		}
+		const own = second?.color2 && (second.style === "stripe" || second.style === "gradient") ? [color, second.color2] : undefined;
+		mr.stripeFill(path, stripes ?? own ?? (mr.options.shadeBy || landMode ? [] : mr.paintColors(shownOwner)), second?.style === "gradient");
 		// Its edge and texture are those of the tier it shows as: a county inside a kingdom shown whole wears the kingdom's texture.
 		const asNode = tree?.nodes.get((tiers && shownAs(a.chain, tiers)) || a.owner);
 		const look = styleFor(mr.plugin, tierNumber(asNode?.rank, asNode?.nature));

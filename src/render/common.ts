@@ -2,6 +2,7 @@ import { Keymap, Menu, MenuItem, Notice, Platform, TFile, WorkspaceLeaf, setIcon
 import type UniverseViewPlugin from "../main";
 import type { Entity, EntityType } from "../types";
 import { kindLabel } from "../index/reader";
+import { resolvePlaceColours } from "../index/placecolour";
 
 export const HOVER_SOURCE = "universeview";
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -152,9 +153,33 @@ export function cultureColor(plugin: UniverseViewPlugin, key: string): string {
 	return plugin.index.get(key)?.color ?? hashColor(key);
 }
 
+/** What the current theme gives a CSS variable, for the colour code. */
+export function cssVar(name: string): string | undefined {
+	return getComputedStyle(activeDocument.body).getPropertyValue(name).trim() || undefined;
+}
+
+export const isDarkTheme = (): boolean => activeDocument.body.classList.contains("theme-dark");
+
+/**
+ * The colours a place wears: its note, else its kind (Settings), else the setting-wide default. The one place this
+ * order lives (index/placecolour.ts), so pins, land fills, labels, the Library and the timeline agree.
+ */
+export function placeColours(plugin: UniverseViewPlugin, e: Entity): ReturnType<typeof resolvePlaceColours> {
+	const s = plugin.settings;
+	return resolvePlaceColours({
+		note: { color: e.color, color2: e.color2, iconColor: e.iconColor, style: e.colorStyle },
+		kind: e.category ? s.kindColours?.[e.category] : undefined,
+		setting: s.placeColours,
+	});
+}
+
 /** Color for an entity: explicit color → first culture's color → type color. */
 export function entityColor(plugin: UniverseViewPlugin, e: Entity): string {
 	if (e.color) return e.color;
+	if (e.type === "place") {
+		const own = placeColours(plugin, e).color;
+		if (own) return own;
+	}
 	if (e.type === "culture") return hashColor(e.key);
 	const c = e.cultures[0];
 	if (c) return cultureColor(plugin, c.ref.key);

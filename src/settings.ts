@@ -245,6 +245,10 @@ export interface UniverseViewSettings {
 	/** Extra geography words ("word = scale", 1 continent … 6 spot): notes named only by these are regions. */
 	regionWords?: string;
 	/** The roles and statuses places can have (Capital, Ruined…), each with an icon (a Lucide name or an emoji); the built-in few when unset. */
+	/** Colours per kind of place (Settings, Place colours): used when a note has none. Keyed by kind. */
+	kindColours?: Record<string, import("./index/placecolour").PlaceColours>;
+	/** Colours every place wears when neither its note nor its kind says. */
+	placeColours?: import("./index/placecolour").PlaceColours;
 	placeRoles?: { name: string; icon: string; color?: string }[];
 	placeStatuses?: { name: string; icon: string }[];
 	/** Hover cards on notes and folders in the file explorer. */

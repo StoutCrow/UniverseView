@@ -1,4 +1,5 @@
 import { dataviewApi, templateFolders } from "../internals";
+import { readStyle } from "./placecolour";
 import { App, Events, TFile, debounce, getAllTags } from "obsidian";
 import type { ChronDate, Entity, EntityFilter, EntityType, Ref, Scene, Territory, TimedRef } from "../types";
 import { UniverseViewSettings, FieldName, buildFieldAliases, parseMappingLines } from "../settings";
@@ -488,6 +489,10 @@ export class EntityIndex extends Events {
 		e.category = readCategory(fm, e.tags, type);
 		e.pinSize = readPinSize(fm);
 		e.layer = readLayer(fm);
+		const own = (...keys: string[]) => { const v = keys.map((k) => fm[k]).find((x) => typeof x === "string" && x.trim()); return typeof v === "string" ? v.trim() : undefined; };
+		e.color2 = own("color2", "colour2", "secondary-color", "secondary-colour", "secondary_color");
+		e.iconColor = own("icon-color", "icon-colour", "icon_color");
+		e.colorStyle = readStyle(fm["color-style"] ?? fm["colour-style"] ?? fm.color_style);
 		const pop = fm.population ?? fm.pop ?? fm.inhabitants;
 		const popN = typeof pop === "number" ? pop : typeof pop === "string" ? Number(pop.replace(/[,_\s]/g, "").replace(/^~|^c\.?/i, "")) : NaN;
 		if (Number.isFinite(popN) && popN >= 0) e.population = popN;
