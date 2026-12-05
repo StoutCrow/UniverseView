@@ -1,4 +1,5 @@
 import { relLabel } from "../index/relkinds";
+import { t } from "../i18n";
 import { whyNote } from "../index/deduce";
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
 import { Menu, Notice } from "obsidian";
@@ -107,9 +108,9 @@ export class NetworkRenderer {
 		this.pz = new PanZoom(this.svgEl, this.layer, { requireModifier: embedded, minScale: 0.1, maxScale: 4 });
 		if (embedded) {
 			const box = el("div", { cls: "universeview-embed-controls" }, this.root);
-			iconButton(box, "zoom-in", "Zoom in", () => this.pz.zoomBy(1.3));
-			iconButton(box, "zoom-out", "Zoom out", () => this.pz.zoomBy(1 / 1.3));
-			iconButton(box, "maximize", "Fit", () => this.fit());
+			iconButton(box, "zoom-in", t("toolbar.zoom-in"), () => this.pz.zoomBy(1.3));
+			iconButton(box, "zoom-out", t("toolbar.zoom-out"), () => this.pz.zoomBy(1 / 1.3));
+			iconButton(box, "maximize", t("toolbar.fit"), () => this.fit());
 		}
 		this.refresh();
 		this.resizeObs = new ResizeObserver(() => {

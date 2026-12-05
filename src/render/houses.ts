@@ -1,4 +1,5 @@
 import type UniverseViewPlugin from "../main";
+import { t } from "../i18n";
 import { rowOfKind } from "../index/membership";
 import type { Entity } from "../types";
 import { formatSpan } from "../dates/parser";
@@ -72,9 +73,9 @@ export class HousesRenderer {
 		this.pz = new PanZoom(this.svgEl, this.layer, { requireModifier: embedded, minScale: 0.1, maxScale: 4 });
 		if (embedded) {
 			const box = el("div", { cls: "universeview-embed-controls" }, this.root);
-			iconButton(box, "zoom-in", "Zoom in", () => this.pz.zoomBy(1.25));
-			iconButton(box, "zoom-out", "Zoom out", () => this.pz.zoomBy(1 / 1.25));
-			iconButton(box, "maximize", "Fit", () => this.fit());
+			iconButton(box, "zoom-in", t("toolbar.zoom-in"), () => this.pz.zoomBy(1.25));
+			iconButton(box, "zoom-out", t("toolbar.zoom-out"), () => this.pz.zoomBy(1 / 1.25));
+			iconButton(box, "maximize", t("toolbar.fit"), () => this.fit());
 		}
 		this.refresh();
 	}

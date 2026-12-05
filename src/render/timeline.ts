@@ -1,4 +1,5 @@
 import { Menu, TFile } from "obsidian";
+import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import { buildFieldAliases } from "../settings";
 import type { Entity, EntityFilter } from "../types";
@@ -1510,9 +1511,9 @@ export class TimelineRenderer {
 
 	private addEmbedControls() {
 		const box = el("div", { cls: "universeview-embed-controls" }, this.root);
-		iconButton(box, "zoom-in", "Zoom in", () => this.zoom(1.5));
-		iconButton(box, "zoom-out", "Zoom out", () => this.zoom(1 / 1.5));
-		iconButton(box, "maximize", "Fit all", () => this.fit(true));
+		iconButton(box, "zoom-in", t("toolbar.zoom-in"), () => this.zoom(1.5));
+		iconButton(box, "zoom-out", t("toolbar.zoom-out"), () => this.zoom(1 / 1.5));
+		iconButton(box, "maximize", t("toolbar.fit-all"), () => this.fit(true));
 		el("span", { cls: "universeview-embed-hint", text: "Ctrl + scroll to zoom" }, box);
 	}
 }

@@ -1,4 +1,4 @@
-import { hubText, tIf } from "../i18n";
+import { hubText, t, tIf } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import { pageLabel } from "./SettingsTab";
 import { panelSection, panelTile, toolPanel } from "./toolpanel";
@@ -17,5 +17,5 @@ export function drawToolsPage(host: HTMLElement, plugin: UniverseViewPlugin, sec
 	const page = SETTINGS_FOR[section as keyof typeof TYPE_TOOLS];
 	if (!page) return;
 	const grid = panelSection(panel, "Settings", "rows");
-	panelTile(grid, { icon: "settings", label: `Settings for ${hubText(section, section).toLowerCase()}`, hint: pageLabel(page), run: () => plugin.openSettings(page) });
+	panelTile(grid, { icon: "settings", label: t("settings.for", { name: hubText(section, section) }), hint: pageLabel(page), run: () => plugin.openSettings(page) });
 }

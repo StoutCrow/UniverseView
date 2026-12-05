@@ -1,5 +1,6 @@
 import { el, helpTip, icon } from "./common";
 import { tileSet } from "../ui/tileset";
+import { t } from "../i18n";
 
 /** What each option does, behind a "?" in the panel, for options a view gives no hint of its own. */
 const OPTION_HELP: Record<string, string> = {
@@ -77,8 +78,8 @@ export function openSettingsFrom(from: HTMLElement, tab: string, fallback?: (tab
  * boxes and one-off actions. The panel is built when it opens (so a layout's own options show), stays
  * open while you change several things, and closes on a click elsewhere or Esc.
  */
-export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[], label = "Options", look: { icon?: string; title?: string; count?: string; /** The settings page to link to, for a page outside a view's toolbar. */ settings?: string } = {}): HTMLElement {
-	const btn = el("button", { cls: "universeview-chip uv-options-btn" + (look.count ? " uv-has-count" : ""), title: look.title ?? "Options for this view", attr: { "aria-haspopup": "dialog" } }, parent);
+export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[], label = t("toolbar.options"), look: { icon?: string; title?: string; count?: string; /** The settings page to link to, for a page outside a view's toolbar. */ settings?: string } = {}): HTMLElement {
+	const btn = el("button", { cls: "universeview-chip uv-options-btn" + (look.count ? " uv-has-count" : ""), title: look.title ?? t("toolbar.options-for"), attr: { "aria-haspopup": "dialog" } }, parent);
 	icon(el("span", { cls: "universeview-chip-icon" }, btn), look.icon ?? "sliders-horizontal");
 	el("span", { text: label }, btn);
 	if (look.count) el("span", { cls: "universeview-chip-count", text: look.count }, btn);
@@ -89,7 +90,7 @@ export function optionsButton(parent: HTMLElement, entries: () => OptionEntry[],
 			return;
 		}
 		open?.close();
-		const pop = el("div", { cls: "uv-options universeview-scope", attr: { role: "dialog", "aria-label": "Options" } }, btn.doc.body);
+		const pop = el("div", { cls: "uv-options universeview-scope", attr: { role: "dialog", "aria-label": t("toolbar.options") } }, btn.doc.body);
 		for (const e of entries()) {
 			if (e.type === "heading") {
 				el("div", { cls: "uv-options-heading", text: e.label }, pop);

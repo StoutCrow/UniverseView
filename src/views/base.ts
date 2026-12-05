@@ -12,6 +12,7 @@ import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/
 import { foldArrow } from "../ui/fold";
 import { isFolded, toggleFolded } from "../ui/foldstate";
 import { openSettingsFrom, setOptionsSettingsOpener } from "../render/optionsmenu";
+import { t } from "../i18n";
 import { exportMenu, type ExportExtras } from "../ui/export";
 import { EntityInputSuggest } from "../ui/suggest";
 
@@ -160,7 +161,7 @@ export abstract class UniverseViewBase extends ItemView {
 
 	/** This type's tools, the ones that fit this view first. */
 	private toolsButton(parent: HTMLElement): HTMLElement {
-		const b = el("button", { cls: "universeview-chip uv-tools-btn", attr: { "aria-haspopup": "menu", "aria-label": "Tools", title: "Tools for this tab (T)" } }, parent);
+		const b = el("button", { cls: "universeview-chip uv-tools-btn", attr: { "aria-haspopup": "menu", "aria-label": t("toolbar.tools"), title: t("toolbar.tools-for") } }, parent);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "wrench");
 		el("span", { text: "Tools" }, b);
 		b.addEventListener("click", (evt) => {
@@ -206,7 +207,7 @@ export abstract class UniverseViewBase extends ItemView {
 			const clickable = (slot: Slot) => q(`.uv-slot-${slot} :is(button, .clickable-icon)`);
 			const hit: HTMLElement | null =
 				action === "search" ? q<HTMLInputElement>(".uv-slot-subject input")
-				: action === "fit" ? q(".uv-slot-zoom [aria-label^='Fit']") ?? q(".uv-slot-zoom :is(button, .clickable-icon):last-child")
+				: action === "fit" ? q(`.uv-slot-zoom :is([aria-label='${t("toolbar.fit")}'], [aria-label='${t("toolbar.fit-all")}'])`) ?? q(".uv-slot-zoom :is(button, .clickable-icon):last-child")
 				: action === "tools" ? q(".uv-tools-btn")
 				// The highlighted New button, where the slot also holds others (the tree's Add relatives).
 				: action === "create" ? q(".uv-slot-create .mod-cta-icon") ?? clickable("create")
@@ -287,7 +288,7 @@ export abstract class UniverseViewBase extends ItemView {
 		// A view in no set (the Files panel shares the Library's toolbar) gets no switch.
 		const modes = SETS.find((s) => s.some(([id]) => id === current));
 		if (!modes || !modes.every(([id]) => this.plugin.moduleOn(id))) return;
-		const box = el("div", { cls: "universeview-segmented", attr: { role: "group", "aria-label": "View mode" } }, parent);
+		const box = el("div", { cls: "universeview-segmented", attr: { role: "group", "aria-label": t("toolbar.view-mode") } }, parent);
 		for (const [id, label, ic] of modes) {
 			const b = el("button", { cls: "universeview-segment" + (id === current ? " is-active" : ""), attr: { "aria-pressed": String(id === current) } }, box);
 			icon(el("span", { cls: "universeview-chip-icon" }, b), ic);

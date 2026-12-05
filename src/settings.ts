@@ -431,6 +431,8 @@ export interface UniverseViewSettings {
 	worldSetting?: WorldSetting;
 	/** The one-time "this looks like a futuristic world" suggestion has been shown. */
 	worldSettingAsked?: boolean;
+	/** The language of UniverseView's own words: "" or unset follows Obsidian, else "en", "es", "fr" or "de". */
+	language?: string;
 	/** A realm splits into its duchies (and so on) once it's this many pixels across on screen. */
 	tierSplitPx: number;
 	/** Today's date in each calendar, for worlds without a world note (universal days). */

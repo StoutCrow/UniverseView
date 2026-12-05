@@ -1,4 +1,5 @@
 import type UniverseViewPlugin from "../main";
+import { t } from "../i18n";
 import type { Entity } from "../types";
 import type { Calendar } from "../dates/calendars";
 import { formatSpan } from "../dates/parser";
@@ -105,9 +106,9 @@ export class LineageRenderer {
 		this.undated = el("div", { cls: "uv-lin-undated" }, this.chart);
 		if (embedded) {
 			const box = el("div", { cls: "universeview-embed-controls" }, this.root);
-			iconButton(box, "zoom-in", "Zoom in", () => this.zoomBy(1.3));
-			iconButton(box, "zoom-out", "Zoom out", () => this.zoomBy(1 / 1.3));
-			iconButton(box, "maximize", "Fit", () => this.fit());
+			iconButton(box, "zoom-in", t("toolbar.zoom-in"), () => this.zoomBy(1.3));
+			iconButton(box, "zoom-out", t("toolbar.zoom-out"), () => this.zoomBy(1 / 1.3));
+			iconButton(box, "maximize", t("toolbar.fit"), () => this.fit());
 		}
 		this.bindEvents();
 		this.refresh();

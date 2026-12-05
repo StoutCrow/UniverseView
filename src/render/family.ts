@@ -1,4 +1,5 @@
 import { Menu, Platform } from "obsidian";
+import { t } from "../i18n";
 import { AddRelativesModal, relativeMenu } from "../ui/AddRelatives";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
@@ -138,9 +139,9 @@ export class FamilyTreeRenderer {
 		}
 		if (embedded) {
 			const box = el("div", { cls: "universeview-embed-controls" }, this.root);
-			iconButton(box, "zoom-in", "Zoom in", () => this.pz.zoomBy(1.3));
-			iconButton(box, "zoom-out", "Zoom out", () => this.pz.zoomBy(1 / 1.3));
-			iconButton(box, "maximize", "Fit", () => this.fit());
+			iconButton(box, "zoom-in", t("toolbar.zoom-in"), () => this.pz.zoomBy(1.3));
+			iconButton(box, "zoom-out", t("toolbar.zoom-out"), () => this.pz.zoomBy(1 / 1.3));
+			iconButton(box, "maximize", t("toolbar.fit"), () => this.fit());
 		}
 		this.refresh();
 		this.resizeObs = new ResizeObserver(() => {
