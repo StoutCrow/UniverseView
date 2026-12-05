@@ -2985,5 +2985,21 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(second("plain", { "2": { one: "Fief" } }), "Fief/Settlement", "choices: custom names win");
 	setTierNames(undefined);
 }
+// No source file holds mojibake (UTF-8 read as Windows-1252: "â€", "Ã¢", "Â·").
+{
+	const fs = require("node:fs") as typeof import("node:fs");
+	const path = require("node:path") as typeof import("node:path");
+	const bad = /[ÃÂâ][\u0080-¿ŒœŠšŸŽžƒˆ˜–—‘-„†-•…‰‹›€™]/;
+	const hits: string[] = [];
+	const walk = (dir: string) => {
+		for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
+			const p = path.join(dir, f.name);
+			if (f.isDirectory()) walk(p);
+			else if (bad.test(fs.readFileSync(p, "utf8"))) hits.push(p);
+		}
+	};
+	walk(path.resolve(__dirname, "../../src"));
+	eq(hits, [], "source: no mojibake in src");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

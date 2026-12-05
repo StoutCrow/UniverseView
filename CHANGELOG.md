@@ -21,6 +21,21 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Check data has a "Where things sit" tab** that lists lands whose sources disagree ("answers to A, but its folder says B").
 - **A district now ranks below a city**, level with settlements. The Modern tier-name preset calls tier 5 "Borough"; vaults already using the old Modern names keep them.
 
+### Maps, time and history
+- **A map modes bar** picks what colours the map: realms, titles, houses, cultures, faiths, and two new ones. **Diplomacy** tints every group by how it stands with the one you pick, and **War** tints the groups at war in a colour for each side, both at the story clock's date.
+- **A Time checks tab** in Check data lists what your dates say about each other over time, next to the checks it already had.
+- **Saved moments**: save a day on the story clock under a name ("the coronation") and jump back to it later.
+- **Led by, capital history and Timeline of this land**: an event's inspector has a **Led by** row (`lead:`), and a land's has its capitals over time and a timeline of what changed in it.
+
+### Settings and words
+- **A setting gallery**: the world setting is picked from cards instead of a drop-down.
+- **Plain story** is a world setting with no ranks or territories; the realm options stay hidden and your saved values are kept.
+- **Words of your own**: rename any word of the world setting for this vault (house to clan, say); an empty box keeps the setting's word.
+- **Each setting has its own Realms word and size names** (Companies, Kingdoms; what your world calls each size).
+- **Dim unsure notes** is a switch: rumours, drafts, legends and questionable notes fade on the timeline and the map.
+- **A wording guide** (`docs/superpowers/specs/2026-12-05-wording-guide.md`) says which word to use where, so help, notices and labels agree.
+- Action names that use the Realms word (such as "Open realms and groups") follow the setting at once, without a reload.
+
 ### Faster
 - **The map redraws only what changed.** Each land is kept and rebuilt only when its shape, roughening or tool changes; scrubbing the time slider redraws only on days when something changes; several saved notes give one refresh; the realm ranking is worked out after the map is drawn. On a test vault of 500 lands, opening is about three times faster and a scrub step about three times faster.
 

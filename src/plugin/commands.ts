@@ -98,7 +98,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		for (const v of VIEWS) {
 			plugin.addCommand({
 				id: `open-${v.type.replace("chronicle-", "")}`,
-				name: `Open ${v.name.toLowerCase()}`,
+				get name() { return `Open ${v.name.toLowerCase()}`; },
 				icon: v.icon,
 				...plugin.keys(["Mod", "Alt"], v.key),
 				checkCallback: (checking) => {
@@ -251,7 +251,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			if (v.type === VIEW_OVERVIEW) continue;
 			plugin.addCommand({
 				id: `open-${v.type.replace("chronicle-", "")}-right`,
-				name: `Open ${v.name.toLowerCase()} to the right`,
+				get name() { return `Open ${v.name.toLowerCase()} to the right`; },
 				icon: v.icon,
 				callback: () => void plugin.activateView(v.type, {}, "split"),
 			});

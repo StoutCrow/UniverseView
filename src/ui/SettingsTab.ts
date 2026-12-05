@@ -1215,7 +1215,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		}
 
 		// What each size is called: a megacity for a gigantic place. Only the label changes; the tags written stay standard.
-		new Setting(containerEl).setName("Size names").setDesc("What your world calls each size, shown in the size picker and the rank line. Leave empty for the built-in word. The tags written stay #…_Size_Gigantic and so on.");
+		new Setting(containerEl).setName("Size names").setDesc("What your world calls each size, shown in the size picker and the rank line. Leave empty for the built-in word. The size tags in your notes do not change.");
 		const sizeBox = containerEl.createDiv({ cls: "uv-tier-names" });
 		for (const word of ["Gigantic", "Enormous", "Huge", "Large", "Medium", "Small", "Tiny"]) {
 			new Setting(sizeBox).setName(word).setClass("uv-tier-name-row").addText((x) => {
