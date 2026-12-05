@@ -1,5 +1,6 @@
 import { nameAt } from "../index/renames";
 import { canonOf } from "../index/canon";
+import { perspectivesOf } from "../index/perspectives";
 import { agesOf } from "../index/races";
 import { revealInExplorer } from "../internals";
 import { TFile } from "obsidian";
@@ -104,16 +105,13 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 	// How cultures tell it: a heading "Seen by <name>" (or "As seen by", "Through <name> eyes") is a perspective; each opens at its heading.
 	const file0 = p.app.vault.getAbstractFileByPath(e.path);
 	const heads = file0 instanceof TFile ? p.app.metadataCache.getFileCache(file0)?.headings ?? [] : [];
-	const views = heads.flatMap((h) => {
-		const m = /^(?:as )?seen by\s+(?:the\s+)?(.+)$/i.exec(h.heading.trim()) ?? /^(?:the\s+)?(.+?)\s+(?:view|perspective|account)$/i.exec(h.heading.trim());
-		return m ? [{ who: m[1], heading: h.heading }] : [];
-	});
+	const views = perspectivesOf(e.props, heads.map((h) => h.heading)).map((v) => ({ who: v.name ? `${v.by}: ${v.name}` : v.by, heading: v.heading }));
 	if (views.length) {
 		const row = el("div", { cls: "uv-id-views" }, main);
 		el("span", { cls: "uv-id-views-label", text: "Seen by" }, row);
 		for (const v of views) {
 			const chip = el("a", { cls: "uv-id-view", text: v.who }, row);
-			chip.addEventListener("click", () => void p.app.workspace.openLinkText(`${e.path}#${v.heading}`, "", false));
+			chip.addEventListener("click", () => void p.app.workspace.openLinkText(v.heading ? `${e.path}#${v.heading}` : e.path, "", false));
 		}
 	}
 

@@ -2746,5 +2746,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const ev = (name: string, day: number, importance = 3) => ({ type: "event", key: name, name, start: { start: day }, importance, names: undefined });
 	const lines = diffBetween([ev("Early", 10), ev("Middle", 50), ev("Late", 90, 5)], 100, 20, (k: string) => k);
 	eq(lines.map((l: { text: string }) => l.text), ["Middle", "Late"], "diff: only what lies between, in order, either way round");
+}// Perspectives: headings and rows, merged per group.
+{
+	const { perspectivesOf, groupOfHeading } = require("../src/index/perspectives");
+	eq([groupOfHeading("Seen by the Dwarves"), groupOfHeading("Elven view"), groupOfHeading("Aftermath")], ["Dwarves", "Elven", undefined], "perspectives: heading forms");
+	const ps = perspectivesOf({ perspectives: [{ by: "[[Dwarves]]", name: "The Sundering", canon: "rumor" }] }, ["Seen by Dwarves", "Seen by Elves"]);
+	eq([ps.length, ps[0].name, ps[0].canon, ps[0].heading, ps[1].by], [2, "The Sundering", "rumour", "Seen by Dwarves", "Elves"], "perspectives: rows win, headings fill in");
 }console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
