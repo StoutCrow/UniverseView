@@ -137,8 +137,11 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 /* ---- Guided windows (wizards) ---- */
 .uv-wizard { width: min(520px, 100%); max-width: 100%; }
 .uv-wizard-icon { display: inline-flex; margin-right: 6px; vertical-align: middle; }
-.uv-wizard-dots { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; padding: 0; list-style: none; }
-.uv-wizard-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--background-modifier-border); cursor: pointer; }
+.uv-wizard-dots { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 10px; padding: 0; list-style: none; }
+.uv-wizard-dot { position: relative; width: 10px; height: 10px; min-height: 0; padding: 0; border: 0; border-radius: 50%; box-shadow: none; background: var(--background-modifier-border); cursor: pointer; }
+.uv-wizard-dot::after { content: ""; position: absolute; inset: -9px; }
+.uv-wizard-dot:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 3px; }
+@media (pointer: coarse) { .uv-wizard-dots { gap: 12px 30px; } .uv-wizard-dot { width: 14px; height: 14px; } .uv-wizard-dot::after { inset: -15px; } }
 .uv-wizard-dot.is-done { background: var(--text-faint); }
 .uv-wizard-dot.is-current { background: var(--interactive-accent); }
 .uv-wizard-count { font-size: var(--font-ui-smaller); color: var(--text-muted); }
@@ -151,4 +154,7 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 .uv-wizard-write-body { margin: 4px 0 0; max-height: 9em; overflow: auto; white-space: pre-wrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .uv-wizard-foot { flex-wrap: wrap; gap: 6px; }
 .uv-create-guided { margin-left: auto; }
+.uv-guided-pop { position: fixed; z-index: var(--layer-menu, 65); left: var(--uv-pop-x, 8px); top: var(--uv-pop-y, 8px); display: flex; flex-direction: column; min-width: 220px; padding: 4px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-md); background: var(--background-primary); }
+.uv-guided-pop-item { display: flex; align-items: center; gap: 8px; justify-content: flex-start; min-height: 44px; padding: 0 12px; border: 0; background: transparent; box-shadow: none; color: var(--text-normal); text-align: left; }
+.uv-guided-pop-item:is(:hover, :focus-visible) { background: var(--background-modifier-hover); }
 @media (max-width: 480px) { .uv-wizard-foot button { flex: 1 1 auto; } }

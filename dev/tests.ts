@@ -3069,5 +3069,17 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([pl.fm["located-in"], pl.pin], ["[[Kent]]", true], "wizard: place lies in, and pins");
 	eq(preview("person", { name: "Anne", born: "1501" }, e), { file: "People/Anne.md", lines: ["born: 1501"] }, "wizard: live preview");
 }
+{
+	// Undo of a change that made a note takes the note whole; the step remembers it for Redo.
+	const step: UndoStep = { label: "Change borders", at: 1, notes: [{ path: "Events/War.md", before: { date: undefined } }], created: ["Events/War.md"] };
+	const back = readHistory(writeHistory([step]));
+	eq(back[0].created, ["Events/War.md"], "undo: a note a step made is kept in the history file");
+	const gone: UndoStep = { label: "Change borders", at: 2, notes: [], removed: [{ path: "Events/War.md", text: "---\ndate: 1066\n---\n" }] };
+	eq(readHistory(writeHistory([gone]))[0].removed, gone.removed, "undo: the removed note's text is kept for Redo");
+	eq(readHistory('[{"label":"x","at":1,"notes":[],"created":[3,"A.md"],"removed":[{"path":1}]}]')[0].created, ["A.md"], "undo: bad entries in created and removed are dropped");
+	const moved = [{ label: "m", at: 1, notes: [], created: ["Events/War.md"], removed: [{ path: "Events/Old.md", text: "t" }] }] as UndoStep[];
+	renameInSteps(moved, "Events", "Wars");
+	eq([moved[0].created, moved[0].removed?.[0].path], [["Wars/War.md"], "Events/Old.md".replace("Events", "Wars")], "undo: a renamed folder is followed by created and removed notes");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

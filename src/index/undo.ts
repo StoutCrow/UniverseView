@@ -10,6 +10,10 @@ export interface UndoStep {
 	label: string;
 	at: number;
 	notes: UndoNote[];
+	/** Notes the step made: Undo removes them whole (to the trash), so nothing half-made is left. */
+	created?: string[];
+	/** Notes Undo removed, with their text, so Redo can make them again. */
+	removed?: { path: string; text: string }[];
 }
 
 export const MAX_UNDO = 50;
@@ -96,17 +100,21 @@ export function readHistory(text: string): UndoStep[] {
 			const body = typeof n.body?.before === "string" && typeof n.body.after === "string" ? { before: n.body.before, after: n.body.after } : undefined;
 			return [{ path: n.path, before, ...(body ? { body } : {}) }];
 		});
-		if (notes.length) out.push({ label: s.label, at: s.at, notes });
+		const made = (s as { created?: unknown }).created;
+		const gone = (s as { removed?: unknown }).removed;
+		const created = Array.isArray(made) ? made.filter((p): p is string => typeof p === "string") : [];
+		const removed = Array.isArray(gone) ? (gone as { path?: unknown; text?: unknown }[]).flatMap((r) => (typeof r?.path === "string" && typeof r.text === "string" ? [{ path: r.path, text: r.text }] : [])) : [];
+		if (notes.length || created.length || removed.length) out.push({ label: s.label, at: s.at, notes, ...(created.length ? { created } : {}), ...(removed.length ? { removed } : {}) });
 	}
 	return out.slice(-MAX_UNDO);
 }
 
 /** Keeps steps pointing at notes that were renamed or moved, alone or with their folder. */
 export function renameInSteps(steps: UndoStep[], from: string, to: string) {
+	const move = (p: string) => (p === from ? to : p.startsWith(`${from}/`) ? to + p.slice(from.length) : p);
 	for (const s of steps) {
-		for (const n of s.notes) {
-			if (n.path === from) n.path = to;
-			else if (n.path.startsWith(`${from}/`)) n.path = to + n.path.slice(from.length);
-		}
+		for (const n of s.notes) n.path = move(n.path);
+		if (s.created) s.created = s.created.map(move);
+		for (const r of s.removed ?? []) r.path = move(r.path);
 	}
 }

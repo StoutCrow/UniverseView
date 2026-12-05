@@ -30,6 +30,7 @@ import { HubView, VIEW_HUB } from "../views/HubView";
 import { EntityPickerModal } from "../ui/suggest";
 import { TextPrompt } from "../ui/TextPrompt";
 import { BorderChangeModal } from "../ui/BorderChangeModal";
+import { selectedLand } from "../ui/landpicker";
 import { TidyEmptyModal } from "../ui/TidyEmpty";
 import { ShortcutsModal } from "../ui/ShortcutsModal";
 import { KnowledgeModal, NamesModal } from "../ui/people";
@@ -479,7 +480,9 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			}).open();
 		} });
 		plugin.addCommand({ id: "change-borders", name: "Change borders…", icon: "land-plot", callback: () => {
-			const e = plugin.activeEntity();
+			// A land selected on the map in front comes first, then the open note.
+			const sel = selectedLand(plugin);
+			const e = sel ? plugin.index.get(sel) : plugin.activeEntity();
 			new BorderChangeModal(plugin, { lands: e && (e.type === "place" || e.type === "culture") ? [e.key] : [] }).open();
 		} });
 		plugin.addCommand({ id: "read-as", name: "Read notes as…", icon: "eye", callback: () => {

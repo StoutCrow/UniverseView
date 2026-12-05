@@ -62,7 +62,7 @@ export async function undoGroup(plugin: UniverseViewPlugin, label: string, run: 
 			await run();
 		} finally {
 			plugin.openStep = undefined;
-			if (step.notes.length) remember(plugin.history, step);
+			if (step.notes.length || step.created?.length) remember(plugin.history, step);
 			historyChanged(plugin);
 		}
 	}
@@ -103,7 +103,35 @@ export function redoList(plugin: UniverseViewPlugin): { label: string; at: numbe
 export async function applyStep(plugin: UniverseViewPlugin, step: UndoStep): Promise<{ inverse: UndoStep; missed: string[] }> {
 		const missed: string[] = [];
 		const inverse: UndoStep = { label: step.label, at: Date.now(), notes: [] };
+		// A note the step made goes whole, to the trash (its text is kept, so Redo can make it again).
+		for (const path of step.created ?? []) {
+			const f = plugin.app.vault.getAbstractFileByPath(path);
+			try {
+				if (!(f instanceof TFile)) throw new Error("note not found");
+				const text = await plugin.app.vault.read(f);
+				await plugin.app.fileManager.trashFile(f);
+				(inverse.removed ??= []).push({ path, text });
+			} catch (err) {
+				console.error("UniverseView: couldn't remove", path, err);
+				missed.push(path.split("/").pop() ?? path);
+			}
+		}
+		// Redo of that: the note comes back as it was.
+		for (const r of step.removed ?? []) {
+			try {
+				if (plugin.app.vault.getAbstractFileByPath(r.path)) throw new Error("a note is already there");
+				const dir = r.path.includes("/") ? r.path.slice(0, r.path.lastIndexOf("/")) : "";
+				if (dir && !plugin.app.vault.getAbstractFileByPath(dir)) await plugin.app.vault.createFolder(dir);
+				await plugin.app.vault.create(r.path, r.text);
+				(inverse.created ??= []).push(r.path);
+			} catch (err) {
+				console.error("UniverseView: couldn't make", r.path, err);
+				missed.push(r.path.split("/").pop() ?? r.path);
+			}
+		}
+		const gone = new Set([...(step.created ?? []), ...(step.removed ?? []).map((r) => r.path)]);
 		for (const n of [...step.notes].reverse()) {
+			if (gone.has(n.path)) continue;
 			const f = plugin.app.vault.getAbstractFileByPath(n.path);
 			const back: UndoNote = { path: n.path, before: {} };
 			try {
@@ -143,7 +171,7 @@ export async function undo(plugin: UniverseViewPlugin, quiet = false) {
 			return;
 		}
 		const { inverse, missed } = await applyStep(plugin, step);
-		if (inverse.notes.length) plugin.redoSteps.push(inverse);
+		if (inverse.notes.length || inverse.removed?.length) plugin.redoSteps.push(inverse);
 		if (missed.length) new Notice(`Undid: ${step.label}, except in ${missed.join(", ")}. Those notes couldn't be changed.`);
 		else if (!quiet) clickNotice(`Undid: ${step.label}. Click here to redo it.`, 8000, () => void plugin.redo());
 		historyChanged(plugin, true);
@@ -157,7 +185,7 @@ export async function redo(plugin: UniverseViewPlugin, quiet = false) {
 			return;
 		}
 		const { inverse, missed } = await applyStep(plugin, step);
-		if (inverse.notes.length) remember(plugin.history, inverse);
+		if (inverse.notes.length || inverse.created?.length) remember(plugin.history, inverse);
 		if (missed.length) new Notice(`Redid: ${step.label}, except in ${missed.join(", ")}. Those notes couldn't be changed.`);
 		else if (!quiet) new Notice(`Redid: ${step.label}`);
 		historyChanged(plugin, true);

@@ -5,6 +5,7 @@ import { settingWords } from "../index/worldsetting";
 import { REASON_KINDS, beforeAfter, changeRows, changeTitle, checkChange, eventProps, type ReasonKind } from "../index/borderchange";
 import { EntityInputSuggest } from "./suggest";
 import { el, icon } from "../render/common";
+import { pickLandsOnMap } from "./landpicker";
 
 export interface BorderChangeOpts {
 	/** Keys of the lands to start with. */
@@ -13,6 +14,10 @@ export interface BorderChangeOpts {
 	to?: string;
 	/** Edit one dated change: the event and the land in it. */
 	edit?: { event: string; land: string };
+	/** What was typed so far, when the window is opened again after picking lands on the map. */
+	draft?: { to: string; independent: boolean; dateText: string; reason: ReasonKind; title: string };
+	/** An event to start from (its date, kind and name), for a new change that goes in the same event. */
+	event?: string;
 }
 
 /**
@@ -35,7 +40,7 @@ export class BorderChangeModal extends Modal {
 		super(plugin.app);
 		const idx = plugin.index;
 		const cal = plugin.calendars.get();
-		const ev = opts.edit ? idx.get(opts.edit.event) : undefined;
+		const ev = idx.get(opts.edit?.event ?? opts.event ?? "");
 		const keys = opts.edit ? [opts.edit.land] : opts.lands ?? [];
 		for (const k of keys) {
 			const e = idx.get(k);
@@ -51,6 +56,7 @@ export class BorderChangeModal extends Modal {
 		if (ev) this.title = ev.name;
 		const kind = ev?.category?.toLowerCase();
 		if (kind && (REASON_KINDS as readonly string[]).includes(kind)) this.reason = kind as ReasonKind;
+		if (opts.draft) ({ to: this.to, independent: this.independent, dateText: this.dateText, reason: this.reason, title: this.title } = opts.draft);
 	}
 
 	private get day(): number | undefined {
@@ -85,6 +91,8 @@ export class BorderChangeModal extends Modal {
 		lands.createSpan({ cls: "uv-tie-label", text: "Lands" });
 		this.landsEl = lands.createDiv({ cls: "uv-border-chips" });
 		if (!this.opts.edit) {
+			const pick = lands.createEl("button", { cls: "uv-border-pick", text: "Pick on map", attr: { "aria-label": "Choose lands by clicking them on the map" } });
+			pick.addEventListener("click", () => this.pickOnMap());
 			const add = lands.createEl("input", { attr: { type: "text", placeholder: "Add a land (type to search)" } });
 			new EntityInputSuggest(this.app, add, this.plugin, ["place", "culture"], (e) => {
 				if (!this.lands.some((l) => l.key === e.key)) this.lands.push({ key: e.key, name: e.name });
@@ -122,9 +130,21 @@ export class BorderChangeModal extends Modal {
 		this.errorEl = box.createDiv({ cls: "uv-quickadd-warn" });
 		const buttons = box.createDiv({ cls: "modal-button-container" });
 		this.saveBtn = buttons.createEl("button", { cls: "mod-cta", text: "Save" });
-		this.saveBtn.addEventListener("click", () => void this.save());
+		this.saveBtn.addEventListener("click", () => void this.save().catch((err: Error) => new Notice(`Couldn't change the borders: ${err.message}`)));
 		buttons.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
 		this.paint();
+	}
+
+	/** Hides this window, lets the person click lands on the open map, then opens it again with them chosen. */
+	private pickOnMap() {
+		const draft = { to: this.to, independent: this.independent, dateText: this.dateText, reason: this.reason, title: this.title };
+		const back = (keys: string[]) => new BorderChangeModal(this.plugin, { ...this.opts, lands: keys, draft }).open();
+		const before = this.lands.map((l) => l.key);
+		this.close();
+		if (!pickLandsOnMap(this.plugin, before, (keys) => back(keys ?? before))) {
+			new Notice("Open a map first, then pick lands on it.");
+			back(before);
+		}
 	}
 
 	private paint() {
@@ -166,15 +186,27 @@ export class BorderChangeModal extends Modal {
 			} else {
 				const name = (this.title || changeTitle(rows, to, reason)).replace(/[\\/:*?"<>|#^[\]]/g, "-");
 				file = await p.createEntityNote(name, p.settings.newNoteFolders.event ?? "", {}, "event", false, true);
+				// Undo removes this note whole.
+				if (p.openStep) (p.openStep.created ??= []).push(file.path);
 			}
 			if (!file) return;
-			await p.editFrontmatter(file, (fm) => {
-				const props = eventProps({ dateText, reason: this.reason, rows, existing: fm });
-				fm.transfers = props.transfers;
-				// An existing event keeps its own date and kind, unless this is its only row and it is being edited.
-				if (!fm.date || (this.opts.edit && (target?.transfers?.length ?? 0) <= 1)) fm.date = props.date;
-				if (props.kind && (!fm.kind || this.opts.edit)) fm.kind = props.kind;
-			}, "Change borders");
+			const made = file;
+			try {
+				await p.editFrontmatter(file, (fm) => {
+					const props = eventProps({ dateText, reason: this.reason, rows, existing: fm });
+					fm.transfers = props.transfers;
+					// An existing event keeps its own date and kind, unless this is its only row and it is being edited.
+					if (!fm.date || (this.opts.edit && (target?.transfers?.length ?? 0) <= 1)) fm.date = props.date;
+					if (props.kind && (!fm.kind || this.opts.edit)) fm.kind = props.kind;
+				}, "Change borders");
+			} catch (err) {
+				// Nothing half-made: a note made for this change goes again.
+				if (p.openStep?.created?.includes(made.path)) {
+					p.openStep.created = p.openStep.created.filter((c) => c !== made.path);
+					await p.app.fileManager.trashFile(made);
+				}
+				throw err;
+			}
 		});
 		new Notice("Borders changed. Undo is in the history.");
 	}

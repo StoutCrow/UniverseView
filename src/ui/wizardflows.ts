@@ -1,10 +1,9 @@
-import { Menu } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { formatDate, formatDay, parseDate } from "../dates/parser";
 import { guidedEventKinds, guidedPlaceKinds } from "../index/worldsetting";
 import { build, hasRealms, preview, problem, startAnswers, stepsFor, type Answers, type WizardEnv, type WizardId } from "../index/wizards";
 import { GROUP_KINDS } from "../render/houses";
-import { TYPE_ICONS } from "../render/common";
+import { TYPE_ICONS, el, icon } from "../render/common";
 import type { EntityType } from "../types";
 import { Wizard, type WizardDef } from "./Wizard";
 
@@ -71,7 +70,50 @@ export function openWizard(plugin: UniverseViewPlugin, id: WizardId, scope?: str
 
 /** A menu of the four guided windows (for the New note window and Home). */
 export function wizardMenu(plugin: UniverseViewPlugin, evt: MouseEvent, scope?: string) {
-	const menu = new Menu();
-	for (const [id, name, ic] of wizardList()) menu.addItem((i) => i.setTitle(`${name}…`).setIcon(ic).onClick(() => openWizard(plugin, id, scope)));
-	menu.showAtMouseEvent(evt);
+	// Plain buttons in a popover under the button that was pressed: it works the same by mouse, touch and keyboard.
+	const target = evt.currentTarget as HTMLElement | null;
+	const anchor = target?.instanceOf(HTMLElement) ? target : undefined;
+	const doc = anchor?.doc ?? activeDocument;
+	doc.querySelector(".uv-guided-pop")?.remove();
+	const pop = el("div", { cls: "uv-guided-pop", attr: { role: "group", "aria-label": "Guided windows" } }, doc.body);
+	const buttons = wizardList().map(([id, name, ic]) => {
+		const b = el("button", { cls: "uv-guided-pop-item" }, pop);
+		icon(el("span", {}, b), ic);
+		el("span", { text: `${name}…` }, b);
+		b.addEventListener("click", () => {
+			close();
+			openWizard(plugin, id, scope);
+		});
+		return b;
+	});
+	const r = anchor?.isConnected ? anchor.getBoundingClientRect() : undefined;
+	const win = doc.defaultView ?? window;
+	pop.style.setProperty("--uv-pop-x", `${Math.max(8, Math.min(r?.left ?? evt.clientX, win.innerWidth - 260))}px`);
+	pop.style.setProperty("--uv-pop-y", `${Math.min((r?.bottom ?? evt.clientY) + 4, win.innerHeight - 8 - buttons.length * 44)}px`);
+	const away = (e: Event) => {
+		if (!pop.contains(e.target as Node)) close();
+	};
+	const key = (e: KeyboardEvent) => {
+		if (e.key === "Escape") {
+			e.preventDefault();
+			close();
+			anchor?.focus();
+		} else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+			e.preventDefault();
+			const at = buttons.indexOf(doc.activeElement as HTMLButtonElement);
+			buttons[(at + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length].focus();
+		}
+	};
+	function close() {
+		doc.removeEventListener("pointerdown", away, true);
+		doc.removeEventListener("keydown", key, true);
+		pop.remove();
+	}
+	// Added after this click has finished, so the same click doesn't close it again.
+	win.setTimeout(() => {
+		if (!pop.isConnected) return;
+		doc.addEventListener("pointerdown", away, true);
+		doc.addEventListener("keydown", key, true);
+		buttons[0]?.focus();
+	}, 0);
 }

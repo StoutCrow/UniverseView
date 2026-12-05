@@ -102,6 +102,11 @@ export class MapView extends UniverseViewBase {
 		this.onOpenExtra();
 	}
 
+	/** The map drawing, for tools that work on it from outside (picking lands). */
+	get mapRenderer(): MapRenderer | undefined {
+		return this.renderer;
+	}
+
 	/** Plays a war through on the map, from its first day to its last. */
 	playWar(key: string) {
 		const e = this.plugin.index.get(key);

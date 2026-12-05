@@ -11,6 +11,11 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### Guided windows
 - **New person, event, place and group (guided).** One question at a time, with Back and Next, progress dots and a live box showing what will be written. Enter moves on, Esc cancels. Skipped when they do not apply: Plain story has no realms or lands changing hands. An event starts at the story clock's date and can write 	ransfers:. Found in the command list, the New note window (Guided) and Home.
 
+### Change borders and events
+- **Pick on map.** Change borders has a Pick on map button: the window steps aside, you click lands on the open map (a bar shows how many are chosen, a second click takes one out), and Done brings the window back with them chosen. A land selected on the map has a Change borders button in its panel, and the Change borders action starts with it chosen.
+- **Undo of a change that made a new event removes the note whole** (it goes to the trash), and Redo makes it again. A save that fails halfway leaves no half-made note.
+- **An event's inspector has a What happened card:** date, kind, who took part, where, the lands moved (from to) and a Change borders button for that event.
+- **The guided windows' progress dots are buttons** with labels, and Left and Right walk the steps. The Guided menu on Home is a plain popover that works by touch.
 ### Relations over time
 - **A group's inspector has a "Relations at <date>" card.** For each other group it says how they stand on the story clock's date (allied, at war, rivals, at peace), worked out from `allies:`, `enemies:` and `rivals:` rows and from the `sides:` of wars, with a short timeline of when it changed and a link to the war it came from. A war that ended with nothing after it reads as peace. The words come from the world setting.
 - **A tie's `label` is an opinion.** "wary of" or "owes a debt to" shows beside the standing, as plain text. There are no numbers or scores.

@@ -8,6 +8,7 @@ import type { Entity, Territory } from "../../types";
 import { placeCategories } from "../../settings";
 import { styleKeyOf } from "../../index/placekinds";
 import { motionMs } from "../../appearance";
+import { BorderChangeModal } from "../../ui/BorderChangeModal";
 import { bindHover, el, entityColor, glyph, openEntity, resourceUrl, showEntityMenu, warningItem } from "../common";
 import { shownAs, visibleTiers } from "../tiers";
 import { chainOf, tierLabel } from "../../index/realms";
@@ -143,6 +144,7 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 		L.DomEvent.stop(evt);
 		const { e, n, chain } = ctx;
 		const key = shown();
+		if (mr.landPick) return mr.landPick(key);
 		const mod = evt.originalEvent.ctrlKey || evt.originalEvent.metaKey;
 		const tiersNow = mr.tiers;
 		// A split realm's border: show that realm whole again.
@@ -689,6 +691,8 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	// Its borders on this map, in the territory editor.
 	const first = mr.areasHere(e)[0];
 	if (first) act("pencil-ruler", "Edit borders", () => mr.openTerritoryEditor(e, first.n));
+	// A land (or a group's land) changing hands: the Change borders window, with this one chosen.
+	if (e.type === "place" || e.type === "culture") act("land-plot", "Change borders", () => new BorderChangeModal(mr.plugin, { lands: [e.key] }).open());
 	act("panel-right", "Inspect", () => void mr.plugin.inspect(e.key, "edit"));
 	act("file-text", "Open note", () => openEntity(mr.plugin, e.key));
 }

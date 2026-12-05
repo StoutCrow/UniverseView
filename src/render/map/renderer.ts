@@ -1066,6 +1066,8 @@ export class MapRenderer {
 
 	/** The land picked in the palette: Paint with none picked opens the palette instead. */
 	pickedLand?: string;
+	/** Set while "Pick on map" (Change borders) is on: a click on a land hands its key here instead of selecting it. */
+	landPick?: (key: string) => void;
 	/** Opens the palette's New land form (set while the palette is open). */
 	/** @internal */ painterForm?: () => void;
 	/** Runs once when the paint tool started from the palette ends: the next land is ready. */

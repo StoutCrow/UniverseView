@@ -19,7 +19,8 @@ import { ROW_FORMATS } from "../index/periods";
 import { dropTransfer, landChanges } from "../index/borderchange";
 import { BorderChangeModal } from "../ui/BorderChangeModal";
 import { nameRows, writeNames } from "../index/renames";
-import { formatDay } from "../dates/parser";
+import { formatDay, formatSpan } from "../dates/parser";
+import { kindLabel } from "../index/reader";
 import { ConfirmPrompt } from "../ui/TextPrompt";
 
 /** What each tab is for, in its tooltip. */
@@ -569,6 +570,45 @@ export class InspectorView extends ItemView {
 		draw();
 	}
 
+	/** An event at a glance: when, what kind, who took part, where, and which lands moved (from → to), with a way to move more. */
+	private renderHappened(body: HTMLElement, e: Entity) {
+		const p = this.plugin;
+		const s = el("section", { cls: "universeview-insp-section" }, body);
+		const h = el("div", { cls: "universeview-insp-section-head" }, s);
+		icon(el("span", {}, h), "calendar-check");
+		el("span", { text: "What happened" }, h);
+		helpTip(h, "The event's date, kind, who took part, where it was and the lands it moved, read from its properties. Change borders writes a new move into this event, with a date and a reason.");
+		const dl = el("dl", { cls: "uv-happened" }, s);
+		const row = (label: string, fill: (dd: HTMLElement) => void) => {
+			el("dt", { text: label }, dl);
+			fill(el("dd", {}, dl));
+		};
+		const chips = (dd: HTMLElement, refs: { key: string; name: string; resolved?: boolean }[]) => {
+			const box = el("div", { cls: "universeview-ep universeview-ep-people" }, dd);
+			for (const r of refs) noteChip(p, box, r, { pick: (k) => this.show(k), host: this.contentEl });
+		};
+		const cal = p.calendars.get(e.calendar);
+		if (e.start) row("Date", (dd) => dd.setText(formatSpan(e.start, e.end, cal)));
+		if (e.category) row("Kind", (dd) => dd.setText(kindLabel(e.category)));
+		if (e.participants.length) row("Who took part", (dd) => chips(dd, e.participants));
+		if (e.places.length) row("Where", (dd) => chips(dd, e.places));
+		const moves = e.transfers ?? [];
+		if (moves.length) {
+			row("Lands moved", (dd) => {
+				const list = el("ul", { cls: "uv-happened-moves" }, dd);
+				for (const t of moves) el("li", { text: `${t.land.name}: ${t.from?.name ?? "no one"} → ${t.to?.name ?? "independent"}` }, list);
+			});
+		}
+		if (!dl.childElementCount) {
+			dl.remove();
+			el("div", { cls: "universeview-dash-muted", text: "Nothing is recorded about this event yet." }, s);
+		}
+		const act = el("button", { cls: "uv-names-add uv-happened-act" }, s);
+		icon(el("span", {}, act), "land-plot");
+		el("span", { text: "Change borders…" }, act);
+		act.addEventListener("click", () => new BorderChangeModal(p, { event: e.key }).open());
+	}
+
 	/** Who held a land over time: its dated changes of hands (from events' `transfers:`), each editable, and a way to add one. */
 	private renderBorders(body: HTMLElement, e: Entity) {
 		const p = this.plugin;
@@ -671,6 +711,7 @@ export class InspectorView extends ItemView {
 		// Who held this title when: the map's "held by" follows the time slider, the timeline shows each reign.
 		if (node && node.nature !== "region") this.renderRows(body, e, { title: "Holders over time", icon: "crown", field: "holders", add: "Add a holder", help: "Each person who held this title, with when. The map's held-by, the realm tree and the legend follow the time slider; the timeline shows each one's time holding it, and the lineage marks each change. Written as `holders:`; leave a date empty for open-ended.", cols: [{ key: "holder", ph: "Who", link: ["person"] }, { key: "from", ph: "From" }, { key: "to", ph: "To" }] });
 		// Wars and treaties: lands changing hands on this event's date.
+		if (e.type === "event") this.renderHappened(body, e);
 		if (e.type === "event") this.renderWar(body, e);
 		if (e.type === "event") this.renderRows(body, e, { title: "Lands changing hands", icon: "swords", field: "transfers", add: "Add a land", help: "Lands this event moved from one realm to another (a war, a treaty, a marriage). From the event's date the land answers to the new realm, and before it to the old one: the map, realm tree and colours follow the time slider. Leave To empty for a land that became independent. Written as `transfers:`.", cols: [{ key: "land", ph: "Land", link: ["place", "culture"] }, { key: "from", ph: "From realm", link: ["place", "culture"] }, { key: "to", ph: "To realm", link: ["place", "culture"] }] });
 		if (e.type === "event") this.renderRows(body, e, { title: "Lands occupied", icon: "flag", field: "occupied", add: "Add a land", help: "Lands held for a while by someone else: the land keeps its owner, with the occupier's stripes over it on the map at those dates. Leave the dates empty for as long as this event lasts. To show part of a land, paint it with Occupied in the map's territory panel. Written as `occupied:`, one line each.", cols: [{ key: "land", ph: "Land", link: ["place", "culture"] }, { key: "by", ph: "Held by", link: ["culture", "person"] }, { key: "from", ph: "From" }, { key: "to", ph: "To" }] });

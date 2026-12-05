@@ -132,9 +132,18 @@ export class Wizard extends Modal {
 		this.list = undefined;
 		this.dots.empty();
 		steps.forEach((s, i) => {
-			const d = el("li", { cls: `uv-wizard-dot${i === this.at ? " is-current" : ""}${i < this.at ? " is-done" : ""}`, attr: { "aria-label": `${s.title}${i === this.at ? ", this step" : ""}`, title: s.title } }, this.dots);
+			const item = el("li", {}, this.dots);
+			const d = el("button", { cls: `uv-wizard-dot${i === this.at ? " is-current" : ""}${i < this.at ? " is-done" : ""}`, attr: { type: "button", "aria-label": `Step ${i + 1} of ${steps.length}: ${s.title}${i === this.at ? ", this step" : ""}`, title: s.title } }, item);
 			if (i === this.at) d.setAttr("aria-current", "step");
 			d.addEventListener("click", () => this.go(i));
+			// Left and Right walk the steps; the focus stays on the dots so the keys keep working.
+			d.addEventListener("keydown", (evt) => {
+				const to = evt.key === "ArrowLeft" ? i - 1 : evt.key === "ArrowRight" ? i + 1 : undefined;
+				if (to === undefined || to < 0 || to >= steps.length) return;
+				evt.preventDefault();
+				this.go(to);
+				window.setTimeout(() => this.dots.querySelector<HTMLElement>(".is-current")?.focus(), 30);
+			});
 		});
 		this.body.empty();
 		this.note.empty();

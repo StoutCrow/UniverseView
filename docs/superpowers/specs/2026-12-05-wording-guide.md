@@ -25,7 +25,7 @@ Follow this when adding or changing anything a person reads: labels, menus, noti
 - **Punctuation**: setting descriptions and notices are sentences and end with a full stop; tooltips and menu items do not. No colon after a verb in a menu item ("Play event to event", not "Play: event to event").
 - **Dates** always go through the vault's calendar (`formatDate`, `formatDay`, `formatSpan`, `parseDate`). Real-world times (when a note was edited) use the device's locale and are the only exception.
 - **Cards** in the inspector: heading is a short noun phrase or question, sentence case, an icon from the lists below, a help tip (`helpTip`) for anything longer than a line, never an always-visible paragraph. Counts in brackets only on lists. Empty state: one muted line (`universeview-dash-muted`) saying what is missing, "No groups have told this note yet."
-- **Icons**: one icon per concept. clock = story clock, handshake = Diplomacy, waypoints = Relationships, eye = Seen by, crown = Led by, scroll-text = Story, git-compare = What changed, landmark = Capital history, milestone = Timeline of this land, map-pin = Where they were.
+- **Icons**: one icon per concept. clock = story clock, handshake = Diplomacy, waypoints = Relationships, eye = Seen by, crown = Led by, scroll-text = Story, git-compare = What changed, landmark = Capital history, milestone = Timeline of this land, map-pin = Where they were, calendar-check = What happened (an event's card), land-plot = Change borders.
 - **Controls**: one home each. The story clock chip sits in the toolbar's time slot; Undo history sits in the history slot; nothing is repeated in the options menu. Run `node dev/lint-css.mjs` after CSS changes.
 - **World words**: any user-visible "realm", "house", "liege", "vassal", "county" must come from the setting pack (`settingWords`, `realmWord()`, `GROUP_KINDS`). `node dev/word-sweep.mjs` baseline may only go down. Module-level constants are read once at load, so build such text inside a function.
 
@@ -38,4 +38,4 @@ Follow this when adding or changing anything a person reads: labels, menus, noti
 - Map key: "Standing" is "Diplomacy"; legend help and the Realms mode name read the world setting's word.
 - Words of your own: "Leave a box empty to keep the setting's word."
 - A story block preset "Perspectives…" reads "Seen by: each side tells it".
-
+- An event's inspector card is "What happened" (Date, Kind, Who took part, Where, Lands moved), with a "Change borders…" button; the window's map picker is "Pick on map" with "N chosen", Done and Cancel.
