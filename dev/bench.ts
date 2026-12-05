@@ -143,7 +143,24 @@ export function installBench(plugin: any, app: any, leaf: any) {
 			await frames(10);
 		}
 
-		// e. paint: needs real pointer events, so it is not run here.
+		// e. reshape: one corner of one land moved and saved (the end of a Reshape drag), then put back.
+		const land = idx.all().find((e: any) => e.territories?.some((t: any) => t.map === "world" && t.points.length >= 4));
+		if (land) {
+			const n = land.territories.filter((t: any) => t.map === "world" || t.map === "*").findIndex((t: any) => t.map === "world" && t.points.length >= 4);
+			const old = land.territories.filter((t: any) => t.map === "world" || t.map === "*")[n].points.map((p: number[]) => [...p]);
+			const moved = old.map((p: number[]) => [...p]);
+			moved[1] = [moved[1][0] + 0.05, moved[1][1] + 0.05];
+			timingReset();
+			t = now();
+			const before = count("map.draw");
+			await plugin.saveTerritory(land.key, "world", n, moved, [], true);
+			const ok = await drawn(before);
+			finish("reshape", { ms: round(now() - t), redrew: ok, draws: count("map.draw") });
+			await plugin.saveTerritory(land.key, "world", n, old, [], true);
+			await drawn(count("map.draw"));
+		}
+
+		// f. paint: needs real pointer events, so it is not run here.
 		result.paint = { skipped: "needs real pointer events: measure by hand" };
 
 		console.table(result);

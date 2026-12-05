@@ -52,7 +52,8 @@ import { everyoneLayout, generationName } from "../src/index/kinlayout";
 import { categoryColor, categoryOf } from "../src/render/categories";
 import { absorbGaps, brushShape, cutFrom, mergeInto, pocketsBetween, tidyRing, touchesItself, untangle } from "../src/index/merge";
 import { alongRing, traceMask } from "../src/render/follow";
-import { ROUGHNESS, cornerDistance, holdRadius, roughenRing } from "../src/index/rough";
+import { ROUGHNESS, cornerDistance, holdRadius, roughenLine, roughenRing } from "../src/index/rough";
+import { arcsBetween, buildArcs, editArcs, linesByClass, neighbours, ringOf, type Arc } from "../src/index/arcs";
 import { dropSpikes, simplifyShared } from "../src/index/simplify";
 import { ribbon, smoothLine } from "../src/index/ribbon";
 import { landFill } from "../src/render/landfill";
@@ -1157,6 +1158,64 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const coast: [number, number][] = [[0, 0], [4, 1], [8, 0], [8, 4], [4, 5], [0, 4]];
 	eq(roughenRing(coast, ROUGHNESS.strong, 10), coast, "roughen: short, already-detailed edges are left alone");
 	eq(roughenRing(a, 0, 10), a, "roughen: off draws the border as stored");
+}
+// ---- Shared arcs (spec 5.2 §4.5): a border two lands share is one arc, drawn alike from both sides ----
+{
+	type R = [number, number][];
+	const sq = (x: number, y: number, w: number, h: number): R => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+	const key = (p: [number, number]) => `${p[0]},${p[1]}`;
+	// The same ring up to where it starts and which way round it runs.
+	const sameRing = (x: R, y: R) => {
+		if (x.length !== y.length) return false;
+		const ys = y.map(key).join(";");
+		const fits = (r: R) => r.some((_, i) => [...r.slice(i), ...r.slice(0, i)].map(key).join(";") === ys);
+		return fits(x) || fits([...x].reverse());
+	};
+	// Two squares sharing an edge: three arcs (the shared one used both ways), both rings come back.
+	const A = sq(0, 0, 10, 10);
+	const B = sq(10, 0, 10, 10);
+	const t2 = buildArcs([{ id: "A", ring: A }, { id: "B", ring: B }]);
+	const shared = arcsBetween(t2, "A", "B");
+	eq([t2.arcs.length, shared.length, shared[0]?.points.map(key).sort(), shared[0]?.uses.map((u) => u.reversed).sort()], [3, 1, ["10,0", "10,10"], [false, true]], "arcs: two squares share one arc, used both ways");
+	eq([sameRing(ringOf(t2, "A"), A), sameRing(ringOf(t2, "B"), B), [...neighbours(t2, "A")]], [true, true, ["B"]], "arcs: with nothing changed each ring comes back as stored");
+	// Opposite windings and a repeated point make no difference.
+	const t2b = buildArcs([{ id: "A", ring: [...A].reverse() }, { id: "B", ring: [B[0], B[0], B[1], B[2], B[3]] }]);
+	eq([t2b.arcs.length, arcsBetween(t2b, "A", "B").length, ringOf(t2b, "B").length], [3, 1, 4], "arcs: windings and repeated points don't matter");
+	// A T-junction: C's corner (10,5) sits in the middle of D's edge; D's edge is cut there, so the run they share is one arc.
+	const C: R = [[0, 0], [10, 0], [10, 5], [0, 5]];
+	const D: R = [[10, -5], [20, -5], [20, 15], [10, 15]];
+	const tT = buildArcs([{ id: "C", ring: C }, { id: "D", ring: D }]);
+	eq([arcsBetween(tT, "C", "D").length, arcsBetween(tT, "C", "D")[0]?.points.length, ringOf(tT, "D").length], [1, 2, 6], "arcs: a corner on a neighbour's edge cuts that edge, and the run they share is one arc");
+	// Three lands: E and F side by side under G, whose top edge runs straight through the corner E and F meet at.
+	const E = sq(0, 0, 10, 10);
+	const F = sq(10, 0, 10, 10);
+	const G: R = [[0, 10], [20, 10], [20, 20], [0, 20]];
+	const t3 = buildArcs([{ id: "E", ring: E }, { id: "F", ring: F }, { id: "G", ring: G }]);
+	eq([arcsBetween(t3, "E", "G").length, arcsBetween(t3, "F", "G").length, arcsBetween(t3, "E", "F").length], [1, 1, 1], "arcs: a three-way meeting point ends every arc there");
+	// Roughened, each arc's ends stay put, so the three lands still meet at one point and share their lines exactly.
+	const rough = (a: Arc) => roughenLine(a.points, ROUGHNESS.strong, 0.5, a.closed);
+	const rE = ringOf(t3, "E", rough);
+	const rF = ringOf(t3, "F", rough);
+	const rG = ringOf(t3, "G", rough);
+	const inAll = (p: [number, number]) => [rE, rF, rG].every((r) => r.some((q) => key(q) === key(p)));
+	const sharedEG = rE.filter((p) => rG.some((q) => key(q) === key(p)));
+	eq([rE.length > 4, inAll([10, 10]), sharedEG.length > 4, sharedEG.some((p) => p[1] !== 10)], [true, true, true, true], "arcs: roughened, the meeting point holds and a shared border wobbles point for point alike");
+	// A barony in its county's corner: they share two edges running the same way.
+	const county = sq(0, 0, 20, 20);
+	const barony = sq(0, 0, 5, 5);
+	const tN = buildArcs([{ id: "county", ring: county }, { id: "barony", ring: barony }]);
+	const nest = arcsBetween(tN, "county", "barony");
+	eq([nest.length, nest[0]?.uses.length, nest[0]?.uses[0].reversed === nest[0]?.uses[1].reversed], [1, 2, true],"arcs: a land nested in a corner shares its arc the same way round");
+	// A lone ring is one closed arc.
+	const tL = buildArcs([{ id: "island", ring: sq(50, 50, 4, 4) }]);
+	eq([tL.arcs.length, tL.arcs[0].closed, sameRing(ringOf(tL, "island"), sq(50, 50, 4, 4))], [1, true, true], "arcs: an island is one closed arc");
+	// Editing the shared arc moves both lands (what painting builds on).
+	const edit = editArcs(t2, new Map([[shared[0].id, [shared[0].points[0], [12, 5], shared[0].points[1]] as R]]));
+	eq([...edit.keys()].sort(), ["A", "B"], "arcs: moving a shared border changes both lands");
+	eq([edit.get("A")!.some((p) => key(p) === "12,5"), edit.get("B")!.some((p) => key(p) === "12,5")], [true, true], "arcs: both lands take the moved border");
+	// Lines by class: the outline of A and B together (arcs with one user) joins into one closed line.
+	const outline = linesByClass(t2, (a) => (a.uses.length === 1 ? "edge" : undefined)).get("edge") ?? [];
+	eq([outline.length, outline[0]?.length, key(outline[0][0]) === key(outline[0][outline[0].length - 1])], [1, 7, true], "arcs: arcs of a class join into as few lines as possible");
 }
 // ---- A border that touches itself: a small loop off the line goes; two real lobes meeting at a point stay ----
 {
