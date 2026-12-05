@@ -235,6 +235,8 @@ export interface Entity {
 	/** Unresolved map reference (e.g. a Charted Roots map_id) matched after all maps are read. */
 	mapHint?: string;
 	position?: [number, number];
+	/** A place that moves: from this day it is at pos (an image position or lat/lng, as the place is placed). */
+	moves?: { from: number; pos: [number, number] }[];
 	/** Pixel y counted from the bottom of the image (Charted Roots), not the top. */
 	positionFromBottom?: boolean;
 	locatedIn?: Ref;

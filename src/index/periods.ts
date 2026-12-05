@@ -17,6 +17,23 @@ const wiki = (name: string) => `[[${name.trim()}]]`;
 /** "[[One]], [[Two]]" as its links. */
 const namesIn = (v: unknown): string[] => listOf(v).flatMap((x) => (typeof x === "string" ? x.split(/,\s*(?=\[\[)/) : [])).map(link).filter(Boolean);
 
+/**
+ * A place that moves, by date: moves: as 1200: "x, y" (or [lat, lng]), or rows of rom and position / coordinates.
+ * Its own position is where it starts; each row is where it is from then on.
+ */
+export function readMoves(value: unknown, cal: Calendar, pair: (v: unknown) => [number, number] | undefined): { from: number; pos: [number, number] }[] | undefined {
+	const out: { from: number; pos: [number, number] }[] = [];
+	const add = (when: unknown, where: unknown) => {
+		const d = when === undefined || when === null || when === "" ? undefined : parseDate(when, cal);
+		const pos = pair(where);
+		if (d && pos) out.push({ from: d.start, pos });
+	};
+	if (isMap(value, ["from", "position", "coordinates"])) for (const [k, v] of Object.entries(value)) add(k, v);
+	else for (const r of listOf(value)) if (r && typeof r === "object") { const o = r as Record<string, unknown>; add(first(o, ["from", "since", "date"]), first(o, ["position", "coordinates", "at"])); }
+	out.sort((a, b) => a.from - b.from);
+	return out.length ? out : undefined;
+}
+
 /** A list property as rows of text, whichever way it's written, and back in its shortest form. */
 export interface RowFormat {
 	read(value: unknown, note?: Record<string, unknown>): Record<string, string>[];

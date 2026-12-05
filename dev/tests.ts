@@ -2688,10 +2688,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const now: Record<string, number> = sweep("src");
 	const worse = Object.entries(now).filter(([f, n]) => n > (base[f] ?? 0)).map(([f, n]) => `${f}: ${base[f] ?? 0} -> ${n}`);
 	eq(worse, [], "words: no file has more hard-coded medieval words than its baseline");
-}console.log(`${passed} passed, ${failed} failed`);
-if (failed) process.exit(1);
-
-// Calendar presets with eras: the star calendar writes "SE 412" and reads a bare year in its default era.
+}// Calendar presets with eras: the star calendar writes "SE 412" and reads a bare year in its default era.
 {
 	const p = CALENDAR_PRESETS.find((x) => x.id === "star-calendar")!;
 	const sreg = new CalendarRegistry([{ id: "s", name: "Star", ...p.make() }], "s");
@@ -2701,3 +2698,17 @@ if (failed) process.exit(1);
 	eq(settingWords("futuristic").calendar, "star-calendar", "setting: futuristic starts on the star calendar");
 	eq(CALENDAR_PRESETS.some((x) => x.id === settingWords("futuristic").calendar), true, "setting: its calendar is a preset");
 }
+
+// A place that moves: rows by date, oldest first.
+{
+	const { readMoves } = require("../src/index/periods");
+	const { readPair } = require("../src/index/reader");
+	const g = new CalendarRegistry().get();
+	const m = readMoves({ 1300: "40, 50", 1100: [10, 20] }, g, readPair);
+	eq(m.map((x: { from: number }) => x.from < 0 || x.from > 0), [true, true], "moves: two rows");
+	eq(m[0].pos, [10, 20], "moves: oldest first");
+	eq(readMoves(undefined, g, readPair), undefined, "moves: none written");
+}
+
+console.log(`${passed} passed, ${failed} failed`);
+if (failed) process.exit(1);

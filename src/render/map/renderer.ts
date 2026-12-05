@@ -499,13 +499,18 @@ export class MapRenderer {
 
 	/** World maps store [lat, lng]; image maps store [x, y] in image pixels from the top-left. */
 	/** @internal */ toLatLng(e: Entity): L.LatLngExpression | null {
+		// A place that moves is where its latest move says at the shown date.
+		const at = this.options.at;
+		const moved = at !== undefined && e.moves ? [...e.moves].reverse().find((m) => m.from <= at)?.pos : undefined;
 		if (this.isImageMap) {
-			if (!e.position || e.map?.key !== this.options.map) return null;
-			const y = e.positionFromBottom ? e.position[1] : this.imageHeight - e.position[1];
-			return [y, e.position[0]];
+			const pos = moved ?? e.position;
+			if (!pos || e.map?.key !== this.options.map) return null;
+			const y = e.positionFromBottom ? pos[1] : this.imageHeight - pos[1];
+			return [y, pos[0]];
 		}
-		if (!e.coords || e.map) return null;
-		return e.coords;
+		const coords = moved ?? e.coords;
+		if (!coords || e.map) return null;
+		return coords;
 	}
 
 	/** @internal */ fromLatLng(ll: L.LatLng): [number, number] {

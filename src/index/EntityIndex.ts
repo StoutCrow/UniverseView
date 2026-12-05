@@ -8,7 +8,7 @@ import { relInverse } from "./relkinds";
 import { RULE_NAMES, lineOfSuccession, type SuccessionRule } from "./succession";
 import { SOLE_ROLE } from "./validate";
 import { readNames } from "./renames";
-import { holdersProperty, readHolders, readOccupied, readSides, readTransfers } from "./periods";
+import { holdersProperty, readHolders, readMoves, readOccupied, readSides, readTransfers } from "./periods";
 import { readWorld, type WorldSettings } from "./world";
 import { asText } from "./text";
 import { otherNames } from "./aliases";
@@ -278,7 +278,7 @@ export class EntityIndex extends Events {
 	}
 
 	/** Where a note's pin goes: `map:` and `position:` on an image map, or `coordinates:` on the world map. */
-	private readPin(e: Entity, fm: Record<string, unknown>, reader: PropReader, mapRefs: Ref[]) {
+	private readPin(e: Entity, fm: Record<string, unknown>, reader: PropReader, mapRefs: Ref[], cal: Calendar) {
 		e.map = mapRefs.find((r) => r.resolved);
 		if (!e.map && mapRefs.length) e.mapHint = mapRefs[0].name;
 		const crX = Number(fm.custom_coordinates_x);
@@ -300,6 +300,7 @@ export class EntityIndex extends Events {
 		const latLng = fm.coordinates_lat !== undefined ? readPair([fm.coordinates_lat, fm.coordinates_long]) : readPair(reader.get("coordinates"));
 		if ((e.map || e.mapHint) && !e.position) e.position = latLng;
 		else e.coords = latLng;
+		e.moves = readMoves(fm.moves, cal, readPair);
 	}
 
 	resolveLink(linktext: string, sourcePath: string): Ref {
@@ -590,12 +591,12 @@ export class EntityIndex extends Events {
 				e.places = refs("places");
 				e.cultures = timed("cultures").filter((c) => c.ref.key !== e.key);
 				// A realm or region can have its own pin, like a place.
-				this.readPin(e, fm, reader, refs("map"));
+				this.readPin(e, fm, reader, refs("map"), cal);
 				break;
 			case "place": {
 				e.start = date("founded");
 				e.end = date("dissolved");
-				this.readPin(e, fm, reader, refs("map"));
+				this.readPin(e, fm, reader, refs("map"), cal);
 				e.locatedIn = refs("locatedIn").find((r) => r.key !== e.key);
 				e.cultures = tagGroups(timed("cultures"));
 				break;
