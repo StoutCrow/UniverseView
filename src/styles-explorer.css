@@ -198,3 +198,7 @@
 .universeview-dash-rel.is-deduced { border-style: dashed; }
 .universeview-dash-rel-keep { margin-left: auto; color: var(--text-muted); }
 .universeview-dash-rel-keep:hover { color: var(--interactive-accent); }
+
+/* The story clock is set: notes that do not exist at that date are dimmed. */
+.universeview-dash-row.uv-at-no { opacity: 0.42; }
+.universeview-dash-row.uv-at-maybe { opacity: 0.75; }

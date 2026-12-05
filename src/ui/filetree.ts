@@ -2,6 +2,7 @@ import { groupKind } from "../render/houses";
 import { FuzzySuggestModal, Keymap, Menu, Notice, TFile, TFolder, type App } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { ENTITY_TYPES, type EntityType } from "../types";
+import { aliveAt, spanAt } from "../dates/at";
 import type { UniverseViewSettings } from "../settings";
 import { followPath, moveTarget } from "../index/moves";
 import { kindLabel } from "../index/reader";
@@ -412,7 +413,12 @@ export class FileTree {
 		const e = this.plugin.index.get(f.path);
 		const row = this.row(f.path, "is-file" + (e ? "" : " is-plain"), depth, !s.isFolder && s.selected === f.path);
 		this.dress(row, f.path, e ? TYPE_ICONS[e.type] : "file-text");
+		// With a date on the story clock, what does not exist then is dimmed, and what may not has a "~".
+		const day = this.plugin.clock.get();
+		const when = day === undefined || !e ? "yes" : e.type === "person" ? aliveAt(e, day) : spanAt(e.start, e.end, day);
+		if (when !== "yes") row.classList.add(when === "no" ? "uv-at-no" : "uv-at-maybe");
 		el("span", { cls: "universeview-dash-row-name", text: f.basename }, row);
+		if (when === "maybe") el("span", { cls: "universeview-dash-row-meta", text: "~", attr: { title: "May not exist yet or any more at the set date" } }, row);
 		if (this.options.kinds && e?.category) el("span", { cls: "universeview-dash-row-meta", text: kindLabel(e.category) }, row);
 		if (e?.issues.length) el("span", { cls: "universeview-dash-issue", text: "!", attr: { title: e.issues.join("\n") } }, row);
 		row.addEventListener("click", (evt) => {
