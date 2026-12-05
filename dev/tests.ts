@@ -1,4 +1,7 @@
 import { societySpec } from "../src/index/societies";
+// @ts-expect-error plain JavaScript helper, no types
+import { sweep } from "./word-sweep.mjs";
+import { readFileSync } from "node:fs";
 import { StoryClock } from "../src/index/clock";
 import { aliveAt, ageAt, atText, spanAt } from "../src/dates/at";
 import type { ChronDate } from "../src/types";
@@ -2679,5 +2682,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(kinds(changesOf([g("Q")], [ev("Undated", 0, [])]), "Q"), [], "changes: nothing known, nothing said");
 	eq(kinds(changesOf([g("L", 0)], [{ key: "e", name: "e", day: undefined, transfers: lands(1, "L", "M"), sides: [] }]), "L"), ["founded"], "changes: an undated event changes nothing");
 }
-console.log(`${passed} passed, ${failed} failed`);
+{
+	// Terminology sweep (5.2 rule): no file gains a hard-coded medieval word in its text. Lower the baseline with `node dev/word-sweep.mjs --write` after removing some.
+	const base: Record<string, number> = JSON.parse(readFileSync("dev/word-baseline.json", "utf8"));
+	const now: Record<string, number> = sweep("src");
+	const worse = Object.entries(now).filter(([f, n]) => n > (base[f] ?? 0)).map(([f, n]) => `${f}: ${base[f] ?? 0} -> ${n}`);
+	eq(worse, [], "words: no file has more hard-coded medieval words than its baseline");
+}console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
