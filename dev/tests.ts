@@ -2934,7 +2934,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const tl = timelineOf({ capitals: caps, chain, changes: ch, fallback: "Leader", self: "Me" }, { capital: "Capital", title: (t) => (t.ref?.name === "K" ? "King" : undefined), name: (k) => k });
 	eq(tl.map((i) => [i.kind, i.text]), [["ruler", "King"], ["capital", "Moved capital to B"], ["change", "Ended"], ["ruler", "Leader"]], "timeline: capitals, rulers and changes in date order, undated left out");
 	eq(tl.map((i) => i.key), ["K", "B", "Me", "L"], "timeline: each item points at its note");
-}console.log(`${passed} passed, ${failed} failed`);
+}
 // Diplomacy and War map modes
 {
 	const { standingMap, landStanding, ancestry, warSides, landSide } = require("../src/index/dipmap");
@@ -3001,6 +3001,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	};
 	walk(path.resolve(__dirname, "../../src"));
 	eq(hits, [], "source: no mojibake in src");
+}
 // Change borders: rows, merging, validation, words.
 {
 	const b = require("../src/index/borderchange");
@@ -3027,6 +3028,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const w = (s: string | undefined) => settingWords(s).reasons;
 	eq([w(undefined).conquest, w("modern").conquest, w("plain").treaty, w("futuristic").marriage], ["Conquest", "Annexation", "Agreement", "Union"], "borders: reasons come from the setting pack");
 	eq(Object.keys(w(undefined)), b.REASON_KINDS, "borders: every reason has a word");
+}
 // Wizards: steps by setting, validation, and what the answers write.
 {
 	const env = (setting: string | undefined): WizardEnv => ({
