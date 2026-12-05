@@ -29,6 +29,19 @@ Follow this when adding or changing anything a person reads: labels, menus, noti
 - **Controls**: one home each. The story clock chip sits in the toolbar's time slot; Undo history sits in the history slot; nothing is repeated in the options menu. Run `node dev/lint-css.mjs` after CSS changes.
 - **World words**: any user-visible "realm", "house", "liege", "vassal", "county" must come from the setting pack (`settingWords`, `realmWord()`, `GROUP_KINDS`). `node dev/word-sweep.mjs` baseline may only go down. Module-level constants are read once at load, so build such text inside a function.
 
+## Inspector card order and connections
+
+One sequence for every kind of note (`ui/cardorder.ts`; a card places itself by its heading, or by `data-uv-phase`). The header (name, chips, where it sits, span, numbers, summary) always comes first.
+
+1. **At the story clock's date**: Held by, Where were they?, Diplomacy, Occupied by.
+2. **Story and what changed**: Story, What changed, What happened, Caused by, Led to, Part of, Battles, Lands changing hands, Lands occupied.
+3. **Led by and history**: Led by, Holders over time, Capital history, Timeline of this land.
+4. **Relations**: every other card: family, residences, members, branches, what answers to it, Lands lying inside, who was there.
+5. **Connections**: Relationships, Knows about, Events.
+6. **Notes**: Details.
+
+Connections are grouped by what they connect to (`index/connections.ts`), in this order: People, Groups and nations (the setting pack's word for ruled countries: `Groups and ${realms}`), Places, Events, Other notes (also a note not made yet). A nation or group is never listed under People. The same helper groups the Library's "Relationships with ..." and "Links to ..." / "Linked from ..." lists. The Realms list is ordered by kind: independent groups, then what answers to each, then the lands lying inside it; a ruler is the holder shown under a title, never a row.
+
 ## Decisions made in 5.2
 
 - Story clock: tooltip names it; "At a set date" is now "At the story clock's date" (Library options); notices and aria labels follow.

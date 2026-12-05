@@ -104,6 +104,41 @@
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
 }
+.universeview-realms .universeview-realms-asat {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin: 2px 6px 4px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+.universeview-realms .universeview-realms-asat svg {
+	width: 12px;
+	height: 12px;
+}
+.universeview-realms .universeview-realms-row.is-absent {
+	opacity: 0.5;
+}
+.universeview-realms .universeview-realms-row:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+/* A ruler is the holder of a node, a line under its name, never a row. */
+.universeview-realms .universeview-realms-holder {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 0.75em;
+	color: var(--text-muted);
+}
+.universeview-realms .universeview-realms-holder svg {
+	width: 11px;
+	height: 11px;
+}
+/* Lands lying inside a node: lighter than what answers to it. */
+.universeview-realms .universeview-realms-row.is-land .universeview-realms-name {
+	color: var(--text-muted);
+}
 .universeview-realms .universeview-realms-heading {
 	margin: 10px 6px 3px;
 	font-size: var(--font-ui-smaller);
@@ -179,6 +214,16 @@
 	gap: 4px;
 	padding: 0;
 	container-type: normal;
+}
+/* A heading inside one card: what a group of ties connects to (People, Groups and nations, Places, Events). */
+.universeview-ep .universeview-ep-people > .universeview-ep-subhead {
+	flex: 0 0 100%;
+	margin-top: 4px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-faint);
+}
+.universeview-ep .universeview-ep-people > .universeview-ep-subhead:first-child {
+	margin-top: 0;
 }
 /* Inspector: the remove section, and keyboard focus on chips. */
 .universeview-inspector .universeview-insp-danger .universeview-insp-section-head {
