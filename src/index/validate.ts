@@ -17,7 +17,7 @@ export interface Issue {
 	/** A fix that's clear enough to offer as one button. */
 	fix?: IssueFix;
 	/** "where": about where a land sits (what it answers to, what it lies in), shown on its own tab. */
-	group?: "where";
+	group?: "where" | "time";
 }
 
 /** What a fix button does: make the missing notes, put a place on its map, or make its map note. */

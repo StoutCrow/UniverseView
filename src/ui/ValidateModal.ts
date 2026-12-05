@@ -1,13 +1,17 @@
 import { Modal, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { readAliases } from "../index/aliases";
+import { formatDate, parseDate } from "../dates/parser";
+import { buildFieldAliases } from "../settings";
+import { PropReader } from "../index/reader";
+import { timeChecks } from "../index/timechecks";
 import { Issue, Severity, hierarchyIssues, validate } from "../index/validate";
 import { el, icon, openEntity } from "../render/common";
 
 const ICONS: Record<Severity, string> = { error: "circle-x", warning: "triangle-alert", info: "info" };
 
 export class ValidateModal extends Modal {
-	private filter: Severity | "all" | "where" = "all";
+	private filter: Severity | "all" | "where" | "time" = "all";
 
 	constructor(private plugin: UniverseViewPlugin) {
 		super(plugin.app);
@@ -22,14 +26,19 @@ export class ValidateModal extends Modal {
 	private render() {
 		const { contentEl } = this;
 		contentEl.empty();
-		const issues = [...validate(this.plugin.index), ...hierarchyIssues(this.plugin.index, this.plugin.realms())];
+		const aliases = buildFieldAliases(this.plugin.settings.fieldAliases);
+		const issues = [...validate(this.plugin.index), ...hierarchyIssues(this.plugin.index, this.plugin.realms()), ...timeChecks(this.plugin.index, {
+			fmt: (c) => formatDate(c, this.plugin.calendars.get(c.calendar)),
+			parse: (v, calendar) => parseDate(v, this.plugin.calendars.get(calendar)) ?? undefined,
+			dateValues: (e) => new PropReader(e.props, aliases).getAll("date").map((x) => x.value),
+		})];
 		const counts = { error: 0, warning: 0, info: 0 };
 		issues.forEach((i) => counts[i.severity]++);
 		const summary = el("div", { cls: "universeview-validate-summary" }, contentEl);
 		const total = this.plugin.index.entities.size;
 		el("span", { text: `${total} notes checked.` }, summary);
 		const tabs = el("div", { cls: "universeview-validate-tabs" }, contentEl);
-		const tab = (key: Severity | "all" | "where", label: string) => {
+		const tab = (key: Severity | "all" | "where" | "time", label: string) => {
 			const b = el("button", { cls: "universeview-chip" + (this.filter === key ? " is-active" : ""), text: label }, tabs);
 			b.addEventListener("click", () => {
 				this.filter = key;
@@ -41,8 +50,9 @@ export class ValidateModal extends Modal {
 		tab("warning", `Warnings ${counts.warning}`);
 		tab("info", `Notes ${counts.info}`);
 		tab("where", `Where things sit ${issues.filter((i) => i.group === "where").length}`);
+		tab("time", `Over time ${issues.filter((i) => i.group === "time").length}`);
 		const list = el("div", { cls: "universeview-validate-list" }, contentEl);
-		const shown = issues.filter((i) => this.filter === "all" || (this.filter === "where" ? i.group === "where" : i.severity === this.filter));
+		const shown = issues.filter((i) => this.filter === "all" || (this.filter === "where" || this.filter === "time" ? i.group === this.filter : i.severity === this.filter));
 		if (!shown.length) {
 			const ok = el("div", { cls: "universeview-validate-ok" }, list);
 			const ic = el("span", {}, ok);
