@@ -32,6 +32,8 @@ export interface SettingWords {
 	standing: Record<"allied" | "war" | "rivals" | "peace", string>;
 	/** The verb for how long a ruler led ("Reigned 22 years"). */
 	reigned: string;
+	/** The word for a capital; an event named with it counts as moving one (the fallback when moves-capital: is missing). */
+	capital: string;
 	/** Why land changed hands, in the pack's words (the Change borders window). */
 	reasons: Record<"conquest" | "treaty" | "marriage" | "inheritance" | "secession" | "other", string>;
 }
@@ -68,7 +70,7 @@ export function guidedPlaceKinds(s: string | undefined): string[] {
 /** The words a setting's overrides may rename (Settings, World setting), with what each is. */
 export const WORD_OVERRIDES: [Exclude<keyof SettingWords, "hints" | "defences" | "standing" | "reigned" | "reasons">, string][] = [
 	["house", "A family, one"], ["houses", "A family, many"], ["houseIcon", "Family icon"],
-	["realm", "A ruled country, one"], ["realms", "A ruled country, many"],
+	["capital", "A capital, one"], ["realm", "A ruled country, one"], ["realms", "A ruled country, many"],
 	["liege", "Superior (label)"], ["vassals", "Subordinates (label)"], ["liegeOne", "A superior, one"], ["vassalOne", "A subordinate, one"],
 ];
 
@@ -80,13 +82,13 @@ export function setWordOverrides(custom: Record<string, string> | undefined) {
 
 const MEDIEVAL: SettingWords = {
 	liege: "Liege", vassals: "Vassals", liegeOne: "liege", vassalOne: "vassal", realm: "Realm", realms: "Realms",
-	house: "House", houses: "Houses", houseIcon: "castle",
+	house: "House", houses: "Houses", houseIcon: "castle", capital: "Capital",
 	tiers: "medieval", mapLook: "standard", calendar: "",
 	hints: { person: "Knight, merchant, deity…", event: "Battle, treaty, birth…", culture: "Realm, house, culture, faith, organisation…", map: "World, region, city plan…", object: "Sword, crown, relic, book…", creature: "Dragon, wolf, species…" },
 	defences: ["castle", "fort"], standing: STANDING, reigned: "Reigned", reasons: REASONS,
 };
 
-const LATER = { realm: "Country", realms: "Countries", liege: "Superior", vassals: "Subordinates", liegeOne: "superior", vassalOne: "subordinate", house: "Family", houses: "Families", houseIcon: "users" };
+const LATER = { realm: "Country", realms: "Countries", liege: "Superior", vassals: "Subordinates", liegeOne: "superior", vassalOne: "subordinate", house: "Family", houses: "Families", houseIcon: "users", capital: "Capital" };
 
 const WORDS: Record<WorldSetting, SettingWords> = {
 	medieval: MEDIEVAL,

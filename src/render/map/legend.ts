@@ -9,6 +9,7 @@ import type { MapRenderer } from "./renderer";
 import { Group, paintModes } from "./shared";
 import { isolate, legendRows } from "../../index/mapmodes";
 import { settingWords } from "../../index/worldsetting";
+import { SIDE_COLORS, STANDING_COLORS } from "../../index/dipmap";
 
 // ---- Legend -----------------------------------------------------------------------------------
 
@@ -142,6 +143,8 @@ export function fillPaintKey(mr: MapRenderer) {
 	if (mode === "diplomacy" || mode === "war") {
 		const picked = mr.plugin.diplomacyFocus ? mr.plugin.index.get(mr.plugin.diplomacyFocus)?.name : undefined;
 		mr.keySection(host, mode === "war" ? settingWords(mr.plugin.settings.worldSetting).standing.war : picked ? `Diplomacy with ${picked}` : "Diplomacy", legendRows(mr.paintKey));
+		// What the thin lines between realms mean (and the war's front), when they are drawn.
+		if (mr.relKey.length) mr.keySection(host, "Lines", mr.relKey.map((r) => ({ label: r.label, color: r.id === "front" ? SIDE_COLORS[0] : STANDING_COLORS[r.id as "allied" | "war" | "rivals"], count: r.count })));
 		return;
 	}
 	mr.keySection(host, `Lands by ${ROW_INFO[mode].label.toLowerCase()}`, legendRows(mr.paintKey));
@@ -165,6 +168,19 @@ export function drawModeBar(mr: MapRenderer) {
 			if (id === now) return;
 			mr.options.paint = id;
 			mr.isolated = undefined;
+			mr.onOptionsChange?.();
+			mr.draw();
+		});
+	}
+	// Diplomacy and War: switch the thin lines between realms on or off.
+	if (now === "diplomacy" || now === "war") {
+		const on = mr.options.showRelLines !== false;
+		const each = settingWords(mr.plugin.settings.worldSetting).realms.toLowerCase();
+		const b = el("button", { cls: "uv-modebar-btn uv-modebar-lines clickable-icon" + (on ? " is-active" : ""), attr: { "aria-label": `Lines between ${each}: allied, at war and rivals at the story clock's date`, "aria-pressed": String(on) } }, bar);
+		icon(b, "spline");
+		el("span", { text: "Lines" }, b);
+		b.addEventListener("click", () => {
+			mr.options.showRelLines = !on;
 			mr.onOptionsChange?.();
 			mr.draw();
 		});

@@ -1,7 +1,7 @@
 import type UniverseViewPlugin from "../main";
 import type { ChronDate, Entity, Ref } from "../types";
 import { formatDate, formatSpan } from "../dates/parser";
-import { capitalHistory, type CapitalIn } from "../index/capitals";
+import { capitalHistory, capitalMove, type CapitalIn } from "../index/capitals";
 import { timelineOf } from "../index/histories";
 import { holderPlaces } from "../index/journey";
 import { ledVia, leadershipChain, type Term } from "../index/leadership";
@@ -11,9 +11,6 @@ import { titleFor } from "../index/titles";
 import { settingWords } from "../index/worldsetting";
 import { el, icon } from "../render/common";
 import { noteChip, type PanelOptions } from "./EntityPanel";
-
-/** Events that say the court moved. */
-const MOVED = /\b(capital|seat|relocat\w*)\b/i;
 
 /** Who led it: its own chain, else (for a place) the chain of a group it is the seat of. `land` is the one whose chain it is. */
 export function ledChain(p: UniverseViewPlugin, e: Entity, at?: number): { chain: Term[]; land: Entity; via?: Entity } {
@@ -38,11 +35,15 @@ function capitalIn(p: UniverseViewPlugin, e: Entity): CapitalIn {
 	const keys = new Set(seats.map((s) => s.place.key));
 	const out: CapitalIn = { seats, holderSeats: [], moves: [], transfers: [] };
 	for (const h of e.holders ?? []) if (h.from) out.holderSeats.push(...holderPlaces(idx.get(h.ref.key), h.from, h.to));
-	for (const ev of idx.events(e.key)) {
+	const word = settingWords(p.settings.worldSetting).capital;
+	// An event that hands lands to this realm and names a new capital counts too, even when the realm is not listed in it.
+	const mine = new Set(idx.events(e.key));
+	for (const ev of idx.all("event")) if (ev.movesCapital && ev.transfers?.some((t) => t.to?.key === e.key)) mine.add(ev);
+	for (const ev of mine) {
 		if (!ev.start) continue;
 		const event = { key: ev.key, name: ev.name, resolved: true };
-		const to = ev.endPlace ?? ev.places[ev.places.length - 1];
-		if (to && MOVED.test(`${ev.category ?? ""} ${ev.name}`)) out.moves.push({ date: ev.start, event, to });
+		const move = capitalMove(ev, word);
+		if (move) out.moves.push({ date: ev.start, event, to: move.to });
 		for (const t of ev.transfers ?? []) if (keys.has(t.land.key)) out.transfers.push({ date: ev.start, event, land: t.land, gained: t.to?.key === e.key });
 	}
 	return out;

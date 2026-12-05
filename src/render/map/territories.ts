@@ -24,6 +24,7 @@ import { toolSheet } from "../../ui/toolsheet";
 import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
 import { foldState } from "../../ui/foldstate";
 import { realmStats, statValue } from "../../index/realmstats";
+import { drawRelationLines } from "./relations";
 import type { MapRenderer } from "./renderer";
 
 /** Lands with no house, culture or faith in the current map mode. */
@@ -839,6 +840,7 @@ export function applyTiers(mr: MapRenderer) {
 	}
 	mr.drawStrategy();
 	mr.drawGroupBorders(mr.options.groupBorders === false || mr.options.showTerritories === false ? new Map<string, P2[][]>() : groupRings);
+	drawRelationLines(mr, () => mapArcs(mr));
 	mr.drawFlags();
 	mr.fillPaintKey();
 	mr.drawCrumbs();
@@ -851,6 +853,7 @@ interface LandMode { id: string; label: string; color: string; stripes?: string[
 function landModes(mr: MapRenderer): ((keys: string[]) => LandMode) | undefined {
 	const mode = mr.options.paint;
 	mr.plugin.diplomacyFocus = undefined;
+	mr.warSideOf = undefined;
 	if (mode !== "diplomacy" && mode !== "war") return undefined;
 	const idx = mr.plugin.index;
 	const words = settingWords(mr.plugin.settings.worldSetting).standing;
@@ -870,6 +873,7 @@ function landModes(mr: MapRenderer): ((keys: string[]) => LandMode) | undefined 
 		};
 	}
 	const { side, lead } = warSides(new Map(idx.all("culture").map((e) => [e.key, idx.relationsOf.get(e.key)])), isGroup, mr.options.at);
+	mr.warSideOf = side;
 	return (keys) => {
 		const s = landSide(keys, side);
 		if (!s) return { id: "", label: "Not at war", color: NO_GROUP };

@@ -55,8 +55,10 @@ export function changeTitle(rows: ChangeRow[], to: string | undefined, reason: s
 }
 
 /** The properties a change writes on its event note (new or existing): the date, the reason and the moved lands. */
-export function eventProps(o: { dateText: string; reason: ReasonKind; rows: ChangeRow[]; existing?: Record<string, unknown> }): Record<string, unknown> {
+export function eventProps(o: { dateText: string; reason: ReasonKind; rows: ChangeRow[]; existing?: Record<string, unknown>; capital?: string }): Record<string, unknown> {
 	const out: Record<string, unknown> = { date: o.dateText, transfers: mergeTransfers(o.existing?.transfers, o.rows) };
+	// A new capital for the holder is written as the event's `moves-capital:` property, which beats any name matching.
+	if (o.capital?.trim()) out["moves-capital"] = `[[${o.capital.trim()}]]`;
 	// The reason names the kind of event; "other" leaves a kind already there alone.
 	if (o.reason !== "other") out.kind = o.reason;
 	return out;

@@ -2,6 +2,7 @@
  * The Diplomacy and War map modes, the pure part (5.2): which standing a land has with a picked group on a day, and which side of a war
  * each group is on. Worked out from `diplomacy.ts`; no colours of the setting, no words (the caller brings those). Keys and days only.
  */
+import type { Arc } from "./arcs";
 import { relationsAt, type RelChange, type RelState, type RelTie } from "./diplomacy";
 
 /** The part of a relation row this file reads (an `Entity` relation fits). */
@@ -93,4 +94,40 @@ export function landSide(keys: string[], side: Map<string, 0 | 1>): { side: 0 | 
 		if (s !== undefined) return { side: s, group: k };
 	}
 	return undefined;
+}
+
+/** One thin line between two groups (by key, a before b) on a day: how they stand. */
+export interface RelLine {
+	a: string;
+	b: string;
+	state: "allied" | "war" | "rivals";
+}
+const LINE_RANK = { war: 0, rivals: 1, allied: 2 };
+
+/**
+ * Every pair of groups that is allied, at war or rivals on `day`, once each (war beats rivals beats allied when the two sides disagree).
+ * `groups` is each group's ties (the index's `relationsOf`, both directions); peace draws nothing.
+ */
+export function relationLines(groups: Iterable<[string, RelLike[] | undefined]>, isGroup: (key: string) => boolean, day: number | undefined): RelLine[] {
+	const best = new Map<string, RelLine>();
+	for (const [g, rels] of groups) {
+		if (!isGroup(g)) continue;
+		for (const r of relationsAt(groupTies(rels, isGroup), day)) {
+			const state = r.now.state;
+			if (state === "peace" || r.other === g) continue;
+			const [a, b] = g < r.other ? [g, r.other] : [r.other, g];
+			const k = `${a}|${b}`;
+			const cur = best.get(k);
+			if (!cur || LINE_RANK[state] < LINE_RANK[cur.state]) best.set(k, { a, b, state });
+		}
+	}
+	return [...best.values()].sort((x, y) => LINE_RANK[x.state] - LINE_RANK[y.state] || x.a.localeCompare(y.a) || x.b.localeCompare(y.b));
+}
+
+/** Whether a border arc runs between two lands on opposite sides of a war (`sideOf` reads a ring id such as `note#1`). */
+export function isFrontArc(arc: Arc, sideOf: (ring: string) => 0 | 1 | undefined): boolean {
+	if (arc.uses.length !== 2 || arc.uses[0].reversed === arc.uses[1].reversed) return false;
+	const a = sideOf(arc.uses[0].ring);
+	const b = sideOf(arc.uses[1].ring);
+	return a !== undefined && b !== undefined && a !== b;
 }

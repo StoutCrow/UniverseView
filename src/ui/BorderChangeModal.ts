@@ -15,7 +15,7 @@ export interface BorderChangeOpts {
 	/** Edit one dated change: the event and the land in it. */
 	edit?: { event: string; land: string };
 	/** What was typed so far, when the window is opened again after picking lands on the map. */
-	draft?: { to: string; independent: boolean; dateText: string; reason: ReasonKind; title: string };
+	draft?: { to: string; independent: boolean; dateText: string; reason: ReasonKind; title: string; capital?: string };
 	/** An event to start from (its date, kind and name), for a new change that goes in the same event. */
 	event?: string;
 }
@@ -31,6 +31,7 @@ export class BorderChangeModal extends Modal {
 	private dateText = "";
 	private reason: ReasonKind = "conquest";
 	private title = "";
+	private capital = "";
 	private landsEl!: HTMLElement;
 	private previewEl!: HTMLElement;
 	private errorEl!: HTMLElement;
@@ -54,9 +55,10 @@ export class BorderChangeModal extends Modal {
 		const day = ev?.start?.start ?? plugin.clock.get();
 		this.dateText = day === undefined ? "" : formatDay(day, cal);
 		if (ev) this.title = ev.name;
+		if (ev?.movesCapital) this.capital = ev.movesCapital.name;
 		const kind = ev?.category?.toLowerCase();
 		if (kind && (REASON_KINDS as readonly string[]).includes(kind)) this.reason = kind as ReasonKind;
-		if (opts.draft) ({ to: this.to, independent: this.independent, dateText: this.dateText, reason: this.reason, title: this.title } = opts.draft);
+		if (opts.draft) ({ to: this.to, independent: this.independent, dateText: this.dateText, reason: this.reason, title: this.title, capital: this.capital } = { capital: "", ...opts.draft });
 	}
 
 	private get day(): number | undefined {
@@ -121,6 +123,11 @@ export class BorderChangeModal extends Modal {
 		for (const k of REASON_KINDS) sel.createEl("option", { value: k, text: w[k] });
 		sel.value = this.reason;
 		sel.addEventListener("change", () => { this.reason = sel.value as ReasonKind; this.paint(); });
+		const capField = field("New capital (optional)");
+		const cap = capField.createEl("input", { attr: { type: "text", placeholder: "Where the new holder's capital moves" } });
+		cap.value = this.capital;
+		cap.addEventListener("input", () => { this.capital = cap.value.trim(); });
+		new EntityInputSuggest(this.app, cap, this.plugin, ["place"], (e) => { this.capital = e.name; cap.value = e.name; });
 		const titleField = field("Event title (optional)");
 		const title = titleField.createEl("input", { attr: { type: "text", placeholder: "Named for you if left empty" } });
 		title.value = this.title;
@@ -137,7 +144,7 @@ export class BorderChangeModal extends Modal {
 
 	/** Hides this window, lets the person click lands on the open map, then opens it again with them chosen. */
 	private pickOnMap() {
-		const draft = { to: this.to, independent: this.independent, dateText: this.dateText, reason: this.reason, title: this.title };
+		const draft = { to: this.to, independent: this.independent, dateText: this.dateText, reason: this.reason, title: this.title, capital: this.capital };
 		const back = (keys: string[]) => new BorderChangeModal(this.plugin, { ...this.opts, lands: keys, draft }).open();
 		const before = this.lands.map((l) => l.key);
 		this.close();
@@ -193,7 +200,8 @@ export class BorderChangeModal extends Modal {
 			const made = file;
 			try {
 				await p.editFrontmatter(file, (fm) => {
-					const props = eventProps({ dateText, reason: this.reason, rows, existing: fm });
+					const props = eventProps({ dateText, reason: this.reason, rows, existing: fm, capital: this.capital });
+					if (props["moves-capital"]) fm["moves-capital"] = props["moves-capital"];
 					fm.transfers = props.transfers;
 					// An existing event keeps its own date and kind, unless this is its only row and it is being edited.
 					if (!fm.date || (this.opts.edit && (target?.transfers?.length ?? 0) <= 1)) fm.date = props.date;

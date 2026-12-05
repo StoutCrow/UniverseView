@@ -1,6 +1,6 @@
 import type UniverseViewPlugin from "../main";
 import { formatDate, formatDay, parseDate } from "../dates/parser";
-import { guidedEventKinds, guidedPlaceKinds } from "../index/worldsetting";
+import { guidedEventKinds, guidedPlaceKinds, settingWords } from "../index/worldsetting";
 import { build, hasRealms, preview, problem, startAnswers, stepsFor, type Answers, type WizardEnv, type WizardId } from "../index/wizards";
 import { GROUP_KINDS } from "../render/houses";
 import { TYPE_ICONS, el, icon } from "../render/common";
@@ -39,6 +39,7 @@ function envFor(plugin: UniverseViewPlugin, scope?: string): WizardEnv {
 		typeOf: (n) => plugin.index.findByName(n)?.type,
 		folderOf,
 		eventKinds: guidedEventKinds(setting).map((k) => [k, cap(k)]),
+		capitalWord: settingWords(setting).capital.toLowerCase(),
 		placeKinds: guidedPlaceKinds(setting).map((k) => [k, cap(k)]),
 		groupKinds: kinds.filter((k) => k !== "realm" || hasRealms(setting)).map((k) => [k, GROUP_KINDS[k].label]),
 	};

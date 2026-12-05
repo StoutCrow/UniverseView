@@ -12,6 +12,8 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **New person, event, place and group (guided).** One question at a time, with Back and Next, progress dots and a live box showing what will be written. Enter moves on, Esc cancels. Skipped when they do not apply: Plain story has no realms or lands changing hands. An event starts at the story clock's date and can write 	ransfers:. Found in the command list, the New note window (Guided) and Home.
 
 ### Change borders and events
+- **Capital moves are written, not guessed.** An event's `moves-capital:` (also `capital:` or `seat:`) names the new capital; the Event guide and Change borders write it. A name or kind with capital, seat or relocate (or the setting's capital word) still counts when it is missing.
+- **Lines between realms.** The Diplomacy and War map modes draw thin lines between realm centres: allied solid, rivals dashed, at war crossed, with a Lines switch in the modes bar and a key. War mode also thickens the border between lands on opposing sides.
 - **Pick on map.** Change borders has a Pick on map button: the window steps aside, you click lands on the open map (a bar shows how many are chosen, a second click takes one out), and Done brings the window back with them chosen. A land selected on the map has a Change borders button in its panel, and the Change borders action starts with it chosen.
 - **Undo of a change that made a new event removes the note whole** (it goes to the trash), and Redo makes it again. A save that fails halfway leaves no half-made note.
 - **An event's inspector has a What happened card:** date, kind, who took part, where, the lands moved (from to) and a Change borders button for that event.

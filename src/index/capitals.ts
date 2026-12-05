@@ -35,6 +35,29 @@ export interface CapitalTerm {
 
 const NEG = Number.NEGATIVE_INFINITY;
 
+/** The part of an event that says whether the court moved. */
+export interface MoveLike {
+	name: string;
+	category?: string;
+	/** `moves-capital:` (also `capital:` or `seat:`) on the event: where the capital went. The primary signal. */
+	movesCapital?: Ref;
+	endPlace?: Ref;
+	places: Ref[];
+}
+
+/**
+ * Whether an event moved a capital, and where to. The written `moves-capital:` wins. Only when it is missing do the event's name or
+ * kind count: "capital", "seat" or "relocate" (and the setting pack's own word for a capital, `word`), then the destination is the
+ * event's end place or last place.
+ */
+export function capitalMove(ev: MoveLike, word?: string): { to: Ref; how: "written" | "name" } | undefined {
+	if (ev.movesCapital) return { to: ev.movesCapital, how: "written" };
+	const extra = word?.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	const pattern = new RegExp(`\\b(capital|seat|relocat\\w*${extra ? `|${extra}` : ""})\\b`, "i");
+	const to = ev.endPlace ?? ev.places[ev.places.length - 1];
+	return to && pattern.test(`${ev.category ?? ""} ${ev.name}`) ? { to, how: "name" } : undefined;
+}
+
 /**
  * The dated list of capitals, oldest first. A dated move, or a dated seat, is an arrival. An undated seat is the first
  * capital (unless a dated move names it as a destination); only the first undated seat counts. Ruler homes are used only when

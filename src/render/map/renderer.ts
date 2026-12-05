@@ -29,6 +29,7 @@ import * as Ranking from "./ranking";
 import * as Territories from "./territories";
 import type { KeyedArea } from "./territories";
 import type { Topology } from "../../index/arcs";
+import type { RelLine } from "../../index/dipmap";
 import type { rankRealms } from "../../index/realmstats";
 import * as Occupation from "./occupation";
 import * as ToolsRead from "./tools/read";
@@ -432,6 +433,9 @@ export class MapRenderer {
 		this.makingSig = "";
 		this.groupEdgeSig = "";
 		this.groupEdges = [];
+		this.relEdges = [];
+		this.relSig = "";
+		this.frontTopo = undefined;
 		this.flagLayer = undefined;
 		this.flagSig = "";
 		this.groupOutlines.clear();
@@ -863,6 +867,14 @@ export class MapRenderer {
 	/** In the culture and faith modes: each group's colour and how many lands it holds, for the map key (filled by applyTiers). */
 	/** @internal */ paintKey = new Map<string, { label: string; color: string; lands: Set<string> }>();
 	/** @internal */ groupEdgeSig = "";
+	/** Relation and front lines of the Diplomacy and War modes (`relations.ts`), what they were drawn from, and their key rows. */
+	/** @internal */ relEdges: L.Polyline[] = [];
+	/** @internal */ relSig = "";
+	/** @internal */ relKey: { id: string; label: string; count: number }[] = [];
+	/** @internal */ relCache?: { version: number; byDay: Map<string, RelLine[]> };
+	/** @internal */ frontTopo?: { ver: string; topo: Topology };
+	/** The War mode's side of each group on the drawn day (set while the lands are read). */
+	/** @internal */ warSideOf?: Map<string, 0 | 1>;
 
 	/** @internal */ drawGroupBorders(rings: Map<string, P2[][]>) {
 		return Territories.drawGroupBorders(this, rings);

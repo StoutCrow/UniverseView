@@ -176,6 +176,8 @@ export interface Entity {
 	holders?: HolderSpan[];
 	/** On an event: lands that changed hands in it (`transfers:`). */
 	transfers?: Transfer[];
+	/** On an event: the place that became a capital in it (`moves-capital:`, also `capital:` or `seat:`). */
+	movesCapital?: Ref;
 	/** On a battle or war: who fought, on which side, and who won (`sides:`). */
 	sides?: Side[];
 	/** On a war or battle: lands occupied in it (`occupied:`). */

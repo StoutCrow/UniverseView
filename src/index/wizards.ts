@@ -50,6 +50,8 @@ export interface WizardEnv {
 	/** Folder per type, already inside the world's folder when there is one. */
 	folderOf: (t: EntityType) => string;
 	eventKinds: [string, string][];
+	/** The setting's word for a capital (named in the capital step's help). */
+	capitalWord?: string;
 	placeKinds: [string, string][];
 	/** [kind written, label] for each group kind this setting offers. */
 	groupKinds: [string, string][];
@@ -105,6 +107,7 @@ export function stepsFor(id: WizardId, env: WizardEnv, a: Answers = {}): Step[] 
 				links("place", "Where", "Where did it happen?", ["place"]),
 			];
 			if (realms) {
+				steps.push(links("capital", "Capital", `Did a capital move? Pick the new one. It is saved as moves-capital. Without it, an event with "capital", "seat" or "relocate" in its name or kind still counts, and so does the ${env.capitalWord ?? "capital"} word of your setting.`, ["place"], true));
 				steps.push(links("land", "Land", "Did a land change hands? Pick it.", ["place", "culture"], true));
 				if (str(a, "land")) {
 					steps.push(links("from", "Held before", "Who held it before?", ["culture", "person"], true));
@@ -183,6 +186,7 @@ export function build(id: WizardId, a: Answers, env: WizardEnv): Built {
 			put(f("date"), str(a, "date"));
 			put(f("participants"), links("people"));
 			put(f("places"), links("place"));
+			if (hasRealms(env.setting)) put("moves-capital", links("capital")[0]);
 			const land = str(a, "land");
 			if (land && hasRealms(env.setting) && (str(a, "from") || str(a, "to"))) {
 				put("transfers", ROW_FORMATS.transfers.write([{ land, from: str(a, "from"), to: str(a, "to") }]));

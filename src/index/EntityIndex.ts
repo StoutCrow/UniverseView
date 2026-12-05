@@ -551,6 +551,7 @@ export class EntityIndex extends Events {
 				e.endPlace = refs("endPlace")[0];
 				e.places = [...(e.startPlace ? [e.startPlace] : []), ...refs("places").filter((r) => r.key !== e.startPlace?.key && r.key !== e.endPlace?.key), ...(e.endPlace ? [e.endPlace] : [])];
 				e.cultures = tagGroups(timed("cultures"));
+				e.movesCapital = linksOf("moves-capital", "moves_capital", "new-capital", "capital", "seat")[0];
 				break;
 			case "person":
 				e.residences = timed("residences");

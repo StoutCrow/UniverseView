@@ -75,6 +75,8 @@ export interface MapOptions {
 	showMarkers?: boolean;
 	/** In the culture and faith modes, a line round each group's lands where it meets another. */
 	groupBorders?: boolean;
+	/** In the Diplomacy and War modes, thin lines between realms (allied, at war, rivals) and, in War, front lines; on unless switched off. */
+	showRelLines?: boolean;
 	/** Each realm shown whole flies its flag (or arms) on its land; off unless chosen. */
 	showFlags?: boolean;
 	/** A panel ranking the top realms on the map, and what by. */

@@ -48,7 +48,7 @@ import { rankRealms, sampleDays, sparkPath } from "../src/index/realmstats";
 import { chargeAt, copyCentre, emblemFileName, fromShield, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import { slimSvg } from "./slimsvg.mjs";
 import { leadershipChain, ledVia } from "../src/index/leadership";
-import { capitalHistory } from "../src/index/capitals";
+import { capitalHistory, capitalMove } from "../src/index/capitals";
 import { timelineOf } from "../src/index/histories";
 import * as fs from "fs";
 import * as zlib from "zlib";
@@ -2936,6 +2936,37 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(tl.map((i) => [i.kind, i.text]), [["ruler", "King"], ["capital", "Moved capital to B"], ["change", "Ended"], ["ruler", "Leader"]], "timeline: capitals, rulers and changes in date order, undated left out");
 	eq(tl.map((i) => i.key), ["K", "B", "Me", "L"], "timeline: each item points at its note");
 }
+// Capital moves: the written property first, the name only as a fallback.
+{
+	const r = (n: string) => ({ key: n, name: n, resolved: true });
+	const ev = (o: object) => ({ name: "Some event", places: [] as ReturnType<typeof r>[], ...o });
+	eq(capitalMove(ev({ movesCapital: r("York"), name: "Quiet year" }))?.how, "written", "capital move: moves-capital counts with no matching word");
+	eq(capitalMove(ev({ movesCapital: r("York"), name: "Capital lost", places: [r("Bath")] }))?.to.key, "York", "capital move: the written place beats the name's guess");
+	const named = capitalMove(ev({ name: "Relocation of the court", places: [r("Bath")] }));
+	eq([named?.how, named?.to.key], ["name", "Bath"], "capital move: a name still counts as a fallback");
+	eq(capitalMove(ev({ name: "A feast", category: "seat", endPlace: r("Ely"), places: [r("Bath")] }))?.to.key, "Ely", "capital move: kind 'seat' and the end place");
+	eq(capitalMove(ev({ name: "A feast", places: [r("Bath")] })), undefined, "capital move: nothing matches, nothing moves");
+	eq(capitalMove(ev({ name: "Moved the metropole", places: [r("Bath")] })), undefined, "capital move: an unknown word does not match");
+	eq(capitalMove(ev({ name: "Moved the metropole", places: [r("Bath")] }), "metropole")?.to.key, "Bath", "capital move: the setting pack's word counts");
+	eq(capitalMove(ev({ name: "Capital move" })), undefined, "capital move: no place, no move");
+}
+// Relation lines and front lines (War and Diplomacy map modes)
+{
+	const { relationLines, isFrontArc } = require("../src/index/dipmap");
+	const rel = (key: string, kind: string, from?: number, to?: number) => ({ ref: { key }, kind, from: from === undefined ? undefined : { start: from }, to: to === undefined ? undefined : { end: to } });
+	const rels = new Map<string, unknown[]>([["a", [rel("b", "allies", 0, 99), rel("b", "enemies", 100), rel("c", "rivals", 0)]], ["b", [rel("a", "allies", 0, 99), rel("a", "enemies", 100)]], ["p", [rel("a", "enemies", 0)]]]);
+	const isG = (k: string) => k !== "p";
+	eq(relationLines(rels, isG, 50).map((l: { a: string; b: string; state: string }) => `${l.a}${l.b}${l.state}`), ["acrivals", "aballied"], "relation lines: allies and rivals, each pair once, non-groups left out");
+	eq(relationLines(rels, isG, 150).map((l: { a: string; b: string; state: string }) => `${l.a}${l.b}${l.state}`), ["abwar", "acrivals"], "relation lines: war takes the pair over at its date, war first");
+	eq(relationLines(rels, isG, 150).length, 2, "relation lines: no duplicate for the other direction");
+	const arc = (a: boolean, b: boolean) => ({ uses: [{ ring: "x#0", reversed: a }, { ring: "y#0", reversed: b }] });
+	const side = (r: string) => (r === "x#0" ? 0 : r === "y#0" ? 1 : undefined);
+	eq(isFrontArc(arc(false, true), side), true, "front lines: a border between opposing sides");
+	eq(isFrontArc(arc(false, true), () => 0), false, "front lines: the same side is no front");
+	eq(isFrontArc(arc(false, false), side), false, "front lines: a nested ring is no border");
+	eq(isFrontArc({ uses: [{ ring: "x#0", reversed: false }] }, side), false, "front lines: a coast is no front");
+	eq(isFrontArc(arc(false, true), (r: string) => (r === "x#0" ? 0 : undefined)), false, "front lines: a land not at war is no front");
+}
 // Diplomacy and War map modes
 {
 	const { standingMap, landStanding, ancestry, warSides, landSide } = require("../src/index/dipmap");
@@ -3045,8 +3076,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	});
 	const ids = (id: WizardId, s: string | undefined, a: Answers = {}) => stepsFor(id, env(s), a).map((x) => x.id).join(",");
 	eq(ids("person", undefined), "name,born,parents,partners,home,group", "wizard: person steps");
-	eq(ids("event", undefined), "kind,name,date,people,place,land", "wizard: event steps, no land picked");
-	eq(ids("event", undefined, { land: "England" }), "kind,name,date,people,place,land,from,to", "wizard: a land asks who held it");
+	eq(ids("event", undefined), "kind,name,date,people,place,capital,land", "wizard: event steps, no land picked");
+	eq(ids("event", undefined, { land: "England" }), "kind,name,date,people,place,capital,land,from,to", "wizard: a land asks who held it");
 	eq(ids("event", "plain", { land: "England" }), "kind,name,date,people,place", "wizard: plain story has no lands changing hands");
 	eq(ids("group", undefined, { kind: "realm" }), "kind,name,superior,founded,leader,seat", "wizard: a realm has a superior");
 	eq(ids("group", undefined, { kind: "house" }), "kind,name,founded,leader,seat", "wizard: a house has none");
@@ -3064,6 +3095,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const ev = build("event", { kind: "treaty", name: "Peace", date: "1540", land: "Calais", from: "England", to: "France" }, e);
 	eq(ev.fm, { __kind: "treaty", date: "1540", transfers: ["[[Calais]]: [[England]] > [[France]]"] }, "wizard: a land changing hands writes transfers");
 	eq(build("event", { kind: "other", name: "x" }, e).fm, {}, "wizard: other writes no kind");
+	eq(build("event", { name: "Court moves", capital: ["York"] }, e).fm["moves-capital"], "[[York]]", "wizard: a new capital writes moves-capital");
+	eq(build("event", { name: "Court moves", capital: ["York"] }, env("plain")).fm["moves-capital"], undefined, "wizard: plain story has no capitals to move");
 	eq(build("group", { kind: "realm", name: "Wales", superior: ["England"], leader: ["Anne"] }, e).fm, { __kind: "realm", leader: ["[[Anne]]"], under: "[[England]]" }, "wizard: a realm under a realm is under");
 	eq(build("group", { kind: "house", name: "Boleyn", superior: ["Anne"] }, e).fm.liege, undefined, "wizard: only a realm has a superior");
 	const pl = build("place", { kind: "city", name: "Dover", in: ["Kent"], pin: "yes" }, e);
