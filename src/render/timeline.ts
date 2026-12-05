@@ -138,6 +138,9 @@ export class TimelineRenderer {
 	private lanesEl: HTMLElement;
 	private storyEl: HTMLElement;
 	private cursorEl: HTMLElement;
+	/** The line for the story clock: drag it, or double-click the axis, to set the date every view shows. */
+	private clockEl: HTMLElement;
+	private offClock: () => void;
 	private cursorLabel: HTMLElement;
 	private items: Item[] = [];
 	private viewStart = 0;
@@ -177,6 +180,13 @@ export class TimelineRenderer {
 		this.lanesEl = el("div", { cls: "universeview-tl-lanes" }, this.bodyEl);
 		this.cursorEl = el("div", { cls: "universeview-tl-cursor" }, this.root);
 		this.cursorLabel = el("div", { cls: "universeview-tl-cursor-label" }, this.root);
+		this.clockEl = el("div", { cls: "uv-tl-clock is-hidden" }, this.root);
+		const grip = el("div", { cls: "uv-tl-clock-grip", attr: { title: "The story clock: drag to set the date every view shows" } }, this.clockEl);
+		const dayAt = (clientX: number) => Math.round(this.viewStart + (clientX - this.root.getBoundingClientRect().left) / this.pxPerDay);
+		grip.addEventListener("pointerdown", (evt) => { grip.setPointerCapture(evt.pointerId); evt.preventDefault(); });
+		grip.addEventListener("pointermove", (evt) => { if (grip.hasPointerCapture(evt.pointerId)) this.plugin.clock.set(dayAt(evt.clientX)); });
+		this.axisEl.addEventListener("dblclick", (evt) => this.plugin.clock.set(dayAt(evt.clientX)));
+		this.offClock = this.plugin.clock.on(() => this.placeClock());
 		if (embedded) this.addEmbedControls();
 		this.bindEvents();
 		this.resizeObs = new ResizeObserver(() => {
@@ -199,7 +209,15 @@ export class TimelineRenderer {
 		return this.plugin.calendars.get(this.options.calendar ?? this.plugin.index.dominantCalendar(this.options.filter.folder));
 	}
 
+	/** Puts the clock line at the clock's date (hidden when none is set). */
+	private placeClock() {
+		const day = this.plugin.clock.get();
+		this.clockEl.toggleClass("is-hidden", day === undefined);
+		if (day !== undefined) this.clockEl.style.setProperty("--uv-clock-x", `${this.x(day)}px`);
+	}
+
 	destroy() {
+		this.offClock();
 		this.resizeObs.disconnect();
 		window.cancelAnimationFrame(this.frame);
 		this.root.remove();
@@ -744,6 +762,7 @@ export class TimelineRenderer {
 		}
 		const rowH = cssNumber(this.root, "--universeview-tl-row-height", 28) * (this.options.rowZoom ?? 1);
 		this.renderAxis();
+		this.placeClock();
 		this.renderStory();
 
 		const scrollTop = this.bodyEl.scrollTop;

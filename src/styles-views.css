@@ -1610,3 +1610,8 @@ button.uv-card-add::before { content: ""; position: absolute; inset: -12px; bord
 	font-family: var(--universeview-font-display, var(--font-text));
 	font-size: 13px;
 }
+
+/* The story clock's line on the timeline: a thin accent line with a grip at the top to drag. */
+.uv-tl-clock { position: absolute; top: 0; bottom: 0; left: var(--uv-clock-x, 0); width: 0; border-left: 2px solid var(--interactive-accent); z-index: 3; pointer-events: none; }
+.uv-tl-clock.is-hidden { display: none; }
+.uv-tl-clock-grip { position: absolute; top: 0; left: -8px; width: 14px; height: 18px; border-radius: 0 0 var(--radius-s) var(--radius-s); background: var(--interactive-accent); cursor: ew-resize; pointer-events: auto; touch-action: none; }

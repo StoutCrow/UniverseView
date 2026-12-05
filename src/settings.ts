@@ -125,6 +125,8 @@ export interface UniverseViewSettings {
 		compact?: boolean;
 		/** List files that are not notes (.base, .canvas, images, PDFs…). */
 		others?: boolean;
+		/** With a date on the story clock: dim notes that do not exist then, hide them, or show everything. */
+		atDate?: "dim" | "hide" | "off";
 	};
 	/** Brushing: take land from neighbours, and keep paint off the sea. */
 	pushBorders?: boolean;
@@ -425,6 +427,10 @@ export interface UniverseViewSettings {
 	roughBorders?: "off" | "light" | "medium" | "strong";
 	/** The territory brush's size (screen pixels across, halved). */
 	brushSize?: number;
+	/** Days within which a new group counts as the successor of one that ended (merge, split, rename): default 30. */
+	changeWindowDays?: number;
+	/** Share of lands, in percent, that must carry over for a new name rather than a merge: default 80. */
+	changeSharedPercent?: number;
 	/** The vault's own names for realm tiers ("3" → State); unset tiers keep the built-in names. */
 	tierNames?: Record<string, TierName>;
 	/** The world's setting (medieval, modern, futuristic): words, tier names, map look. Unset is medieval. */

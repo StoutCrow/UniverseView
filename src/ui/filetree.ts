@@ -47,7 +47,7 @@ interface FolderNode {
 type TreeOptions = Required<NonNullable<UniverseViewSettings["fileTree"]>>;
 
 function treeOptions(plugin: UniverseViewPlugin): TreeOptions {
-	return { colors: "both", folderNotes: true, kinds: true, counts: true, compact: false, others: true, ...plugin.settings.fileTree };
+	return { colors: "both", folderNotes: true, kinds: true, counts: true, compact: false, others: true, atDate: "dim", ...plugin.settings.fileTree };
 }
 
 /** An icon for a file that is not a note. */
@@ -82,6 +82,7 @@ export function treeOptionEntries(plugin: UniverseViewPlugin, state: TreeState, 
 		flag("counts", "Show counts on folders"),
 		flag("compact", "Compact rows"),
 		{ type: "choice", label: "Colours", options: [["both", "Names and bars"], ["text", "Names only"], ["bar", "Bars only"], ["none", "None"]], get: () => o().colors, set: (v) => set({ colors: v as TreeOptions["colors"] }) },
+		{ type: "choice", label: "At a set date", options: [["dim", "Dim what does not exist yet"], ["hide", "Hide it"], ["off", "Show everything"]], get: () => o().atDate, set: (v) => set({ atDate: v as TreeOptions["atDate"] }) },
 		{ type: "action", label: "Colour strength by tier…", icon: "palette", run: () => plugin.openSettings("appearance") },
 	];
 }
@@ -414,8 +415,9 @@ export class FileTree {
 		const row = this.row(f.path, "is-file" + (e ? "" : " is-plain"), depth, !s.isFolder && s.selected === f.path);
 		this.dress(row, f.path, e ? TYPE_ICONS[e.type] : "file-text");
 		// With a date on the story clock, what does not exist then is dimmed, and what may not has a "~".
-		const day = this.plugin.clock.get();
+		const day = this.options.atDate === "off" ? undefined : this.plugin.clock.get();
 		const when = day === undefined || !e ? "yes" : e.type === "person" ? aliveAt(e, day) : spanAt(e.start, e.end, day);
+		if (when === "no" && this.options.atDate === "hide") { row.remove(); return; }
 		if (when !== "yes") row.classList.add(when === "no" ? "uv-at-no" : "uv-at-maybe");
 		el("span", { cls: "universeview-dash-row-name", text: f.basename }, row);
 		if (when === "maybe") el("span", { cls: "universeview-dash-row-meta", text: "~", attr: { title: "May not exist yet or any more at the set date" } }, row);

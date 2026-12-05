@@ -55,7 +55,7 @@ const PAGES: { id: string; label: string; heads: string[] }[] = [
 	{ id: "surface", label: "Theme settings", heads: ["Selected theme", "Buttons, tabs", "Icons and headings", "Fonts", "Roundness", "Surface and tactile", "Motion and density", "Sounds", "My themes"] },
 	{ id: "views", label: "Views & panels", heads: ["Views", "Inspector", "Icons", "Hover cards"] },
 	{ id: "notes", label: "Notes & families", heads: ["Recognising notes", "New notes", "Folder notes", "Writing and families", "Relationships"] },
-	{ id: "time", label: "Time & calendars", heads: ["Timeline", "Calendars"] },
+	{ id: "time", label: "Time & calendars", heads: ["Timeline", "Changes over time", "Calendars"] },
 	{ id: "maps", label: "Maps", heads: ["Maps", "Map look"] },
 	{ id: "realms", label: "Realms & tiers", heads: ["Realms and tiers", "Coats of arms and flags"] },
 	{ id: "tools", label: "Map tools", heads: ["Drawing and snapping", "Fill", "Shaping borders"] },
@@ -774,6 +774,14 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					await this.save(false);
 				}));
 		}
+
+		// ---- Changes over time ---
+		new Setting(containerEl).setName("Changes over time").setHeading();
+		el("p", { cls: "setting-item-description", text: "How UniverseView reads mergers, splits and new names from your events. Changes show after the notes are next read." }, containerEl);
+		new Setting(containerEl).setName("Days that count as the same moment").setDesc("A group that starts within this many days of another ending is its successor.")
+			.addSlider((sl) => sl.setLimits(1, 365, 1).setValue(s.changeWindowDays ?? 30).onChange(async (v) => { s.changeWindowDays = v; await this.save(false); }));
+		new Setting(containerEl).setName("Lands that must carry over for a new name").setDesc("Above this share, a group taking all of another's lands is shown as the same group renamed, not a merger.")
+			.addSlider((sl) => sl.setLimits(50, 100, 5).setValue(s.changeSharedPercent ?? 80).onChange(async (v) => { s.changeSharedPercent = v; await this.save(false); }));
 
 		// ---- Calendars --------------------------------------------------------------------
 		new Setting(containerEl).setName("Calendars").setHeading();
