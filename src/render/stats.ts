@@ -1,4 +1,5 @@
 import type UniverseViewPlugin from "../main";
+import { aliveAt as aliveAtDate } from "../dates/at";
 import type { Entity } from "../types";
 import { givenNames } from "../index/names";
 import { activeAt } from "../index/EntityIndex";
@@ -19,7 +20,7 @@ export function worldStats(plugin: UniverseViewPlugin, scope?: string) {
 	const hi = Math.max(...dated.map((p) => p.end?.end ?? p.start!.start + 60 * YEAR));
 	const steps = 60;
 	const days = Number.isFinite(lo) && hi > lo ? Array.from({ length: steps + 1 }, (_, i) => lo + ((hi - lo) * i) / steps) : [];
-	const aliveAt = (p: Entity, d: number) => !!p.start && p.start.start <= d && (p.end ? p.end.end > d : d - p.start.start < 80 * YEAR);
+	const aliveAt = (p: Entity, d: number) => !!p.start && aliveAtDate(p, d) === "yes";
 	const alive = days.map((d) => ({ d, n: dated.filter((p) => aliveAt(p, d)).length }));
 
 	// Groups by recorded members alive at each step (the six biggest).

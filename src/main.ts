@@ -15,6 +15,7 @@ import { UniverseViewSettings, FieldName, buildFieldAliases } from "./settings";
 import { CalendarRegistry } from "./dates/calendars";
 import { formatDate, parseDate } from "./dates/parser";
 import { EntityIndex } from "./index/EntityIndex";
+import { StoryClock } from "./index/clock";
 import { deduceTies } from "./index/deduce";
 import { deducePolities } from "./index/polities";
 import { openEnd } from "./index/openend";
@@ -81,6 +82,8 @@ export default class UniverseViewPlugin extends Plugin {
 	calendars!: CalendarRegistry;
 	index!: EntityIndex;
 	sounds!: Sounds;
+	/** The one day the time sliders of every view share. */
+	clock = new StoryClock();
 	hoverCards?: HoverCards;
 
 	async onload() {

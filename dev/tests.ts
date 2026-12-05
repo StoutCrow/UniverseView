@@ -1,4 +1,5 @@
 import { societySpec } from "../src/index/societies";
+import { StoryClock } from "../src/index/clock";
 import { aliveAt, ageAt, spanAt } from "../src/dates/at";
 import type { ChronDate } from "../src/types";
 import { changesOf, changeSentence, successorTies } from "../src/index/changes";
@@ -2619,6 +2620,14 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	// Settings search: every word, any order, in name, description or section; blank finds nothing.
 	const row = { name: "Default calendar", desc: "Which calendar dates are shown in", heading: "Calendars" };
 	eq([matchesSetting(row, "calendar"), matchesSetting(row, "SHOWN dates"), matchesSetting(row, "calendars"), matchesSetting(row, "calendar map"), matchesSetting(row, "  "), matchesSetting(row, "")], [true, true, true, false, false, false], "settings search: all words must match, case ignored, blank finds nothing");
+}
+{
+	// The story clock: tells everyone but the one that moved it, stays quiet on a repeat, and stops when told.
+	const clock = new StoryClock(), heard: [number | undefined, boolean][] = [], me = {};
+	const off = clock.on((d, s) => heard.push([d, s === me]));
+	clock.set(5, me); clock.set(5, me); clock.set(undefined);
+	off(); clock.set(9);
+	eq([heard, clock.get()], [[[5, true], [undefined, false]], 9], "clock: one change, one message, none after it is turned off");
 }
 {
 	// spanAt / aliveAt / ageAt (time spec 2.4, 2.5): yes, no or maybe, never a false exact answer.
