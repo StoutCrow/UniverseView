@@ -6,6 +6,7 @@ import { renamings } from "../index/renames";
 import { asText } from "../index/text";
 import { eventCategories, isBattle, namedAsWar, occupationsByLand, sidesOf, type OccupationSpan } from "../index/wars";
 import type { Entity } from "../types";
+import { storyOf } from "../index/polities";
 import { categoryOf, shapeFor, type ItemShape } from "./categories";
 
 /**
@@ -102,6 +103,14 @@ export function historyOf(plugin: UniverseViewPlugin, e: Entity, within?: [numbe
 	for (const r of data.reigns) if (r.title?.key === e.key) heir(r.from, r.text, r.who.key);
 	for (const r of renamings(e)) {
 		out.push({ kind: "rename", day: r.day, shape: shapeFor("rename", "kind:rename", undefined), text: `${r.before ? `${r.before} becomes ` : ""}${r.name}, ${formatDay(r.day, cal, "year")}`, name: r.name, category: "Renamings", categoryId: "kind:rename", key: e.key });
+	}
+	// Mergers, splits and break-aways read from the events: a diamond like a renaming, so they switch on and off together.
+	const PHRASE: Partial<Record<string, string>> = { "formed-from": "formed from", absorbed: "absorbs", "merged-into": "merges into", "split-from": "splits from", "split-into": "splits into", "broke-away": "breaks away from", united: "unites with", "conquered-by": "conquered by" };
+	for (const c of storyOf.get(e.key) ?? []) {
+		const verb = PHRASE[c.kind];
+		if (!verb || c.day === undefined || (within && (c.day < within[0] || c.day > within[1]))) continue;
+		const names = c.others.map((k) => plugin.index.get(k)?.name ?? k).join(", ");
+		out.push({ kind: "rename", day: c.day, shape: shapeFor("rename", "kind:rename", undefined), text: `${e.name} ${verb}${names ? ` ${names}` : ""}, ${formatDay(c.day, cal, "year")}${c.certainty === "probably" ? " (probably)" : ""}`, category: "Mergers and splits", categoryId: "kind:rename", key: c.event ?? e.key });
 	}
 	for (const o of data.occupied.get(e.key) ?? []) {
 		if (o.firstDay === undefined) continue;
