@@ -1,6 +1,9 @@
 import { societySpec } from "../src/index/societies";
+// @ts-expect-error plain JavaScript helper, no types
+import { sweep } from "./word-sweep.mjs";
+import { readFileSync } from "node:fs";
 import { StoryClock } from "../src/index/clock";
-import { aliveAt, ageAt, spanAt } from "../src/dates/at";
+import { aliveAt, ageAt, atText, spanAt } from "../src/dates/at";
 import type { ChronDate } from "../src/types";
 import { changesOf, changeSentence, successorTies } from "../src/index/changes";
 import { matchesSetting } from "../src/ui/settingsearch";
@@ -2640,6 +2643,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([spanAt(yr(10, { qualifier: "before" }), undefined, 5 * Y), spanAt(yr(10, { qualifier: "after" }), undefined, 12 * Y)], ["maybe", "maybe"], "spanAt: before and after never give a firm yes");
 	eq([spanAt(undefined, dt(200), 200), spanAt(undefined, dt(200), 201), spanAt(undefined, dt(200, 200, { openEnded: true }), 900)], ["yes", "no", "yes"], "spanAt: an end, and an open end");
 	eq([spanAt(dt(0), yr(10), 9 * Y), spanAt(dt(0), yr(10), 10 * Y + 3), spanAt(dt(0), yr(10), 12 * Y)], ["yes", "maybe", "no"], "spanAt: a year-only end is maybe inside the year");
+	const txt = (c: ChronDate) => String(Math.round(c.start / Y));
+	eq([atText({ type: "person", start: yr(1491), end: yr(1547) }, 1520 * Y, txt), atText({ type: "person", start: yr(1491), end: yr(1547) }, 1480 * Y, txt), atText({ type: "person", start: yr(1491), end: yr(1547) }, 1560 * Y, txt), atText({ type: "culture", start: yr(1500) }, 1600 * Y, txt)], ["Alive, age 28 or 29", "Not born yet (born 1491)", "Died 1547, 12 years before", "Exists"], "atText: the inspector line at a date");
 	const born = (n: number, extra: { end?: ChronDate; maxAge?: number } = {}) => ({ start: yr(n), ...extra });
 	eq([aliveAt(born(1491), 1491 * Y + 400), aliveAt(born(1491), 1560 * Y), aliveAt(born(1491), 1580 * Y), aliveAt(born(1491), 1603 * Y)], ["yes", "yes", "maybe", "no"], "aliveAt: no death date is yes to 80, maybe to 110, then no");
 	eq([aliveAt(born(1491, { maxAge: 120 }), 1610 * Y), aliveAt(born(1491, { end: yr(1547) }), 1548 * Y + 10), aliveAt(born(1491, { end: yr(1547, { openEnded: true }) }), 1560 * Y)], ["maybe", "no", "yes"], "aliveAt: max-age, a written death, and an open end");
@@ -2677,5 +2682,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(kinds(changesOf([g("Q")], [ev("Undated", 0, [])]), "Q"), [], "changes: nothing known, nothing said");
 	eq(kinds(changesOf([g("L", 0)], [{ key: "e", name: "e", day: undefined, transfers: lands(1, "L", "M"), sides: [] }]), "L"), ["founded"], "changes: an undated event changes nothing");
 }
-console.log(`${passed} passed, ${failed} failed`);
+{
+	// Terminology sweep (5.2 rule): no file gains a hard-coded medieval word in its text. Lower the baseline with `node dev/word-sweep.mjs --write` after removing some.
+	const base: Record<string, number> = JSON.parse(readFileSync("dev/word-baseline.json", "utf8"));
+	const now: Record<string, number> = sweep("src");
+	const worse = Object.entries(now).filter(([f, n]) => n > (base[f] ?? 0)).map(([f, n]) => `${f}: ${base[f] ?? 0} -> ${n}`);
+	eq(worse, [], "words: no file has more hard-coded medieval words than its baseline");
+}console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

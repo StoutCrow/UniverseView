@@ -1066,3 +1066,6 @@ body.uv-t-panels .universeview-inspector :is(.universeview-insp-section, .univer
 	.universeview-ep-section-head .universeview-help,
 	.universeview-insp-section-head .universeview-help { opacity: 1; }
 }
+
+/* The line under a name at a date on the story clock. */
+.universeview-ep-at { color: var(--text-muted); font-size: var(--font-ui-smaller); }

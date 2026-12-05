@@ -6,6 +6,7 @@ import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import type { Entity, Side, TimedRef } from "../types";
 import { formatDate, formatSpan } from "../dates/parser";
+import { atText } from "../dates/at";
 import { changeSentence } from "../index/changes";
 import { eventChanges, storyOf } from "../index/polities";
 import { locate, peopleAmong, placesBeen } from "../index/whereabouts";
@@ -124,6 +125,8 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	});
 	const titles = el("div", { cls: "universeview-ep-titles" }, hero);
 	const name = el("a", { cls: "universeview-ep-name", text: e.name }, titles);
+	const clockDay = p.clock.get();
+	if (clockDay !== undefined) el("div", { cls: "universeview-ep-at", text: atText(e, clockDay, (c) => formatDate(c, cal)) }, titles);
 	name.addEventListener("click", (evt) => openEntity(p, e.key, evt));
 	if (e.aka.length) el("div", { cls: "universeview-ep-aka", text: `Also called ${e.aka.join(", ")}` }, titles);
 	const chips = el("div", { cls: "universeview-ep-chips" }, titles);

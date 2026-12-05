@@ -61,3 +61,18 @@ export function ageAt(e: { start?: ChronDate }, d: number): AgeAt | undefined {
 	if (lo === max) return { min: lo, max, text: `${lo}` };
 	return { min: lo, max, text: `${lo} or ${max}` };
 }
+
+/** One line for the inspector at a set date (time spec 2.6): "Alive, age 29", "Not born yet (born 1491)", "Ended 1547, 12 years before". */
+export function atText(e: { type: string; start?: ChronDate; end?: ChronDate; maxAge?: number }, d: number, dateText: (c: ChronDate) => string): string {
+	const person = e.type === "person";
+	const when = person ? aliveAt(e, d) : spanAt(e.start, e.end, d);
+	if (when !== "no") {
+		const age = person ? ageAt(e, d) : undefined;
+		const word = person ? (when === "yes" ? "Alive" : "Possibly alive") : when === "yes" ? "Exists" : "May exist";
+		return age ? `${word}, age ${age.text}` : word;
+	}
+	if (e.start && d < e.start.start) return `${person ? "Not born yet" : "Not here yet"} (${person ? "born" : "from"} ${dateText(e.start)})`;
+	const years = e.end ? Math.max(1, Math.round((d - e.end.end) / YEAR_DAYS)) : 0;
+	const word = person ? "Died" : "Ended";
+	return e.end ? `${word} ${dateText(e.end)}, ${years} year${years === 1 ? "" : "s"} before` : person ? "Probably dead" : "Ended";
+}
