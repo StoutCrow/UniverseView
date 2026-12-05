@@ -24,6 +24,7 @@ import { KnowledgeModal } from "../ui/people";
 import { renderCompleteness } from "../ui/tidying";
 import { AddRelationModal, addLink, keepEndedTie, removeLink, type LinkSpec, type Unlink } from "../ui/relations";
 import { relInverse } from "../index/relkinds";
+import { CONNECTION_ICONS, connectionHeading, groupConnections, type ConnectionKind } from "../index/connections";
 import { CardLayout } from "../ui/cardlayout";
 import { UniverseViewBase } from "./base";
 import { asText } from "../index/text";
@@ -860,8 +861,14 @@ export class ExplorerView extends UniverseViewBase {
 			add("Objects", "gem", here("object").map((o) => ref(o.key, o.name, o.category)));
 			add("Creatures", "paw-print", here("creature").map((o) => ref(o.key, o.name, o.category)));
 		}
-		add("Relations", "link-2", (idx.relationsOf.get(e.key) ?? []).map((r) => ref(r.ref.key, r.ref.name, join(r.kind, span(r.from, r.to), whyNote(r)), (r.via === "deduced" || r.via === "succession") ? { keep: r.kind ?? "" } : { self: ["relations"], other: ["relations"], kind: r.kind ?? "" })),
-			e.type === "map" ? undefined : { field: "relations", on: "self", types: ["person", "culture", "place", "event"], ask: "kind", dates: true, objKey: "person" });
+		const tieItems = (idx.relationsOf.get(e.key) ?? []).map((r) => ref(r.ref.key, r.ref.name, join(r.kind, span(r.from, r.to), whyNote(r)), (r.via === "deduced" || r.via === "succession") ? { keep: r.kind ?? "" } : { self: ["relations"], other: ["relations"], kind: r.kind ?? "" }));
+		// Ties grouped by what they connect to (index/connections.ts), so a nation or a group is never listed under People.
+		const tieSpec: Omit<LinkSpec, "label"> | undefined = e.type === "map" ? undefined : { field: "relations", on: "self", types: ["person", "culture", "place", "event"], ask: "kind", dates: true, objKey: "person" };
+		const realmsText = settingWords(this.plugin.settingFor(e.path)).realms;
+		const heading = (k: ConnectionKind) => connectionHeading(k, realmsText).toLowerCase();
+		const tieGroups = groupConnections(tieItems, (k) => idx.get(k)?.type);
+		if (!tieGroups.length) add("Relationships", "link-2", [], tieSpec);
+		tieGroups.forEach((g, i) => add(`Relationships with ${heading(g.kind)}`, CONNECTION_ICONS[g.kind], g.items, i ? undefined : tieSpec));
 		// Secrets: what this person or group knows, and who knows about this note.
 		if (e.type === "person" || e.type === "culture") {
 			add("Knows about", "eye", (idx.knowledgeOf.get(e.key) ?? []).map((k) => ref(k.ref.key, k.ref.name, k.from ? `since ${formatDate(k.from, cal)}` : undefined, { self: ["knows"], other: ["knownBy"] })),
@@ -885,8 +892,9 @@ export class ExplorerView extends UniverseViewBase {
 		const resolved = (this.app.metadataCache as unknown as { resolvedLinks?: Record<string, Record<string, number>> }).resolvedLinks ?? {};
 		const out = Object.keys(resolved[e.path] ?? {}).filter((k) => k.endsWith(".md") && k !== e.path && !listed.has(k));
 		const back = (this.backlinks(resolved).get(e.path) ?? []).filter((from) => from !== e.path && !listed.has(from));
-		add("Links in this note", "arrow-right", out.map((k) => ref(k, k.split("/").pop()!.replace(/\.md$/, ""))));
-		add("Linked from", "arrow-left", back.map((k) => ref(k, k.split("/").pop()!.replace(/\.md$/, ""))));
+		const named = (k: string) => ref(k, k.split("/").pop()!.replace(/\.md$/, ""));
+		for (const g of groupConnections(out.map(named), (k) => idx.get(k)?.type)) add(`Links to ${heading(g.kind)}`, "arrow-right", g.items);
+		for (const g of groupConnections(back.map(named), (k) => idx.get(k)?.type)) add(`Linked from ${heading(g.kind)}`, "arrow-left", g.items);
 		return groups;
 	}
 

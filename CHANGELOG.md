@@ -11,6 +11,11 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### Guided windows
 - **New person, event, place and group (guided).** One question at a time, with Back and Next, progress dots and a live box showing what will be written. Enter moves on, Esc cancels. Skipped when they do not apply: Plain story has no realms or lands changing hands. An event starts at the story clock's date and can write 	ransfers:. Found in the command list, the New note window (Guided) and Home.
 
+### Realm tree, connections and inspector order
+- **The Realms list is an outline by kind:** independent groups first, then what answers to each, then the lands lying inside it, with a count on every row, the holder as a line under the name (never a row), the kind's icon from the setting pack, folding, a filter, arrow keys (Right opens, Left folds, Enter picks) and the story clock's date, which it follows and shows ("As at ..."); lands not yet founded or already ended on that date are dimmed.
+- **Connections are grouped by what they connect to:** People, Groups and nations (the setting's word), Places, Events, then other notes. A nation or group is never listed under People. The inspector's Relationships card and the Library's relationship and link lists use the same helper.
+- **The inspector's cards come in one order for every kind of note:** at the story clock's date, story and what changed, led by and history, relations, connections, notes. The wording guide has the list.
+
 ### Change borders and events
 - **Capital moves are written, not guessed.** An event's `moves-capital:` (also `capital:` or `seat:`) names the new capital; the Event guide and Change borders write it. A name or kind with capital, seat or relocate (or the setting's capital word) still counts when it is missing.
 - **Lines between realms.** The Diplomacy and War map modes draw thin lines between realm centres: allied solid, rivals dashed, at war crossed, with a Lines switch in the modes bar and a key. War mode also thickens the border between lands on opposing sides.

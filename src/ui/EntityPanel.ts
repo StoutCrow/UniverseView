@@ -16,6 +16,9 @@ import { branchesOf, eventsOfGroup, groupChain, membersWithin } from "../index/g
 import { ancestorOfKind, eventsWithin, kindsAlong, placeChain, placeLine, placesInside } from "../index/placepath";
 import { isMovement } from "../index/eventkinds";
 import { chainOf, holdingsOf , tierLabel } from "../index/realms";
+import { splitChildren } from "../index/realmoutline";
+import { connectionHeading, groupConnections } from "../index/connections";
+import { cardPhase, orderCards } from "./cardorder";
 import { relLabel, relOne, relTone } from "../index/relkinds";
 import { totalPopulation } from "../index/tidy";
 import { battlesOf, isWar, occupationsByLand, sidesOf, warSpan } from "../index/wars";
@@ -357,7 +360,13 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	if (e.type === "person" || e.type === "culture") {
 		list("Holds", "landmark", holdingsOf(tree, e.key).filter((k) => k !== e.key).map((k) => refOf(k, chainOf(tree, k).slice(0, -1).map((x) => idx.get(x)?.name).join(" › "))));
 	}
-	if (node) list(relLabel("vassals"), "git-fork", node.children.map((k) => { const n = tree.nodes.get(k); return refOf(k, [n?.holder?.name, n?.house?.name].filter(Boolean).join(" · ")); }));
+	if (node) {
+		// What answers to it, then the lands lying inside it (geography answers to nobody).
+		const kids = splitChildren(tree, e.key);
+		const kidRef = (k: string) => { const n = tree.nodes.get(k); return refOf(k, [n?.holder?.name, n?.house?.name].filter(Boolean).join(" · ")); };
+		list(relLabel("vassals"), "git-fork", kids.answers.map(kidRef));
+		list("Lands lying inside", "layers", kids.lies.map(kidRef));
+	}
 	if (e.type === "culture") {
 		const spec = societySpec(groupKind(p, e));
 		const get = (k: string) => idx.get(k);
@@ -454,7 +463,17 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	// Relationships, coloured by kind (allies green, rivals red, lieges purple…), minus the ones shown above.
 	const shownKinds = new Set(["holder", "owner", "lord", "lady", "ruler"]);
 	const rels: TimedRef[] = [...e.relations.filter((r) => !(node && shownKinds.has(r.kind ?? ""))), ...(e.relatedCultures ?? [])];
-	list("Relationships", "waypoints", rels.map((r) => ({ ...r.ref, sub: [r.label ?? relLabel(r.kind), formatSpan(r.from, r.to, cal), r.reason].filter(Boolean).join(" · "), tone: relTone(r.kind) })), 16);
+	// Grouped by what each tie connects to, so a nation or a group is never listed under People (index/connections.ts).
+	if (rels.length) {
+		const s = section(`Relationships (${rels.length})`, "waypoints", opts.tab ? ["Kinds…", () => p.openSettings("notes")] : undefined);
+		const groups = groupConnections(rels.map((r) => ({ ...r.ref, sub: [r.label ?? relLabel(r.kind), formatSpan(r.from, r.to, cal), r.reason].filter(Boolean).join(" · "), tone: relTone(r.kind) })), (k) => idx.get(k)?.type);
+		const { realms: country } = settingWords(p.settingFor(e.path));
+		for (const g of groups) {
+			if (groups.length > 1) el("div", { cls: "universeview-ep-subhead", text: `${connectionHeading(g.kind, country)} (${g.items.length})` }, s);
+			for (const r of g.items.slice(0, 8)) person(s, r, r.sub, r.tone);
+			if (g.items.length > 8) el("span", { cls: "universeview-ep-more", text: `+${g.items.length - 8} more` }, s);
+		}
+	}
 	list("Knows about", "eye", e.knows.map((t) => ({ ...t.ref, sub: formatSpan(t.from, t.to, cal) })), 8);
 
 	// ---- The rest of what's written about it ----
@@ -466,7 +485,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	if (e.repeat) facts.push(["Repeats", cap(e.repeat)]);
 	facts.push(...otherProperties(p, e));
 	if (facts.length) {
-		const s = el("section", { cls: "universeview-ep-section" }, root);
+		const s = el("section", { cls: "universeview-ep-section", attr: { "data-uv-phase": "notes" } }, root);
 		const h = el("div", { cls: "universeview-ep-section-head" }, s);
 		icon(el("span", {}, h), "list");
 		el("span", { text: t("inspector.details") }, h);
@@ -494,6 +513,14 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			bindHover(p, a, x.key, opts.host);
 		}
 		if (dated.length > 10) el("div", { cls: "universeview-ep-more", text: `+${dated.length - 10} more on the timeline` }, s);
+	}
+
+	// ---- Card order: the same sequence for every kind of note (ui/cardorder.ts) ----
+	const cards = Array.from(root.children).filter((c): c is HTMLElement => c.hasClass("universeview-ep-section"));
+	if (cards.length > 1) {
+		const after = cards[cards.length - 1].nextElementSibling;
+		const phaseOf = (c: HTMLElement) => cardPhase(c.querySelector(".universeview-ep-section-head > span:nth-child(2)")?.textContent ?? "", c.getAttribute("data-uv-phase") ?? undefined);
+		for (const c of orderCards(cards, phaseOf)) root.insertBefore(c, after);
 	}
 
 	// ---- Tags ----

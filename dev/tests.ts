@@ -1,3 +1,7 @@
+import { connectionHeading, connectionKind, groupConnections } from "../src/index/connections";
+import { outline, splitChildren, treeMove } from "../src/index/realmoutline";
+import { cardPhase, orderCards } from "../src/ui/cardorder";
+import type { RealmTree } from "../src/index/realms";
 import { WORLD_PRESETS, afterAnswer, planWorld, settingCalendar, startWorldAnswers, starterNotes, worldProblem, worldSteps, type WorldEnv } from "../src/index/worldwizard";
 import { societySpec } from "../src/index/societies";
 // @ts-expect-error plain JavaScript helper, no types
@@ -3239,6 +3243,52 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const f1 = roughenLine(arcPts, ROUGHNESS.medium, 10, false);
 	const f2 = roughenLine([...arcPts].reverse(), ROUGHNESS.medium, 10, false).reverse();
 	eq([f1.length === f2.length, f1.every((p, i) => Math.abs(p[0] - f2[i][0]) < 1e-6 && Math.abs(p[1] - f2[i][1]) < 1e-6), JSON.stringify(f1) === JSON.stringify(roughenLine(arcPts, ROUGHNESS.medium, 10, false))], [true, true, true], "roughen: an arc wobbles the same either way round and every time");
+}
+// ---- Connections by kind, the realm outline, and the inspector's card order (5.2) ----
+{
+	const types: Record<string, string | undefined> = { "Ann.md": "person", "England.md": "culture", "Kent.md": "place", "Battle.md": "event", "Sword.md": "object" };
+	const typeOf = (k: string) => types[k];
+	const items = ["England.md", "Ann.md", "Kent.md", "Missing.md", "Battle.md", "Sword.md"].map((key) => ({ key }));
+	const grouped = groupConnections(items, typeOf);
+	eq(grouped.map((g) => g.kind), ["people", "groups", "places", "events", "other"], "connections: people, groups, places, events, then anything else, in that order");
+	eq(grouped.map((g) => g.items.map((i) => i.key)), [["Ann.md"], ["England.md"], ["Kent.md"], ["Battle.md"], ["Missing.md", "Sword.md"]], "connections: a nation or group is never under People; a note not made yet goes with the others");
+	eq(groupConnections([{ key: "Kent.md" }], typeOf).map((g) => g.kind), ["places"], "connections: empty groups are left out");
+	eq([connectionHeading("groups", "Nations"), connectionHeading("groups", "Realms"), connectionHeading("people", "Nations")], ["Groups and nations", "Groups and realms", "People"], "connections: the groups heading takes the setting pack's word");
+	eq(connectionKind("culture"), "groups", "connections: a culture-typed note is a group");
+
+	// A small tree: two independent kingdoms, one with a duchy (answers to it) and a forest (lies inside it); a continent nobody rules.
+	const node = (key: string, children: string[], extra: Record<string, unknown> = {}) => [key, { key, children, depth: 0, rank: 2, nature: "realm", ...extra }] as const;
+	const tree = {
+		nodes: new Map([
+			node("A", ["Forest", "Duchy"], { holder: { key: "x", name: "Ann", resolved: true } }),
+			node("Duchy", ["Town"], { under: "A", rank: 3 }),
+			node("Town", [], { under: "Duchy", rank: 6 }),
+			node("Forest", [], { under: "A", nature: "region", rank: 5 }),
+			node("B", [], { holder: { key: "y", name: "Bob", resolved: true } }),
+			node("Empty", []),
+			node("Continent", ["Island"], { nature: "region", rank: 1 }),
+			node("Island", [], { under: "Continent", nature: "region", rank: 4 }),
+		]),
+		roots: ["A", "B", "Empty", "Continent"],
+	} as never as RealmTree;
+	eq(splitChildren(tree, "A"), { answers: ["Duchy"], lies: ["Forest"] }, "outline: what answers to a title comes before the lands lying inside it");
+	const secs = outline(tree);
+	eq(secs.map((s) => s.id), ["independent", "lands"], "outline: independent groups first, then lands nobody rules");
+	eq(secs[0].rows.map((r) => `${r.depth}${r.key}`), ["0A", "1Duchy", "2Town", "1Forest", "0B"], "outline: a title, what answers to it, then its lands; a top title with nothing under it and no holder is left out");
+	eq([secs[0].rows[0].answers, secs[0].rows[0].lies, secs[0].rows[0].below, secs[0].rows[0].kids], [1, 1, 3, 2], "outline: counts per node (answers, lies, all below, shown)");
+	eq(outline(tree, { closed: new Set(["A"]) })[0].rows.map((r) => r.key), ["A", "B"], "outline: a folded node hides everything below it");
+	eq(outline(tree, { closed: new Set(["A"]) })[0].rows[0].open, false, "outline: a folded row says it is closed");
+	const found = outline(tree, { matches: (k) => k === "Town", closed: new Set(["A"]) });
+	eq([found.length, found[0].rows.map((r) => `${r.key}${r.context ? "?" : "!"}`)], [1, ["A?", "Duchy?", "Town!"]], "outline: a filter shows the match with the rows above it, all open");
+	eq(outline(tree, { inScope: (k) => k !== "Forest" })[0].rows.map((r) => r.key), ["A", "Duchy", "Town", "B"], "outline: a folder scope leaves out what lies outside it");
+	const rows = [{ key: "A", depth: 0, kids: 2, open: false }, { key: "Duchy", depth: 1, kids: 0, open: false }, { key: "B", depth: 0, kids: 0, open: false }];
+	eq([treeMove(rows, "A", "ArrowDown"), treeMove(rows, "B", "ArrowDown"), treeMove(rows, "B", "Home"), treeMove(rows, "A", "End")], [{ focus: "Duchy" }, {}, { focus: "A" }, { focus: "B" }], "outline keys: down, the end of the list, home and end");
+	eq([treeMove(rows, "A", "ArrowRight"), treeMove([{ ...rows[0], open: true }, ...rows.slice(1)], "A", "ArrowRight"), treeMove([{ ...rows[0], open: true }, ...rows.slice(1)], "A", "ArrowLeft"), treeMove(rows, "Duchy", "ArrowLeft"), treeMove(rows, "B", "Enter")], [{ toggle: { key: "A", open: true } }, { focus: "Duchy" }, { toggle: { key: "A", open: false } }, { focus: "A" }, { select: "B" }], "outline keys: right opens then steps in, left folds then goes to the parent, Enter picks");
+
+	eq(["Held by", "Diplomacy at 1066 (3)", "Story (2)", "What changed", "Led by (via England)", "Holders over time", "Parents", "Relationships (4)", "Events (6)", "Members", "Anything else"].map((h) => cardPhase(h)), ["at", "at", "story", "story", "led", "led", "relations", "connections", "connections", "relations", "relations"], "card order: each card's heading names its phase");
+	eq(cardPhase("Details", "notes"), "notes", "card order: a card can name its own phase (so a translated heading still sorts)");
+	const built = ["Relationships (2)", "Parents", "Story", "Held by", "Details", "Led by", "Children"];
+	eq(orderCards(built, (h) => (h === "Details" ? "notes" : cardPhase(h))), ["Held by", "Story", "Led by", "Parents", "Children", "Relationships (2)", "Details"], "card order: the same sequence for every note, built order kept inside a phase");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
