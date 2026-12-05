@@ -973,7 +973,7 @@ export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 		.filter((x): x is Entity => !!x)
 		.sort((a, b) => a.name.localeCompare(b.name));
 	if (!realms.length) {
-		emptyState(host, "flag", "No realms yet", "Realms (and any society with a flag) show their flags here.");
+		emptyState(host, "flag", `No ${GROUP_KINDS.realm.plural.toLowerCase()} yet`, `${GROUP_KINDS.realm.plural} (and any society with a flag) show their flags here.`);
 		return;
 	}
 	exportBar(p, host, realms.map((e) => ({ e, coa: coaOf(p, e, "flag") })).filter((r): r is { e: Entity; coa: Coa } => !!r.coa), "flag");

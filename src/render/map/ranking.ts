@@ -1,4 +1,5 @@
 import * as L from "leaflet";
+import { GROUP_KINDS } from "../houses";
 import type { Entity } from "../../types";
 import { motionMs } from "../../appearance";
 import { bindHover, svg, el, entityColor, icon } from "../common";
@@ -119,7 +120,7 @@ export function buildRanking(mr: MapRenderer) {
 	L.DomEvent.disableClickPropagation(box);
 	L.DomEvent.disableScrollPropagation(box);
 	const head = el("button", { cls: "uv-ranking-head", attr: { "aria-expanded": String(!mr.rankingCollapsed) } }, box);
-	el("span", { text: "Realm ranking" }, head);
+	el("span", { text: `${GROUP_KINDS.realm.label} ranking` }, head);
 	icon(el("span", { cls: "uv-ranking-chev" }, head), "chevron-down");
 	head.addEventListener("click", () => {
 		mr.rankingCollapsed = !mr.rankingCollapsed;

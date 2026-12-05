@@ -5,6 +5,7 @@ import type { EntityType } from "../types";
 import { TYPE_ICONS, el, entityColor, glyph, icon } from "../render/common";
 import { chainOf, tierName } from "../index/realms";
 import { GROUP_KINDS, groupKind, type GroupKind } from "../render/houses";
+import { ROW_INFO } from "../index/membership";
 import { placeCategories } from "../settings";
 import { settingWords } from "../index/worldsetting";
 import { setRankWords } from "../index/relkinds";
@@ -21,6 +22,8 @@ export function applyIconSettings(plugin: UniverseViewPlugin) {
 	const w = settingWords(s.worldSetting);
 	GROUP_KINDS.house.label = w.house;
 	GROUP_KINDS.house.plural = w.houses;
+	GROUP_KINDS.realm.label = ROW_INFO.realm.label = w.realm;
+	GROUP_KINDS.realm.plural = ROW_INFO.realm.plural = w.realms;
 	setRankWords(w);
 	const builtIn = { ...DEFAULT_GROUP_ICONS, house: w.houseIcon };
 	for (const t of Object.keys(DEFAULT_TYPE_ICONS) as EntityType[]) TYPE_ICONS[t] = s.typeIcons?.[t]?.trim() || DEFAULT_TYPE_ICONS[t];

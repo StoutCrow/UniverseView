@@ -35,7 +35,7 @@ export function drawLegend(mr: MapRenderer) {
 		L.DomEvent.disableClickPropagation(box);
 		L.DomEvent.disableScrollPropagation(box);
 		const head = el("div", { cls: "universeview-legend-head" }, box);
-		const titles: Record<PinColorBy, string> = { realm: "Realms", region: "Realms", liege: "Held under", house: `Held by ${GROUP_KINDS.house.label.toLowerCase()}`, culture: "Societies", category: "Kinds of place", type: "" };
+		const titles: Record<PinColorBy, string> = { realm: GROUP_KINDS.realm.plural, region: GROUP_KINDS.realm.plural, liege: "Held under", house: `Held by ${GROUP_KINDS.house.label.toLowerCase()}`, culture: "Societies", category: "Kinds of place", type: "" };
 		el("span", { text: pinsKey ? titles[mr.colorBy] : "Map key" }, head);
 		const legendHelp: Record<PinColorBy, string> = {
 			realm: "Pins and areas coloured by the realm they belong to: the highest title above them that someone holds. Each row says who holds it; click a row to hide or show it (Alt-click shows only it), or the target to zoom there.",

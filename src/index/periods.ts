@@ -18,7 +18,7 @@ const wiki = (name: string) => `[[${name.trim()}]]`;
 const namesIn = (v: unknown): string[] => listOf(v).flatMap((x) => (typeof x === "string" ? x.split(/,\s*(?=\[\[)/) : [])).map(link).filter(Boolean);
 
 /**
- * A place that moves, by date: moves: as 1200: "x, y" (or [lat, lng]), or rows of rom and position / coordinates.
+ * A place that moves, by date: `moves:` as `1200: "x, y"` (or `[lat, lng]`), or rows of `from` and `position` / `coordinates`.
  * Its own position is where it starts; each row is where it is from then on.
  */
 export function readMoves(value: unknown, cal: Calendar, pair: (v: unknown) => [number, number] | undefined): { from: number; pos: [number, number] }[] | undefined {

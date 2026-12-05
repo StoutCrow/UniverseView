@@ -17,6 +17,7 @@ import { causePath, packRows, rowLayout, stackLevels, type Box, type TimeRange }
 import { dragToReorder } from "../ui/cardlayout";
 import { KIND_LABELS, categoryColor, categoryOf, shapeFor, type ItemKind, type ItemShape } from "./categories";
 import { historyOf, writtenReigns, type HistoryKind, type HistoryMark } from "./history";
+import { GROUP_KINDS } from "./houses";
 import { markIcon, markKey } from "./markkey";
 import { shapeBar, shapeDot } from "./shapeart";
 
@@ -514,7 +515,7 @@ export class TimelineRenderer {
 					const r = realmOf(k);
 					if (r) found.set(r[0], r[1]);
 				}
-				return found.size ? [...found] : [["~", "No realm"]];
+				return found.size ? [...found] : [["~", `No ${GROUP_KINDS.realm.label.toLowerCase()}`]];
 			}
 			case "type":
 				return [[it.kind === "death" ? "birth" : it.kind, KIND_LABELS[it.kind]]];

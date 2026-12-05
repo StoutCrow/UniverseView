@@ -13,6 +13,9 @@ export interface SettingWords {
 	liegeOne: string;
 	vassalOne: string;
 	/** What a family group is called, one and many, and its icon. */
+	/** What a ruled country is called, one and many (the Realm kind of group). */
+	realm: string;
+	realms: string;
 	house: string;
 	houses: string;
 	houseIcon: string;
@@ -34,14 +37,14 @@ export const WORLD_SETTINGS: [WorldSetting, string, string][] = [
 ];
 
 const MEDIEVAL: SettingWords = {
-	liege: "Liege", vassals: "Vassals", liegeOne: "liege", vassalOne: "vassal",
+	liege: "Liege", vassals: "Vassals", liegeOne: "liege", vassalOne: "vassal", realm: "Realm", realms: "Realms",
 	house: "House", houses: "Houses", houseIcon: "castle",
 	tiers: "medieval", mapLook: "standard", calendar: "",
 	hints: { person: "Knight, merchant, deity…", event: "Battle, treaty, birth…", culture: "Realm, house, culture, faith, organisation…", map: "World, region, city plan…", object: "Sword, crown, relic, book…", creature: "Dragon, wolf, species…" },
 	defences: ["castle", "fort"],
 };
 
-const LATER = { liege: "Superior", vassals: "Subordinates", liegeOne: "superior", vassalOne: "subordinate", house: "Family", houses: "Families", houseIcon: "users" };
+const LATER = { realm: "Country", realms: "Countries", liege: "Superior", vassals: "Subordinates", liegeOne: "superior", vassalOne: "subordinate", house: "Family", houses: "Families", houseIcon: "users" };
 
 const WORDS: Record<WorldSetting, SettingWords> = {
 	medieval: MEDIEVAL,
@@ -51,7 +54,7 @@ const WORDS: Record<WorldSetting, SettingWords> = {
 		defences: ["base", "fort"],
 	},
 	futuristic: {
-		...LATER, tiers: "galactic", mapLook: "star-chart", calendar: "star-calendar",
+		...LATER, realm: "Polity", realms: "Polities", tiers: "galactic", mapLook: "star-chart", calendar: "star-calendar",
 		hints: { person: "Captain, pilot, android…", event: "Landing, accord, uprising…", culture: "Federation, family, culture, faith, corporation…", map: "Galaxy, star system, station plan…", object: "Ship, device, relic, weapon…", creature: "Alien species, animal, android model…" },
 		defences: ["base", "outpost"],
 	},
