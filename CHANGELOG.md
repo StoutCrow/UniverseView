@@ -8,6 +8,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.2.0 — not released yet
 
+### Guided windows
+- **New person, event, place and group (guided).** One question at a time, with Back and Next, progress dots and a live box showing what will be written. Enter moves on, Esc cancels. Skipped when they do not apply: Plain story has no realms or lands changing hands. An event starts at the story clock's date and can write 	ransfers:. Found in the command list, the New note window (Guided) and Home.
+
 ### Relations over time
 - **A group's inspector has a "Relations at <date>" card.** For each other group it says how they stand on the story clock's date (allied, at war, rivals, at peace), worked out from `allies:`, `enemies:` and `rivals:` rows and from the `sides:` of wars, with a short timeline of when it changed and a link to the war it came from. A war that ended with nothing after it reads as peace. The words come from the world setting.
 - **A tie's `label` is an opinion.** "wary of" or "owes a debt to" shows beside the standing, as plain text. There are no numbers or scores.

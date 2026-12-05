@@ -132,7 +132,8 @@ import { storyPrompts } from "../src/index/prompts";
 import type { EntityType } from "../src/types";
 import { validate } from "../src/index/validate";
 import { findMapping, parseMapCategories, placeCategories, setMapping } from "../src/settings";
-import { builtInWords, guessSetting, realmsWord, setWordOverrides, setWorldSettingNow, settingWords } from "../src/index/worldsetting";
+import { build, preview, problem, startAnswers, stepsFor, type Answers, type WizardEnv, type WizardId } from "../src/index/wizards";
+import { guidedEventKinds, guidedPlaceKinds, builtInWords, guessSetting, realmsWord, setWordOverrides, setWorldSettingNow, settingWords } from "../src/index/worldsetting";
 import { CALENDAR_PRESETS, formatLeaps, formatMonths, monthIndex, parseHolidays, parseLeaps, parseMonths, parseMoons, parseSeasons } from "../src/dates/calendar-text";
 import { knownTo } from "../src/index/knowledge";
 import { pageName } from "../src/index/pagename";
@@ -3026,6 +3027,45 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const w = (s: string | undefined) => settingWords(s).reasons;
 	eq([w(undefined).conquest, w("modern").conquest, w("plain").treaty, w("futuristic").marriage], ["Conquest", "Annexation", "Agreement", "Union"], "borders: reasons come from the setting pack");
 	eq(Object.keys(w(undefined)), b.REASON_KINDS, "borders: every reason has a word");
+// Wizards: steps by setting, validation, and what the answers write.
+{
+	const env = (setting: string | undefined): WizardEnv => ({
+		setting,
+		field: (f) => ({ born: "born", parents: "parents", partners: "partners", residences: "residences", cultures: "cultures", date: "date", participants: "participants", places: "places", locatedIn: "located-in", founded: "founded" } as Record<string, string>)[f] ?? f,
+		isDate: (s) => /^\d{3,4}(-\d\d-\d\d)?$/.test(s),
+		clock: "1540-01-01",
+		typeOf: (n) => (n === "England" ? "culture" : n === "Anne" ? "person" : undefined),
+		folderOf: (t) => (t === "person" ? "People" : ""),
+		eventKinds: guidedEventKinds(setting).map((k) => [k, k]),
+		placeKinds: guidedPlaceKinds(setting).map((k) => [k, k]),
+		groupKinds: [["realm", "Realm"], ["house", "House"]],
+	});
+	const ids = (id: WizardId, s: string | undefined, a: Answers = {}) => stepsFor(id, env(s), a).map((x) => x.id).join(",");
+	eq(ids("person", undefined), "name,born,parents,partners,home,group", "wizard: person steps");
+	eq(ids("event", undefined), "kind,name,date,people,place,land", "wizard: event steps, no land picked");
+	eq(ids("event", undefined, { land: "England" }), "kind,name,date,people,place,land,from,to", "wizard: a land asks who held it");
+	eq(ids("event", "plain", { land: "England" }), "kind,name,date,people,place", "wizard: plain story has no lands changing hands");
+	eq(ids("group", undefined, { kind: "realm" }), "kind,name,superior,founded,leader,seat", "wizard: a realm has a superior");
+	eq(ids("group", undefined, { kind: "house" }), "kind,name,founded,leader,seat", "wizard: a house has none");
+	eq(ids("group", "plain", { kind: "realm" }), "kind,name,founded,leader,seat", "wizard: plain story has no realms");
+	eq(guidedEventKinds("modern").includes("inauguration"), true, "wizard: event kinds come from the setting");
+	eq(startAnswers("event", env(undefined)).date, "1540-01-01", "wizard: the event starts at the story clock");
+	const e = env(undefined);
+	eq(problem(stepsFor("person", e)[0], { name: "  " }, e), "Give it a name first.", "wizard: a name is needed");
+	eq(problem(stepsFor("person", e)[1], { born: "soon" }, e), "Couldn't read that date.", "wizard: a bad date is refused");
+	eq(problem(stepsFor("person", e)[1], { born: "1501" }, e), undefined, "wizard: a good date passes");
+	const p = build("person", { name: "Mary / Tudor", born: "1516", parents: ["Anne", "Harry"], partners: ["Philip"], home: ["London"] }, e);
+	eq(p.name, "Mary - Tudor", "wizard: bad file characters become dashes");
+	eq(p.fm, { born: "1516", parents: ["[[Anne]]", "[[Harry]]"], partners: ["[[Philip]]"], residences: ["[[London]]"] }, "wizard: person properties");
+	eq(p.make.map((m) => m.name).join(","), "Harry,Philip", "wizard: unknown parents and partners are created");
+	const ev = build("event", { kind: "treaty", name: "Peace", date: "1540", land: "Calais", from: "England", to: "France" }, e);
+	eq(ev.fm, { __kind: "treaty", date: "1540", transfers: ["[[Calais]]: [[England]] > [[France]]"] }, "wizard: a land changing hands writes transfers");
+	eq(build("event", { kind: "other", name: "x" }, e).fm, {}, "wizard: other writes no kind");
+	eq(build("group", { kind: "realm", name: "Wales", superior: ["England"], leader: ["Anne"] }, e).fm, { __kind: "realm", leader: ["[[Anne]]"], under: "[[England]]" }, "wizard: a realm under a realm is under");
+	eq(build("group", { kind: "house", name: "Boleyn", superior: ["Anne"] }, e).fm.liege, undefined, "wizard: only a realm has a superior");
+	const pl = build("place", { kind: "city", name: "Dover", in: ["Kent"], pin: "yes" }, e);
+	eq([pl.fm["located-in"], pl.pin], ["[[Kent]]", true], "wizard: place lies in, and pins");
+	eq(preview("person", { name: "Anne", born: "1501" }, e), { file: "People/Anne.md", lines: ["born: 1501"] }, "wizard: live preview");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

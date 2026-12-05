@@ -44,6 +44,7 @@ import { SmartReaderModal } from "../ui/SmartReader";
 import { NormaliseTagsModal } from "../ui/NormaliseTags";
 import { GedcomModal } from "../ui/GedcomModal";
 import { VIEWS } from "./views";
+import { openWizard, wizardList } from "../ui/wizardflows";
 import type UniverseViewPlugin from "../main";
 
 const SNIPPETS: { name: string; text: string }[] = [
@@ -225,6 +226,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			...plugin.keys(["Mod", "Alt"], "N"),
 			callback: () => plugin.createEntityPrompt(),
 		});
+		for (const [wid, name, ic] of wizardList()) plugin.addCommand({ id: `new-${wid}-guided`, name, icon: ic, callback: () => openWizard(plugin, wid) });
 		plugin.addCommand({
 			id: "switch-theme",
 			name: "Switch theme",

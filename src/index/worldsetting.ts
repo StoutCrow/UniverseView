@@ -47,6 +47,24 @@ export const WORLD_SETTINGS: [WorldSetting, string, string][] = [
 	["plain", "Plain story", "Any genre: families, groups and places, no ranks or territories. The territory tabs stay hidden until you switch them on."],
 ];
 
+/** The kinds of event and place the guided windows offer, in the setting's words ("other" is always added). */
+const GUIDED_KINDS: Record<WorldSetting, { event: string[]; place: string[] }> = {
+	medieval: { event: ["war", "treaty", "marriage", "coronation", "death", "founding"], place: ["city", "town", "village", "castle", "region"] },
+	modern: { event: ["war", "treaty", "marriage", "inauguration", "death", "founding"], place: ["city", "town", "village", "base", "region"] },
+	futuristic: { event: ["war", "accord", "marriage", "inauguration", "death", "founding"], place: ["planet", "moon", "station", "colony", "system"] },
+	plain: { event: ["falling-out", "wedding", "move", "birth", "death", "founding"], place: ["town", "house", "school", "park", "region"] },
+};
+
+/** Event kinds for the guided windows: this setting's words, then "other". */
+export function guidedEventKinds(s: string | undefined): string[] {
+	return [...(GUIDED_KINDS[s as WorldSetting] ?? GUIDED_KINDS.medieval).event, "other"];
+}
+
+/** Place kinds for the guided windows: this setting's words, then "other". */
+export function guidedPlaceKinds(s: string | undefined): string[] {
+	return [...(GUIDED_KINDS[s as WorldSetting] ?? GUIDED_KINDS.medieval).place, "other"];
+}
+
 /** The words a setting's overrides may rename (Settings, World setting), with what each is. */
 export const WORD_OVERRIDES: [Exclude<keyof SettingWords, "hints" | "defences" | "standing" | "reigned" | "reasons">, string][] = [
 	["house", "A family, one"], ["houses", "A family, many"], ["houseIcon", "Family icon"],

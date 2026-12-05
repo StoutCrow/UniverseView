@@ -16,6 +16,7 @@ import { VIEW_FAMILY } from "./FamilyTreeView";
 import { VIEW_NETWORK } from "./NetworkView";
 import { VIEW_LINEAGE } from "./LineageView";
 import { VIEW_MAP } from "./MapView";
+import { wizardMenu } from "../ui/wizardflows";
 
 export const VIEW_OVERVIEW = "chronicle-overview";
 
@@ -234,6 +235,10 @@ export class OverviewView extends UniverseViewBase {
 		for (const t of ["event", "person", "culture", "place", "object", "creature"] as EntityType[]) {
 			action(TYPE_ICONS[t], `New ${TYPE_LABELS[t].toLowerCase()}`, () => p.createEntityPrompt({ type: t, scope: this.world || undefined }));
 		}
+		const guided = el("button", { cls: "universeview-ov-action", attr: { "aria-haspopup": "menu" } }, actions);
+		icon(el("span", {}, guided), "wand-2");
+		el("span", { text: "Guided" }, guided);
+		guided.addEventListener("click", (evt) => wizardMenu(p, evt, this.world || undefined));
 		const issues = validate(idx).filter((i) => i.severity !== "info" && (!this.world || i.key.startsWith(this.world + "/")));
 		action("wand-2", "Detect types", () => new DetectModal(p).open());
 		action("shield-check", "Check data", () => new ValidateModal(p).open(), issues.length, issues.length ? "has-issues" : "");
