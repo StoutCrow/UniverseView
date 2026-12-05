@@ -1,3 +1,6 @@
+import { readPair } from "../index/reader";
+import { formatDay } from "../dates/parser";
+import { askDateDiff } from "../ui/DateDiff";
 import { UndoHistoryModal } from "../ui/undohistory";
 import { Editor, FuzzySuggestModal, ItemView, Menu, Notice, SuggestModal, TFile, TFolder, type Command } from "obsidian";
 import { type EntityType } from "../types";
@@ -447,6 +450,26 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				return true;
 			},
 		});
+		plugin.addCommand({ id: "add-move", name: "Move this place from a date…", icon: "move", callback: () => {
+			const e = plugin.activeEntity();
+			const file = e && plugin.app.vault.getAbstractFileByPath(e.path);
+			if (!e || e.type !== "place" || !(file instanceof TFile)) return void new Notice("Open a place note first.");
+			const cal = plugin.calendars.get(e.calendar);
+			new TextPrompt(plugin, `${e.name}: from which date?`, "", (when) => {
+				const d = plugin.parseDate(when, cal.id);
+				if (!d) return void new Notice("That date was not understood.");
+				new TextPrompt(plugin, "Where is it from then? (x, y on an image map, or latitude, longitude)", "", (where) => {
+					const pair = readPair(where);
+					if (!pair) return void new Notice("A position is two numbers, like 120, 340.");
+					void plugin.editFrontmatter(file, (fm) => {
+						const moves = fm.moves && typeof fm.moves === "object" && !Array.isArray(fm.moves) ? (fm.moves as Record<string, unknown>) : {};
+						moves[formatDay(d.start, cal)] = `${pair[0]}, ${pair[1]}`;
+						fm.moves = moves;
+					}, `${e.name}: moves`);
+				}).open();
+			}).open();
+		} });
+		plugin.addCommand({ id: "date-diff", name: "What changed between two dates…", icon: "git-compare", callback: () => askDateDiff(plugin) });
 		plugin.addCommand({ id: "open-flags", name: "Realm flags", icon: "flag", callback: () => {
 			showHeraldryTab("flag");
 			plugin.runAction("open-heraldry");

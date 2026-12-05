@@ -65,6 +65,7 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 		menu.addItem((i) => i.setTitle("Next event").setIcon("skip-forward").setDisabled(now === undefined || !days.some((d) => d > now)).onClick(() => plugin.clock.set(days.find((d) => d > (now ?? -Infinity)))));
 		menu.addItem((i) => i.setTitle(lapsing() ? "Pause the timelapse" : "Play: a year at a time").setIcon(lapsing() ? "pause" : "play").setDisabled(now === undefined && !lapsing()).onClick(() => (lapsing() ? stopLapse() : startLapse(plugin, "year"))));
 		menu.addItem((i) => i.setTitle("Play: event to event").setIcon("fast-forward").setDisabled(now === undefined).onClick(() => startLapse(plugin, "event")));
+		menu.addItem((i) => i.setTitle("What changed between two dates…").setIcon("git-compare").onClick(() => plugin.runAction("date-diff")));
 		menu.addItem((i) => i.setTitle("Back a year").setIcon("chevron-left").setDisabled(now === undefined).onClick(() => plugin.clock.set(Math.round((now ?? 0) - YEAR))));
 		menu.addItem((i) => i.setTitle("Forward a year").setIcon("chevron-right").setDisabled(now === undefined).onClick(() => plugin.clock.set(Math.round((now ?? 0) + YEAR))));
 		menu.showAtMouseEvent(evt);

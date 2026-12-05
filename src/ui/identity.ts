@@ -92,14 +92,29 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 		const b = e.end?.end ?? (e.end ? undefined : today);
 		if (a !== undefined && b !== undefined && b >= a) {
 			const years = Math.floor((b - a) / YEAR);
-			if (e.type === "person") howLong = e.end ? `died aged ${years}` : `aged ${years}`;
 			if (e.type === "person") {
+				howLong = e.end ? `died aged ${years}` : `aged ${years}`;
 				const { lifespan, race } = agesOf(e, (k) => p.index.get(k));
 				if (lifespan) howLong += ` (${race?.name ?? "race"} lifespan about ${lifespan})`;
-			}
-			else if (e.type !== "event" || e.end) howLong = e.end ? `${years} year${years === 1 ? "" : "s"}` : `${years} years and counting`;
+			} else if (e.type !== "event" || e.end) howLong = e.end ? `${years} year${years === 1 ? "" : "s"}` : `${years} years and counting`;
 		}
 		el("div", { cls: "uv-id-span", text: [span, howLong].filter(Boolean).join(" · ") }, main);
+	}
+
+	// How cultures tell it: a heading "Seen by <name>" (or "As seen by", "Through <name> eyes") is a perspective; each opens at its heading.
+	const file0 = p.app.vault.getAbstractFileByPath(e.path);
+	const heads = file0 instanceof TFile ? p.app.metadataCache.getFileCache(file0)?.headings ?? [] : [];
+	const views = heads.flatMap((h) => {
+		const m = /^(?:as )?seen by\s+(?:the\s+)?(.+)$/i.exec(h.heading.trim()) ?? /^(?:the\s+)?(.+?)\s+(?:view|perspective|account)$/i.exec(h.heading.trim());
+		return m ? [{ who: m[1], heading: h.heading }] : [];
+	});
+	if (views.length) {
+		const row = el("div", { cls: "uv-id-views" }, main);
+		el("span", { cls: "uv-id-views-label", text: "Seen by" }, row);
+		for (const v of views) {
+			const chip = el("a", { cls: "uv-id-view", text: v.who }, row);
+			chip.addEventListener("click", () => void p.app.workspace.openLinkText(`${e.path}#${v.heading}`, "", false));
+		}
 	}
 
 	// Where it's filed: its folders, a folder with a note of its own opening that note.

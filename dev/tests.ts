@@ -2740,5 +2740,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const mkp = (...keys: string[]) => ({ type: "person", cultures: keys.map((k) => ({ ref: { key: k } })), props: {}, tags: [] });
 	eq([isRace(elf), isRace(realm)], [true, false], "races: a race note is a race, a realm is not");
 	eq([agesOf(mkp("Realm.md", "Elf.md"), get).adult, agesOf(mkp("Elf.md"), get).lifespan, agesOf(mkp("Realm.md"), get).adult], [100, 750, 16], "races: ages from the race, default otherwise");
+}// What changed between two dates.
+{
+	const { diffBetween } = require("../src/index/datediff");
+	const ev = (name: string, day: number, importance = 3) => ({ type: "event", key: name, name, start: { start: day }, importance, names: undefined });
+	const lines = diffBetween([ev("Early", 10), ev("Middle", 50), ev("Late", 90, 5)], 100, 20, (k: string) => k);
+	eq(lines.map((l: { text: string }) => l.text), ["Middle", "Late"], "diff: only what lies between, in order, either way round");
 }console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
