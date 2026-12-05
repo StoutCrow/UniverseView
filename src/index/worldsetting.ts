@@ -42,7 +42,7 @@ export const WORLD_SETTINGS: [WorldSetting, string, string][] = [
 ];
 
 /** The words a setting's overrides may rename (Settings, World setting), with what each is. */
-export const WORD_OVERRIDES: [Exclude<keyof SettingWords, "hints" | "defences">, string][] = [
+export const WORD_OVERRIDES: [Exclude<keyof SettingWords, "hints" | "defences" | "standing">, string][] = [
 	["house", "A family, one"], ["houses", "A family, many"], ["houseIcon", "Family icon"],
 	["realm", "A ruled country, one"], ["realms", "A ruled country, many"],
 	["liege", "Superior (label)"], ["vassals", "Subordinates (label)"], ["liegeOne", "A superior, one"], ["vassalOne", "A subordinate, one"],
@@ -74,7 +74,7 @@ const WORDS: Record<WorldSetting, SettingWords> = {
 	plain: {
 		...LATER, realm: "Group", realms: "Groups", tiers: "modern", mapLook: "clean-political", calendar: "",
 		hints: { person: "Friend, rival, mentorâ€¦", event: "Wedding, move, meetingâ€¦", culture: "Family, group, culture, faith, clubâ€¦", map: "World, town, house planâ€¦", object: "Letter, car, heirloom, bookâ€¦", creature: "Pet, animal, speciesâ€¦" },
-		defences: ["fort"],
+		defences: ["fort"], standing: STANDING,
 	},
 	futuristic: {
 		...LATER, realm: "Polity", realms: "Polities", tiers: "galactic", mapLook: "star-chart", calendar: "star-calendar",

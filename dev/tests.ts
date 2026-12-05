@@ -2828,6 +2828,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(relationsAt(ties, 350).find((r: { other: string }) => r.other === "b").now.phrase, "wary of", "opinion phrase");
 	eq(relationsAt(ties, 10).some((r: { other: string }) => r.other === "c"), false, "no standing before it began");
 	eq(relationsAt(ties, 70)[0].other + relationsAt(ties, 70)[0].now.state, "cpeace", "ended war reads as peace; war sorts first otherwise");
+}
 // ---- Time checks and saved moments (5.2) ----
 {
 	const fmt = (c: ChronDate) => formatDate(c, g);
@@ -2865,6 +2866,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(saveMoment(list, "  ", 5).length, 2, "blank name ignored");
 	eq(forgetMoment(list, "WEDDING").length, 1, "forget by name");
 	eq(momentOn(list, 600)?.name, "coronation", "moment on a day");
+}
 {
 	const { legendRows, isolate, isDimmed, lastChange, whyHeld } = require("../src/index/mapmodes");
 	const rows = legendRows(new Map([["", { label: "No culture", color: "#999", lands: new Set(["a", "b", "c"]) }], ["x", { label: "Beta", color: "#111", lands: new Set(["a"]) }], ["y", { label: "Alpha", color: "#222", lands: new Set(["b"]) }], ["z", { label: "Big", color: "#333", lands: new Set(["c", "d"]) }]]));
