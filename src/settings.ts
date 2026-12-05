@@ -133,6 +133,8 @@ export interface UniverseViewSettings {
 	coastLock?: boolean;
 	/** How each view in the dashboard was left (its filters, layers, focus…), by view. */
 	viewStates?: Record<string, Record<string, unknown>>;
+	/** Story-clock dates saved with a name ("the coronation"), per vault. */
+	moments?: { name: string; day: number }[];
 	/** How each page's cards are arranged, by page. */
 	cardLayouts?: Record<string, CardPrefs>;
 	/** The dashboard's big tabs: their order, and those hidden. */

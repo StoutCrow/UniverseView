@@ -1,6 +1,8 @@
 import { societySpec } from "../src/index/societies";
 // @ts-expect-error plain JavaScript helper, no types
 import { sweep } from "./word-sweep.mjs";
+import { timeChecks, couldHaveMet } from "../src/index/timechecks";
+import { saveMoment, forgetMoment, momentOn } from "../src/index/moments";
 import { readFileSync } from "node:fs";
 import { StoryClock } from "../src/index/clock";
 import { aliveAt, ageAt, atText, spanAt } from "../src/dates/at";
@@ -2817,6 +2819,43 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(relationsAt(ties, 350).find((r: { other: string }) => r.other === "b").now.phrase, "wary of", "opinion phrase");
 	eq(relationsAt(ties, 10).some((r: { other: string }) => r.other === "c"), false, "no standing before it began");
 	eq(relationsAt(ties, 70)[0].other + relationsAt(ties, 70)[0].now.state, "cpeace", "ended war reads as peace; war sorts first otherwise");
+// ---- Time checks and saved moments (5.2) ----
+{
+	const fmt = (c: ChronDate) => formatDate(c, g);
+	const d = (s: string) => parseDate(s, g)!;
+	const rf = (key: string) => ({ key, name: key, resolved: true });
+	const mk = (key: string, type: string, o: Record<string, unknown> = {}) => ({ key, name: key, type, calendar: "", props: {}, parents: [], participants: [], places: [], residences: [], holders: [], ...o });
+	const ents = new Map<string, unknown>([
+		["Young", mk("Young", "person", { start: d("1500"), end: d("1520") })],
+		["Old", mk("Old", "person", { start: d("1480"), end: d("1510") })],
+		["Late", mk("Late", "person", { start: d("1600"), end: d("1650") })],
+		["Blank", mk("Blank", "person")],
+		["Crown", mk("Crown", "culture", { holders: [{ ref: rf("Old"), from: d("1490"), to: d("1500") }, { ref: rf("Young"), from: d("1509"), to: d("1515") }, { ref: rf("Late"), from: d("1530") }, { ref: rf("Blank"), from: d("1540") }] })],
+		["Fete", mk("Fete", "event", { props: { date: "1500", when: "1510" } })],
+	]);
+	const idx = { entities: ents, get: (k: string) => ents.get(k), events: () => [] };
+	const ctx = { fmt, parse: (v: unknown) => parseDate(v, g) ?? undefined, dateValues: (e: { props: Record<string, unknown> }) => Object.values(e.props) };
+	const msgs = timeChecks(idx as never, ctx).map((i) => i.message);
+	eq(msgs.some((m) => m.startsWith("Vacant ") && m.includes("1500") && m.includes("1509")), true, "gap between holders");
+	eq(msgs.some((m) => m.includes("Late holds Crown") && m.includes("not born yet")), true, "holder before birth");
+	eq(msgs.some((m) => m.includes("Old holds") || m.includes("Young holds")), false, "holders inside their lives are fine");
+	eq(msgs.some((m) => m.startsWith("Two dates that disagree")), true, "event with two dates");
+	eq(msgs.some((m) => m.includes("Has no dates") && m.includes("holds a title")), true, "undated holder");
+	eq(timeChecks(idx as never, ctx).every((i) => i.group === "time"), true, "time group");
+	eq(couldHaveMet({ get: () => undefined, events: () => [] }, ents.get("Young") as never, ents.get("Old") as never, fmt).startsWith("Both alive"), true, "lifetimes overlap");
+	eq(couldHaveMet({ get: () => undefined, events: () => [] }, ents.get("Old") as never, ents.get("Late") as never, fmt).startsWith("Never alive"), true, "lifetimes apart");
+	eq(couldHaveMet({ get: () => undefined, events: () => [] }, ents.get("Old") as never, ents.get("Blank") as never, fmt).startsWith("Can't tell"), true, "no birth date");
+	const plc = rf("Calais");
+	const a2 = mk("A2", "person", { start: d("1500"), end: d("1540"), residences: [{ ref: plc }] }), b2 = mk("B2", "person", { start: d("1510"), end: d("1560"), birthPlace: plc });
+	eq(couldHaveMet({ get: () => undefined, events: () => [] }, a2 as never, b2 as never, fmt).includes("Shared places: Calais"), true, "shared place");
+	let list = saveMoment([], "Coronation", 500);
+	list = saveMoment(list, "Wedding", 100);
+	eq(list.map((m) => m.name), ["Wedding", "Coronation"], "moments sorted by day");
+	list = saveMoment(list, "coronation", 600);
+	eq(list.length === 2 && list[1].day === 600, true, "same name moves the moment");
+	eq(saveMoment(list, "  ", 5).length, 2, "blank name ignored");
+	eq(forgetMoment(list, "WEDDING").length, 1, "forget by name");
+	eq(momentOn(list, 600)?.name, "coronation", "moment on a day");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

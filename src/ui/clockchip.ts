@@ -4,6 +4,7 @@ import type { ChronDate } from "../types";
 import type UniverseViewPlugin from "../main";
 import { el, icon } from "../render/common";
 import { TextPrompt } from "./TextPrompt";
+import { forgetMoment, momentOn, saveMoment, type Moment } from "../index/moments";
 
 const YEAR = 365.25;
 const stamp = (day: number): ChronDate => ({ start: day, end: day, precision: "day", approx: false, calendar: "", raw: "" });
@@ -68,6 +69,19 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 		menu.addItem((i) => i.setTitle("What changed between two dates…").setIcon("git-compare").onClick(() => plugin.runAction("date-diff")));
 		menu.addItem((i) => i.setTitle("Back a year").setIcon("chevron-left").setDisabled(now === undefined).onClick(() => plugin.clock.set(Math.round((now ?? 0) - YEAR))));
 		menu.addItem((i) => i.setTitle("Forward a year").setIcon("chevron-right").setDisabled(now === undefined).onClick(() => plugin.clock.set(Math.round((now ?? 0) + YEAR))));
+		menu.addSeparator();
+		const moments = plugin.settings.moments ?? [];
+		const keep = (list: Moment[]) => {
+			plugin.settings.moments = list;
+			void plugin.saveSettings();
+		};
+		for (const m of moments) menu.addItem((i) => i.setTitle(`${m.name}, ${clockText(plugin, m.day)}`).setIcon("bookmark").setChecked(momentOn(moments, now)?.name === m.name).onClick(() => plugin.clock.set(m.day)));
+		menu.addItem((i) => i.setTitle("Save this date…").setIcon("bookmark-plus").setDisabled(now === undefined).onClick(() => new TextPrompt(plugin, "Name this moment", "", (v) => keep(saveMoment(moments, v, now ?? 0))).open()));
+		if (moments.length) menu.addItem((i) => i.setTitle("Forget a saved moment…").setIcon("bookmark-minus").onClick(() => {
+			const forget = new Menu();
+			for (const m of moments) forget.addItem((j) => j.setTitle(m.name).onClick(() => keep(forgetMoment(moments, m.name))));
+			forget.showAtMouseEvent(evt);
+		}));
 		menu.showAtMouseEvent(evt);
 	});
 	return chip;

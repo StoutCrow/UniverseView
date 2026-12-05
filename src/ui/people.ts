@@ -6,6 +6,7 @@ import { activeAt } from "../index/EntityIndex";
 import { type KinGraph, relationship } from "../index/kinship";
 import { lineOfSuccession, RULE_NAMES, type SuccessionRule } from "../index/succession";
 import { SOLE_ROLE } from "../index/validate";
+import { couldHaveMet } from "../index/timechecks";
 import { generateNames, givenNames, trainNames } from "../index/names";
 import { TYPE_ICONS, el, entityColor, icon, openEntity } from "../render/common";
 import { EntityInputSuggest } from "./suggest";
@@ -95,6 +96,8 @@ export class KinshipModal extends Modal {
 			el("div", { cls: "universeview-dash-muted", text: "Pick two people." }, out);
 			return;
 		}
+		const cal = this.plugin.calendars.get(a.calendar);
+		el("div", { cls: "universeview-dash-muted", text: couldHaveMet(idx, a, b, (c) => formatDate(c, cal)) }, out);
 		const r = relationship(kinGraph(this.plugin), a.key, b.key);
 		if (!r) {
 			el("div", { cls: "universeview-kin-answer", text: `No family connection found between ${a.name} and ${b.name}.` }, out);
