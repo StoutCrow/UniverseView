@@ -31,6 +31,7 @@ const LADDERS: Record<WorldSetting, Holder[]> = {
 		{ m: "Lord", f: "Lady", sm: "Lord", sf: "Lady" },
 	],
 	modern: [same("Secretary-General"), same("President"), same("Governor"), same("County Executive"), same("Chair"), same("Mayor")],
+	plain: [same("Leader"), same("Leader"), same("Leader"), same("Leader"), same("Leader"), same("Leader")],
 	futuristic: [
 		{ m: "Emperor", f: "Empress", sm: "His Imperial Majesty", sf: "Her Imperial Majesty" },
 		same("Governor-General"), same("Governor"), same("Administrator"), same("Warden"), same("Commander"),

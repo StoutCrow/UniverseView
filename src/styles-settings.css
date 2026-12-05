@@ -101,3 +101,44 @@
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 }
+/* ---- World setting gallery: one card per setting ---- */
+.uv-setting-gallery {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+	gap: 8px;
+	margin: 4px 0 12px;
+}
+.uv-setting-card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+	height: auto;
+	padding: 10px 12px;
+	text-align: left;
+	white-space: normal;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--uv-r-md, 6px);
+	background: var(--background-primary);
+	box-shadow: none;
+}
+.uv-setting-card.is-on {
+	border-color: var(--interactive-accent);
+}
+.uv-setting-card-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.uv-setting-card-icon {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+.uv-setting-card p {
+	margin: 0;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+.uv-setting-card-words {
+	color: var(--text-normal);
+}

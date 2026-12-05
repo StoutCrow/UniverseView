@@ -1,6 +1,7 @@
 import { UniverseViewSettings, DEFAULT_SETTINGS, OLD_DEFAULT_MAP_CATEGORIES, OPTIONAL_MODULES } from "../settings";
 import { setPlaceTraits } from "../index/placekinds";
 import { setTierNames } from "../index/realms";
+import { setWordOverrides } from "../index/worldsetting";
 import { setHelpDelay } from "../render/common";
 import { applyIconSettings } from "../ui/icons";
 import { VIEW_TIMELINE } from "../views/TimelineView";
@@ -74,12 +75,14 @@ export async function loadSettings(plugin: UniverseViewPlugin) {
 			(plugin.settings as unknown as Record<string, unknown>).tierSplitV2 = true;
 		}
 		setTierNames(plugin.settings.tierNames);
+		setWordOverrides(plugin.settings.wordOverrides);
 		setPlaceTraits(plugin.settings.placeRoles, plugin.settings.placeStatuses);
 	}
 
 export async function saveSettings(plugin: UniverseViewPlugin) {
 		await plugin.saveData(plugin.settings);
 		setTierNames(plugin.settings.tierNames);
+		setWordOverrides(plugin.settings.wordOverrides);
 		setPlaceTraits(plugin.settings.placeRoles, plugin.settings.placeStatuses);
 		plugin.calendars.load(plugin.settings.calendars, plugin.settings.defaultCalendar);
 		applyAppearance(plugin.settings);

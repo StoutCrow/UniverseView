@@ -4,7 +4,7 @@
  * in all three, so a vault can switch at any time. No Obsidian here, so it's testable.
  */
 
-export type WorldSetting = "medieval" | "modern" | "futuristic";
+export type WorldSetting = "medieval" | "modern" | "futuristic" | "plain";
 
 export interface SettingWords {
 	/** The relationship labels for `liege:` and `vassals:`, plural and one. */
@@ -38,7 +38,21 @@ export const WORLD_SETTINGS: [WorldSetting, string, string][] = [
 	["medieval", "Medieval", "Kingdoms, duchies and counties; houses; castles and forts; a liege and vassals."],
 	["modern", "Modern", "Countries, states and cities; families; bases and airports; a superior and subordinates; a clean political map."],
 	["futuristic", "Futuristic", "Sectors, systems, planets and colonies; families; stations and spaceports; a superior and subordinates; a star-chart map."],
+	["plain", "Plain story", "Any genre: families, groups and places, no ranks or territories. The territory tabs stay hidden until you switch them on."],
 ];
+
+/** The words a setting's overrides may rename (Settings, World setting), with what each is. */
+export const WORD_OVERRIDES: [Exclude<keyof SettingWords, "hints" | "defences">, string][] = [
+	["house", "A family, one"], ["houses", "A family, many"], ["houseIcon", "Family icon"],
+	["realm", "A ruled country, one"], ["realms", "A ruled country, many"],
+	["liege", "Superior (label)"], ["vassals", "Subordinates (label)"], ["liegeOne", "A superior, one"], ["vassalOne", "A subordinate, one"],
+];
+
+let overridesNow: Record<string, string> = {};
+/** Uses a vault's own words over the setting's, everywhere; none = the setting's own. */
+export function setWordOverrides(custom: Record<string, string> | undefined) {
+	overridesNow = custom ?? {};
+}
 
 const MEDIEVAL: SettingWords = {
 	liege: "Liege", vassals: "Vassals", liegeOne: "liege", vassalOne: "vassal", realm: "Realm", realms: "Realms",
@@ -57,6 +71,11 @@ const WORDS: Record<WorldSetting, SettingWords> = {
 		hints: { person: "Senator, engineer, spy…", event: "Election, treaty, crash…", culture: "Country, family, culture, religion, company…", map: "World, country, city plan…", object: "Vehicle, weapon, document, artwork…", creature: "Animal, breed, species…" },
 		defences: ["base", "fort"], standing: STANDING,
 	},
+	plain: {
+		...LATER, realm: "Group", realms: "Groups", tiers: "modern", mapLook: "clean-political", calendar: "",
+		hints: { person: "Friend, rival, mentorâ€¦", event: "Wedding, move, meetingâ€¦", culture: "Family, group, culture, faith, clubâ€¦", map: "World, town, house planâ€¦", object: "Letter, car, heirloom, bookâ€¦", creature: "Pet, animal, speciesâ€¦" },
+		defences: ["fort"],
+	},
 	futuristic: {
 		...LATER, realm: "Polity", realms: "Polities", tiers: "galactic", mapLook: "star-chart", calendar: "star-calendar",
 		hints: { person: "Captain, pilot, android…", event: "Landing, accord, uprising…", culture: "Federation, family, culture, faith, corporation…", map: "Galaxy, star system, station plan…", object: "Ship, device, relic, weapon…", creature: "Alien species, animal, android model…" },
@@ -64,9 +83,16 @@ const WORDS: Record<WorldSetting, SettingWords> = {
 	},
 };
 
-/** The words for a setting; anything unknown is medieval. */
-export function settingWords(s: string | undefined): SettingWords {
+/** The setting's own words, without the vault's overrides; anything unknown is medieval. */
+export function builtInWords(s: string | undefined): SettingWords {
 	return WORDS[s as WorldSetting] ?? MEDIEVAL;
+}
+
+/** The words for a setting with the vault's overrides on top; anything unknown is medieval. */
+export function settingWords(s: string | undefined): SettingWords {
+	const w = builtInWords(s);
+	const own = Object.entries(overridesNow).filter(([k, v]) => k in w && typeof v === "string" && v.trim());
+	return own.length ? { ...w, ...Object.fromEntries(own.map(([k, v]) => [k, v.trim()])) } : w;
 }
 
 /** Kinds of place that only a world past the middle ages has. */
