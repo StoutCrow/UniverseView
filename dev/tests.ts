@@ -2726,5 +2726,10 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([sizeName("Gigantic"), sizeName("Huge")], ["Megacity", "Huge"], "sizes: own name shows, others keep the standard one");
 	setSizeNames(undefined);
 }
+// Canon labels.
+{
+	const { canonOf } = require("../src/index/canon");
+	eq([canonOf("Rumor")?.id, canonOf("canon"), canonOf(undefined), canonOf(["disputed"])?.id], ["rumour", undefined, undefined, "questionable"], "canon: loose words, canon is the default");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

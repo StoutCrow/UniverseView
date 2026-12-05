@@ -1,4 +1,5 @@
 import { nameAt } from "../index/renames";
+import { canonOf } from "../index/canon";
 import { revealInExplorer } from "../internals";
 import { TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
@@ -72,6 +73,11 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 	// Its kind, unless the tier badge says the same ("County" once, with its crown).
 	if (e.category && e.category !== groupKind(p, e) && e.category.toLowerCase() !== tier?.toLowerCase()) badge(e.category.charAt(0).toUpperCase() + e.category.slice(1));
 	if (node && tier) badge(tier, node.nature === "region" ? "mountain" : "crown", node.nature === "region" ? "is-region" : "is-realm");
+	const canon = canonOf(e.props.canon);
+	if (canon) {
+		badge(canon.label, canon.icon, `is-canon is-canon-${canon.id}`);
+		badges.lastElementChild?.setAttribute("aria-label", canon.desc);
+	}
 	if (node?.holder) badge(`held by ${node.holder.name}`, "user-round");
 	const file = p.app.vault.getAbstractFileByPath(e.path);
 	if (isFolderNote(file)) badge("Folder note", "folder");

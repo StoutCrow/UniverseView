@@ -18,6 +18,26 @@ function eventDays(plugin: UniverseViewPlugin): number[] {
 	return [...new Set(plugin.index.all("event").flatMap((e) => (e.start ? [e.start.start] : [])))].sort((a, b) => a - b);
 }
 
+/** The timelapse: one timer for the whole plugin, so the clock never runs twice. */
+let lapse: number | undefined;
+export const lapsing = () => lapse !== undefined;
+export function stopLapse() {
+	if (lapse !== undefined) window.clearInterval(lapse);
+	lapse = undefined;
+}
+/** Steps the clock a year at a time (or to the next event) until stopped, or until nothing is left ahead. */
+export function startLapse(plugin: UniverseViewPlugin, by: "year" | "event") {
+	stopLapse();
+	let steps = 0;
+	lapse = window.setInterval(() => {
+		const now = plugin.clock.get();
+		const next = by === "event" ? eventDays(plugin).find((d) => d > (now ?? -Infinity)) : Math.round((now ?? 0) + YEAR);
+		const last = eventDays(plugin).slice(-1)[0];
+		if (next === undefined || ++steps > 2000 || (by === "year" && last !== undefined && (now ?? 0) > last + YEAR * 5)) return stopLapse();
+		plugin.clock.set(next);
+	}, by === "event" ? 1400 : 700);
+}
+
 /** One chip for the story clock in a view's toolbar: shows the date, and a menu to step, jump or go back to now. */
 export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTMLElement {
 	const chip = el("button", { cls: "universeview-chip uv-clock-chip", attr: { "aria-haspopup": "menu", title: "The date every view shows (shared by the map, Library, inspector…)" } }, parent);
@@ -43,6 +63,8 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 		}).open()));
 		menu.addItem((i) => i.setTitle("Previous event").setIcon("skip-back").setDisabled(!days.some((d) => d < at)).onClick(() => plugin.clock.set([...days].reverse().find((d) => d < at))));
 		menu.addItem((i) => i.setTitle("Next event").setIcon("skip-forward").setDisabled(now === undefined || !days.some((d) => d > now)).onClick(() => plugin.clock.set(days.find((d) => d > (now ?? -Infinity)))));
+		menu.addItem((i) => i.setTitle(lapsing() ? "Pause the timelapse" : "Play: a year at a time").setIcon(lapsing() ? "pause" : "play").setDisabled(now === undefined && !lapsing()).onClick(() => (lapsing() ? stopLapse() : startLapse(plugin, "year"))));
+		menu.addItem((i) => i.setTitle("Play: event to event").setIcon("fast-forward").setDisabled(now === undefined).onClick(() => startLapse(plugin, "event")));
 		menu.addItem((i) => i.setTitle("Back a year").setIcon("chevron-left").setDisabled(now === undefined).onClick(() => plugin.clock.set(Math.round((now ?? 0) - YEAR))));
 		menu.addItem((i) => i.setTitle("Forward a year").setIcon("chevron-right").setDisabled(now === undefined).onClick(() => plugin.clock.set(Math.round((now ?? 0) + YEAR))));
 		menu.showAtMouseEvent(evt);
