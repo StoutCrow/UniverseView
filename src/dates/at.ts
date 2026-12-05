@@ -62,7 +62,7 @@ export function ageAt(e: { start?: ChronDate }, d: number): AgeAt | undefined {
 	return { min: lo, max, text: `${lo} or ${max}` };
 }
 
-/** One line for the inspector at a set date (time spec 2.6): "Alive, age 29", "Not born yet (born 1491)", "Ended 1547, 12 years before". */
+/** One line for the inspector at the story clock's date (time spec 2.6): "Alive, age 29", "Not born yet (born 1491)", "Ended 1547, 12 years before". */
 export function atText(e: { type: string; start?: ChronDate; end?: ChronDate; maxAge?: number }, d: number, dateText: (c: ChronDate) => string): string {
 	const person = e.type === "person";
 	const when = person ? aliveAt(e, d) : spanAt(e.start, e.end, d);

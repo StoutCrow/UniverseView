@@ -30,8 +30,8 @@ export function leadershipCard(p: UniverseViewPlugin, root: HTMLElement, e: Enti
 		const box = card(via ? `Led by (via ${via.name})` : "Led by", "crown");
 		for (const t of chain) {
 			if (t.kind === "vacant") {
-				const row = el("span", { cls: "universeview-ep-vacant" + (t.now ? " is-now" : ""), text: `vacant ${[t.from, t.to].map((d) => (d ? formatDate(d, cal) : "")).filter(Boolean).join(" to ")}` }, box);
-				row.setAttribute("aria-label", t.now ? "Vacant at the set date" : "Vacant");
+				const row = el("span", { cls: "universeview-ep-vacant" + (t.now ? " is-now" : ""), text: `Vacant ${[t.from, t.to].map((d) => (d ? formatDate(d, cal) : "")).filter(Boolean).join(" to ")}` }, box);
+				row.setAttribute("aria-label", t.now ? "Vacant at the story clock's date" : "Vacant");
 				continue;
 			}
 			const reign = t.years ? `${words.reigned} ${t.years} year${t.years === 1 ? "" : "s"}` : "";

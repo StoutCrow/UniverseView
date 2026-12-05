@@ -35,7 +35,7 @@ const OPTION_HELP: Record<string, string> = {
 	"Steps from the focus": "How many links away from the note in the middle to draw.",
 	"Names on the dots": "Write each note's name beside its dot.",
 	"Draw links (or hold Alt and drag)": "Drag from one note to another to link them.",
-	"Fade other times instead of hiding them": "Notes outside the chosen date stay on screen, faded.",
+	"Fade other times instead of hiding them": "Notes outside the story clock's date stay on screen, faded.",
 	"Levels shown": "How many levels of the chart to draw.",
 	"Members": "Show the people in each group.",
 	"Group ties": "Draw ties between groups (allies, enemies, vassals…).",

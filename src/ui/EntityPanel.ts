@@ -416,8 +416,8 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	// What happened to a group (founded, merged, split, conquered…) and what an event changed, worked out in `index/polities.ts`.
 	const stamp = (day?: number) => (day === undefined ? undefined : { start: day, end: day, precision: "day" as const, approx: false, calendar: e.calendar, raw: "" });
 	const nameOf = (k: string) => idx.get(k)?.name ?? k;
-	list("Story", "git-merge", (storyOf.get(e.key) ?? []).map((c) => ({ key: c.others[0] ?? e.key, name: changeSentence(c, nameOf), sub: [c.event ? nameOf(c.event) : "", formatSpan(stamp(c.day), stamp(c.day), cal), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
-	list("What changed", "git-merge", (eventChanges.get(e.key) ?? []).map(({ group, change: c }) => ({ key: group, name: nameOf(group), sub: [changeSentence(c, nameOf), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
+	list("Story", "scroll-text", (storyOf.get(e.key) ?? []).map((c) => ({ key: c.others[0] ?? e.key, name: changeSentence(c, nameOf), sub: [c.event ? nameOf(c.event) : "", formatSpan(stamp(c.day), stamp(c.day), cal), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
+	list("What changed", "git-compare", (eventChanges.get(e.key) ?? []).map(({ group, change: c }) => ({ key: group, name: nameOf(group), sub: [changeSentence(c, nameOf), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
 	// How this group stands with each other group on the story clock's date, with a mini timeline (index/diplomacy.ts).
 	if (e.type === "culture") {
 		const ties: RelTie[] = (idx.relationsOf.get(e.key) ?? []).filter((r) => idx.get(r.ref.key)?.type === "culture").map((r) => ({ other: r.ref.key, kind: r.kind ?? "", from: r.from?.start, to: r.to?.end, label: r.label, source: r.source }));
@@ -425,7 +425,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		if (rows.length) {
 			const words = settingWords(p.settings.worldSetting).standing;
 			const yr = (d: number) => formatDay(d, cal, "year");
-			const s = section(`Relations${clockDay === undefined ? "" : ` at ${yr(clockDay)}`} (${rows.length})`, "handshake", undefined, "How this group stands with each other group on the story clock's date: allied, at war, rivals or at peace, worked out from allies, enemies and rivals rows and from the sides of wars. A short phrase is the tie's own label. Nothing is scored.");
+			const s = section(`Diplomacy${clockDay === undefined ? "" : ` at ${yr(clockDay)}`} (${rows.length})`, "handshake", undefined, "How this group stands with each other group on the story clock's date: allied, at war, rivals or at peace, worked out from allies, enemies and rivals rows and from the sides of wars. A short phrase is the tie's own label. Nothing is scored.");
 			for (const r of rows.slice(0, 12)) {
 				const since = r.now.day === undefined ? "" : `since ${yr(r.now.day)}`;
 				person(s, { key: r.other, name: nameOf(r.other) }, [words[r.now.state], r.now.phrase, since].filter(Boolean).join(" · "), relTone(r.now.state === "allied" ? "allies" : r.now.state === "peace" ? "friends" : "enemies"));
@@ -454,7 +454,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	// Relationships, coloured by kind (allies green, rivals red, lieges purple…), minus the ones shown above.
 	const shownKinds = new Set(["holder", "owner", "lord", "lady", "ruler"]);
 	const rels: TimedRef[] = [...e.relations.filter((r) => !(node && shownKinds.has(r.kind ?? ""))), ...(e.relatedCultures ?? [])];
-	list("Relationships", "handshake", rels.map((r) => ({ ...r.ref, sub: [r.label ?? relLabel(r.kind), formatSpan(r.from, r.to, cal), r.reason].filter(Boolean).join(" · "), tone: relTone(r.kind) })), 16);
+	list("Relationships", "waypoints", rels.map((r) => ({ ...r.ref, sub: [r.label ?? relLabel(r.kind), formatSpan(r.from, r.to, cal), r.reason].filter(Boolean).join(" · "), tone: relTone(r.kind) })), 16);
 	list("Knows about", "eye", e.knows.map((t) => ({ ...t.ref, sub: formatSpan(t.from, t.to, cal) })), 8);
 
 	// ---- The rest of what's written about it ----

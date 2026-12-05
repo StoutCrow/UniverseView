@@ -121,8 +121,8 @@ export abstract class UniverseViewBase extends ItemView {
 		if (this.toolbarExtras) {
 			const tools = toolsForView(this.getViewType());
 			const toolsBtn = tools.length ? this.toolsButton(slots.tools) : undefined;
-			// The shared date: views with their own time slider already follow and set it.
-			if (!["chronicle-map", "chronicle-network", "chronicle-orgchart"].includes(this.getViewType())) clockChip(slots.history, this.plugin);
+			// The shared date sits in the time slot, after a view's own time controls; views with their own time slider already follow and set it.
+			if (!["chronicle-map", "chronicle-network", "chronicle-orgchart"].includes(this.getViewType())) clockChip(slots.time, this.plugin);
 			// What UniverseView changed lately, to undo back to any point.
 			iconButton(slots.history, "history", "Undo history", () => new UndoHistoryModal(this.plugin).open());
 			// What every view has in common, in one place rather than a row of icons.

@@ -318,7 +318,7 @@ export function drawTerritories(mr: MapRenderer) {
 		const topThen = prevTree && (prevTree.nodes.has(e.key) ? chainOf(prevTree, e.key) : [e.key])[0];
 		const moved = !!topThen && topThen !== topNow;
 		path?.classList.toggle("uv-terr-changed", moved);
-		const ghostOf = moved && showGhosts && topThen !== e.key ? idx.get(topThen!) : undefined;
+		const ghostOf = moved && showGhosts && topThen !== e.key ? idx.get(topThen) : undefined;
 		const ghostColor = ghostOf ? entityColor(mr.plugin, ghostOf) : "";
 		// Its tier's look (Maps & realms → Territory styles).
 		const nodeHere = anyTree.nodes.get(e.key);
