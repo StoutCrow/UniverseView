@@ -1,3 +1,4 @@
+import { registerTabsBlock } from "./ui/tabsblock";
 import { MarkdownRenderChild, debounce, parseYaml } from "obsidian";
 import type UniverseViewPlugin from "./main";
 import type { EntityFilter, EntityType } from "./types";
@@ -118,6 +119,7 @@ function filterFrom(plugin: UniverseViewPlugin, c: Config): EntityFilter {
 }
 
 export function registerCodeBlocks(plugin: UniverseViewPlugin) {
+	registerTabsBlock(plugin);
 	// Each embed has two names: `universeview-timeline` (what UniverseView writes and documents) and the older
 	// `chronicle-timeline`, which keeps working in every note already written with it.
 	const reg = (name: string, build: Builder, defaultHeight = 360) => {

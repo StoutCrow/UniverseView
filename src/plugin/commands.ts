@@ -450,6 +450,14 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				return true;
 			},
 		});
+		plugin.addCommand({ id: "insert-tabs", name: "Insert perspective tabs", icon: "layout-panel-top", editorCallback: (editor: Editor) => {
+			// A neutral tab, then one for each group the note names (or two to fill in).
+			const e = plugin.activeEntity();
+			const groups = e ? e.cultures.map((c) => c.ref.name).slice(0, 3) : [];
+			const names = groups.length ? groups : ["Side A", "Side B"];
+			const text = ["```uv-tabs", "=== Neutral", "What the records say.", ...names.flatMap((n) => [`=== ${n}`, `How ${n} tell it.`]), "```", ""].join("\n");
+			editor.replaceSelection(text);
+		} });
 		plugin.addCommand({ id: "add-move", name: "Move this place from a date…", icon: "move", callback: () => {
 			const e = plugin.activeEntity();
 			const file = e && plugin.app.vault.getAbstractFileByPath(e.path);

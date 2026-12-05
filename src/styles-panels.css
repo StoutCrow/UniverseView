@@ -945,6 +945,13 @@
 .uv-id-views { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: var(--font-ui-smaller); }
 .uv-id-views-label { color: var(--text-muted); }
 .uv-id-view { padding: 0 6px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-sm); cursor: pointer; }
+.uv-tabs-block { margin: 1em 0; }
+.uv-tabs-bar { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--background-modifier-border); }
+.uv-tabs-tab { background: none; border: none; box-shadow: none; padding: 4px 12px; color: var(--text-muted); border-bottom: 2px solid transparent; border-radius: 0; cursor: pointer; }
+.uv-tabs-tab.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
+.uv-tabs-tab.is-canon-rumour, .uv-tabs-tab.is-canon-legend { font-style: italic; }
+.uv-tabs-panel { padding: 8px 2px; }
+.uv-tabs-panel.is-canon-rumour { opacity: 0.8; font-style: italic; }
 .uv-seen-card { padding: 8px 0; border-top: 1px solid var(--background-modifier-border); }
 .uv-seen-by { font-weight: var(--font-semibold); cursor: pointer; }
 .uv-seen-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 4px; }

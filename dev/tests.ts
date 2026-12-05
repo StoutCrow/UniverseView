@@ -2752,5 +2752,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([groupOfHeading("Seen by the Dwarves"), groupOfHeading("Elven view"), groupOfHeading("Aftermath")], ["Dwarves", "Elven", undefined], "perspectives: heading forms");
 	const ps = perspectivesOf({ perspectives: [{ by: "[[Dwarves]]", name: "The Sundering", canon: "rumor" }] }, ["Seen by Dwarves", "Seen by Elves"]);
 	eq([ps.length, ps[0].name, ps[0].canon, ps[0].heading, ps[1].by], [2, "The Sundering", "rumour", "Seen by Dwarves", "Elves"], "perspectives: rows win, headings fill in");
+}// Tabs inside a note.
+{
+	const { parseTabs } = require("../src/index/tabs");
+	const tabs = parseTabs("Intro line\n=== Seen by The Dwarves | rumor\nThey say it was a betrayal.\n=== Elves\nA tragedy.");
+	eq(tabs.map((t: { title: string }) => t.title), ["Neutral", "The Dwarves", "Elves"], "tabs: text before the first === is Neutral; Seen by is dropped");
+	eq([tabs[1].canon, tabs[1].text, tabs[2].canon], ["rumour", "They say it was a betrayal.", undefined], "tabs: canon after the bar, text kept");
 }console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
