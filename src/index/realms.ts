@@ -111,6 +111,7 @@ export const TIER_NAME_PRESETS: [string, string, Record<string, TierName>][] = [
 	["modern", "Modern (union, country, state, county, borough, city)", { "1": { one: "Union" }, "2": { one: "Country", many: "Countries" }, "3": { one: "State" }, "4": { one: "County", many: "Counties" }, "5": { one: "Borough" }, "6": { one: "City", many: "Cities" } }],
 	["provincial", "Provincial (empire, kingdom, province, county, parish)", { "3": { one: "Province" }, "5": { one: "Parish", many: "Parishes" } }],
 	["galactic", "Galactic (empire, sector, system, planet, moon, colony)", { "2": { one: "Sector" }, "3": { one: "System" }, "4": { one: "Planet" }, "5": { one: "Moon" }, "6": { one: "Colony", many: "Colonies" } }],
+	["neutral", "Neutral (top level, second level…)", Object.fromEntries(["Top level", "Second level", "Third level", "Fourth level", "Fifth level", "Sixth level"].map((n, i) => [String(i + 1), { one: n, many: n }]))],
 ];
 
 /** Which ready-made set the vault's tier names are, or undefined for names of its own. */

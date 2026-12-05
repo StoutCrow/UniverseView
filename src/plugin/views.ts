@@ -1,6 +1,7 @@
 import { VIEW_TODAY } from "../views/TodayView";
 import { ItemView, Menu, Notice, SuggestModal, WorkspaceLeaf } from "obsidian";
 import { clickNotice } from "../render/common";
+import { realmsWord } from "../index/worldsetting";
 import { VIEW_TIMELINE } from "../views/TimelineView";
 import { VIEW_FAMILY } from "../views/FamilyTreeView";
 import { VIEW_NETWORK } from "../views/NetworkView";
@@ -35,7 +36,7 @@ export const VIEWS: { type: string; name: string; icon: string; key: string }[] 
 	{ type: VIEW_FAMILY, name: "Family tree", icon: "git-fork", key: "F" },
 	{ type: VIEW_NETWORK, name: "Connections graph", icon: "waypoints", key: "G" },
 	{ type: VIEW_LINEAGE, name: "Lineage of groups", icon: "git-branch", key: "L" },
-	{ type: VIEW_REALMS, name: "Realms and groups", icon: "crown", key: "K" },
+	{ type: VIEW_REALMS, get name() { return `${realmsWord() ?? "Realms"} and groups`; }, icon: "crown", key: "K" },
 	{ type: VIEW_ORG, name: "Realm and dynasty chart", icon: "network", key: "R" },
 	{ type: VIEW_MAP, name: "Map", icon: "map", key: "M" },
 	{ type: VIEW_CALENDAR, name: "Calendar", icon: "calendar-days", key: "C" },

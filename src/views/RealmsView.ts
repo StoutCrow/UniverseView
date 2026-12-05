@@ -2,6 +2,7 @@ import { Notice, TFile, type ViewStateResult } from "obsidian";
 import type { Entity } from "../types";
 import { chainOf, holdingsOf, tierLabel } from "../index/realms";
 import { occupationsByLand } from "../index/wars";
+import { realmsWord, settingWords } from "../index/worldsetting";
 import { GROUP_KINDS, groupKind, isHouse } from "../render/houses";
 import { bindHover, el, entityColor, helpTip, icon, iconButton, resourceUrl, showEntityMenu, TYPE_ICONS } from "../render/common";
 import { optionsButton } from "../render/optionsmenu";
@@ -38,7 +39,7 @@ export class RealmsView extends UniverseViewBase {
 		return VIEW_REALMS;
 	}
 	getDisplayText() {
-		return "Realms and cultures";
+		return `${realmsWord() ?? "Realms"} and cultures`;
 	}
 	getIcon() {
 		return "crown";
@@ -92,7 +93,7 @@ export class RealmsView extends UniverseViewBase {
 			const left = slots.subject;
 			this.modeSwitch(slots.mode, this.getViewType());
 			const tabs = el("div", { cls: "universeview-segmented" }, left);
-			for (const [id, label, ic] of [["realms", "Realms", "crown"], ["houses", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon], ["cultures", "Peoples & groups", "flag"]] as const) {
+			for (const [id, label, ic] of [["realms", realmsWord() ?? "Realms", "crown"], ["houses", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon], ["cultures", "Peoples & groups", "flag"]] as const) {
 				const b = el("button", { cls: "universeview-segment" + (s.tab === id ? " is-active" : "") }, tabs);
 				icon(el("span", {}, b), ic);
 				el("span", { text: label }, b);
@@ -117,7 +118,7 @@ export class RealmsView extends UniverseViewBase {
 				{ type: "action", label: "Open the lineage over time", icon: "git-branch", run: () => void this.plugin.openLineage(s.selected) },
 				{ type: "action", label: "Show on the map", icon: "map", run: () => void this.plugin.openMap(s.selected) },
 			]);
-			iconButton(slots.create, "plus", s.tab === "realms" ? "New realm or title" : s.tab === "houses" ? "New house" : "New culture", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: s.tab === "realms" ? "realm" : s.tab === "houses" ? "house" : undefined, scope: s.folder || undefined }), "mod-cta-icon");
+			iconButton(slots.create, "plus", s.tab === "realms" ? `New ${settingWords(this.plugin.settings.worldSetting).realm.toLowerCase()} or title` : s.tab === "houses" ? "New house" : "New culture", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: s.tab === "realms" ? "realm" : s.tab === "houses" ? "house" : undefined, scope: s.folder || undefined }), "mod-cta-icon");
 		});
 	}
 
@@ -206,7 +207,7 @@ export class RealmsView extends UniverseViewBase {
 				return [tier, n?.holder?.name, n?.house?.name, by && `occupied by ${by}`].filter(Boolean).join(" · ");
 			};
 			const roots = tree.roots.filter((k) => { const e = idx.get(k); const n = tree.nodes.get(k); return !!e && this.inScope(e) && (!!n?.children.length || !!n?.holder); });
-			if (!roots.length) return empty("No realms yet", "A title goes under its liege by its `location:`, `nation:`, a tag like #Nation_X, or the folder note above it; `lord:`, `holder:` or `ruler:` says who holds it.");
+			if (!roots.length) return empty(`No ${(realmsWord() ?? "realms").toLowerCase()} yet`, "A title goes under its liege by its `location:`, `nation:`, a tag like #Nation_X, or the folder note above it; `lord:`, `holder:` or `ruler:` says who holds it.");
 			const seen = new Set<string>();
 			for (const k of roots) walk(box, k, 0, kidsOf, sub, (_e, kids) => (kids.length ? String(kids.length) : undefined), seen);
 		} else if (s.tab === "houses") {

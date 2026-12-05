@@ -74,8 +74,8 @@ const WORDS: Record<WorldSetting, SettingWords> = {
 		defences: ["base", "fort"], standing: STANDING, reigned: "Served",
 	},
 	plain: {
-		...LATER, realm: "Group", realms: "Groups", tiers: "modern", mapLook: "clean-political", calendar: "",
-		hints: { person: "Friend, rival, mentorâ€¦", event: "Wedding, move, meetingâ€¦", culture: "Family, group, culture, faith, clubâ€¦", map: "World, town, house planâ€¦", object: "Letter, car, heirloom, bookâ€¦", creature: "Pet, animal, speciesâ€¦" },
+		...LATER, realm: "Group", realms: "Groups", tiers: "neutral", mapLook: "clean-political", calendar: "",
+		hints: { person: "Friend, rival, mentor…", event: "Wedding, move, meeting…", culture: "Family, group, culture, faith, club…", map: "World, town, house plan…", object: "Letter, car, heirloom, book…", creature: "Pet, animal, species…" },
 		defences: ["fort"], standing: STANDING, reigned: "Served",
 	},
 	futuristic: {
@@ -84,6 +84,17 @@ const WORDS: Record<WorldSetting, SettingWords> = {
 		defences: ["base", "outpost"], standing: STANDING, reigned: "Served",
 	},
 };
+
+let settingNow: string | undefined;
+/** Remembers the vault's setting, so views can name themselves by it without the plugin at hand. */
+export function setWorldSettingNow(s: string | undefined) {
+	settingNow = s;
+}
+/** What the vault calls realms (Companies, Kingdoms…), or undefined while it is the plain "Realms". */
+export function realmsWord(): string | undefined {
+	const w = settingWords(settingNow).realms;
+	return w.toLowerCase() === "realms" ? undefined : w;
+}
 
 /** The setting's own words, without the vault's overrides; anything unknown is medieval. */
 export function builtInWords(s: string | undefined): SettingWords {

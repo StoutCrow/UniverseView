@@ -6,6 +6,7 @@ import type { EntityType } from "../types";
 import { formatDay } from "../dates/parser";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
+import { realmsWord } from "../index/worldsetting";
 import { renameInState } from "../index/mapmaking";
 import { addSubmenu, dropdown, el, icon, iconButton, setPressed } from "../render/common";
 import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
@@ -284,7 +285,7 @@ export abstract class UniverseViewBase extends ItemView {
 		const SETS: [string, string, string][][] = [
 			[["chronicle-timeline", "Events", "calendar-range"], ["chronicle-lineage", "Lineage", "git-branch"], ["chronicle-houses", "Houses", "castle"]],
 			[["chronicle-network", "Connections", "waypoints"], ["chronicle-family", "Family tree", "git-fork"]],
-			[["chronicle-realms", "Realms", "crown"], ["chronicle-orgchart", "Chart", "network"]],
+			[["chronicle-realms", realmsWord() ?? "Realms", "crown"], ["chronicle-orgchart", "Chart", "network"]],
 			[["chronicle-explorer", "Browse", "panels-top-left"], ["chronicle-table", "Table", "table"]],
 			[["chronicle-calendar", "Calendar", "calendar-days"], ["chronicle-today", "Today", "sunrise"]],
 		];

@@ -471,6 +471,7 @@ export function applyAppearance(s: UniverseViewSettings) {
 	body.classList.toggle("uv-map-plain", s.themeMap === false);
 	body.classList.toggle("uv-ink", s.inkAnimation !== false && s.motion !== "off" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 	body.classList.toggle("uv-scope-app", s.themeScope === "app");
+	body.classList.toggle("uv-no-dim", s.dimUnsure === false);
 	const surface = surfaceOf(s);
 	const tactile = surface.tactile;
 	body.classList.toggle("uv-tactile", tactile);
@@ -486,6 +487,6 @@ export function applyAppearance(s: UniverseViewSettings) {
 export function clearAppearance() {
 	setRoughEdges(false);
 	const body = mainBody();
-	for (const c of Array.from(body.classList)) if (c.startsWith("universeview-theme-") || c.startsWith("universeview-motion-") || /^uv-(btn|tabs|edge|font|icons|head)-/.test(c) || c.startsWith("uv-map-") || c.startsWith("uv-border-") || c === "uv-map-frame" || c === "uv-map-compass" || c === "uv-no-region-labels" || c === "uv-insp-compact" || c === "uv-ink" || c === "universeview-gender-tint" || c === "universeview-flat" || c === "uv-tactile" || c.startsWith("uv-t-") || c.startsWith("uv-band-")) body.classList.remove(c);
+	for (const c of Array.from(body.classList)) if (c.startsWith("universeview-theme-") || c.startsWith("universeview-motion-") || /^uv-(btn|tabs|edge|font|icons|head)-/.test(c) || c.startsWith("uv-map-") || c.startsWith("uv-border-") || c === "uv-map-frame" || c === "uv-map-compass" || c === "uv-no-region-labels" || c === "uv-insp-compact" || c === "uv-ink" || c === "uv-no-dim" || c === "universeview-gender-tint" || c === "universeview-flat" || c === "uv-tactile" || c.startsWith("uv-t-") || c.startsWith("uv-band-")) body.classList.remove(c);
 	for (const v of BODY_VARS) body.style.removeProperty(v);
 }

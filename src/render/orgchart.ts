@@ -11,6 +11,7 @@ import { bindHover, cultureColor, el, emptyState, entityColor, icon, iconButton,
 import { pickLogo } from "../ui/suggest";
 import { isHouse } from "./houses";
 import { holdingsOf, type RealmTree } from "../index/realms";
+import { realmsWord } from "../index/worldsetting";
 
 /**
  * What the chart is a tree of: titles under their lieges (realms), houses and their cadet branches
@@ -459,7 +460,7 @@ export class OrgChartRenderer {
 
 		if (!forest.length) {
 			const empty: Record<OrgMode, [string, string]> = {
-				realms: ["No realms yet", "Realms come from what your notes say: a title's `location:`, `nation:` or the folder note above it puts it under its liege, and `lord:`, `holder:` or `ruler:` says who holds it. Tags like #Realm, #Province or #County say its tier."],
+				realms: [`No ${(realmsWord() ?? "realms").toLowerCase()} yet`, "Realms come from what your notes say: a title's `location:`, `nation:` or the folder note above it puts it under its liege, and `lord:`, `holder:` or `ruler:` says who holds it. Tags like #Realm, #Province or #County say its tier."],
 				dynasties: ["No houses yet", "Houses are group notes tagged or named as a house, family or dynasty. A cadet branch says `branch-of: [[House X]]`; people join with `house:` or `cultures:`."],
 				orgs: ["No organisations yet", "Organisations are group notes (factions, guilds, companies). Link sub-groups with `parent-org:` or `branches:`, give people `cultures:` with a `role:` and dates, and join groups with `allies:`, `rivals:`, `enemies:`, `vassals:` or `trade-partners:`."],
 			};

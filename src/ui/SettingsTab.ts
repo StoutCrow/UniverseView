@@ -1155,6 +1155,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			await restyle();
 		}));
 
+		// Plain story has no ranks or territories: its realm options stay hidden (the saved values are kept).
+		if (s.worldSetting === "plain") return;
 		const realmHead = new Setting(containerEl).setName("Realms and tiers").setHeading();
 		helpTip(realmHead.nameEl, "Titles sit under each other from what your notes already say: a `location:` or `located-in:`, `nation:`, a tag like #Nation_United_States, or the folder note above (United States/California/California.md is under United States).\n\nThe person in `lord:`, `holder:`, `owner:` or `ruler:` holds a title, with their house. Tags and kinds such as #Realm, #Province or #Region_Small say a title's tier.");
 		new Setting(containerEl)
@@ -1585,6 +1587,13 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			.setDesc(tr("settings.desc.everything-universeview-animates-titles-written"))
 			.addToggle((tg) => tg.setValue(s.inkAnimation !== false).onChange(async (v) => {
 				s.inkAnimation = v ? undefined : false;
+				await save();
+			}));
+		new Setting(containerEl)
+			.setName("Dim unsure notes")
+			.setDesc("Rumours, drafts, legends and questionable notes (canon: on the note) fade on the timeline and the map.")
+			.addToggle((tg) => tg.setValue(s.dimUnsure !== false).onChange(async (v) => {
+				s.dimUnsure = v ? undefined : false;
 				await save();
 			}));
 		

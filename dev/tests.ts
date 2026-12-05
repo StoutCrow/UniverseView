@@ -132,7 +132,7 @@ import { storyPrompts } from "../src/index/prompts";
 import type { EntityType } from "../src/types";
 import { validate } from "../src/index/validate";
 import { findMapping, parseMapCategories, placeCategories, setMapping } from "../src/settings";
-import { builtInWords, guessSetting, setWordOverrides, settingWords } from "../src/index/worldsetting";
+import { builtInWords, guessSetting, realmsWord, setWordOverrides, setWorldSettingNow, settingWords } from "../src/index/worldsetting";
 import { CALENDAR_PRESETS, formatLeaps, formatMonths, monthIndex, parseHolidays, parseLeaps, parseMonths, parseMoons, parseSeasons } from "../src/dates/calendar-text";
 import { knownTo } from "../src/index/knowledge";
 import { pageName } from "../src/index/pagename";
@@ -2950,6 +2950,31 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(landSide(["x", "b"], s.side).group, "b", "dipmap: land side by its titles");
 	eq(landSide(["x"], s.side), undefined, "dipmap: land not at war");
 	eq(s.lead[0], "a", "dipmap: a side is named by a group on it");
+}
+// UV 5.2.0 choices: the realms word, per-setting tier names, dimming default.
+{
+	const word = (s: string | undefined) => { setWorldSettingNow(s); return realmsWord(); };
+	eq(word(undefined), undefined, "choices: medieval keeps Realms");
+	eq(word("modern"), "Countries", "choices: modern realms word");
+	eq(word("plain"), "Groups", "choices: plain realms word");
+	eq(word("futuristic"), "Polities", "choices: futuristic realms word");
+	setWorldSettingNow("modern");
+	eq(hubText("chronicle-realms", "Realms"), "Countries", "choices: dashboard tab takes the word");
+	eq(hubText("chronicle-realms", "x", ".desc"), "Countries and groups, tier by tier.", "choices: tab description takes the word");
+	setWordOverrides({ realms: "Companies" });
+	eq(realmsWord(), "Companies", "choices: the vault's own word wins");
+	setWordOverrides(undefined);
+	setWorldSettingNow(undefined);
+	eq(hubText("chronicle-realms", "Realms"), "Realms", "choices: medieval tab unchanged");
+	// Tier names: each setting's preset; existing settings read as before; plain is neutral; custom names win.
+	const second = (s: string | undefined, own?: Record<string, { one: string }>) => { setTierNames(own ?? TIER_NAME_PRESETS.find(([id]) => id === builtInWords(s).tiers)![2]); return tierName(2) + "/" + tierName(6); };
+	eq(second(undefined), "Kingdom/Settlement", "choices: medieval tiers as before");
+	eq(second("modern"), "Country/City", "choices: modern tiers as before");
+	eq(second("futuristic"), "Sector/Colony", "choices: futuristic tiers as before");
+	eq(second("plain"), "Second level/Sixth level", "choices: plain tiers are neutral");
+	eq(tierPresetOf(TIER_NAME_PRESETS.find(([id]) => id === "neutral")![2]), "neutral", "choices: neutral preset is found");
+	eq(second("plain", { "2": { one: "Fief" } }), "Fief/Settlement", "choices: custom names win");
+	setTierNames(undefined);
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

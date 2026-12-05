@@ -4,6 +4,7 @@ import { en, type TextKey } from "./en";
 import { fr } from "./fr";
 import { es } from "./es";
 import { de } from "./de";
+import { realmsWord } from "../index/worldsetting";
 
 export type Pack = Partial<Record<TextKey, string>>;
 
@@ -44,6 +45,9 @@ export function tIf(key: string, fallback: string, vars?: Record<string, string 
 
 /** A dashboard tab's or module's name, or its description, in the chosen language. */
 export function hubText(id: string, fallback: string, part: "" | ".desc" = ""): string {
+	// The Realms tab goes by the setting's word for realms (Companies, Groups, Kingdoms).
+	const realms = id === "chronicle-realms" ? realmsWord() : undefined;
+	if (realms) return part ? `${realms} and groups, tier by tier.` : realms;
 	return tIf(`hub.${id.replace(/^chronicle-/, "")}${part}`, fallback);
 }
 

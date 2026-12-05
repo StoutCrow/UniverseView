@@ -40,18 +40,35 @@ const SPACE_NOTES: [string, string][] = [
 	["Events/First Moon landing", `type: event\ndate: 1969-07-20\nimportance: 5\nparticipants: ["[[Neil Armstrong]]", "[[Buzz Aldrin]]"]\nplaces: ["[[Moon]]"]`],
 ];
 
-/** What the sample holds, for the first-run choice: the Tudors, or the Moon landing in a modern or futuristic world. */
+/** For Plain story: an everyday family, with no ranks, realms or war. */
+const PLAIN_NOTES: [string, string][] = [
+	["People/Ada Whitmore", `type: person\nborn: 1962-03-14\ngender: female\ncultures: ["[[Whitmore family]]"]\npartners:\n  - person: "[[Ben Whitmore]]"\n    from: 1988-06-11`],
+	["People/Ben Whitmore", `type: person\nborn: 1960-09-02\ngender: male\ncultures: ["[[Whitmore family]]"]`],
+	["People/Cara Whitmore", `type: person\nborn: 1991-04-20\ngender: female\nparents: ["[[Ben Whitmore]]", "[[Ada Whitmore]]"]\ncultures: ["[[Whitmore family]]"]`],
+	["People/Dev Whitmore", `type: person\nborn: 1994-11-05\ngender: male\nparents: ["[[Ben Whitmore]]", "[[Ada Whitmore]]"]\ncultures: ["[[Whitmore family]]"]`],
+	["Societies/Whitmore family", `type: culture\nkind: house\nstart: 1988`],
+	["Places/Lakeside", `type: place\nkind: city`],
+	["Events/Cara's graduation", `type: event\ndate: 2013-06-15\nimportance: 3\nparticipants: ["[[Cara Whitmore]]", "[[Ada Whitmore]]", "[[Ben Whitmore]]"]\nplaces: ["[[Lakeside]]"]`],
+	["Events/Family reunion", `type: event\ndate: 2019-07-20\nimportance: 3\nparticipants: ["[[Ada Whitmore]]", "[[Ben Whitmore]]", "[[Cara Whitmore]]", "[[Dev Whitmore]]"]\nplaces: ["[[Lakeside]]"]`],
+];
+
+/** The notes that fit the world setting: the Tudors, the Moon landing (modern, futuristic) or an everyday family (plain). */
+function sampleNotes(plugin: UniverseViewPlugin): [string, string][] {
+	const s = plugin.settings.worldSetting;
+	return s === "plain" ? PLAIN_NOTES : s === "modern" || s === "futuristic" ? SPACE_NOTES : NOTES;
+}
+
+/** What the sample holds, for the first-run choice: the Tudors, the Moon landing in a modern or futuristic world, or a family in Plain story. */
 export function sampleBlurb(plugin: UniverseViewPlugin): string {
-	const space = plugin.settings.worldSetting === "modern" || plugin.settings.worldSetting === "futuristic";
-	return space
-		? `${SPACE_NOTES.length} notes on the first Moon landing, with astronauts, an agency, a space race and a spaceport on the map, in a folder called "${SAMPLE_FOLDER}". Delete it when you're done.`
-		: `${NOTES.length} notes on the Tudors, with a family, a war and places on the map, in a folder called "${SAMPLE_FOLDER}". Delete it when you're done.`;
+	const s = plugin.settings.worldSetting;
+	const what = s === "plain" ? "an everyday family, with people, a place and two events" : s === "modern" || s === "futuristic" ? "the first Moon landing, with astronauts, an agency, a space race and a spaceport on the map" : "the Tudors, with a family, a war and places on the map";
+	return `${sampleNotes(plugin).length} notes on ${what}, in a folder called "${SAMPLE_FOLDER}". Delete it when you're done.`;
 }
 
 /** Writes the sample notes, leaving any that are already there. Delete the folder to remove them. */
 export async function addSampleWorld(plugin: UniverseViewPlugin) {
 	const { vault } = plugin.app;
-	const notes = plugin.settings.worldSetting === "modern" || plugin.settings.worldSetting === "futuristic" ? SPACE_NOTES : NOTES;
+	const notes = sampleNotes(plugin);
 	for (const sub of ["", "/People", "/Groups", "/Places", "/Events"]) {
 		if (!(vault.getAbstractFileByPath(SAMPLE_FOLDER + sub) instanceof TFolder)) await vault.createFolder(SAMPLE_FOLDER + sub);
 	}

@@ -396,6 +396,8 @@ export interface UniverseViewSettings {
 	themeMap?: boolean;
 	/** False: none of UniverseView's own animations (writing, tabs, cards dealt, lines and maps drawn, dialogs, buttons outlined). */
 	inkAnimation?: boolean;
+	/** False: rumours, drafts, legends and questionable notes are drawn like any other. Unset (no stored value) dims them. */
+	dimUnsure?: boolean;
 	/** The sound of writing: "theme" (each theme's own), a named set, or unset for silence. */
 	soundSet?: string;
 	/** 0 to 100 (default 40). */
