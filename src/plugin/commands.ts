@@ -29,6 +29,7 @@ import { ConvertModal } from "../views/CalendarView";
 import { HubView, VIEW_HUB } from "../views/HubView";
 import { EntityPickerModal } from "../ui/suggest";
 import { TextPrompt } from "../ui/TextPrompt";
+import { BorderChangeModal } from "../ui/BorderChangeModal";
 import { TidyEmptyModal } from "../ui/TidyEmpty";
 import { ShortcutsModal } from "../ui/ShortcutsModal";
 import { KnowledgeModal, NamesModal } from "../ui/people";
@@ -474,6 +475,10 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				if (!d) return void new Notice("Couldn't read that date.");
 				plugin.clock.set(d.start);
 			}).open();
+		} });
+		plugin.addCommand({ id: "change-borders", name: "Change borders…", icon: "land-plot", callback: () => {
+			const e = plugin.activeEntity();
+			new BorderChangeModal(plugin, { lands: e && (e.type === "place" || e.type === "culture") ? [e.key] : [] }).open();
 		} });
 		plugin.addCommand({ id: "read-as", name: "Read notes as…", icon: "eye", callback: () => {
 			new TextPrompt(plugin, "Read as which group? (empty shows everything)", plugin.settings.readAs ?? "", (v) => {

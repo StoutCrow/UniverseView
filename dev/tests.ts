@@ -2985,5 +2985,32 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(second("plain", { "2": { one: "Fief" } }), "Fief/Settlement", "choices: custom names win");
 	setTierNames(undefined);
 }
+// Change borders: rows, merging, validation, words.
+{
+	const b = require("../src/index/borderchange");
+	const rows = b.changeRows([{ name: "Kent", from: "Wessex" }, { name: "Essex", from: "Mercia" }, { name: "Sussex", from: "Mercia" }, { name: "Kent" }], "Mercia");
+	eq(rows.map((r: { land: string }) => r.land), ["Kent"], "borders: lands already held by the new holder, and repeats, are left out");
+	eq(b.changeRows([{ name: "Kent", from: "Wessex" }], undefined), [{ land: "Kent", from: "Wessex" }], "borders: no holder means independent");
+	eq(b.checkChange({ lands: [], to: "A", independent: false, day: 1 }), "Choose at least one land.", "borders: needs a land");
+	eq(b.checkChange({ lands: ["K"], to: "", independent: false, day: 1 }), "Choose who holds them after.", "borders: needs a holder");
+	eq(b.checkChange({ lands: ["K"], to: "A", independent: false, day: undefined }), "Couldn't read that date.", "borders: needs a date");
+	eq(b.checkChange({ lands: ["K"], to: "k", independent: false, day: 1 }), "A land can't be handed to itself.", "borders: not to itself");
+	eq(b.checkChange({ lands: ["K"], independent: true, day: 1 }), undefined, "borders: independent is fine");
+	const merged = b.mergeTransfers(["[[Kent]]: [[Wessex]] > [[Mercia]]", "[[Essex]] > [[Mercia]]"], [{ land: "Kent", from: "Mercia", to: "Wales" }]);
+	eq(merged, ["[[Essex]] > [[Mercia]]", "[[Kent]]: [[Mercia]] > [[Wales]]"], "borders: a land's row is replaced, others kept");
+	eq(b.dropTransfer(["[[Kent]] > [[Mercia]]"], "kent"), undefined, "borders: dropping the last row leaves nothing");
+	eq(b.dropTransfer(["[[Kent]] > [[Mercia]]", "[[Essex]] > [[Mercia]]"], "Kent"), ["[[Essex]] > [[Mercia]]"], "borders: dropping one row keeps the rest");
+	const p = b.eventProps({ dateText: "1066", reason: "treaty", rows: [{ land: "Kent", to: "Mercia" }] });
+	eq([p.date, p.kind, p.transfers], ["1066", "treaty", ["[[Kent]] > [[Mercia]]"]], "borders: event properties");
+	eq(b.eventProps({ dateText: "1066", reason: "other", rows: [] }).kind, undefined, "borders: other writes no kind");
+	eq(b.beforeAfter([{ land: "Kent", from: "Wessex" }, { land: "Essex", from: "Wessex" }], "Mercia"), "Before: Wessex held Kent, Essex. After: Mercia holds Kent, Essex.", "borders: before and after line");
+	eq(b.beforeAfter([{ land: "Kent", from: "Wessex" }], undefined), "Before: Wessex held Kent. After: Kent is independent.", "borders: independent line");
+	eq(b.changeTitle([{ land: "Kent" }], "Mercia", "Conquest"), "Kent to Mercia (conquest)", "borders: default title");
+	const ev = [{ key: "e2", name: "Two", day: 20, transfers: [{ land: "k", to: "b" }] }, { key: "e1", name: "One", day: 10, transfers: [{ land: "k", from: "a", to: "b" }, { land: "z", to: "c" }] }, { key: "e0", name: "None", transfers: [{ land: "k" }] }];
+	eq(b.landChanges(ev, "k").map((c: { event: string }) => c.event), ["e1", "e2"], "borders: a land's changes, oldest first, undated left out");
+	const w = (s: string | undefined) => settingWords(s).reasons;
+	eq([w(undefined).conquest, w("modern").conquest, w("plain").treaty, w("futuristic").marriage], ["Conquest", "Annexation", "Agreement", "Union"], "borders: reasons come from the setting pack");
+	eq(Object.keys(w(undefined)), b.REASON_KINDS, "borders: every reason has a word");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

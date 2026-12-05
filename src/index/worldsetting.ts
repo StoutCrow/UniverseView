@@ -32,7 +32,11 @@ export interface SettingWords {
 	standing: Record<"allied" | "war" | "rivals" | "peace", string>;
 	/** The verb for how long a ruler led ("Reigned 22 years"). */
 	reigned: string;
+	/** Why land changed hands, in the pack's words (the Change borders window). */
+	reasons: Record<"conquest" | "treaty" | "marriage" | "inheritance" | "secession" | "other", string>;
 }
+
+const REASONS = { conquest: "Conquest", treaty: "Treaty", marriage: "Marriage", inheritance: "Inheritance", secession: "Secession", other: "Other" };
 
 const STANDING = { allied: "Allied", war: "At war", rivals: "Rivals", peace: "At peace" };
 
@@ -44,7 +48,7 @@ export const WORLD_SETTINGS: [WorldSetting, string, string][] = [
 ];
 
 /** The words a setting's overrides may rename (Settings, World setting), with what each is. */
-export const WORD_OVERRIDES: [Exclude<keyof SettingWords, "hints" | "defences" | "standing" | "reigned">, string][] = [
+export const WORD_OVERRIDES: [Exclude<keyof SettingWords, "hints" | "defences" | "standing" | "reigned" | "reasons">, string][] = [
 	["house", "A family, one"], ["houses", "A family, many"], ["houseIcon", "Family icon"],
 	["realm", "A ruled country, one"], ["realms", "A ruled country, many"],
 	["liege", "Superior (label)"], ["vassals", "Subordinates (label)"], ["liegeOne", "A superior, one"], ["vassalOne", "A subordinate, one"],
@@ -61,7 +65,7 @@ const MEDIEVAL: SettingWords = {
 	house: "House", houses: "Houses", houseIcon: "castle",
 	tiers: "medieval", mapLook: "standard", calendar: "",
 	hints: { person: "Knight, merchant, deity…", event: "Battle, treaty, birth…", culture: "Realm, house, culture, faith, organisation…", map: "World, region, city plan…", object: "Sword, crown, relic, book…", creature: "Dragon, wolf, species…" },
-	defences: ["castle", "fort"], standing: STANDING, reigned: "Reigned",
+	defences: ["castle", "fort"], standing: STANDING, reigned: "Reigned", reasons: REASONS,
 };
 
 const LATER = { realm: "Country", realms: "Countries", liege: "Superior", vassals: "Subordinates", liegeOne: "superior", vassalOne: "subordinate", house: "Family", houses: "Families", houseIcon: "users" };
@@ -71,17 +75,17 @@ const WORDS: Record<WorldSetting, SettingWords> = {
 	modern: {
 		...LATER, tiers: "modern", mapLook: "clean-political", calendar: "",
 		hints: { person: "Senator, engineer, spy…", event: "Election, treaty, crash…", culture: "Country, family, culture, religion, company…", map: "World, country, city plan…", object: "Vehicle, weapon, document, artwork…", creature: "Animal, breed, species…" },
-		defences: ["base", "fort"], standing: STANDING, reigned: "Served",
+		defences: ["base", "fort"], standing: STANDING, reigned: "Served", reasons: { ...REASONS, conquest: "Annexation", secession: "Independence" },
 	},
 	plain: {
 		...LATER, realm: "Group", realms: "Groups", tiers: "neutral", mapLook: "clean-political", calendar: "",
 		hints: { person: "Friend, rival, mentor…", event: "Wedding, move, meeting…", culture: "Family, group, culture, faith, club…", map: "World, town, house plan…", object: "Letter, car, heirloom, book…", creature: "Pet, animal, species…" },
-		defences: ["fort"], standing: STANDING, reigned: "Served",
+		defences: ["fort"], standing: STANDING, reigned: "Served", reasons: { ...REASONS, conquest: "Taken", treaty: "Agreement", secession: "Split" },
 	},
 	futuristic: {
 		...LATER, realm: "Polity", realms: "Polities", tiers: "galactic", mapLook: "star-chart", calendar: "star-calendar",
 		hints: { person: "Captain, pilot, android…", event: "Landing, accord, uprising…", culture: "Federation, family, culture, faith, corporation…", map: "Galaxy, star system, station plan…", object: "Ship, device, relic, weapon…", creature: "Alien species, animal, android model…" },
-		defences: ["base", "outpost"], standing: STANDING, reigned: "Served",
+		defences: ["base", "outpost"], standing: STANDING, reigned: "Served", reasons: { ...REASONS, treaty: "Accord", marriage: "Union", inheritance: "Succession" },
 	},
 };
 

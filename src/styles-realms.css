@@ -346,3 +346,9 @@ button.uv-std-chip.is-more, button.uv-std-chip.is-add { border-style: dashed; }
 .uv-options-row.is-tiles .uv-tp-grid.is-pics { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 .uv-language-sound { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 .uv-language-card .uv-tp { margin-top: 4px; }
+
+/* Change borders window */
+.uv-border-modal .uv-border-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.uv-border-modal .uv-border-lands input, .uv-border-modal .uv-tie-field input, .uv-border-modal .uv-tie-field select { width: 100%; }
+.uv-border-modal .uv-border-check { display: flex; gap: 6px; align-items: center; margin: 4px 0 8px; }
+.uv-border-modal .uv-border-preview { margin: 8px 0; }
