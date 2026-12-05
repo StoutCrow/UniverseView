@@ -8,6 +8,7 @@ import { coverSwatch } from "../mapmaking";
 import type { MapRenderer } from "./renderer";
 import { Group, paintModes } from "./shared";
 import { isolate, legendRows } from "../../index/mapmodes";
+import { settingWords } from "../../index/worldsetting";
 
 // ---- Legend -----------------------------------------------------------------------------------
 
@@ -137,7 +138,12 @@ export function fillPaintKey(mr: MapRenderer) {
 	if (!host) return;
 	host.empty();
 	const mode = mr.options.paint ?? "realm";
-	if (!mr.paintKey.size || (mode !== "culture" && mode !== "faith" && mode !== "house")) return;
+	if (!mr.paintKey.size || (mode !== "culture" && mode !== "faith" && mode !== "house" && mode !== "diplomacy" && mode !== "war")) return;
+	if (mode === "diplomacy" || mode === "war") {
+		const picked = mr.plugin.diplomacyFocus ? mr.plugin.index.get(mr.plugin.diplomacyFocus)?.name : undefined;
+		mr.keySection(host, mode === "war" ? settingWords(mr.plugin.settings.worldSetting).standing.war : picked ? `Standing with ${picked}` : "Standing", legendRows(mr.paintKey));
+		return;
+	}
 	mr.keySection(host, `Lands by ${ROW_INFO[mode].label.toLowerCase()}`, legendRows(mr.paintKey));
 }
 

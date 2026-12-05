@@ -16,6 +16,8 @@ import { boxOf, gridIn, inRing, labelSpot, ringKey, shapeHash, textKey, unionOut
 import { groupKind, realmWord } from "../houses";
 import { nameAt } from "../../index/renames";
 import { isDimmed } from "../../index/mapmodes";
+import { ancestry, landSide, landStanding, SIDE_COLORS, standingMap, STANDING_COLORS, warSides } from "../../index/dipmap";
+import { settingWords } from "../../index/worldsetting";
 import { areaDatesSheet, bordersFromSheet, newLandSheet } from "../../ui/territoryactions";
 import { toolSheet } from "../../ui/toolsheet";
 import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
@@ -622,6 +624,11 @@ export function shade(mr: MapRenderer, key: string): string | undefined {
 export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	mr.selectedRealm = key;
 	mr.root.querySelector(".uv-map-picked")?.remove();
+	// The Diplomacy mode tints by the picked realm: redraw the tints and the key.
+	if (mr.options.paint === "diplomacy") {
+		mr.isolated = undefined;
+		mr.applyTiers();
+	}
 	const tiers = mr.tiers;
 	for (const a of mr.areaPolys) {
 		const path = a.poly.getElement() as HTMLElement | undefined;
@@ -721,6 +728,7 @@ export function applyTiers(mr: MapRenderer) {
 	const paintMode = mr.options.paint ?? "realm";
 	const grouping = paintMode === "culture" || paintMode === "faith" ? paintMode : undefined;
 	const groupRings = new Map<string, P2[][]>();
+	const landMode = landModes(mr);
 	mr.paintKey.clear();
 	for (const a of mr.areaPolys) {
 		const path = a.poly.getElement() as HTMLElement | undefined;
@@ -762,9 +770,21 @@ export function applyTiers(mr: MapRenderer) {
 			}
 			if (grouping) groupRings.set(id, [...(groupRings.get(id) ?? []), a.points]);
 		} else path.removeClass("is-mode-dim");
+		// Diplomacy and war: each land's standing (or side) with its row in the key; the key's click isolates one.
+		let stripes: string[] | undefined;
+		if (landMode && state !== "hidden" && state !== "outline") {
+			const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
+			const m = landMode([shownKey, ...[...a.chain].reverse()]);
+			color = m.color;
+			stripes = m.stripes;
+			path.toggleClass("is-mode-dim", isDimmed(mr.isolated, [m.id]));
+			const row = mr.paintKey.get(m.id) ?? { label: m.label, color: m.color, lands: new Set<string>() };
+			row.lands.add(shownKey);
+			mr.paintKey.set(m.id, row);
+		}
 		path.style.setProperty("--terr-color", color);
-		// Several cultures or faiths on one land: stripes of each.
-		mr.stripeFill(path, mr.options.shadeBy ? [] : mr.paintColors((tiers && shownAs(a.chain, tiers)) || a.owner));
+		// Several cultures or faiths on one land: stripes of each (a war side's hatching in the war mode).
+		mr.stripeFill(path, stripes ?? (mr.options.shadeBy || landMode ? [] : mr.paintColors((tiers && shownAs(a.chain, tiers)) || a.owner)));
 		// Its edge and texture are those of the tier it shows as: a county inside a kingdom shown whole wears the kingdom's texture.
 		const asNode = tree?.nodes.get((tiers && shownAs(a.chain, tiers)) || a.owner);
 		const look = styleFor(mr.plugin, tierNumber(asNode?.rank, asNode?.nature));
@@ -818,6 +838,41 @@ export function applyTiers(mr: MapRenderer) {
 	mr.drawFlags();
 	mr.fillPaintKey();
 	mr.drawCrumbs();
+}
+
+/** What the Diplomacy and War modes make of one land, from its titles (itself first, then the ones above it). */
+interface LandMode { id: string; label: string; color: string; stripes?: string[] }
+
+/** The lands' reading in the Diplomacy mode (standing with the picked realm) or the War mode (its side), words from the setting pack; none in other modes. */
+function landModes(mr: MapRenderer): ((keys: string[]) => LandMode) | undefined {
+	const mode = mr.options.paint;
+	mr.plugin.diplomacyFocus = undefined;
+	if (mode !== "diplomacy" && mode !== "war") return undefined;
+	const idx = mr.plugin.index;
+	const words = settingWords(mr.plugin.settings.worldSetting).standing;
+	const isGroup = (k: string) => idx.get(k)?.type === "culture";
+	const nameOf = (k: string) => { const e = idx.get(k); return e ? nameAt(e, mr.options.at) : k; };
+	if (mode === "diplomacy") {
+		const picked = mr.selectedRealm;
+		if (!picked) return () => ({ id: "", label: "Pick a land", color: NO_GROUP });
+		const subject = ancestry(picked, (k) => mr.realmTree?.nodes.get(k)?.under).find(isGroup) ?? picked;
+		mr.plugin.diplomacyFocus = subject;
+		const stand = standingMap(idx.relationsOf.get(subject), isGroup, mr.options.at);
+		const self = idx.get(subject);
+		return (keys) => {
+			const s = landStanding(subject, keys, stand);
+			if (s.id === "self") return { id: "self", label: nameOf(subject), color: self ? entityColor(mr.plugin, self) : NO_GROUP };
+			return s.id ? { id: s.id, label: words[s.id], color: STANDING_COLORS[s.id] } : { id: "", label: "No standing", color: NO_GROUP };
+		};
+	}
+	const { side, lead } = warSides(new Map(idx.all("culture").map((e) => [e.key, idx.relationsOf.get(e.key)])), isGroup, mr.options.at);
+	return (keys) => {
+		const s = landSide(keys, side);
+		if (!s) return { id: "", label: "Not at war", color: NO_GROUP };
+		const color = SIDE_COLORS[s.side];
+		// One side is solid, the other hatched, so the two read apart without the colours.
+		return { id: String(s.side), label: [words.war, lead[s.side] ? nameOf(lead[s.side]!) : ""].filter(Boolean).join(": "), color, stripes: s.side ? [color, "transparent"] : undefined };
+	};
 }
 
 /** Colours each land by the map mode: its realm (the default), own title, ruling house, culture or faith. */

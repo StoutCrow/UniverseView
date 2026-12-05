@@ -7,12 +7,12 @@ import { PinColorBy } from "../../settings";
 import { Pt } from "../fill";
 import { getPyramid, levelFor, type Pyramid } from "../bigimage";
 import { tierName } from "../../index/realms";
-import { GROUP_KINDS, realmWord } from "../houses";
+import { GROUP_KINDS, realmWord, realmsWord } from "../houses";
 import { type StatKey } from "../../index/realmstats";
 
 export const WORLD_MAP = "world";
 
-export type PaintMode = "realm" | "title" | "house" | "culture" | "faith" | "terrain";
+export type PaintMode = "realm" | "title" | "house" | "culture" | "faith" | "terrain" | "diplomacy" | "war";
 
 /** The ways to colour lands, in the world setting's words (tier names, what a family is called). */
 export const paintModes = (): [PaintMode, string, string, string][] => [
@@ -21,6 +21,8 @@ export const paintModes = (): [PaintMode, string, string, string][] => [
 	["house", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon, `Coloured by the ${GROUP_KINDS.house.label.toLowerCase()} that holds each ${realmWord()}`],
 	["culture", "Cultures", "languages", `Coloured by each ${realmWord()}'s culture or people`],
 	["faith", "Faiths", "sparkles", `Coloured by each ${realmWord()}'s faith`],
+	["diplomacy", "Diplomacy", "handshake", `Pick a ${realmWord()}: every other one is tinted by how it stands with it at the clock's date`],
+	["war", "War", "swords", `The ${realmsWord()} at war at the clock's date, in a tint for each side`],
 	["terrain", "Terrain", "mountain", "No colour: the map itself, with borders"],
 ];
 
