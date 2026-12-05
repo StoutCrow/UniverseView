@@ -1,3 +1,4 @@
+import { tierName } from "../index/realms";
 import { ItemView, Menu, Notice, TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
@@ -570,7 +571,7 @@ export class InspectorView extends ItemView {
 		const h = el("div", { cls: "universeview-insp-section-head" }, s);
 		icon(el("span", {}, h), "shapes");
 		el("span", { text: "What it is" }, h);
-		helpTip(h, "Ruled land is a title: a kingdom, a duchy, a county or a city, held by someone and answering to the title above. Geography is a region: a continent, a sub-continent, an island or a forest. Nobody rules it and it's never anyone's liege, so a kingdom lying in a sub-continent stays sovereign.\n\nChanges are saved as you make them, as the standard tags (#Title #Province #Region_Small, or #Region #Region_Enormous) and keeps the rest, like #Nation_United_States.");
+		helpTip(h, `Ruled land is a title: a ${tierName(2).toLowerCase()}, a ${tierName(3).toLowerCase()}, a ${tierName(4).toLowerCase()} or a ${tierName(6).toLowerCase()}, held by someone and answering to the title above. Geography is a region: a continent, a sub-continent, an island or a forest. Nobody rules it and it's never anyone's liege, so a ${tierName(2).toLowerCase()} lying in a sub-continent stays sovereign.\n\nChanges are saved as you make them, as the standard tags (#Title #Province #Region_Small, or #Region #Region_Enormous) and keeps the rest, like #Nation_United_States.`);
 		const choice = readChoice(p, e);
 		const before = e.tags.map((t) => t.replace(/^#/, ""));
 		// Each change is saved as it's made (it's one undo step), so there is no Apply button to miss below the fold.

@@ -250,7 +250,7 @@ export function standardFields(parent: HTMLElement, c: TagChoice, onChange: (c: 
 				draw();
 			});
 		};
-		opt("realm", "crown", "Ruled land (a title)", "A kingdom, duchy, county or city. Someone holds it, and it answers to the title above it.");
+		opt("realm", "crown", "Ruled land (a title)", `A ${tierName(2).toLowerCase()}, ${tierName(3).toLowerCase()}, ${tierName(4).toLowerCase()} or ${tierName(6).toLowerCase()}. Someone holds it, and it answers to the title above it.`);
 		opt("region", "mountain", "Geography (a region)", "A continent, sub-continent, island or forest. Nobody rules it; realms lie in it.");
 		if (c.nature === "realm") {
 			choiceTiles(box, "Tier", "Its rank among titles: what it rules and answers to.", realmTiers().map(([v, label, tag]) => [v, label, tag ? `${label} (#${tag})` : label]), c.tier, (v) => {
