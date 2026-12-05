@@ -46,7 +46,8 @@ export function deduceTies(idx: DeduceIndex, opts: DeduceOptions) {
 	const stated = (a: string, b: string) => written(a).some((r) => r.ref.key === b) || written(b).some((r) => r.ref.key === a);
 	const put = (key: string, link: TimedRef) => {
 		const list = idx.relationsOf.get(key) ?? [];
-		if (!list.some((l) => l.ref.key === link.ref.key && l.kind === link.kind)) list.push(link);
+		// Two wars between the same groups are two ties (the relations timeline needs both).
+		if (!list.some((l) => l.ref.key === link.ref.key && l.kind === link.kind && l.from?.start === link.from?.start)) list.push(link);
 		idx.relationsOf.set(key, list);
 	};
 	/** `a`'s `kind` is `b`; `b` sees the inverse. Nothing is added if a note already says how they are related. */
@@ -114,7 +115,7 @@ export function deduceTies(idx: DeduceIndex, opts: DeduceOptions) {
 		}
 		const sides = [...bySide.values()];
 		if (sides.length < 2 || sides.reduce((n, g) => n + g.length, 0) > 16) continue;
-		const extra = { from: ev.start, to: ev.end, role: ev.name };
+		const extra = { from: ev.start, to: ev.end, role: ev.name, source: ev.key };
 		const why = `the sides of ${ev.name}`;
 		for (let i = 0; i < sides.length; i++) {
 			for (let a = 0; a < sides[i].length; a++) {
