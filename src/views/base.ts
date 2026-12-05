@@ -433,7 +433,19 @@ export class TimeSlider {
 		});
 		this.playBtn.addEventListener("click", () => (this.timer ? this.stop() : this.play()));
 		this.updateRange();
+		// One clock for every view: follow it when another slider moves it, and join it if it is already set.
+		const off = this.plugin.clock.on((day, source) => {
+			if (!this.input.isConnected) return off();
+			if (source === this || day === (this.enabled ? this.value : undefined)) return;
+			this.applying = true;
+			try { this.set(day); } finally { this.applying = false; }
+		});
+		const now = this.plugin.clock.get();
+		if (now !== undefined && now !== value) queueMicrotask(() => { this.applying = true; try { this.set(now); } finally { this.applying = false; } });
 	}
+
+	/** True while the clock is moving this slider, so it doesn't send the day straight back. */
+	private applying = false;
 
 	private emitDebounced = debounce(() => this.emit(), 60, false);
 
@@ -447,7 +459,9 @@ export class TimeSlider {
 	}
 
 	private emit() {
-		this.onChange(this.enabled ? this.value : undefined);
+		const day = this.enabled ? this.value : undefined;
+		this.onChange(day);
+		if (!this.applying) this.plugin.clock.set(day, this);
 	}
 
 	/** First and last day it reaches. */
