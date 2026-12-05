@@ -696,6 +696,8 @@ export class MapRenderer {
 	/** @internal */ arcCache?: { sig: string; topo: Topology };
 	/** Roughened arcs by their points and roughness, kept between draws. */
 	/** @internal */ roughArcs = new Map<string, [number, number][]>();
+	/** An arc as the borders are drawn now (roughened), or undefined when they are drawn as stored. */
+	/** @internal */ roughShown?: (arc: import("../../index/arcs").Arc) => [number, number][];
 	/** The layer the keyed areas live in (a new base map makes a new one). */
 	/** @internal */ keyedLayer?: L.LayerGroup;
 	/** Occupation stripes, drawn into the territory layer and taken off on each draw. */

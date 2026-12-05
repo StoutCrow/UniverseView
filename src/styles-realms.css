@@ -365,8 +365,9 @@ button.uv-std-chip.is-more, button.uv-std-chip.is-add { border-style: dashed; }
 .uv-happened-act { margin-top: 8px; }
 
 /* Diplomacy and War modes: thin lines between realms, and front lines in War (map/relations.ts). Colours follow the theme's tokens. */
-.uv-rel-line { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-opacity: 0.85; }
+.uv-rel-line { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-opacity: calc(0.85 * var(--uv-rel-fade, 1)); }
 .uv-rel-allied { stroke: var(--color-green, #4f9d69); }
 .uv-rel-war { stroke: var(--color-red, #c0504d); stroke-dasharray: 11 3 2 3; }
 .uv-rel-rivals { stroke: var(--color-orange, #d08a3c); stroke-dasharray: 6 6; }
-.uv-front-line { fill: none; stroke: var(--color-red, #c0504d); stroke-width: 5; stroke-dasharray: 9 4; stroke-opacity: 0.8; stroke-linejoin: round; }
+.uv-front-band { fill: none; stroke: var(--color-red, #c0504d); stroke-width: 9; stroke-opacity: calc(0.2 * var(--uv-rel-fade, 1)); stroke-linejoin: round; stroke-linecap: round; }
+.uv-front-line { fill: none; stroke: var(--color-red, #c0504d); stroke-width: 9; stroke-dasharray: 2 4; stroke-opacity: calc(0.8 * var(--uv-rel-fade, 1)); stroke-linejoin: round; stroke-linecap: butt; }

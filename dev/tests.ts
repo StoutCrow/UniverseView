@@ -20,6 +20,7 @@ import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, 
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fullWindowPrefill, splitBatch } from "../src/import/quickadd";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
+import { anchorIn, curveBetween, insidePoint, pickAnchor, shortenToEdges, spreadBends, stopAtBox } from "../src/index/relanchor";
 import { isFolded, toggleFolded } from "../src/ui/foldstate";
 import { fillShared, linkTreeState, seedShared, sharedKey, treeStateOf } from "../src/ui/treestate";
 import { journeyOf, whereAt } from "../src/index/journey";
@@ -3204,6 +3205,40 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	cache.clear();
 	cache.get(2, "w:Modern", make);
 	eq(made, 3, "world prefs: a new index version or a cleared cache resolves again");
+}
+// ---- Relation lines: anchors on land, bent lines, shortened and kept on the map ----
+{
+	// A C shape: its bounding box centre (5, 5) is in the sea inside the C.
+	const cShape: [number, number][] = [[0, 0], [10, 0], [10, 3], [3, 3], [3, 7], [10, 7], [10, 10], [0, 10]];
+	eq(inRing([5, 5], [[0, 0], [10, 0], [10, 10], [0, 10]]) && !inRing([6.5, 5], cShape), true, "relation anchor: the C's box centre side is open sea");
+	const anchor = anchorIn([cShape]);
+	eq(anchor !== undefined && inRing(anchor, cShape), true, "relation anchor: inside a concave shape");
+	const ell: [number, number][] = [[0, 0], [10, 0], [10, 2], [2, 2], [2, 10], [0, 10]];
+	const spiky: [number, number][] = [[0, 0], [20, 0], [20, 1], [1, 1], [1, 20], [0, 20]];
+	eq([ell, spiky, cShape].every((r) => { const p = insidePoint(r); return inRing(p, r); }), true, "relation anchor: the fallback point is inside too");
+	const small: [number, number][] = [[50, 50], [51, 50], [51, 51], [50, 51]];
+	const big = anchorIn([small, ell]);
+	eq(big !== undefined && inRing(big, ell), true, "relation anchor: the largest piece is used");
+	eq(pickAnchor([5, 5], [cShape]) !== undefined && inRing(pickAnchor([5, 5], [cShape])!, cShape), true, "relation anchor: a seat in the sea is passed over");
+	eq(pickAnchor([1, 1], [cShape]), [1, 1], "relation anchor: a seat on land is kept");
+	eq(anchorIn([]), undefined, "relation anchor: no land, no anchor");
+
+	const bent = curveBetween([0, 0], [10, 0], 0.2, 4);
+	eq([bent.length, bent[0], bent[4], Math.abs(bent[2][1] - 1) < 1e-9], [5, [0, 0], [10, 0], true], "relation curve: runs a to b and bends to one side by the bend times its length");
+	const parts = spreadBends([{ a: [0, 0], b: [10, 0] }, { a: [0, 0], b: [10, 0.5] }, { a: [0, 50], b: [10, 50] }]);
+	eq([parts[0] !== parts[1], parts[2]], [true, parts[0]], "relation curve: lines on top of each other part; a distant one bends as the first");
+	const mid = curveBetween([0, 0], [20, 0], 0.1);
+	const trimmed = shortenToEdges(mid, [[[-1, -5], [5, -5], [5, 5], [-1, 5]]], [[[15, -5], [21, -5], [21, 5], [15, 5]]]);
+	eq([trimmed[0][0] > 4.9 && trimmed[0][0] < 5.2, trimmed[trimmed.length - 1][0] < 15.1 && trimmed[trimmed.length - 1][0] > 14.8], [true, true], "relation line: shortened to the realms' edges");
+	const touching = shortenToEdges(curveBetween([0, 0], [2, 0], 0), [[[-1, -1], [1, -1], [1, 1], [-1, 1]]], [[[1, -1], [3, -1], [3, 1], [1, 1]]]);
+	eq(touching.length >= 2, true, "relation line: two touching realms still get a line");
+	const cut = stopAtBox([[1, 1], [5, 5], [20, 5]], { x0: 0, y0: 0, x1: 10, y1: 10 });
+	eq([cut.length, cut[2]], [3, [10, 5]], "relation line: stops at the map edge");
+	// Roughening: the same arc roughens the same way either way round, and again on a second call.
+	const arcPts: [number, number][] = [[0, 0], [100, 20], [210, 0]];
+	const f1 = roughenLine(arcPts, ROUGHNESS.medium, 10, false);
+	const f2 = roughenLine([...arcPts].reverse(), ROUGHNESS.medium, 10, false).reverse();
+	eq([f1.length === f2.length, f1.every((p, i) => Math.abs(p[0] - f2[i][0]) < 1e-6 && Math.abs(p[1] - f2[i][1]) < 1e-6), JSON.stringify(f1) === JSON.stringify(roughenLine(arcPts, ROUGHNESS.medium, 10, false))], [true, true, true], "roughen: an arc wobbles the same either way round and every time");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

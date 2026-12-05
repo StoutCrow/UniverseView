@@ -279,6 +279,8 @@ export function drawTerritories(mr: MapRenderer) {
 		if (!p) mr.roughArcs.set(k, (p = roughenLine(arc.points, rough, roughLen, arc.closed)));
 		return p;
 	};
+	// The War mode's front lines follow the very same roughened arcs.
+	mr.roughShown = topo && !plain ? roughArc : undefined;
 	const shownOf = (id: string, ring: [number, number][]) => {
 		if (!topo) return ring;
 		const r = ringOf(topo, id, roughArc);
@@ -840,7 +842,7 @@ export function applyTiers(mr: MapRenderer) {
 	}
 	mr.drawStrategy();
 	mr.drawGroupBorders(mr.options.groupBorders === false || mr.options.showTerritories === false ? new Map<string, P2[][]>() : groupRings);
-	drawRelationLines(mr, () => mapArcs(mr));
+	drawRelationLines(mr, () => mapArcs(mr), mr.roughShown);
 	mr.drawFlags();
 	mr.fillPaintKey();
 	mr.drawCrumbs();
