@@ -221,7 +221,7 @@ function choiceTiles(parent: HTMLElement, title: string, desc: string | undefine
  * The three questions, with what they mean: ruled land or geography, which tier (or landform),
  * and how big. Calls back with each change.
  */
-export function standardFields(parent: HTMLElement, c: TagChoice, onChange: (c: TagChoice) => void, opts: { kinds?: boolean; plugin?: UniverseViewPlugin } = {}) {
+export function standardFields(parent: HTMLElement, c: TagChoice, onChange: (c: TagChoice) => void, opts: { kinds?: boolean; plugin?: UniverseViewPlugin; type?: EntityType } = {}) {
 	/** Chips shown before "more": the first few roles or statuses. */
 	const CHIPS_SHOWN = 8;
 	const expanded = new Set<string>();
@@ -353,7 +353,7 @@ export function standardFields(parent: HTMLElement, c: TagChoice, onChange: (c: 
 			if (isSettlement(c)) chips("role", "What the settlement does, beyond what it is: its pin wears the role's icon.", PLACE_ROLES.map((r) => [r.role, r.icon]), () => c.role, (v) => (c.role = v));
 			chips("status", "How it stands now. Nothing chosen means as it was.", PLACE_STATUSES.map((s) => [s, STATUS_ICONS[s] ?? "circle"]), () => c.status, (v) => (c.status = v));
 		}
-		el("div", { cls: "uv-std-tags", text: `Tags: ${choiceTags(c).map((t) => "#" + t).join(" ")}` }, box);
+		el("div", { cls: "uv-std-tags", text: `Tags: ${choiceTags(c, opts.type).map((t) => "#" + t).join(" ")}` }, box);
 	};
 	draw();
 	return box;

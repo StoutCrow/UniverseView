@@ -506,10 +506,18 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 	for (const n of nodes.values()) if (n.under) nodes.get(n.under)?.children.push(n.key);
 	// A land never ranks level with the one it is under: a realm inside a kingdom is a duchy, whatever its own word says
 	// (#Group_Realm is a kingdom alone, and a duchy under one). Regions are on their own scale and are left out.
+	const named = new Set([...nodes.keys()].filter((k) => {
+		const e = src.get(k);
+		return !!e && [e.category ?? "", ...e.tags].some((raw) => {
+			const w = landParts(raw).join("");
+			return words[w] !== undefined && w !== "realm";
+		});
+	}));
 	const lower = (k: string, above: number, depth: number) => {
 		const n = nodes.get(k);
 		if (!n || depth > 20) return;
-		if (n.nature !== "region" && n.rank < 9 && above < 9 && Math.round(n.rank) <= Math.round(above)) n.rank = Math.min(6, Math.round(above) + 1);
+		// Only the bare word "realm" is ambiguous; a note that names its tier (#Group_State, #Group_Country) keeps it.
+		if (n.nature !== "region" && !named.has(k) && n.rank < 9 && above < 9 && Math.round(n.rank) <= Math.round(above)) n.rank = Math.min(6, Math.round(above) + 1);
 		for (const c of n.children) lower(c, n.nature === "region" ? 9 : n.rank, depth + 1);
 	};
 	for (const n of nodes.values()) if (!n.under) for (const c of n.children) lower(c, n.nature === "region" ? 9 : n.rank, 0);

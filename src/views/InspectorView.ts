@@ -581,7 +581,7 @@ export class InspectorView extends ItemView {
 				const own = ([] as unknown[]).concat(fm.tags ?? before).map((t) => String(t).replace(/^#/, ""));
 				fm.tags = restandardise(p, own, choice, e.type);
 			}, `${e.name}: what it is`);
-		}, { kinds: false, plugin: p });
+		}, { kinds: false, plugin: p, type: e.type });
 	}
 
 	/** Who a title is under and who holds it (editable), its vassals, what a person or house holds, and how a place shows on the map. */

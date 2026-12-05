@@ -2710,5 +2710,14 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(readMoves(undefined, g, readPair), undefined, "moves: none written");
 }
 
-console.log(`${passed} passed, ${failed} failed`);
+// A state under a country is a state (tier 3), whatever the vault's tier names are.
+{
+	const mkc = (path: string, extra: Record<string, unknown> = {}) => ({ key: path, path, name: path.replace(/\.md$/, ""), type: "culture", folder: "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [], ...extra } as never);
+	const ents = [mkc("USA.md", { tags: ["Group_Country", "Group_Size_Enormous"] }), mkc("South Carolina.md", { tags: ["Group_State", "Group_Size_Small"], props: { under: "[[USA]]" } })];
+	const src = { all: () => ents as never[], get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
+	setTierNames({ "1": { one: "Union" }, "2": { one: "Country", many: "Countries" }, "3": { one: "State" }, "4": { one: "County", many: "Counties" }, "5": { one: "District" }, "6": { one: "City", many: "Cities" } });
+	const tr = realmTree(src, () => false, undefined, tierWordsWith(""));
+	eq([tr.nodes.get("USA.md")?.source, tr.nodes.get("South Carolina.md")?.rank], [undefined, 3.2], "realms: a state under a country stays a state");
+	setTierNames(undefined);
+}console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
