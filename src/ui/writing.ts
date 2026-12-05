@@ -91,7 +91,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			dateRow(dates[2], dates[3]);
 		}
 		if (!owned) new Setting(box).setName("Kind").addText((t) => {
-			t.setPlaceholder(e.type === "place" ? "None" : settingWords(p.settings.worldSetting).hints[e.type] ?? "None").setValue(kindLabel(e.category)).onChange((v) => (kind = v.trim().toLowerCase() || null));
+			t.setPlaceholder(e.type === "place" ? "None" : settingWords(p.settingFor(e.path)).hints[e.type] ?? "None").setValue(kindLabel(e.category)).onChange((v) => (kind = v.trim().toLowerCase() || null));
 			new KindSuggest(p.app, t.inputEl, () => kindsFor(p, e.type), (k) => (kind = k));
 		});
 		// Whatever property holds the kind (`kind:`, `place_type:`…), the Kind box edits it: no second row for it.

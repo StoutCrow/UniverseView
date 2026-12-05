@@ -11,9 +11,9 @@ import { formatDay } from "../dates/parser";
 import { tileSet } from "./tileset";
 import { TYPE_LABELS, el, glyph, helpTip, icon, tuckDescriptions } from "../render/common";
 import { GROUP_KINDS } from "../render/houses";
-import { WORLD_SETTINGS, WORD_OVERRIDES, builtInWords } from "../index/worldsetting";
+import { WORD_OVERRIDES, builtInWords } from "../index/worldsetting";
 import { PLACE_GROUPS, defaultRoles, defaultStatuses, groupOfKind, normaliseKind } from "../index/placekinds";
-import { chooseWorldSetting } from "./worldsettingui";
+import { chooseWorldSetting, settingGallery } from "./worldsettingui";
 import { renderThemeCards, type MyThemes } from "./themecards";
 import { SOUND_SETS, themeSoundName } from "./sounds";
 import { previewButtons, previewEdges, previewFonts, previewHeadings, previewIcons, previewRadius, previewTabs, stylePicker } from "./stylepicker";
@@ -464,23 +464,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const worldHead = new Setting(containerEl).setName("World setting").setHeading();
 		helpTip(worldHead.nameEl, "Only words and defaults change: what tiers, families and ranks are called, which kinds of place are offered, and the map look. Every property (`liege:`, `house:`, `kind: castle`) reads the same in all three, so you can switch at any time. Tier names and a map look of your own are kept.");
 		new Setting(containerEl).setName(tr("settings.name.setting")).setDesc("Pick one: it applies at once, and you can switch any time. Your notes are never changed.");
-		const gallery = el("div", { cls: "uv-setting-gallery" }, containerEl);
 		const current = s.worldSetting ?? "medieval";
-		const tierNameOf = (id: string, t: number) => {
-			const preset = TIER_NAME_PRESETS.find(([p]) => p === builtInWords(id).tiers)?.[2] ?? {};
-			return preset[t]?.one ?? DEFAULT_TIER_NAMES[t][0];
-		};
-		for (const [id, label, forWhom] of WORLD_SETTINGS) {
-			const w = builtInWords(id);
-			const card = el("button", { cls: "uv-setting-card", attr: { type: "button", "aria-pressed": String(id === current) } }, gallery);
-			card.toggleClass("is-on", id === current);
-			const head = el("div", { cls: "uv-setting-card-head" }, card);
-			icon(el("span", { cls: "uv-setting-card-icon" }, head), w.houseIcon);
-			el("strong", { text: label }, head);
-			el("p", { cls: "uv-setting-card-for", text: forWhom }, card);
-			el("p", { cls: "uv-setting-card-words", text: [w.houses, w.realms, [w.liege, w.vassals].join("/"), tierNameOf(id, 2), tierNameOf(id, 3)].join(" · ") }, card);
-			card.addEventListener("click", () => void chooseWorldSetting(this.plugin, id).then(() => this.update()));
-		}
+		settingGallery(containerEl, current, (id) => void chooseWorldSetting(this.plugin, id).then(() => this.update()));
 		// Words of your own: leave a box empty for the setting's word. Tier names have their own list under Realms and tiers.
 		new Setting(containerEl).setName("Words of your own").setDesc("Rename a word of the world setting for this vault (house to clan, say). Leave a box empty to keep the setting's word.");
 		const wordBox = containerEl.createDiv({ cls: "uv-tier-names" });

@@ -423,7 +423,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const ties: RelTie[] = (idx.relationsOf.get(e.key) ?? []).filter((r) => idx.get(r.ref.key)?.type === "culture").map((r) => ({ other: r.ref.key, kind: r.kind ?? "", from: r.from?.start, to: r.to?.end, label: r.label, source: r.source }));
 		const rows = relationsAt(ties, clockDay);
 		if (rows.length) {
-			const words = settingWords(p.settings.worldSetting).standing;
+			const words = settingWords(p.settingFor(e.path)).standing;
 			const yr = (d: number) => formatDay(d, cal, "year");
 			const s = section(`Diplomacy${clockDay === undefined ? "" : ` at ${yr(clockDay)}`} (${rows.length})`, "handshake", undefined, "How this group stands with each other group on the story clock's date: allied, at war, rivals or at peace, worked out from allies, enemies and rivals rows and from the sides of wars. A short phrase is the tie's own label. Nothing is scored.");
 			for (const r of rows.slice(0, 12)) {

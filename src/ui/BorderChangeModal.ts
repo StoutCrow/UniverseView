@@ -64,7 +64,7 @@ export class BorderChangeModal extends Modal {
 	}
 
 	private words() {
-		return settingWords(this.plugin.settings.worldSetting);
+		return settingWords(this.plugin.settingFor());
 	}
 
 	/** Each land with who holds it just before the date. */

@@ -19,7 +19,7 @@ const DEFAULT_GROUP_ICONS = Object.fromEntries(Object.entries(GROUP_KINDS).map((
 export function applyIconSettings(plugin: UniverseViewPlugin) {
 	const s = plugin.settings;
 	// The world's setting first: what a family is called, its icon, and the liege's and vassals' labels.
-	const w = settingWords(s.worldSetting);
+	const w = settingWords(plugin.settingFor());
 	GROUP_KINDS.house.label = w.house;
 	GROUP_KINDS.house.plural = w.houses;
 	GROUP_KINDS.realm.label = ROW_INFO.realm.label = w.realm;

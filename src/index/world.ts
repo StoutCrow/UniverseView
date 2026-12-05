@@ -3,6 +3,7 @@
  * scattered settings: its calendar, today's date in the story, its main map, how fast people travel,
  * how its houses inherit, and which relationships new notes start with. No Obsidian here.
  */
+import { readPrefs, type WorldPrefs } from "./worldprefs";
 
 export interface WorldSettings {
 	/** The world note itself. */
@@ -20,6 +21,8 @@ export interface WorldSettings {
 	succession?: "absolute" | "male-preference" | "agnatic";
 	/** Relationship properties new people and groups start with. */
 	presets: { person?: string; culture?: string };
+	/** Its own setting, size names, words, tabs and map look; what it leaves out is the vault's. */
+	prefs: WorldPrefs;
 	props: Record<string, unknown>;
 }
 
@@ -57,6 +60,7 @@ export function readWorld(path: string, name: string, folder: string, fm: Record
 		travel: readTravel(fm.travel ?? fm.speeds),
 		succession: rule?.startsWith("male") ? "male-preference" : rule?.startsWith("agn") ? "agnatic" : rule?.startsWith("abs") || rule?.startsWith("eld") ? "absolute" : undefined,
 		presets: { person: list(fm["person-relations"] ?? fm.people_relations), culture: list(fm["group-relations"] ?? fm["culture-relations"]) },
+		prefs: readPrefs(fm),
 		props: fm,
 	};
 }

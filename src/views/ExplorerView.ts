@@ -604,7 +604,7 @@ export class ExplorerView extends UniverseViewBase {
 		if (e.type !== "place") {
 			const kindBox = el("label", { cls: "uv-identity-field" }, what);
 			el("span", { cls: "uv-identity-label", text: "Kind" }, kindBox);
-			const input = el("input", { attr: { type: "text", spellcheck: "false", "aria-label": "Kind", placeholder: kindHint(e.type, this.plugin.settings.worldSetting) || "None" } }, kindBox);
+			const input = el("input", { attr: { type: "text", spellcheck: "false", "aria-label": "Kind", placeholder: kindHint(e.type, this.plugin.settingFor(e.path)) || "None" } }, kindBox);
 			input.value = kindLabel(e.category);
 			const save = (kind: string) => {
 				const next = kind.trim().toLowerCase() || null;

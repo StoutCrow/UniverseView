@@ -54,13 +54,13 @@ const PLAIN_NOTES: [string, string][] = [
 
 /** The notes that fit the world setting: the Tudors, the Moon landing (modern, futuristic) or an everyday family (plain). */
 function sampleNotes(plugin: UniverseViewPlugin): [string, string][] {
-	const s = plugin.settings.worldSetting;
+	const s = plugin.settingFor();
 	return s === "plain" ? PLAIN_NOTES : s === "modern" || s === "futuristic" ? SPACE_NOTES : NOTES;
 }
 
 /** What the sample holds, for the first-run choice: the Tudors, the Moon landing in a modern or futuristic world, or a family in Plain story. */
 export function sampleBlurb(plugin: UniverseViewPlugin): string {
-	const s = plugin.settings.worldSetting;
+	const s = plugin.settingFor();
 	const what = s === "plain" ? "an everyday family, with people, a place and two events" : s === "modern" || s === "futuristic" ? "the first Moon landing, with astronauts, an agency, a space race and a spaceport on the map" : "the Tudors, with a family, a war and places on the map";
 	return `${sampleNotes(plugin).length} notes on ${what}, in a folder called "${SAMPLE_FOLDER}". Delete it when you're done.`;
 }

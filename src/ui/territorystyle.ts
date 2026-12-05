@@ -21,7 +21,8 @@ export function tierNumber(rank: number | undefined, nature?: "realm" | "region"
 }
 
 export function styleFor(plugin: UniverseViewPlugin, tier: number): TierStyle {
-	const list = plugin.settings.tierStyles?.length ? plugin.settings.tierStyles : DEFAULT_TIER_STYLES;
+	const own = plugin.lookSettings().tierStyles;
+	const list = own?.length ? own : DEFAULT_TIER_STYLES;
 	return { ...(DEFAULT_TIER_STYLES.find((s) => s.tier === tier) ?? DEFAULT_TIER_STYLES[0]), ...(list.find((s) => s.tier === tier) ?? {}) };
 }
 
@@ -67,9 +68,10 @@ export function styleTerritories(plugin: UniverseViewPlugin) {
 	const build = () => {
 		for (const p of set.splice(0)) body.style.removeProperty(p);
 		body.removeClasses(classes.splice(0));
-		const list = plugin.settings.tierStyles?.length ? plugin.settings.tierStyles : DEFAULT_TIER_STYLES;
+		const own = plugin.lookSettings().tierStyles;
+		const list = own?.length ? own : DEFAULT_TIER_STYLES;
 		// Map look: every fill made stronger or fainter at once.
-		const k = Math.max(0, Math.min(3, plugin.settings.territoryFillScale ?? 1));
+		const k = Math.max(0, Math.min(3, plugin.lookSettings().territoryFillScale ?? 1));
 		const dash = (s: TierStyle) => (s.line === "dashed" ? `${s.width * 4} ${s.width * 3}` : s.line === "dotted" ? `${Math.max(1, s.width)} ${s.width * 2.5}` : "none");
 		const put = (name: string, value: string) => {
 			body.style.setProperty(name, value);

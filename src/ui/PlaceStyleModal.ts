@@ -28,7 +28,7 @@ const notAKind = (k: string) => TERRITORY_WORDS.includes(k) || normaliseKind(k).
  * listed; settlements, structures and space show what a vault's setting or its own notes use.
  */
 export function placeKindGroups(plugin: UniverseViewPlugin): [string, string[]][] {
-	const setting = plugin.settings.worldSetting;
+	const setting = plugin.settingFor();
 	const later = setting === "modern" || setting === "futuristic";
 	const inSettings = new Set(parseMapCategories(plugin.settings.mapCategories).keys());
 	const used = new Set(plugin.index.all("place").map((p) => normaliseKind(p.category).kind).filter((k): k is string => !!k));
