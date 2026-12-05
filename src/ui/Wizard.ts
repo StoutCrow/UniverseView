@@ -13,8 +13,13 @@ export interface WizardDef {
 	problem(step: Step, a: Answers): string | undefined;
 	preview(a: Answers): { file: string; lines: string[] };
 	/** A date as the vault's calendar writes it; undefined when it can't be read. */
-	dateText(v: string): string | undefined;
+	dateText(v: string, a: Answers): string | undefined;
 	finish(a: Answers): Promise<void>;
+	/** Called after an answer, so one answer can set others (a preset's bundle). */
+	onAnswer?(stepId: string, a: Answers): void;
+	/** Words for the Create button and the failure notice; the note wizards' own when left out. */
+	createLabel?: string;
+	failure?: string;
 }
 
 /**
@@ -119,7 +124,7 @@ export class Wizard extends Modal {
 			await this.def.finish(this.a);
 			this.close();
 		} catch (err) {
-			new Notice(`Couldn't create note: ${(err as Error).message}`);
+			new Notice(`${this.def.failure ?? "Couldn't create note"}:${(err as Error).message}`);
 			this.busy = false;
 			this.next.disabled = false;
 		}
@@ -143,7 +148,8 @@ export class Wizard extends Modal {
 		el("h3", { cls: "uv-wizard-ask", text: step.ask }, this.body);
 		this.field(step);
 		this.back.disabled = this.at === 0;
-		this.next.setText(this.at === steps.length - 1 ? "Create" : step.optional && !this.filled(step) ? "Skip" : "Next");
+		this.next.setText(this.at === steps.length - 1 ? this.def.createLabel ?? "Create" : step.optional && !this.filled(step) ? "Skip" : "Next");
+		this.previewEl.toggleClass("is-tall", step.type === "note");
 		this.refresh();
 	}
 
@@ -155,9 +161,35 @@ export class Wizard extends Modal {
 	private field(step: Step) {
 		const set = (v: string | string[]) => {
 			this.a[step.id] = v;
+			this.def.onAnswer?.(step.id, this.a);
 			this.note.removeClass("is-error");
 			this.refresh();
 		};
+		if (step.type === "note") return;
+		if (step.type === "choice" && step.cards) {
+			const gallery = el("div", { cls: "uv-setting-gallery", attr: { role: "group", "aria-label": step.ask } }, this.body);
+			const now = String(this.a[step.id] ?? "");
+			for (const c of step.cards) {
+				const card = el("button", { cls: "uv-setting-card", attr: { type: "button", "aria-pressed": String(c.value === now) } }, gallery);
+				card.toggleClass("is-on", c.value === now);
+				const head = el("div", { cls: "uv-setting-card-head" }, card);
+				icon(el("span", { cls: "uv-setting-card-icon" }, head), c.icon);
+				el("strong", { text: c.label }, head);
+				el("p", { cls: "uv-setting-card-for", text: c.text }, card);
+				if (c.sub) el("p", { cls: "uv-setting-card-words", text: c.sub }, card);
+				card.addEventListener("click", () => {
+					gallery.querySelectorAll(".uv-setting-card").forEach((x) => {
+						x.removeClass("is-on");
+						x.setAttr("aria-pressed", "false");
+					});
+					card.addClass("is-on");
+					card.setAttr("aria-pressed", "true");
+					set(c.value);
+				});
+			}
+			window.setTimeout(() => gallery.querySelector<HTMLElement>(".is-on, button")?.focus(), 10);
+			return;
+		}
 		if (step.type === "choice" || step.type === "yesno") {
 			const opts: [string, string][] = step.type === "yesno" ? [["yes", "Yes"], ["no", "No"]] : (step.options ?? []).map(([v, l]) => [v, l]);
 			const row = choiceRow(this.body, opts, String(this.a[step.id] ?? (step.type === "yesno" ? "no" : "")), (v) => set(v), step.ask);
@@ -178,7 +210,7 @@ export class Wizard extends Modal {
 		const say = () => {
 			if (!hint) return;
 			const v = input.value.trim();
-			const text = v ? this.def.dateText(v) : undefined;
+			const text = v ? this.def.dateText(v, this.a) : undefined;
 			hint.setText(!v ? "" : text ? `✓ ${text}` : "Not a date yet");
 			hint.toggleClass("is-error", !!v && !text);
 		};

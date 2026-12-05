@@ -6,6 +6,7 @@ import { el } from "../render/common";
 import { renderThemeCards } from "./themecards";
 import { DetectModal } from "./DetectModal";
 import { addSampleWorld, sampleBlurb } from "./sample";
+import { openWorldWizard } from "./worldcreator";
 
 const VIEWS: [string, string][] = [
 	["Timeline", "Events, lifespans and reigns on one scale, in lanes you can group and drag."],
@@ -155,6 +156,7 @@ export class TourModal extends Modal {
 		};
 		const notes = p.app.vault.getMarkdownFiles().length;
 		if (notes) choice("Read my notes", `Find the people, places and events in your ${notes.toLocaleString()} note${notes === 1 ? "" : "s"}. You review each one before anything changes.`, () => new DetectModal(p).open());
+		choice("Create a new world", "A few questions: its name, setting, calendar and look. Two clicks accept every default.", () => openWorldWizard(p));
 		choice("Add a sample world", sampleBlurb(p), () => void addSampleWorld(p));
 		choice("Start from scratch", "Create your first person, place, group or event.", () => p.createEntityPrompt());
 	}

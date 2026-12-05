@@ -12,7 +12,7 @@ const PLAIN_HIDES = ["chronicle-realms", "chronicle-orgchart"];
  * Switches the world's setting. Tier names and the map look follow it only while they are still
  * built-in ones: names or a look of the vault's own are kept.
  */
-export async function chooseWorldSetting(plugin: UniverseViewPlugin, id: WorldSetting) {
+export async function chooseWorldSetting(plugin: UniverseViewPlugin, id: WorldSetting, keep: { look?: boolean; tiers?: boolean } = {}) {
 	const s = plugin.settings;
 	const w = settingWords(id);
 	s.worldSetting = id;
@@ -26,7 +26,7 @@ export async function chooseWorldSetting(plugin: UniverseViewPlugin, id: WorldSe
 		for (const m of now) await plugin.setModule(m, false);
 		s.plainHid = now.length ? now : undefined;
 	}
-	if (tierPresetOf(s.tierNames)) {
+	if (!keep.tiers && tierPresetOf(s.tierNames)) {
 		const names = TIER_NAME_PRESETS.find(([p]) => p === w.tiers)?.[2] ?? {};
 		s.tierNames = Object.keys(names).length ? structuredClone(names) : undefined;
 	}
@@ -41,7 +41,7 @@ export async function chooseWorldSetting(plugin: UniverseViewPlugin, id: WorldSe
 		plugin.calendars.load(s.calendars, s.defaultCalendar);
 	}
 	const look = BUILT_IN_PRESETS.find((p) => p.id === w.mapLook);
-	if (look && matchingPreset(s, BUILT_IN_PRESETS)) applyLook(s, look.look);
+	if (look && !keep.look && matchingPreset(s, BUILT_IN_PRESETS)) applyLook(s, look.look);
 	await plugin.saveSettings();
 	plugin.restyleTerritories?.();
 	plugin.refreshMaps();

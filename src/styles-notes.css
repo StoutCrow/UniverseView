@@ -149,6 +149,8 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 .uv-wizard-write { margin-top: 10px; border-top: 1px solid var(--background-modifier-border); padding-top: 6px; }
 .uv-wizard-write-head { font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .uv-wizard-write-body { margin: 4px 0 0; max-height: 9em; overflow: auto; white-space: pre-wrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.uv-wizard-write-body.is-tall { max-height: 22em; }
+.uv-wizard .uv-setting-gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 0; }
 .uv-wizard-foot { flex-wrap: wrap; gap: 6px; }
 .uv-create-guided { margin-left: auto; }
 @media (max-width: 480px) { .uv-wizard-foot button { flex: 1 1 auto; } }

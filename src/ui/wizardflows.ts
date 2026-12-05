@@ -7,6 +7,7 @@ import { GROUP_KINDS } from "../render/houses";
 import { TYPE_ICONS } from "../render/common";
 import type { EntityType } from "../types";
 import { Wizard, type WizardDef } from "./Wizard";
+import { openWorldWizard } from "./worldcreator";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ");
 
@@ -27,7 +28,9 @@ function envFor(plugin: UniverseViewPlugin, scope?: string): WizardEnv {
 		return scope ? [scope, base].filter(Boolean).join("/") : base;
 	};
 	const cal = () => plugin.calendars.get(plugin.index.calendarFor(folderOf("event").replace(/\/$/, "")));
-	const day = plugin.clock.get();
+	// The story clock, else the date its world note gives as today (never the real today).
+	const worldToday = plugin.index.worldFor(folderOf("event"))?.today;
+	const day = plugin.clock.get() ?? (worldToday ? parseDate(worldToday, cal())?.start : undefined);
 	const kinds = ["realm", "house", "culture", "faith", "organisation", "language"] as const;
 	return {
 		setting,
@@ -44,6 +47,9 @@ function envFor(plugin: UniverseViewPlugin, scope?: string): WizardEnv {
 
 /** Opens one guided window. `scope` is the world's folder when it is opened from a view of one world. */
 export function openWizard(plugin: UniverseViewPlugin, id: WizardId, scope?: string, prefill: Answers = {}) {
+	// From the palette: the world of the note you are in, so its calendar, clock and folders apply.
+	const active = plugin.app.workspace.getActiveFile();
+	scope = scope ?? (active ? plugin.index.worldFor(active.path)?.folder || undefined : undefined);
 	const env = envFor(plugin, scope);
 	const titles: Record<WizardId, string> = { person: "New person", event: "New event", place: "New place", group: "New group" };
 	const def: WizardDef = {
@@ -73,5 +79,7 @@ export function openWizard(plugin: UniverseViewPlugin, id: WizardId, scope?: str
 export function wizardMenu(plugin: UniverseViewPlugin, evt: MouseEvent, scope?: string) {
 	const menu = new Menu();
 	for (const [id, name, ic] of wizardList()) menu.addItem((i) => i.setTitle(`${name}…`).setIcon(ic).onClick(() => openWizard(plugin, id, scope)));
+	menu.addSeparator();
+	menu.addItem((i) => i.setTitle("New world (guided)…").setIcon("globe").onClick(() => openWorldWizard(plugin)));
 	menu.showAtMouseEvent(evt);
 }
