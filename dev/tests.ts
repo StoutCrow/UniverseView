@@ -2731,5 +2731,14 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const { canonOf } = require("../src/index/canon");
 	eq([canonOf("Rumor")?.id, canonOf("canon"), canonOf(undefined), canonOf(["disputed"])?.id], ["rumour", undefined, undefined, "questionable"], "canon: loose words, canon is the default");
 }
-console.log(`${passed} passed, ${failed} failed`);
+// Races: ages come from the race, never from a realm or culture.
+{
+	const { agesOf, isRace } = require("../src/index/races");
+	const elf = { type: "culture", key: "Elf.md", category: "race", tags: [], props: { "adult-age": 100, lifespan: "750" }, cultures: [] };
+	const realm = { type: "culture", key: "Realm.md", category: "kingdom", tags: [], props: { lifespan: 5 }, cultures: [] };
+	const get = (k: string) => [elf, realm].find((x) => x.key === k);
+	const mkp = (...keys: string[]) => ({ type: "person", cultures: keys.map((k) => ({ ref: { key: k } })), props: {}, tags: [] });
+	eq([isRace(elf), isRace(realm)], [true, false], "races: a race note is a race, a realm is not");
+	eq([agesOf(mkp("Realm.md", "Elf.md"), get).adult, agesOf(mkp("Elf.md"), get).lifespan, agesOf(mkp("Realm.md"), get).adult], [100, 750, 16], "races: ages from the race, default otherwise");
+}console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

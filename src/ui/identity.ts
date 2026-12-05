@@ -1,5 +1,6 @@
 import { nameAt } from "../index/renames";
 import { canonOf } from "../index/canon";
+import { agesOf } from "../index/races";
 import { revealInExplorer } from "../internals";
 import { TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
@@ -92,6 +93,10 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 		if (a !== undefined && b !== undefined && b >= a) {
 			const years = Math.floor((b - a) / YEAR);
 			if (e.type === "person") howLong = e.end ? `died aged ${years}` : `aged ${years}`;
+			if (e.type === "person") {
+				const { lifespan, race } = agesOf(e, (k) => p.index.get(k));
+				if (lifespan) howLong += ` (${race?.name ?? "race"} lifespan about ${lifespan})`;
+			}
 			else if (e.type !== "event" || e.end) howLong = e.end ? `${years} year${years === 1 ? "" : "s"}` : `${years} years and counting`;
 		}
 		el("div", { cls: "uv-id-span", text: [span, howLong].filter(Boolean).join(" · ") }, main);

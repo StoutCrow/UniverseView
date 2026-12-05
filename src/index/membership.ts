@@ -16,9 +16,9 @@ import { DEFAULT_TIER_WORDS } from "./realms";
  * everything in this file is testable.
  */
 
-export type GroupRow = "realm" | "house" | "culture" | "language" | "faith" | "organisation" | "group";
+export type GroupRow = "realm" | "house" | "race" | "culture" | "language" | "faith" | "organisation" | "group";
 
-export const ROW_ORDER: GroupRow[] = ["realm", "house", "culture", "language", "faith", "organisation", "group"];
+export const ROW_ORDER: GroupRow[] = ["realm", "house", "race", "culture", "language", "faith", "organisation", "group"];
 
 /**
  * What each question means, for a person (`asks`) and for a place (`asksPlace`). A realm is a title, a land and a
@@ -31,6 +31,7 @@ export const ROW_INFO: Record<GroupRow, { label: string; plural: string; asks: s
 		asks: "The realm they are a subject of or serve: their nationality (an English subject of England). It can change, so it can have dates. A title they hold is written on the realm, as its ruler or holder; where they live goes under Places.",
 		asksPlace: "Who rules this land: the realm it belongs to (England). It can change, so it can have dates. The wider land it lies in, such as a region or continent, is Located in.",
 	},
+	race: { label: "Race", plural: "Races and species", asks: "Their race or species (Human, Elf, Dwarf). It sets how long they live and when they come of age; it is separate from the places they rule and the cultures they live in.", asksPlace: "The races who live here." },
 	house: { label: "House", plural: "Houses and families", asks: "Their house or family: their lineage (House Tudor), whichever realm they serve." },
 	culture: {
 		label: "Culture",
@@ -45,11 +46,12 @@ export const ROW_INFO: Record<GroupRow, { label: string; plural: string; asks: s
 };
 
 /** The property each question is written in when a note has none yet. */
-export const ROW_PROPERTY: Record<GroupRow, string> = { realm: "allegiance", house: "family", culture: "culture", language: "language", faith: "faith", organisation: "organisations", group: "cultures" };
+export const ROW_PROPERTY: Record<GroupRow, string> = { realm: "allegiance", house: "family", race: "race", culture: "culture", language: "language", faith: "faith", organisation: "organisations", group: "cultures" };
 
 const PROPERTY_ROW: Record<string, GroupRow> = {
 	allegiance: "realm", allegience: "realm", allegiances: "realm", nation: "realm", nations: "realm", realm: "realm", realms: "realm",
 	family: "house", families: "house", house: "house", houses: "house", dynasty: "house", dynasties: "house", clan: "house", clans: "house",
+	race: "race", races: "race", species: "race", kin: "race",
 	culture: "culture", ethnicity: "culture",
 	language: "language", languages: "language", speaks: "language", tongue: "language", tongues: "language",
 	faith: "faith", faiths: "faith", religion: "faith", religions: "faith",
@@ -65,7 +67,8 @@ export function rowOfProperty(property: string): GroupRow | undefined {
 const HOUSE = /\b(house|houses|family|families|dynasty|dynasties|clan|clans|lineage|bloodline)\b/i;
 const FAITH = /\b(faith|religion|church|creed|cult|pantheon|temple|sect|belief|god|gods|deity|monastic|clergy)\b/i;
 const LANGUAGE = /\b(language|languages|tongue|dialect|script|alphabet|speech)\b/i;
-const PEOPLE = /\b(culture|people|peoples|ethnicity|ethnic|race|species|folk|tribe|tribes|nationality|heritage)\b/i;
+const RACE = /\b(race|races|species|ancestry|bloodline of kind)\b/i;
+const PEOPLE = /\b(culture|people|peoples|ethnicity|ethnic|folk|tribe|tribes|nationality|heritage)\b/i;
 const ORG = /\b(guild|company|order|army|navy|fleet|council|league|society|bank|school|academy|college|university|faction|party|band|crew|brotherhood|sisterhood|circle|cabal|union|alliance|corporation|firm|mercenar\w*|knights?|organisation|organization)\b/i;
 
 /**
@@ -79,6 +82,7 @@ export function rowOfKind(word: string | undefined): GroupRow | undefined {
 	if (HOUSE.test(word ?? "")) return "house";
 	if (FAITH.test(word ?? "")) return "faith";
 	if (LANGUAGE.test(word ?? "")) return "language";
+	if (RACE.test(word ?? "")) return "race";
 	if (PEOPLE.test(word ?? "")) return "culture";
 	if (ORG.test(word ?? "")) return "organisation";
 	if (w === "group" || w === "other") return "group";

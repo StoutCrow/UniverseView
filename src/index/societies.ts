@@ -5,7 +5,7 @@
  * it is testable; the views read it so every window uses the same words.
  */
 
-export type SocietyKind = "realm" | "house" | "culture" | "language" | "faith" | "organisation" | "group";
+export type SocietyKind = "realm" | "house" | "race" | "culture" | "language" | "faith" | "organisation" | "group";
 
 export interface SocietySpec {
 	label: string;
@@ -41,6 +41,12 @@ export const SOCIETY_SPECS: Record<SocietyKind, SocietySpec> = {
 		dates: ["Founded", "Died out"], leader: "Head of the house",
 		use: "A line of kin: joined by birth or marriage, with a head and branches that split off.",
 		relations: ["allies", "rivals", "enemies", "liege", "vassals", "leader", "heirs", "heir-to", "successors", "predecessors", "founder", "trade-partners"],
+	},
+	race: {
+		label: "Race", plural: "Races and species", members: ["Individual", "Individuals"], places: "Native lands", branches: "Cultures and sub-races", parent: "Descends from",
+		dates: ["Appeared", "Died out"],
+		use: "What someone is, by birth: a species or people with its own lifespan and age of majority (`lifespan:`, `adult-age:`). Cultures and political groups sit inside or across it; it is never ruled and never a title.",
+		relations: ["allies", "rivals", "enemies"],
 	},
 	culture: {
 		label: "Culture", plural: "Cultures and peoples", members: ["Person", "People"], places: "Homeland", branches: "Peoples within", parent: "Descends from",

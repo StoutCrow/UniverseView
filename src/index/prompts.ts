@@ -2,6 +2,7 @@
  * Story prompts built from a world's own data: rivalries, successions, people coming of age,
  * possible marriages, quiet stretches of history, empty regions. No Obsidian here.
  */
+import { agesOf } from "./races";
 import type { Entity } from "../types";
 
 const YEAR = 365.25;
@@ -70,11 +71,12 @@ export function storyPrompts(idx: PromptIndex, scope: string | undefined, fmt: (
 	// Someone with nothing recorded in their youth comes of age.
 	for (const p of people) {
 		if (!p.start) continue;
-		const day = p.start.start + 16 * YEAR;
+		const { adult } = agesOf(p, (k) => idx.get(k));
+		const day = p.start.start + adult * YEAR;
 		if (p.end && p.end.end < day) continue;
-		const youth = idx.events(p.key).some((ev) => ev.start && ev.start.start < p.start!.start + 22 * YEAR && ev.start.start > p.start!.start + 10 * YEAR);
+		const youth = idx.events(p.key).some((ev) => ev.start && ev.start.start < p.start!.start + (adult + 6) * YEAR && ev.start.start > p.start!.start + (adult - 6) * YEAR);
 		if (youth) continue;
-		out.push({ kind: "age", title: `${p.name} comes of age`, text: `${p.name} turns sixteen around ${fmt(day, p.calendar)}. What marks it: a first battle, a betrothal, a falling-out at home?`, day, calendar: p.calendar, people: [p.name], places: [], cultures: p.cultures.slice(0, 1).map((c) => c.ref.name) });
+		out.push({ kind: "age", title: `${p.name} comes of age`, text: `${p.name} comes of age (${adult}) around ${fmt(day, p.calendar)}. What marks it: a first battle, a betrothal, a falling-out at home?`, day, calendar: p.calendar, people: [p.name], places: [], cultures: p.cultures.slice(0, 1).map((c) => c.ref.name) });
 	}
 
 	// Two unmarried people of similar age from different groups: an alliance by marriage.

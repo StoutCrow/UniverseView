@@ -338,7 +338,7 @@ export class HousesRenderer {
 	}
 }
 
-export type GroupKind = "realm" | "house" | "faith" | "culture" | "language" | "organisation" | "group";
+export type GroupKind = "realm" | "house" | "race" | "faith" | "culture" | "language" | "organisation" | "group";
 
 const FAITH = /\b(faith|religion|church|creed|cult|pantheon|temple|sect|belief|god|gods|deity|monastic|clergy)\b/i;
 const PEOPLE = /\b(culture|people|peoples|ethnicity|ethnic|race|species|folk|tribe|tribes|nationality|heritage)\b/i;
@@ -357,6 +357,7 @@ export function groupKind(plugin: UniverseViewPlugin, c: Entity): GroupKind {
 	if (FAITH.test(text)) return "faith";
 	if (ORG.test(text)) return "organisation";
 	if (LANGUAGE.test(text)) return "language";
+	if (/\b(race|races|species)\b/i.test(text)) return "race";
 	if (PEOPLE.test(text)) return "culture";
 	const name = c.name;
 	if (FAITH.test(name)) return "faith";
@@ -370,6 +371,7 @@ export const realmsWord = () => GROUP_KINDS.realm.plural.toLowerCase();
 export const GROUP_KINDS: Record<GroupKind, { label: string; plural: string; icon: string }> = {
 	realm: { label: "Realm", plural: "Realms", icon: "crown" },
 	house: { label: "House", plural: "Houses", icon: "castle" },
+	race: { label: "Race", plural: "Races and species", icon: "dna" },
 	faith: { label: "Faith", plural: "Faiths", icon: "sparkles" },
 	culture: { label: "Culture", plural: "Cultures and peoples", icon: "users-round" },
 	language: { label: "Language", plural: "Languages", icon: "languages" },
