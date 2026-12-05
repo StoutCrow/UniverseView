@@ -130,7 +130,7 @@ const transfers: RowFormat = {
 			}
 			if (typeof item !== "string") return [];
 			const [left, to = ""] = item.split(">");
-			const [lands, from = ""] = left.split(/:\s+/);
+			const [lands, from = ""] = left.trim().split(/:\s+/);
 			return namesIn(lands).map((land) => ({ land, from: link(from.trim()), to: link(to.trim()) }));
 		}).filter((r) => r.land);
 	},

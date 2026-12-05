@@ -471,6 +471,7 @@ export class MapView extends UniverseViewBase {
 				},
 				{ section: "Lands", mode: undefined, icon: "brush", label: "Paint a new land", hint: "Type a name, press Enter, then paint it", start: () => this.renderer?.togglePainter("new") },
 				{ section: "Lands", mode: undefined, icon: "palette", label: "Land palette", hint: "Pick a land and paint it; make a new one", start: () => this.renderer?.togglePainter() },
+				{ section: "Lands", mode: undefined, icon: "land-plot", label: "Change borders", hint: "Hand lands to a new holder on a date", start: () => void this.plugin.runAction("change-borders") },
 				{ section: "Lands", mode: "paint", icon: "paintbrush", label: "Paint", hint: "Click corners or drag round a land", start: () => this.paint("paint") },
 				...(image ? [
 					{ section: "Lands", mode: "fill", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's coasts and borders", start: () => this.paint("fill") },

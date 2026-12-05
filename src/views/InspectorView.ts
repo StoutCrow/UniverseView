@@ -16,6 +16,8 @@ import { readChoice, restandardise, standardFields } from "../ui/tagstandard";
 import { identityHeader } from "../ui/identity";
 import { battlesOf, isBattle, isWar, victorOf, warOf, warTally } from "../index/wars";
 import { ROW_FORMATS } from "../index/periods";
+import { dropTransfer, landChanges } from "../index/borderchange";
+import { BorderChangeModal } from "../ui/BorderChangeModal";
 import { nameRows, writeNames } from "../index/renames";
 import { formatDay } from "../dates/parser";
 import { ConfirmPrompt } from "../ui/TextPrompt";
@@ -567,6 +569,44 @@ export class InspectorView extends ItemView {
 		draw();
 	}
 
+	/** Who held a land over time: its dated changes of hands (from events' `transfers:`), each editable, and a way to add one. */
+	private renderBorders(body: HTMLElement, e: Entity) {
+		const p = this.plugin;
+		const idx = p.index;
+		const cal = p.calendars.get(e.calendar);
+		const s = el("section", { cls: "universeview-insp-section" }, body);
+		const h = el("div", { cls: "universeview-insp-section-head" }, s);
+		icon(el("span", {}, h), "land-plot");
+		el("span", { text: "Changes of hands" }, h);
+		helpTip(h, "Each time this land went to another holder, from the events that move it (`transfers:`). Edit changes the row, Remove takes it out of the event. Change borders writes a new one, with a date and a reason.");
+		const events = idx.all("event").map((v) => ({ key: v.key, name: v.name, day: v.start?.start, transfers: (v.transfers ?? []).map((t) => ({ land: t.land.key, from: t.from?.name, to: t.to?.name })) }));
+		const list = landChanges(events, e.key);
+		if (!list.length) el("div", { cls: "universeview-insp-empty", text: "No dated changes yet." }, s);
+		for (const c of list) {
+			const row = el("div", { cls: "universeview-insp-pick" }, s);
+			const link = el("a", { text: `${formatDay(c.day, cal)} · ${c.from ?? "no one"} → ${c.to ?? "independent"}`, attr: { title: c.eventName } }, row);
+			link.addEventListener("click", () => this.show(c.event));
+			const edit = el("button", { cls: "clickable-icon", attr: { "aria-label": "Edit this change" } }, row);
+			icon(edit, "pencil");
+			edit.addEventListener("click", () => new BorderChangeModal(p, { edit: { event: c.event, land: e.key } }).open());
+			const del = el("button", { cls: "clickable-icon", attr: { "aria-label": "Remove this change" } }, row);
+			icon(del, "x");
+			del.addEventListener("click", () => {
+				const file = this.app.vault.getAbstractFileByPath(c.event);
+				if (!(file instanceof TFile)) return;
+				void p.editFrontmatter(file, (fm) => {
+					const rest = dropTransfer(fm.transfers, idx.get(e.key)?.name ?? e.name);
+					if (rest === undefined) delete fm.transfers;
+					else fm.transfers = rest;
+				}, `${e.name}: remove a change of hands`);
+			});
+		}
+		const add = el("button", { cls: "uv-names-add" }, s);
+		icon(el("span", {}, add), "plus");
+		el("span", { text: "Change borders…" }, add);
+		add.addEventListener("click", () => new BorderChangeModal(p, { lands: [e.key] }).open());
+	}
+
 	/** What kind of land it is, asked the standard way, with the tags that says written on Apply. */
 	private renderLand(body: HTMLElement, e: Entity) {
 		const p = this.plugin;
@@ -626,6 +666,7 @@ export class InspectorView extends ItemView {
 		};
 
 		if (node || e.type === "place") this.renderLand(body, e);
+		if (node || e.type === "place") this.renderBorders(body, e);
 		if (node || e.type === "place" || e.type === "culture") this.renderNames(body, e);
 		// Who held this title when: the map's "held by" follows the time slider, the timeline shows each reign.
 		if (node && node.nature !== "region") this.renderRows(body, e, { title: "Holders over time", icon: "crown", field: "holders", add: "Add a holder", help: "Each person who held this title, with when. The map's held-by, the realm tree and the legend follow the time slider; the timeline shows each one's time holding it, and the lineage marks each change. Written as `holders:`; leave a date empty for open-ended.", cols: [{ key: "holder", ph: "Who", link: ["person"] }, { key: "from", ph: "From" }, { key: "to", ph: "To" }] });
