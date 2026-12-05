@@ -5,6 +5,8 @@ import { TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity, Side, TimedRef } from "../types";
 import { formatDate, formatSpan } from "../dates/parser";
+import { changeSentence } from "../index/changes";
+import { eventChanges, storyOf } from "../index/polities";
 import { locate, peopleAmong, placesBeen } from "../index/whereabouts";
 import { branchesOf, eventsOfGroup, groupChain, membersWithin } from "../index/grouppath";
 import { ancestorOfKind, eventsWithin, kindsAlong, placeChain, placeLine, placesInside } from "../index/placepath";
@@ -61,6 +63,8 @@ const HELP: Record<string, string> = {
 	"Part of": "The war or larger event this belongs to (`war:`).",
 	Battles: "Battles that name this war as theirs, in the order fought.",
 	"Lands changing hands": "Lands that went from one liege to another in this event (`transfers:`).",
+	Story: "What happened to this group: founded, merged, split, broke away, conquered. Worked out from events, lands and end dates; \"probably\" lines are guesses.",
+	"What changed": "Groups this event founded, merged, split or ended, worked out from its lands and sides.",
 	"Lands occupied": "Lands held by someone else for a while in this war (`occupied:`). They keep their owner.",
 	"Holders over time": "Who held this title and when (`holders:`). The map and timeline use it to colour the land for any date.",
 	"Occupied by": "Who held this land while it was occupied, in any war.",
@@ -399,6 +403,11 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		list("Lands changing hands", "arrow-left-right", (e.transfers ?? []).map((t) => ({ ...t.land, sub: [t.from?.name, t.to?.name ?? "independent"].filter(Boolean).join(" → ") })));
 		list("Lands occupied", "flag", (e.occupied ?? []).map((o) => ({ ...o.land, sub: [`by ${o.by.name}`, formatSpan(o.from, o.to, cal)].filter(Boolean).join(" · ") })));
 	}
+	// What happened to a group (founded, merged, split, conquered…) and what an event changed, worked out in `index/polities.ts`.
+	const stamp = (day?: number) => (day === undefined ? undefined : { start: day, end: day, precision: "day" as const, approx: false, calendar: e.calendar, raw: "" });
+	const nameOf = (k: string) => idx.get(k)?.name ?? k;
+	list("Story", "git-merge", (storyOf.get(e.key) ?? []).map((c) => ({ key: c.others[0] ?? e.key, name: changeSentence(c, nameOf), sub: [c.event ? nameOf(c.event) : "", formatSpan(stamp(c.day), stamp(c.day), cal), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
+	list("What changed", "git-merge", (eventChanges.get(e.key) ?? []).map(({ group, change: c }) => ({ key: group, name: nameOf(group), sub: [changeSentence(c, nameOf), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
 	if (e.holders?.length) list("Holders over time", "crown", e.holders.map((h) => ({ ...h.ref, sub: formatSpan(h.from, h.to, cal) })));
 	// Occupied by someone, in any war.
 	const occupiers = (occupationsByLand(idx).get(e.key) ?? []).map((o) => ({ ...o.by, sub: [o.event.name, formatSpan(o.from ?? o.event.start, o.to ?? o.event.end, cal)].filter(Boolean).join(" · ") }));

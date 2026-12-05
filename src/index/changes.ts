@@ -50,7 +50,7 @@ const LOST = /\b(lost|defeat|loser|surrender|fell)/i;
 interface Move { day: number; from?: string; to?: string; event: string }
 
 /** Every group's changes at once (one pass over the events). */
-export function changesOf(groups: PolityGroup[], events: PolityEvent[], opts: ChangeOpts = CHANGE_DEFAULTS): Map<string, Change[]> {
+export function changesOf(groups: PolityGroup[], events: PolityEvent[], opts: ChangeOpts = CHANGE_DEFAULTS, initial: Map<string, string> = new Map()): Map<string, Change[]> {
 	const out = new Map<string, Change[]>();
 	const by = new Map(groups.map((g) => [g.key, g]));
 	const add = (key: string, c: Change) => {
@@ -70,11 +70,14 @@ export function changesOf(groups: PolityGroup[], events: PolityEvent[], opts: Ch
 	/** Who held a land: just before `day` (strict) or on it. */
 	const holderAt = (land: string, day: number, strict: boolean): string | undefined => {
 		const list = moves.get(land) ?? [];
-		let cur: string | undefined = list[0]?.from;
+		// Before its first move: the land's own parent, unless the first move says it was taken from someone else (map spec 5.1).
+		const own = initial.get(land), first = list[0]?.from;
+		let cur: string | undefined = own !== undefined && (first === undefined || first === own) ? own : first ?? own;
 		for (const m of list) { if (strict ? m.day < day : m.day <= day) cur = m.to; else break; }
 		return cur;
 	};
-	const landsHeld = (key: string, day: number, strict: boolean) => [...moves.keys()].filter((l) => holderAt(l, day, strict) === key);
+	const allLands = [...new Set([...initial.keys(), ...moves.keys()])];
+	const landsHeld = (key: string, day: number, strict: boolean) => allLands.filter((l) => holderAt(l, day, strict) === key);
 
 	const sorted = events.filter((e) => e.day !== undefined && e.transfers.length).sort((a, b) => a.day! - b.day!);
 	for (const ev of sorted) {

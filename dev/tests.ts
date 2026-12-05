@@ -2556,6 +2556,9 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([kinds(absorb, "B"), kinds(absorb, "A")], [["founded", "merged-into"], ["founded", "absorbed"]], "changes: absorbed into one that already existed");
 	const part = changesOf([g("A", 0), g("B", 0)], [ev("Cession", 500 * D, [{ land: "x", from: "B", to: "A" }, { land: "y", from: "B", to: "B" }])]);
 	eq(kinds(part, "B"), ["founded"], "changes: a group that keeps land is not merged");
+	// Lands that never move still count: 3 stay, 2 go, so no merge and no "last land left".
+	const stay = changesOf([g("G", 0), g("X", 0)], [ev("Treaty", 500 * D, lands(2, "G", "X"))], undefined, new Map([["G0", "G"], ["G1", "G"], ["s1", "G"], ["s2", "G"], ["s3", "G"]]));
+	eq(kinds(stay, "G"), ["founded"], "changes: lands that never change hands keep a group from being merged");
 	const split = changesOf([g("Old", 0), g("N", 700 * D), g("S", 700 * D)], [ev("Partition", 700 * D, [...lands(2, "Old", "N"), ...lands(2, "Old", "S").map((l) => ({ ...l, land: l.land + "s" }))])]);
 	eq([kinds(split, "Old"), [...split.get("Old")!.find((c) => c.kind === "split-into")!.others].sort()], [["founded", "split-into"], ["N", "S"]], "changes: one group split into two");
 	const away = changesOf([g("Old", 0), g("N", 700 * D)], [ev("Revolt", 700 * D, [...lands(2, "Old", "N"), { land: "k", from: "Old", to: "Old" }])]);
