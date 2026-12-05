@@ -2758,5 +2758,29 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const tabs = parseTabs("Intro line\n=== Seen by The Dwarves | rumor\nThey say it was a betrayal.\n=== Elves\nA tragedy.");
 	eq(tabs.map((t: { title: string }) => t.title), ["Neutral", "The Dwarves", "Elves"], "tabs: text before the first === is Neutral; Seen by is dropped");
 	eq([tabs[1].canon, tabs[1].text, tabs[2].canon], ["rumour", "They say it was a betrayal.", undefined], "tabs: canon after the bar, text kept");
-}console.log(`${passed} passed, ${failed} failed`);
+}// story blocks
+{
+	const { parseFields, inWindow, nameList, knows, parseDated, parseCustomPresets, tabsFromPreset, TAB_PRESETS } = require("../src/index/blocks");
+	const b = parseFields("from: 1450\nto: 1500\n\nHello **there**");
+	eq(b.fields.from, "1450", "block field from");
+	eq(b.body, "Hello **there**", "block body");
+	eq(parseFields("Just text").body, "Just text", "no fields");
+	eq(inWindow(undefined, 5, 6), true, "no clock shows all");
+	eq(inWindow(4, 5, 6), false, "before window");
+	eq(inWindow(5, 5, undefined), true, "open ended");
+	eq(nameList("[[Dwarves]], Elves").join("|"), "dwarves|elves", "names");
+	eq(knows("", ["elves"]), true, "empty reader sees all");
+	eq(knows("[[Elves]]", ["elves"]), true, "reader in list");
+	eq(knows("Orcs", ["elves"]), false, "reader not in list");
+	const d = parseDated("- 1450: gates fall\nplain line", (s) => /^\d+$/.test(s));
+	eq(d.length, 2, "dated lines");
+	eq(d[0].date, "1450", "dated date");
+	eq(d[1].date, undefined, "plain line has no date");
+	const custom = parseCustomPresets("Trial = Charge | Defence: rumour | Verdict");
+	eq(custom.length, 1, "custom preset");
+	eq(custom[0].tabs[1][2], "rumour", "custom canon");
+	eq(tabsFromPreset(TAB_PRESETS[1]).includes("=== What if | draft"), true, "preset marks draft");
+	eq(tabsFromPreset(TAB_PRESETS[0], ["Elves"]).includes("=== Elves"), true, "perspectives uses groups");
+}
+console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

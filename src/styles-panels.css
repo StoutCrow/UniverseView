@@ -1089,3 +1089,16 @@ body.uv-t-panels .universeview-inspector :is(.universeview-insp-section, .univer
 
 /* The line under a name at a date on the story clock. */
 .universeview-ep-at { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+.uv-when-note { color: var(--text-faint); font-size: var(--font-ui-smaller); font-style: italic; padding: 4px 0; }
+.uv-know, .uv-when { border-left: 2px solid var(--background-modifier-border); padding-left: 12px; }
+.uv-doc { border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-md); padding: 10px 16px; margin: 1em 0; background: var(--background-secondary); }
+.uv-doc-head { color: var(--text-muted); font-size: var(--font-ui-smaller); border-bottom: 1px solid var(--background-modifier-border); padding-bottom: 4px; margin-bottom: 6px; }
+.uv-doc.is-canon-rumour, .uv-doc.is-canon-legend, .uv-doc.is-canon-questionable { opacity: 0.8; font-style: italic; }
+.uv-doc.is-canon-draft { opacity: 0.7; }
+.uv-quote { border-left: 3px solid var(--interactive-accent); padding: 4px 16px; margin: 1em 0; }
+.uv-quote-by { color: var(--text-muted); text-align: right; }
+.uv-dated { list-style: none; padding-left: 0; margin: 1em 0; }
+.uv-dated-when { display: inline-block; min-width: 6em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.uv-dated-text { display: inline; }
+.uv-dated-text > p { display: inline; margin: 0; }

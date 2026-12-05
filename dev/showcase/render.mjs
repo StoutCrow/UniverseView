@@ -225,7 +225,8 @@ if (process.argv[2] === "trailer") {
 		const wavFile = join(dir, mix === "all" ? "trailer-music.wav" : `trailer-stem-${mix}.wav`);
 		writeFileSync(wavFile, Buffer.from(wav, "base64"));
 		if (mix !== "all") { console.log("stem ->", wavFile); process.exit(0); }
-		const out = join(dir, `universeview-${await c.evaluate(`window.TRAILER_VERSION ?? "5.0"`)}-trailer.mp4`);
+		// A page can name its own file (making-of.html does); a trailer is named from its version.
+		const out = join(dir, await c.evaluate(`window.TRAILER_FILE ?? \`universeview-\${window.TRAILER_VERSION ?? "5.0"}-trailer.mp4\``));
 		const { spawn } = await import("node:child_process");
 		const ff = spawn(ffmpeg(), ["-y", "-hide_banner", "-loglevel", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", "30", "-i", "pipe:0", "-i", wavFile,
 			"-c:v", "libx264", "-preset", "medium", "-crf", "16", "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], { stdio: ["pipe", "inherit", "inherit"] });

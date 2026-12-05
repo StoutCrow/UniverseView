@@ -1,5 +1,6 @@
 import { pluginEnabled } from "../internals";
 import { buildLabel } from "../version";
+import { readerChanged } from "./storyblocks";
 import { App, Component, Notice, PluginSettingTab, Setting, debounce, type SettingDefinition, type SettingDefinitionGroup, type SettingDefinitionItem, type SettingDefinitionPage } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { ENTITY_TYPES } from "../types";
@@ -728,6 +729,21 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			.setDesc(tr("settings.desc.when-a-person-s-text"))
 			.addToggle((t) => t.setValue(s.liveSuggestions).onChange(async (v) => {
 				s.liveSuggestions = v;
+				await this.save(false);
+			}));
+		new Setting(containerEl)
+			.setName("Read notes as")
+			.setDesc("A group's name. Secret blocks (uv-know) show only for the groups they name. Empty shows everything.")
+			.addText((t) => t.setValue(s.readAs ?? "").onChange(async (v) => {
+				s.readAs = v.trim() || undefined;
+				await this.save(false);
+				readerChanged();
+			}));
+		new Setting(containerEl)
+			.setName("Your tab presets")
+			.setDesc("One per line: Name = Tab one | Tab two: rumour. They join the list under Insert story block.")
+			.addTextArea((t) => t.setValue(s.tabPresets ?? "").onChange(async (v) => {
+				s.tabPresets = v.trim() || undefined;
 				await this.save(false);
 			}));
 		new Setting(containerEl)

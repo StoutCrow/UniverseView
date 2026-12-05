@@ -430,6 +430,10 @@ export interface UniverseViewSettings {
 	/** Days within which a new group counts as the successor of one that ended (merge, split, rename): default 30. */
 	changeWindowDays?: number;
 	/** Days a land that changed hands stays marked on the map (a pulse, and its old holder's outline); 0 turns it off. Default 365. */
+	/** Whose point of view `uv-know` blocks follow: a group's name; empty means everyone sees everything. */
+	readAs?: string;
+	/** Own tab presets for `uv-tabs`, one per line: `Name = Tab one | Tab two: rumour`. */
+	tabPresets?: string;
 	mapChangeDays?: number;
 	/** Draw the old holder's outline behind a land that just changed hands. Default on. */
 	ghostBorders?: boolean;

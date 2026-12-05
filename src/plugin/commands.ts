@@ -2,7 +2,9 @@ import { readPair } from "../index/reader";
 import { formatDay } from "../dates/parser";
 import { askDateDiff } from "../ui/DateDiff";
 import { UndoHistoryModal } from "../ui/undohistory";
-import { Editor, FuzzySuggestModal, ItemView, Menu, Notice, SuggestModal, TFile, TFolder, type Command } from "obsidian";
+import { OTHER_BLOCKS, TAB_PRESETS, parseCustomPresets, tabsFromPreset, type BlockTemplate } from "../index/blocks";
+import { readerChanged } from "../ui/storyblocks";
+import { Editor,FuzzySuggestModal, ItemView, Menu, Notice, SuggestModal, TFile, TFolder, type Command } from "obsidian";
 import { type EntityType } from "../types";
 import { BUILT_IN_PRESETS, applyLook, type MapPreset } from "../ui/mappresets";
 import { WhatsNewModal } from "../ui/WhatsNew";
@@ -450,13 +452,25 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				return true;
 			},
 		});
-		plugin.addCommand({ id: "insert-tabs", name: "Insert perspective tabs", icon: "layout-panel-top", editorCallback: (editor: Editor) => {
-			// A neutral tab, then one for each group the note names (or two to fill in).
+		plugin.addCommand({ id: "insert-tabs", name: "Insert story block…", icon: "layout-panel-top", editorCallback: (editor: Editor) => {
+			// Tab presets (perspectives get one tab per group the note names), your own presets, then the other blocks.
 			const e = plugin.activeEntity();
-			const groups = e ? e.cultures.map((c) => c.ref.name).slice(0, 3) : [];
-			const names = groups.length ? groups : ["Side A", "Side B"];
-			const text = ["```uv-tabs", "=== Neutral", "What the records say.", ...names.flatMap((n) => [`=== ${n}`, `How ${n} tell it.`]), "```", ""].join("\n");
-			editor.replaceSelection(text);
+			const names = e ? e.cultures.map((c) => c.ref.name).slice(0, 3) : [];
+			const items: BlockTemplate[] = [
+				...[...TAB_PRESETS, ...parseCustomPresets(plugin.settings.tabPresets)].map((p) => ({ label: `Tabs · ${p.label}`, text: tabsFromPreset(p, names) })),
+				...OTHER_BLOCKS,
+			];
+			new (class extends FuzzySuggestModal<BlockTemplate> {
+				getItems() { return items; }
+				getItemText(i: BlockTemplate) { return i.label; }
+				onChooseItem(i: BlockTemplate) { editor.replaceSelection(i.text); }
+			})(plugin.app).open();
+		} });
+		plugin.addCommand({ id: "read-as", name: "Read notes as…", icon: "eye", callback: () => {
+			new TextPrompt(plugin, "Read as which group? (empty shows everything)", plugin.settings.readAs ?? "", (v) => {
+				plugin.settings.readAs = v.trim() || undefined;
+				void plugin.saveSettings().then(readerChanged);
+			}).open();
 		} });
 		plugin.addCommand({ id: "add-move", name: "Move this place from a date…", icon: "move", callback: () => {
 			const e = plugin.activeEntity();
