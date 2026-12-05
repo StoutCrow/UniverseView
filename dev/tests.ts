@@ -2889,5 +2889,31 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(w?.text, "Conquered by the K, day 50", "map modes: the why sentence");
 	eq(w?.event, "Siege", "map modes: the why links its event");
 }
+// Diplomacy and War map modes
+{
+	const { standingMap, landStanding, ancestry, warSides, landSide } = require("../src/index/dipmap");
+	const rel = (key: string, kind: string, from?: number, to?: number, label?: string) => ({ ref: { key }, kind, from: from === undefined ? undefined : { start: from }, to: to === undefined ? undefined : { end: to }, label });
+	const isG = (k: string) => k !== "person";
+	const rels = [rel("b", "allies", 0, 99), rel("b", "enemies", 100, 199, "bitter"), rel("c", "rivals", 10), rel("person", "enemies", 0)];
+	const m = standingMap(rels, isG, 150);
+	eq(m.get("b").state, "war", "dipmap: war at 150");
+	eq(m.get("b").phrase, "bitter", "dipmap: opinion phrase kept");
+	eq(m.get("c").state, "rivals", "dipmap: rivals");
+	eq(m.has("person"), false, "dipmap: non-groups left out");
+	eq(standingMap(rels, isG, 250).get("b").state, "peace", "dipmap: ended war is peace");
+	eq(landStanding("a", ["x", "b"], m).id, "war", "dipmap: land takes the first standing among its titles");
+	eq(landStanding("a", ["a"], m).id, "self", "dipmap: picked realm's own land");
+	eq(landStanding("a", ["z"], m).id, "", "dipmap: no standing");
+	eq(ancestry("k", (x: string) => ({ k: "d", d: "r" } as Record<string, string>)[x]).join(), "k,d,r", "dipmap: ancestry up the chain");
+	eq(ancestry("k", () => "k").join(), "k", "dipmap: ancestry stops on a loop");
+	const wars = new Map<string, unknown>([["a", [rel("b", "enemies", 0, 50)]], ["b", [rel("a", "enemies", 0, 50), rel("c", "allies", 0)]], ["c", [rel("d", "enemies", 0)]], ["d", [rel("c", "enemies", 0)]]]);
+	const s = warSides(wars, isG, 10);
+	eq(s.side.get("a") + "" + s.side.get("b"), "01", "dipmap: enemies on opposite sides");
+	eq(s.side.get("c") + "" + s.side.get("d"), "01", "dipmap: a second war has its own sides");
+	eq(warSides(wars, isG, 60).side.size, 2, "dipmap: ended war drops out (only c and d at war)");
+	eq(landSide(["x", "b"], s.side).group, "b", "dipmap: land side by its titles");
+	eq(landSide(["x"], s.side), undefined, "dipmap: land not at war");
+	eq(s.lead[0], "a", "dipmap: a side is named by a group on it");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

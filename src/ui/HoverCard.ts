@@ -6,6 +6,8 @@ import type UniverseViewPlugin from "../main";
 import type { Entity, Ref } from "../types";
 import { occupationsByLand } from "../index/wars";
 import { whyHeld } from "../index/mapmodes";
+import { ancestry, landStanding, standingMap } from "../index/dipmap";
+import { settingWords } from "../index/worldsetting";
 import { storyOf } from "../index/polities";
 import { placeChain } from "../index/placepath";
 import { formatDate, formatSpan, yearsBetween } from "../dates/parser";
@@ -630,6 +632,19 @@ export class HoverCards {
 		// Why it is as it is at the story clock's date: its last change, linked to the event it was read from.
 		const why = whyHeld(storyOf.get(e.key), p.clock.get(), (k) => idx.get(k)?.name ?? k, (d) => formatDate({ start: d, end: d, precision: "day", approx: false, calendar: e.calendar, raw: "" }, p.calendars.get(e.calendar)));
 		if (why) add("Since", why.event && idx.get(why.event) ? [{ key: why.event, name: why.text, resolved: true }] : why.text);
+		// In the map's Diplomacy mode: how this stands with the picked group at that date, its opinion phrase, and the note that says so.
+		const focus = p.diplomacyFocus;
+		if (focus && focus !== e.key && (e.type === "culture" || e.type === "place")) {
+			const day = p.clock.get();
+			const nodes = p.realms(day).nodes;
+			const s = landStanding(focus, ancestry(e.key, (k) => nodes.get(k)?.under), standingMap(idx.relationsOf.get(focus), (k) => idx.get(k)?.type === "culture", day));
+			if (s.change) {
+				const words = settingWords(p.settings.worldSetting).standing;
+				add("Standing", [words[s.change.state], s.change.phrase].filter(Boolean).join(" · "));
+				const src = s.change.source ? idx.get(s.change.source) : undefined;
+				if (src) add("Source", [{ key: src.key, name: src.name, resolved: true }]);
+			}
+		}
 		// Secrets: who knows about this, or what this person knows.
 		const knownTo = [...idx.knowledgeOf.entries()].filter(([, list]) => list.some((k) => k.ref.key === e.key)).map(([k]) => ref(k));
 		if (knownTo.length) add("Known to", knownTo);
