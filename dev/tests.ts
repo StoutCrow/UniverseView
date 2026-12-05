@@ -2690,3 +2690,14 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(worse, [], "words: no file has more hard-coded medieval words than its baseline");
 }console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
+
+// Calendar presets with eras: the star calendar writes "SE 412" and reads a bare year in its default era.
+{
+	const p = CALENDAR_PRESETS.find((x) => x.id === "star-calendar")!;
+	const sreg = new CalendarRegistry([{ id: "s", name: "Star", ...p.make() }], "s");
+	const sc = sreg.get("s");
+	eq(fmt("412", sc), "SE 412", "preset era: bare year takes the default era");
+	eq(fmt("SE 412", sc), "SE 412", "preset era: era first");
+	eq(settingWords("futuristic").calendar, "star-calendar", "setting: futuristic starts on the star calendar");
+	eq(CALENDAR_PRESETS.some((x) => x.id === settingWords("futuristic").calendar), true, "setting: its calendar is a preset");
+}

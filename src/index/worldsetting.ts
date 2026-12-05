@@ -19,6 +19,8 @@ export interface SettingWords {
 	/** Which tier-name preset (TIER_NAME_PRESETS) and map look preset (BUILT_IN_PRESETS) fit. */
 	tiers: string;
 	mapLook: string;
+	/** The calendar preset (CALENDAR_PRESETS) a fresh vault of this setting starts on; empty keeps the real calendar. */
+	calendar: string;
 	/** Examples shown in the new-note form, by type. */
 	hints: Record<"person" | "event" | "culture" | "map" | "object" | "creature", string>;
 	/** The fortified places offered in the kind-of-place picker. */
@@ -34,7 +36,7 @@ export const WORLD_SETTINGS: [WorldSetting, string, string][] = [
 const MEDIEVAL: SettingWords = {
 	liege: "Liege", vassals: "Vassals", liegeOne: "liege", vassalOne: "vassal",
 	house: "House", houses: "Houses", houseIcon: "castle",
-	tiers: "medieval", mapLook: "standard",
+	tiers: "medieval", mapLook: "standard", calendar: "",
 	hints: { person: "Knight, merchant, deity…", event: "Battle, treaty, birth…", culture: "Realm, house, culture, faith, organisation…", map: "World, region, city plan…", object: "Sword, crown, relic, book…", creature: "Dragon, wolf, species…" },
 	defences: ["castle", "fort"],
 };
@@ -44,12 +46,12 @@ const LATER = { liege: "Superior", vassals: "Subordinates", liegeOne: "superior"
 const WORDS: Record<WorldSetting, SettingWords> = {
 	medieval: MEDIEVAL,
 	modern: {
-		...LATER, tiers: "modern", mapLook: "clean-political",
+		...LATER, tiers: "modern", mapLook: "clean-political", calendar: "",
 		hints: { person: "Senator, engineer, spy…", event: "Election, treaty, crash…", culture: "Country, family, culture, religion, company…", map: "World, country, city plan…", object: "Vehicle, weapon, document, artwork…", creature: "Animal, breed, species…" },
 		defences: ["base", "fort"],
 	},
 	futuristic: {
-		...LATER, tiers: "galactic", mapLook: "star-chart",
+		...LATER, tiers: "galactic", mapLook: "star-chart", calendar: "star-calendar",
 		hints: { person: "Captain, pilot, android…", event: "Landing, accord, uprising…", culture: "Federation, family, culture, faith, corporation…", map: "Galaxy, star system, station plan…", object: "Ship, device, relic, weapon…", creature: "Alien species, animal, android model…" },
 		defences: ["base", "outpost"],
 	},

@@ -165,4 +165,23 @@ export const CALENDAR_PRESETS: { id: string; name: string; make: () => Omit<Cale
 			eras: [], epoch: 0, moons: [{ name: "Moon", cycle: 29.530588853, offset: 0 }],
 		}),
 	},
+	{
+		id: "star-calendar",
+		name: "Star calendar: ten months of 36 days, years counted as SE",
+		make: () => ({
+			months: Array.from({ length: 10 }, (_, i) => ({ name: `Cycle ${i + 1}`, days: 36 })).concat([{ name: "Year Days", days: 5 }]),
+			weekdays: ["Day 1", "Day 2", "Day 3", "Day 4", "Day 5", "Day 6"],
+			eras: [{ abbr: "SE", name: "Standard Era", startYear: 1 }], defaultEra: "SE", epoch: 0,
+		}),
+	},
+	{
+		id: "after-founding",
+		name: "Earth-like months, years counted from a founding (AF)",
+		make: () => ({
+			months: [["January", 31], ["February", 28], ["March", 31], ["April", 30], ["May", 31], ["June", 30], ["July", 31], ["August", 31], ["September", 30], ["October", 31], ["November", 30], ["December", 31]].map(([name, days]) => ({ name: name as string, days: days as number })),
+			leaps: [{ month: 2, every: 4, except: 100, unless: 400 }],
+			weekdays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+			eras: [{ abbr: "AF", name: "After the Founding", startYear: 1 }], defaultEra: "AF", epoch: 0,
+		}),
+	},
 ];

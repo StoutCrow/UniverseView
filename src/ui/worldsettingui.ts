@@ -2,6 +2,7 @@ import type UniverseViewPlugin from "../main";
 import { TIER_NAME_PRESETS, tierPresetOf } from "../index/realms";
 import { WORLD_SETTINGS, guessSetting, settingWords, type WorldSetting } from "../index/worldsetting";
 import { BUILT_IN_PRESETS, applyLook, matchingPreset } from "./mappresets";
+import { CALENDAR_PRESETS } from "../dates/calendar-text";
 import { clickNotice } from "../render/common";
 
 /**
@@ -16,6 +17,16 @@ export async function chooseWorldSetting(plugin: UniverseViewPlugin, id: WorldSe
 	if (tierPresetOf(s.tierNames)) {
 		const names = TIER_NAME_PRESETS.find(([p]) => p === w.tiers)?.[2] ?? {};
 		s.tierNames = Object.keys(names).length ? structuredClone(names) : undefined;
+	}
+	// A fresh vault (no dated notes, no calendar of its own) starts on the setting's calendar; real dates are never reinterpreted.
+	const auto = s.defaultCalendar.startsWith("preset-");
+	const fresh = auto || (s.defaultCalendar === "gregorian" && !s.calendars.length);
+	if (fresh && !plugin.index.all().some((e) => e.start)) {
+		const p = CALENDAR_PRESETS.find((x) => x.id === w.calendar);
+		s.calendars = s.calendars.filter((c) => !c.id.startsWith("preset-"));
+		if (p) s.calendars.push({ id: `preset-${p.id}`, name: p.name.split(":")[0].split(",")[0], ...p.make() });
+		s.defaultCalendar = p ? `preset-${p.id}` : "gregorian";
+		plugin.calendars.load(s.calendars, s.defaultCalendar);
 	}
 	const look = BUILT_IN_PRESETS.find((p) => p.id === w.mapLook);
 	if (look && matchingPreset(s, BUILT_IN_PRESETS)) applyLook(s, look.look);
