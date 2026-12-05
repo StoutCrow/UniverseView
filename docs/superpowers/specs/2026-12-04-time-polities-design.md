@@ -26,7 +26,7 @@ This note covers four things only: **(1)** groups forming and ending, **(2)** me
 
 ## 2. Principles
 
-1. **Infer first; write only when the writer chooses.** Every change below is worked out from notes the writer already has (events, `transfers:`, `holders:`, `names:`, start and end dates, `sides:`, `caused-by:`). One new optional property only, for places (section 5).
+1. **Infer first; write only when the writer chooses.** Every change below is worked out from notes the writer already has (events, `transfers:`, `holders:`, `names:`, start and end dates, `sides:`, `caused-by:`). One new optional form only, for places (section 5): dated rows on `position:`/`located-in:` (and on the existing `seat:`).
 2. **Inferred means labelled.** Each inferred change says what it was worked out from ("all 14 lands moved to Spain in the Union of the Crowns") and when it is a guess ("probably"). A **Keep** button writes it as a real note edit, as for worked-out ties.
 3. **Inferring never changes what exists.** A worked-out end date shows as "maybe ended", never "ended", until kept. So `existsAt`/`spanAt` results on old vaults do not change (time spec §2.4 promise).
 4. **Rename is not a new thing.** Same note with `names:` = the same group continuing. Two notes joined by a successor tie = a new state. One action converts between them (3.5).
@@ -58,7 +58,8 @@ The change list is the source for every view in section 6. The map's holder-chan
 | Signal already in the vault | Used for |
 |---|---|
 | `start`, `end` on a group or place | founded, ended |
-| `transfers:` rows on an event, grouped by event | merge, split, absorbed, broke away |
+| `transfers:` rows on an event, grouped by event | merge, split, absorbed, broke away (**sure**) |
+| an event's `sides:` and `outcome` (who won, who lost) dated within 30 days of a group's end | **conquered by** the winning side (**probably**; the only source when lands are freeform shapes with no `transfers:`) |
 | the event's `sides:`, `caused-by:`, `participants`, type | the cause line; "by conquest" vs "by treaty" vs "by marriage" |
 | `names:` rows | renamed |
 | `holders:` of the group's title | the same ruler on both sides of a merge (a personal union) |
@@ -72,10 +73,13 @@ Let an **event move** be all `transfers:` rows of one event. For a group *G* and
 1. **Merged into** (several into one). *G* held lands the day before *d*; the rows of *E* move **all** of them to one other group *X*; and *G* holds nothing on or after *d*. Then *G* was merged into *X* ("absorbed" when *X* already existed and kept its note and name; "merged into *X*" when *X* starts on *d*, which is the *formed from* line on *X*: "formed from *G* and *H*").
 2. **Split from** (one into several). *G* is a group that starts on or shortly after *d* (default 30 days) and whose first lands all arrive from one group *Y* in *E*, while *Y* keeps lands. Then *G* **broke away from** *Y*. If *Y* holds nothing afterwards: *Y* **split into** *G*, *H*…
 3. **Formed from** (founded). A group starts on *d* and no event moves lands to it from another group: "founded", no source.
-4. **Ended.** A group's `end` date, else (a guess, "probably") the day its last land left it and nothing replaced them, else the last day of its latest holder if nothing followed.
+4. **Ended.** A group's `end` date, else (a guess, "probably") the day its last land left it and nothing replaced it. A ruler's death or a missing `holders:` row never ends a group.
+4b. **Conquered by** (no `transfers:` needed). A group's end date falls within 30 days of an event where it is on the losing side (`sides:` + `outcome`): "probably conquered by" the winning side, with a Keep button that writes the successor tie.
 5. **Succeeds.** Merged, split or ended with a clear heir (one group got most of the lands, or the new group formed on that day) gives a **successor state** tie: *G* successor *X*. The tie is shown as "became", not as a ruler's succession (3.4).
 6. **Not a merge.** If the lands of *G* and the lands of the group starting on *d* are the same set (80% or more) and the names differ, it is a rename or a new regime, not a merge: say "continues as" and offer "Rename from this date" (3.5).
 7. **Personal union.** Two groups with the same holder from the same day and neither's lands moved: "united under *Person*" (crowns joined, not merged). Both keep existing.
+
+**What a vault with no land notes gets:** founded, ended, renamed, and rule 4b. A check of the author's two vaults (counts only, 2026-12-04) found **1 and 0 notes with `transfers:`**, so rules 1 and 2 will mostly read nothing there until writers record land moves (the map painter's dated painting, map spec §5.2, writes them). Rule 4b and the other inferences are what such vaults see first.
 
 Thresholds (30 days, 80%) are vault settings under "How loose is 'about'?" in the same panel (time spec §2.4), default as written.
 
@@ -87,7 +91,7 @@ Thresholds (30 days, 80%) are vault settings under "How loose is 'about'?" in th
 - A written tie always beats a deduced one on the same pair (as in `deduce.ts`).
 
 ### 3.4 One succession key, two meanings, kept apart
-`successors`/`predecessors` get `place` and groups added to `on:` and a distinct `role`/`why`: a title's heir stays "Next holder"; a state's heir is "Became". The inspector's Succession card (map spec 12 / time spec G1) shows them in two sub-lists keyed by endpoint types, so "next king" and "next state" never mix. The same key is used for **places** that succeed each other (a settlement rebuilt elsewhere).
+`successors`/`predecessors` already list `culture` (the group type) in `on:`; only `place` is added and a distinct `role`/`why`: a title's heir stays "Next holder"; a state's heir is "Became". The inspector's Succession card (map spec 12 / time spec G1) shows them in two sub-lists keyed by endpoint types, so "next king" and "next state" never mix. The same key is used for **places** that succeed each other (a settlement rebuilt elsewhere).
 
 ### 3.5 Rename or new state: one action
 Inspector action on a group or place: **"Make this a new state from…"** and its reverse **"Continue under a new name"**.
@@ -116,10 +120,10 @@ A place with `start`/`end` shows in the Library and the map by the clock: before
 
 ### 5.2 Where a place was (the one real gap)
 A pin's `position` has no date, so these cannot be read from notes today: a capital moved, a city rebuilt elsewhere, a migrating people, a ship or a court. **Two inferences cover most of it without a new property:**
-1. **Seat of a group at a date** = the place where the holder's own events took place (coronations, courts, councils) in the 5 years around the date, most frequent wins: "Seat probably Winchester (6 of 8 events)". It is a **probably** line; Keep writes it as the group's `seat:` row.
+1. **Seat of a group at a date** = the place where the holder's own events took place (coronations, courts, councils) in the 5 years around the date, most frequent wins: "Seat probably Winchester (6 of 8 events)". It is a **probably** line; Keep writes the existing `seat:` key (read today at `index/realms.ts:359`), as dated rows in the same form as `holders:`.
 2. **A place rebuilt or moved** = place *P* ends on *d* and place *Q* starts on *d* (within the 30 days), and they share a name word, or `located-in` parent, or *P*'s people are members of *Q*. Offered as a **successor tie suggestion** ("*Q* probably succeeds *P*") with Keep. (Same shape as 3.2 rule 5, for places.)
 
-**Where no inference reaches, one new optional property** (the only new property in this design): dated rows on `position:` and `located-in:`, read exactly the way `holders:` is read (`index/periods.ts`, `readHolders`: map form `1066: [[London]]`, one line each, or rows of value, from, to), plus "after event X" as an alternative to a date (so the writer can say `after: [[Fall of Rome]]` and it follows that event's date). A place with no rows behaves exactly as today. **Why it must exist:** a moved position cannot be guessed from text. A pin is a drawing of a fact the notes can't state.
+**Where no inference reaches, one new optional form** (the only new one in this design): dated rows on `position:` and `located-in:`, read exactly the way `holders:` is read (`index/periods.ts`, `readHolders`: map form `1066: [[London]]`, one line each, or rows of value, from, to), plus "after event X" as an alternative to a date (so the writer can say `after: [[Fall of Rome]]` and it follows that event's date). A place with no rows behaves exactly as today. **Why it must exist:** a moved position cannot be guessed from text. A pin is a drawing of a fact the notes can't state.
 
 ### 5.3 Land-shaped places
 A **region** that changes shape stays a dated shape (map spec B1). A **settlement** that moves is dated position rows (5.2). An **occupied** place keeps its owner (`occupied:`) and is never "ended".
