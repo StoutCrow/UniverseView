@@ -193,7 +193,7 @@
 .uv-stat { padding: 6px 8px; border-radius: var(--uv-r-md); background: var(--background-secondary); }
 .uv-stat-value { font-weight: 600; font-variant-numeric: tabular-nums; }
 .uv-stat-label { font-size: var(--font-ui-smaller); color: var(--text-muted); }
-.uv-shade-legend { position: absolute; right: 12px; bottom: 26px; z-index: 1000; width: 170px; padding: 6px 10px; border-radius: var(--uv-r-md); background: color-mix(in srgb, var(--background-primary) 90%, transparent); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); font-size: var(--font-ui-smaller); }
+.uv-shade-legend { position: absolute; right: 12px; bottom: 64px; z-index: 1000; width: 170px; padding: 6px 10px; border-radius: var(--uv-r-md); background: color-mix(in srgb, var(--background-primary) 90%, transparent); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); font-size: var(--font-ui-smaller); }
 .uv-shade-title { color: var(--text-muted); margin-bottom: 4px; }
 .uv-shade-ramp { height: 8px; border-radius: var(--uv-r-sm); background: linear-gradient(90deg, color-mix(in srgb, var(--interactive-accent) 18%, var(--background-primary)), var(--interactive-accent)); }
 .uv-shade-ends { display: flex; justify-content: space-between; margin-top: 2px; font-variant-numeric: tabular-nums; }
@@ -310,7 +310,8 @@ body.is-mobile .uv-terr-editor .uv-tp-across .is-pics > button.uv-tp-tile { widt
 /* While the tools are open the legend steps aside: there's no room for both on a phone. */
 body.is-mobile .has-terr-editor .leaflet-bottom { display: none; }
 body.is-mobile .uv-map-picked { bottom: calc(var(--uv-bottom-inset, 0px) + 12px); }
-body.is-mobile .uv-shade-legend { bottom: calc(var(--uv-bottom-inset, 0px) + 26px); }
+body.is-mobile .uv-shade-legend { bottom: calc(var(--uv-bottom-inset, 0px) + 64px); }
+body.is-mobile .uv-modebar { bottom: calc(var(--uv-bottom-inset, 0px) + 26px); }
 body.is-mobile .universeview-map-hint:not(#uv-strong) { bottom: calc(var(--uv-bottom-inset, 0px) + 16px); }
 /* A tool's banner: its words across the top, its buttons in a row under them. */
 body.is-mobile .universeview-map-banner.has-actions { width: auto; max-width: none; margin: 0; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 8px 8px 8px 12px; font-size: var(--font-ui-smaller); }

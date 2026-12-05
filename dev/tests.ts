@@ -2856,6 +2856,27 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(saveMoment(list, "  ", 5).length, 2, "blank name ignored");
 	eq(forgetMoment(list, "WEDDING").length, 1, "forget by name");
 	eq(momentOn(list, 600)?.name, "coronation", "moment on a day");
+{
+	const { legendRows, isolate, isDimmed, lastChange, whyHeld } = require("../src/index/mapmodes");
+	const rows = legendRows(new Map([["", { label: "No culture", color: "#999", lands: new Set(["a", "b", "c"]) }], ["x", { label: "Beta", color: "#111", lands: new Set(["a"]) }], ["y", { label: "Alpha", color: "#222", lands: new Set(["b"]) }], ["z", { label: "Big", color: "#333", lands: new Set(["c", "d"]) }]]));
+	eq(rows.map((r: { id: string }) => r.id).join(","), "z,y,x,", "map modes: biggest first, ties by name, none last");
+	eq(rows[0].count, 2, "map modes: legend count");
+	eq(isolate(undefined, "x"), "x", "map modes: click isolates");
+	eq(isolate("x", "x"), undefined, "map modes: click again clears");
+	eq(isolate("x", "y"), "y", "map modes: click another switches");
+	eq(isDimmed(undefined, ["x"]), false, "map modes: nothing isolated, nothing dim");
+	eq(isDimmed("x", ["x", "y"]), false, "map modes: land of the isolated group stays");
+	eq(isDimmed("x", ["y"]), true, "map modes: other lands dim");
+	eq(isDimmed("", []), false, "map modes: land of no group is the empty group");
+	eq(isDimmed("x", []), true, "map modes: land of no group dims");
+	const ch = [{ day: 10, kind: "founded", others: [], certainty: "written", why: "" }, { day: 50, kind: "conquered-by", others: ["K"], event: "Siege", certainty: "written", why: "" }, { day: undefined, kind: "ended", others: [], certainty: "sure", why: "" }];
+	eq(lastChange(ch, 40)?.kind, "founded", "map modes: last change by the date");
+	eq(lastChange(ch, 60)?.kind, "conquered-by", "map modes: later date sees the later change");
+	eq(lastChange(ch, 5), undefined, "map modes: nothing before the first change");
+	eq(lastChange(undefined, 5), undefined, "map modes: no changes");
+	const w = whyHeld(ch, 60, (k: string) => `the ${k}`, (d: number) => `day ${d}`);
+	eq(w?.text, "Conquered by the K, day 50", "map modes: the why sentence");
+	eq(w?.event, "Siege", "map modes: the why links its event");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -6,12 +6,14 @@ import { GROUP_KINDS } from "../houses";
 import { STAT_NAMES } from "../../index/realmstats";
 import { coverSwatch } from "../mapmaking";
 import type { MapRenderer } from "./renderer";
-import { Group } from "./shared";
+import { Group, paintModes } from "./shared";
+import { isolate, legendRows } from "../../index/mapmodes";
 
 // ---- Legend -----------------------------------------------------------------------------------
 
 export function drawLegend(mr: MapRenderer) {
 	if (!mr.map) return;
+	drawModeBar(mr);
 	mr.legend?.remove();
 	mr.legend = undefined;
 	mr.keyHost = undefined;
@@ -98,13 +100,33 @@ export function drawLegend(mr: MapRenderer) {
 }
 
 /** A plain section of the map key: a title, then a swatch, a name and a count per row. */
-export function keySection(mr: MapRenderer, parent: HTMLElement, title: string, rows: { label: string; color: string; count: number; cover?: string }[]) {
+export function keySection(mr: MapRenderer, parent: HTMLElement, title: string, rows: { id?: string; label: string; color: string; count: number; cover?: string }[]) {
 	const sec = el("div", { cls: "uv-key-section" }, parent);
 	el("div", { cls: "uv-key-title", text: title }, sec);
 	for (const r of rows) {
 		const row = el("div", { cls: "universeview-legend-row is-static" }, sec);
 		if (r.cover) row.appendChild(coverSwatch(r.cover, 18, 13));
 		else el("span", { cls: "universeview-legend-swatch is-land" }, row).style.setProperty("--pin-color", r.color);
+		// A row with an id isolates its group when clicked (click again to show all).
+		if (r.id !== undefined) {
+			const id = r.id;
+			row.addClass("is-filter");
+			row.toggleClass("is-isolated", mr.isolated === id);
+			row.tabIndex = 0;
+			row.setAttribute("role", "button");
+			row.setAttribute("aria-pressed", String(mr.isolated === id));
+			const pick = () => {
+				mr.isolated = isolate(mr.isolated, id);
+				mr.draw();
+			};
+			row.addEventListener("click", pick);
+			row.addEventListener("keydown", (evt) => {
+				if (evt.key === "Enter" || evt.key === " ") {
+					evt.preventDefault();
+					pick();
+				}
+			});
+		}
 		el("span", { cls: "universeview-legend-label", text: r.label }, row);
 		el("span", { cls: "universeview-legend-count", text: String(r.count) }, row);
 	}
@@ -115,9 +137,32 @@ export function fillPaintKey(mr: MapRenderer) {
 	if (!host) return;
 	host.empty();
 	const mode = mr.options.paint ?? "realm";
-	if (!mr.paintKey.size || (mode !== "culture" && mode !== "faith")) return;
-	const rows = [...mr.paintKey].sort(([a, x], [b, y]) => (a === "" ? 1 : b === "" ? -1 : y.lands.size - x.lands.size || x.label.localeCompare(y.label))).map(([, r]) => ({ label: r.label, color: r.color, count: r.lands.size }));
-	mr.keySection(host, `Lands by ${ROW_INFO[mode].label.toLowerCase()}`, rows);
+	if (!mr.paintKey.size || (mode !== "culture" && mode !== "faith" && mode !== "house")) return;
+	mr.keySection(host, `Lands by ${ROW_INFO[mode].label.toLowerCase()}`, legendRows(mr.paintKey));
+}
+
+/**
+ * The map modes bar: one button per way to colour the lands (the setting's own words), over the lands at the story clock's date.
+ * Each mode brings its own key, and a click on a swatch in that key isolates one group.
+ */
+export function drawModeBar(mr: MapRenderer) {
+	mr.root.querySelector(".uv-modebar")?.remove();
+	if (mr.embedded || mr.options.showTerritories === false || !mr.map) return;
+	const bar = el("div", { cls: "uv-modebar universeview-scope", attr: { role: "toolbar", "aria-label": "Map modes" } }, mr.root);
+	L.DomEvent.disableClickPropagation(bar);
+	const now = mr.options.paint ?? "realm";
+	for (const [id, label, ic, hint] of paintModes()) {
+		const b = el("button", { cls: "uv-modebar-btn clickable-icon" + (id === now ? " is-active" : ""), attr: { "aria-label": `${label}: ${hint}`, "aria-pressed": String(id === now) } }, bar);
+		icon(b, ic);
+		el("span", { text: label }, b);
+		b.addEventListener("click", () => {
+			if (id === now) return;
+			mr.options.paint = id;
+			mr.isolated = undefined;
+			mr.onOptionsChange?.();
+			mr.draw();
+		});
+	}
 }
 
 /** What the shading means: the statistic, and its lowest and highest among the realms shown. */

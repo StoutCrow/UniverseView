@@ -15,6 +15,7 @@ import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/t
 import { boxOf, gridIn, inRing, labelSpot, ringKey, shapeHash, textKey, unionOutline, type P2 } from "../../index/geometry";
 import { groupKind, realmWord } from "../houses";
 import { nameAt } from "../../index/renames";
+import { isDimmed } from "../../index/mapmodes";
 import { areaDatesSheet, bordersFromSheet, newLandSheet } from "../../ui/territoryactions";
 import { toolSheet } from "../../ui/toolsheet";
 import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
@@ -744,11 +745,14 @@ export function applyTiers(mr: MapRenderer) {
 		// Shaded by a statistic: the realm it shows as, from light (least) to dark (most).
 		if (mr.options.shadeBy) color = mr.shade((tiers && shownAs(a.chain, tiers)) || a.owner) ?? color;
 		// Culture and faith modes: what each land counts as, for the key and the borders between groups.
-		if (grouping && state !== "hidden" && state !== "outline") {
+		const keyed = grouping ?? (paintMode === "house" ? "house" : undefined);
+		if (keyed && state !== "hidden" && state !== "outline") {
 			const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
 			const gs = mr.paintGroups(shownKey);
 			const id = gs[0]?.key ?? "";
-			const row = mr.paintKey.get(id) ?? { label: gs[0] ? nameAt(gs[0], mr.options.at) : `No ${ROW_INFO[grouping].label.toLowerCase()}`, color: gs[0] ? entityColor(mr.plugin, gs[0]) : NO_GROUP, lands: new Set<string>() };
+			// Click a swatch in the key to isolate one group: the other lands fade.
+			path.toggleClass("is-mode-dim", isDimmed(mr.isolated, gs.length ? gs.map((g) => g.key) : [""]));
+			const row = mr.paintKey.get(id) ?? { label: gs[0] ? nameAt(gs[0], mr.options.at) : `No ${ROW_INFO[keyed].label.toLowerCase()}`, color: gs[0] ? entityColor(mr.plugin, gs[0]) : NO_GROUP, lands: new Set<string>() };
 			row.lands.add(shownKey);
 			mr.paintKey.set(id, row);
 			for (const g of gs.slice(1)) {
@@ -756,8 +760,8 @@ export function applyTiers(mr: MapRenderer) {
 				extra.lands.add(shownKey);
 				mr.paintKey.set(g.key, extra);
 			}
-			groupRings.set(id, [...(groupRings.get(id) ?? []), a.points]);
-		}
+			if (grouping) groupRings.set(id, [...(groupRings.get(id) ?? []), a.points]);
+		} else path.removeClass("is-mode-dim");
 		path.style.setProperty("--terr-color", color);
 		// Several cultures or faiths on one land: stripes of each.
 		mr.stripeFill(path, mr.options.shadeBy ? [] : mr.paintColors((tiers && shownAs(a.chain, tiers)) || a.owner));
@@ -843,8 +847,13 @@ export function paintColors(mr: MapRenderer, shown: string): string[] {
 /** A land's cultures or faiths in the culture and faith map modes: the realm's own, else its ruler's. Empty in the other modes. */
 export function paintGroups(mr: MapRenderer, shown: string): Entity[] {
 	const mode = mr.options.paint ?? "realm";
-	if (mode !== "culture" && mode !== "faith") return [];
 	const idx = mr.plugin.index;
+	if (mode === "house") {
+		const house = mr.realmTree?.nodes.get(shown)?.house;
+		const h = house ? idx.get(house.key) : undefined;
+		return h ? [h] : [];
+	}
+	if (mode !== "culture" && mode !== "faith") return [];
 	// A group counts when it is a culture (or faith) itself, or the land names it under `culture:` (or `faith:`).
 	const of = (refs: { ref: { key: string }; via?: string }[]) => refs.flatMap((r) => {
 		const g = idx.get(r.ref.key);
