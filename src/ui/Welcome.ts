@@ -1,5 +1,6 @@
 import { Modal, Platform } from "obsidian";
 import type UniverseViewPlugin from "../main";
+import { openWorldWizard } from "./worldcreator";
 
 /** A video streamed from GitHub. `src` stays empty until the video is uploaded; such entries are hidden. */
 interface Video {
@@ -88,6 +89,10 @@ export class WelcomeVideoModal extends Modal {
 		const right = foot.createDiv({ cls: "uv-welcome-actions" });
 		if (v.youtube) right.createEl("a", { text: "Watch on YouTube", href: v.youtube });
 		right.createEl("a", { text: "Full tour (15 min)", href: FULL_TOUR });
+		right.createEl("button", { text: "New world" }).addEventListener("click", () => {
+			this.close();
+			openWorldWizard(this.plugin);
+		});
 		right.createEl("button", { cls: "mod-cta", text: "Skip" }).addEventListener("click", () => this.close());
 	}
 

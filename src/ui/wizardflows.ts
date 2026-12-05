@@ -6,6 +6,7 @@ import { GROUP_KINDS } from "../render/houses";
 import { TYPE_ICONS, el, icon } from "../render/common";
 import type { EntityType } from "../types";
 import { Wizard, type WizardDef } from "./Wizard";
+import { openWorldWizard } from "./worldcreator";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/-/g, " ");
 
@@ -26,7 +27,9 @@ function envFor(plugin: UniverseViewPlugin, scope?: string): WizardEnv {
 		return scope ? [scope, base].filter(Boolean).join("/") : base;
 	};
 	const cal = () => plugin.calendars.get(plugin.index.calendarFor(folderOf("event").replace(/\/$/, "")));
-	const day = plugin.clock.get();
+	// The story clock, else the date its world note gives as today (never the real today).
+	const worldToday = plugin.index.worldFor(folderOf("event"))?.today;
+	const day = plugin.clock.get() ?? (worldToday ? parseDate(worldToday, cal())?.start : undefined);
 	const kinds = ["realm", "house", "culture", "faith", "organisation", "language"] as const;
 	return {
 		setting,
@@ -43,6 +46,9 @@ function envFor(plugin: UniverseViewPlugin, scope?: string): WizardEnv {
 
 /** Opens one guided window. `scope` is the world's folder when it is opened from a view of one world. */
 export function openWizard(plugin: UniverseViewPlugin, id: WizardId, scope?: string, prefill: Answers = {}) {
+	// From the palette: the world of the note you are in, so its calendar, clock and folders apply.
+	const active = plugin.app.workspace.getActiveFile();
+	scope = scope ?? (active ? plugin.index.worldFor(active.path)?.folder || undefined : undefined);
 	const env = envFor(plugin, scope);
 	const titles: Record<WizardId, string> = { person: "New person", event: "New event", place: "New place", group: "New group" };
 	const def: WizardDef = {
@@ -76,13 +82,15 @@ export function wizardMenu(plugin: UniverseViewPlugin, evt: MouseEvent, scope?: 
 	const doc = anchor?.doc ?? activeDocument;
 	doc.querySelector(".uv-guided-pop")?.remove();
 	const pop = el("div", { cls: "uv-guided-pop", attr: { role: "group", "aria-label": "Guided windows" } }, doc.body);
-	const buttons = wizardList().map(([id, name, ic]) => {
+	const items: [string, string, string, () => void][] = wizardList().map(([id, name, ic]) => [id, name, ic, () => openWizard(plugin, id, scope)]);
+	items.push(["world", "New world (guided)", "globe", () => openWorldWizard(plugin)]);
+	const buttons = items.map(([, name, ic, run]) => {
 		const b = el("button", { cls: "uv-guided-pop-item" }, pop);
 		icon(el("span", {}, b), ic);
 		el("span", { text: `${name}…` }, b);
 		b.addEventListener("click", () => {
 			close();
-			openWizard(plugin, id, scope);
+			run();
 		});
 		return b;
 	});

@@ -8,7 +8,17 @@ import type { EntityType } from "../types";
 import { ROW_FORMATS } from "./periods";
 
 export type WizardId = "person" | "event" | "place" | "group";
-export type StepType = "text" | "date" | "choice" | "links" | "yesno";
+/** "note" asks nothing: it only shows the question and the live preview (the New world summary). */
+export type StepType = "text" | "date" | "choice" | "links" | "yesno" | "note";
+
+/** A choice shown as a card (label, a line about it, an optional line of words and an icon). */
+export interface StepCard {
+	value: string;
+	label: string;
+	text: string;
+	sub?: string;
+	icon: string;
+}
 
 export interface Step {
 	id: string;
@@ -20,6 +30,8 @@ export interface Step {
 	/** A step that may stay empty. */
 	optional: boolean;
 	options?: [string, string][];
+	/** A choice drawn as cards instead of buttons. */
+	cards?: StepCard[];
 	/** For links: the note types to suggest, and whether only one may be picked. */
 	link?: EntityType[];
 	single?: boolean;

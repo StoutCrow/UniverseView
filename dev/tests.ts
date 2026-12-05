@@ -1,3 +1,4 @@
+import { WORLD_PRESETS, afterAnswer, planWorld, settingCalendar, startWorldAnswers, starterNotes, worldProblem, worldSteps, type WorldEnv } from "../src/index/worldwizard";
 import { societySpec } from "../src/index/societies";
 // @ts-expect-error plain JavaScript helper, no types
 import { sweep } from "./word-sweep.mjs";
@@ -3080,6 +3081,44 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const moved = [{ label: "m", at: 1, notes: [], created: ["Events/War.md"], removed: [{ path: "Events/Old.md", text: "t" }] }] as UndoStep[];
 	renameInSteps(moved, "Events", "Wars");
 	eq([moved[0].created, moved[0].removed?.[0].path], [["Wars/War.md"], "Events/Old.md".replace("Events", "Wars")], "undo: a renamed folder is followed by created and removed notes");
+}
+// New world wizard: presets, steps and what the answers write.
+{
+	const mk = (vaultWide: boolean, own = false): WorldEnv => ({
+		setting: "medieval", vaultWide, ownTierNames: own,
+		isDate: (t) => /^\d+$/.test(t), hasWorld: (f) => f === "Taken",
+		field: (f) => (f === "locatedIn" ? "located-in" : f),
+		folderOf: (w, t) => [w, t === "person" ? "People" : ""].filter(Boolean).join("/"),
+	});
+	const e = mk(true);
+	const a = startWorldAnswers(e);
+	eq(worldSteps(e, a).map((s) => s.id).join(","), "name,folder,preset,setting,calendar,today,scale,look,starter,summary", "world wizard: steps in a fresh vault");
+	eq(worldSteps(mk(false), a).map((s) => s.id).join(","), "name,folder,calendar,today,starter,summary", "world wizard: no vault-wide steps once a world exists");
+	eq(WORLD_PRESETS.map((p) => p.label), ["Just people and places", "Family saga", "Full world"], "world wizard: presets");
+	a.name = "Test World";
+	const def = planWorld(a, e);
+	eq([def.folder, def.worldNote, def.calendar.kind, def.starter.length, def.scale], ["Test World", "Test World/Test World world.md", "real", 6, "none"], "world wizard: defaults need only a name");
+	afterAnswer("preset", Object.assign(a, { preset: "full-world" }), e);
+	const full = planWorld(a, e);
+	eq([full.scale, full.tabsOff.length, full.look, full.theme], ["setting", 0, true, "manuscript"], "world wizard: full world bundles");
+	afterAnswer("preset", Object.assign(a, { preset: "people-places" }), e);
+	const pp = planWorld(a, e);
+	eq([pp.starter.length, pp.look, pp.tabsOn.includes("chronicle-map")], [0, false, false], "world wizard: people and places is bare");
+	eq(pp.tabsOff.includes("chronicle-lineage"), true, "world wizard: people and places hides tabs");
+	afterAnswer("setting", Object.assign(a, { setting: "futuristic" }), e);
+	eq([a.calendar, settingCalendar("futuristic"), settingCalendar("medieval")], ["preset:star-calendar", "star-calendar", undefined], "world wizard: a setting brings its calendar");
+	const plain = planWorld({ ...a, setting: "plain", preset: "full-world" }, e);
+	eq(plain.tabsOff.includes("chronicle-realms") && !plain.tabsOn.includes("chronicle-realms"), true, "world wizard: plain story keeps group tabs off");
+	const other = planWorld({ ...a, setting: "modern", look: "setting", scale: "setting" }, mk(false));
+	eq([other.vaultWide, other.setting, other.scale, other.tabsOff.length, other.look], [false, "medieval", "keep", 0, false], "world wizard: a later world leaves vault-wide choices alone");
+	eq(planWorld({ ...a, scale: "setting" }, mk(true, true)).scale, "keep", "world wizard: own size names are kept");
+	eq(worldProblem(worldSteps(e, a)[0], { name: " " }, e), "Give the world a name first.", "world wizard: a name is needed");
+	eq(worldProblem(worldSteps(e, a)[1], { name: "Taken" }, e), "That folder already holds a world.", "world wizard: a taken folder is refused");
+	eq(worldProblem(worldSteps(e, a).find((s) => s.id === "today")!, { today: "x", calendar: "real" }, e), "Couldn't read that date in this calendar.", "world wizard: a bad date is refused");
+	eq(planWorld({ ...a, name: "A/B: c", folder: "" }, e).folder, "A/B- c", "world wizard: a slash nests folders, other bad characters become dashes");
+	const st = starterNotes("modern", "real", "W", e);
+	eq([st.map((n) => n.name).join("|"), st[2].fm.parents], ["Ada Whitmore|Ben Whitmore|Cara Whitmore|Whitmore Family|Brightwater|The Whitmores settle in Brightwater", ["[[Ben Whitmore]]", "[[Ada Whitmore]]"]], "world wizard: starter is neutral and in the setting's words");
+	eq(st[0].folder, "W/People", "world wizard: starter goes in the world's folder");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
