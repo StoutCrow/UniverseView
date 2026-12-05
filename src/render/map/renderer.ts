@@ -640,7 +640,9 @@ export class MapRenderer {
 	/** Where the culture or faith key goes in the legend: refilled as the zoom changes which realms show. */
 	/** @internal */ keyHost?: HTMLElement;
 
-	/** @internal */ keySection(parent: HTMLElement, title: string, rows: { label: string; color: string; count: number; cover?: string }[]) {
+	/** The map-mode group (a culture, faith or house key, "" for none) isolated by a click on the key; the other lands fade. */
+	/** @internal */ isolated?: string;
+	/** @internal */ keySection(parent: HTMLElement, title: string, rows: { id?: string; label: string; color: string; count: number; cover?: string }[]) {
 		return Legend.keySection(this, parent, title, rows);
 	}
 
