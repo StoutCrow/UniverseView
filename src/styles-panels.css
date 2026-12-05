@@ -945,6 +945,10 @@
 .uv-id-views { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: var(--font-ui-smaller); }
 .uv-id-views-label { color: var(--text-muted); }
 .uv-id-view { padding: 0 6px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-sm); cursor: pointer; }
+.uv-seen-card { padding: 8px 0; border-top: 1px solid var(--background-modifier-border); }
+.uv-seen-by { font-weight: var(--font-semibold); cursor: pointer; }
+.uv-seen-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 4px; }
+.uv-seen-field { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .uv-diff-row { display: flex; gap: 10px; padding: 2px 0; }
 .uv-diff-day { flex: none; min-width: 6em; color: var(--text-muted); }
 .uv-id-badge.is-canon { border-style: dotted; }

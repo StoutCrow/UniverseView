@@ -1,4 +1,5 @@
 import { partnersInOrder } from "../index/ties";
+import { perspectivesOf } from "../index/perspectives";
 import { Notice, TFile, TFolder } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity, Territory } from "../types";
@@ -20,7 +21,7 @@ import { folderNoteOf, isFolderNote, makeFolderNote, placementFor } from "./fold
 import { entityLinks } from "./tidy";
 
 /** The inspector's extra tabs: what happened, where it is on the map, what links here, and how UniverseView reads the note. */
-export type InspectorTab = "about" | "edit" | "timeline" | "map" | "links" | "note";
+export type InspectorTab = "about" | "edit" | "timeline" | "map" | "seen" | "links" | "note";
 
 interface Ctx {
 	pick: (key: string) => void;
@@ -54,11 +55,19 @@ function actions(parent: HTMLElement) {
 }
 
 /** Which tabs a note has: only the ones with something to show. */
+/** The headings of a note, from Obsidian's cache. */
+function headingsOf(p: UniverseViewPlugin, e: Entity): string[] {
+	const f = p.app.vault.getAbstractFileByPath(e.path);
+	return f instanceof TFile ? p.app.metadataCache.getFileCache(f)?.headings?.map((h) => h.heading) ?? [] : [];
+}
+
 export function tabsFor(p: UniverseViewPlugin, e: Entity): InspectorTab[] {
 	const out: InspectorTab[] = ["about", "edit"];
 	if (e.type !== "map" && (e.start || p.index.events(e.key).length)) out.push("timeline");
 	const node = p.realms().nodes.get(e.key);
 	if (e.type === "place" || e.territories.length || e.position || e.coords || node) out.push("map");
+	// Shown when a group has told the note, and for the things groups tell (events, places, objects) so the first one can be added.
+	if (e.type === "event" || e.type === "place" || e.type === "object" || perspectivesOf(e.props, headingsOf(p, e)).length) out.push("seen");
 	out.push("links", "note");
 	return out;
 }
@@ -67,6 +76,7 @@ export const TAB_INFO: Record<Exclude<InspectorTab, "edit">, [string, string]> =
 	about: ["About", ""],
 	timeline: ["Timeline", "calendar-range"],
 	map: ["Map", "map"],
+	seen: ["Seen by", "eye"],
 	links: ["Links", "link"],
 	note: ["Note", "file-cog"],
 };

@@ -10,6 +10,7 @@ import { placeStyleFields } from "../ui/PlaceStyleModal";
 import { entityPanel, noteChip } from "../ui/EntityPanel";
 import { EntityInputSuggest } from "../ui/suggest";
 import { buildEditor, type NoteEditor } from "../ui/writing";
+import { seenTab } from "../ui/seentab";
 import { TAB_INFO, linksTab, mapTab, noteTab, tabsFor, timelineTab, type InspectorTab } from "../ui/inspectortabs";
 import { readChoice, restandardise, standardFields } from "../ui/tagstandard";
 import { identityHeader } from "../ui/identity";
@@ -23,6 +24,7 @@ import { ConfirmPrompt } from "../ui/TextPrompt";
 const TAB_TIPS: Record<InspectorTab, string> = {
 	about: "everything known about the note at a glance",
 	edit: "change its properties; saved as you type",
+	seen: "how each group tells it",
 	timeline: "what happened to it, in order",
 	map: "where it is on the map",
 	links: "what links to it and what it links to",
@@ -241,6 +243,7 @@ export class InspectorView extends ItemView {
 		const ctx = { pick: (k: string) => this.show(k), host: this.contentEl };
 		if (this.tab === "timeline") return timelineTab(this.plugin, body, e, ctx);
 		if (this.tab === "map") return mapTab(this.plugin, body, e, ctx);
+		if (this.tab === "seen") return seenTab(this.plugin, body, e, () => this.render());
 		if (this.tab === "links") return linksTab(this.plugin, body, e, ctx);
 		if (this.tab === "note") return noteTab(this.plugin, body, e, ctx);
 		if (this.tab === "about") {

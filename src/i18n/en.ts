@@ -333,6 +333,7 @@ export const en = {
 	"inspector.edit": "Edit",
 	"inspector.timeline": "Timeline",
 	"inspector.map": "Map",
+	"inspector.seen": "Seen by",
 	"inspector.links": "Links",
 	"inspector.note": "Note",
 	"inspector.details": "Details",

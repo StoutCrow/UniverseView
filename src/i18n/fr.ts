@@ -73,6 +73,7 @@ export const fr: Partial<Record<TextKey, string>> = {
 	"inspector.edit": "Modifier",
 	"inspector.timeline": "Chronologie",
 	"inspector.map": "Carte",
+	"inspector.seen": "Vu par",
 	"inspector.links": "Liens",
 	"inspector.note": "Note",
 	"inspector.details": "Détails",

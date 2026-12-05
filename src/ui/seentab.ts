@@ -1,0 +1,74 @@
+import { TFile } from "obsidian";
+import type UniverseViewPlugin from "../main";
+import type { Entity } from "../types";
+import { CANON_LEVELS } from "../index/canon";
+import { perspectivesOf, type Perspective } from "../index/perspectives";
+import { el, icon, openEntity } from "../render/common";
+import { EntityPickerModal } from "./suggest";
+
+const STANCES = ["for", "against", "mixed", "unaware"];
+const link = (s: unknown) => (typeof s === "string" ? s.replace(/^\s*!?\[\[|\]\]\s*$/g, "").split("|")[0].trim() : "");
+
+/** The Seen by tab: how each group tells this note. Everything saves as it is changed (one undo step each). */
+export function seenTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, redraw: () => void) {
+	const file = p.app.vault.getAbstractFileByPath(e.path);
+	if (!(file instanceof TFile)) return;
+	const heads = p.app.metadataCache.getFileCache(file)?.headings?.map((h) => h.heading) ?? [];
+	const list = perspectivesOf(e.props, heads);
+	const sec = el("section", { cls: "universeview-insp-section" }, body);
+	const head = el("div", { cls: "universeview-insp-section-head" }, sec);
+	icon(el("span", {}, head), "eye");
+	el("span", { text: "Seen by" }, head);
+	el("p", { cls: "setting-item-description", text: "How a group (a culture, faith, race or country) tells this note: its own name for it, whether it is for or against, how sure it is, and its own account under a “Seen by …” heading." }, sec);
+
+	/** Changes one group's row in `perspectives:`, making it if the group only had a heading. */
+	const save = (by: string, patch: Partial<Perspective>) => {
+		void p.editFrontmatter(file, (fm) => {
+			const rows: Record<string, unknown>[] = (Array.isArray(fm.perspectives) ? fm.perspectives : fm.perspectives ? [fm.perspectives] : []).filter((r: unknown) => r && typeof r === "object") as Record<string, unknown>[];
+			let row = rows.find((r) => link(r.by ?? r.group ?? r.who).toLowerCase() === by.toLowerCase());
+			if (!row) rows.push((row = { by: `[[${by}]]` }));
+			for (const [k, v] of Object.entries(patch)) if (v) row[k] = v;
+			else delete row[k];
+			fm.perspectives = rows;
+		}, `${e.name}: seen by ${by}`);
+	};
+
+	if (!list.length) el("p", { cls: "setting-item-description", text: "No group has told this note yet." }, sec);
+	for (const v of list) {
+		const card = el("div", { cls: "uv-seen-card" }, sec);
+		const title = el("a", { cls: "uv-seen-by", text: v.by }, card);
+		title.addEventListener("click", (evt) => {
+			const g = p.index.all("culture").find((c) => c.name.toLowerCase() === v.by.toLowerCase());
+			if (g) openEntity(p, g.key, evt);
+		});
+		const row = el("div", { cls: "uv-seen-row" }, card);
+		const field = (label: string, value: string, set: (v: string) => void, list?: string[]) => {
+			const wrap = el("label", { cls: "uv-seen-field" }, row);
+			el("span", { text: label }, wrap);
+			const input = el("input", { attr: { type: "text", value, placeholder: label === "Their name for it" ? e.name : "" } }, wrap) as HTMLInputElement;
+			if (list) {
+				const dl = el("datalist", { attr: { id: `uv-stance-${v.by}` } }, wrap);
+				for (const o of list) el("option", { attr: { value: o } }, dl);
+				input.setAttribute("list", dl.id);
+			}
+			input.addEventListener("change", () => set(input.value.trim()));
+		};
+		field("Their name for it", v.name ?? "", (x) => save(v.by, { name: x }));
+		field("Stance", v.stance ?? "", (x) => save(v.by, { stance: x }), STANCES);
+		const sel = el("select", { cls: "dropdown uv-seen-canon", attr: { "aria-label": "How sure they are" } }, row) as HTMLSelectElement;
+		for (const l of CANON_LEVELS) el("option", { text: l.label, attr: { value: l.id } }, sel);
+		sel.value = v.canon ?? "canon";
+		sel.addEventListener("change", () => save(v.by, { canon: sel.value === "canon" ? "" : sel.value }));
+		const open = el("button", { text: v.heading ? "Read their account" : "Write their account" }, row);
+		open.addEventListener("click", () => {
+			if (v.heading) return void p.app.workspace.openLinkText(`${e.path}#${v.heading}`, "", false);
+			void p.editBody(file, (text) => `${text.replace(/\s*$/, "")}\n\n## Seen by ${v.by}\n\n`, `${e.name}: seen by ${v.by}`).then(redraw);
+		});
+	}
+	const add = el("button", { cls: "mod-cta", text: "Add a perspective" }, sec);
+	add.addEventListener("click", () => new EntityPickerModal(p, ["culture"], (g) => {
+		if (list.some((x) => x.by.toLowerCase() === g.name.toLowerCase())) return;
+		save(g.name, {});
+		window.setTimeout(redraw, 150);
+	}, "Which group tells it?").open());
+}
