@@ -93,8 +93,8 @@ const HELP: Record<string, string> = {
 	"Kept at": "Where it was kept: place notes. The journey follows these.",
 	"Found in": "Where it lives. A place's map popup lists its creatures, including those in places inside it.",
 	"Kept or feared by": "The societies that keep, hunt or fear it.",
-	"Lies in (a larger region)": "The bigger region or land this one sits inside. One only.",
-	"Located in": "The place or land it sits inside. Also decides which folder the note is filed in.",
+	"Part of": "The bigger region (for a region) or the war or larger event (for an event) this belongs to. One only.",
+	"Lies in": "The place or land it sits inside. Also decides which folder the note is filed in.",
 	"Map": "Real-world coordinates go on the world map. Choose one of your own image maps to place it on that instead.",
 	"Image": "An image in your vault. The map is drawn on it.",
 	"Also called": "Other names it goes by. A link written with any of them finds this note.",
@@ -103,7 +103,6 @@ const HELP: Record<string, string> = {
 	"Born at": "Where they were born: a place note.",
 	"Died at": "Where they died: a place note.",
 	"Children": "Their children. Usually enough to write the parents on the child instead.",
-	"Part of": "The war or larger event this belongs to.",
 	"Caused by": "The events that led to this one. The timeline draws arrows between them.",
 	"Led to": "The events that followed from this one.",
 	"Population": "How many live there, as a number.",
@@ -906,7 +905,7 @@ export class CreateEntityModal extends Modal {
 			words[s.dates[0]] = `When it began. ${s.use}`;
 			words[s.dates[1]] = "When it ended. Leave empty if it still exists.";
 			if (s.leader) words[s.leader] = "Who leads it. Written as `leader`; roles held by its members count too.";
-			if (s.liege) words["Under (its liege)"] = "The realm or ruler it answers to. A realm is written as `under:`, which the realm tree and the map's colouring follow; a person as `liege:`.";
+			if (s.liege) words["Ruled under"] = "The realm or ruler it answers to. A realm is written as `under:`, which the realm tree and the map's colouring follow; a person as `liege:`.";
 			words[s.places] = `Places tied to it (${s.places.toLowerCase()}). They show as pins on the map.`;
 			words[s.parent] = `What it comes from, as ${s.parent.toLowerCase()}. The organisation chart and lineage draw this.`;
 		}
@@ -1034,7 +1033,7 @@ export class CreateEntityModal extends Modal {
 					if (s.leader) this.listField("leaders", s.leader, ["person"], keep("leaders"));
 					this.listField("societyPlaces", s.places, ["place"], keep("societyPlaces"));
 					this.dateField("dissolved", s.dates[1], "Leave empty if it still exists.");
-					if (s.liege) this.listField("liege", "Under (its liege)", ["culture", "person"], keep("liege"), true);
+					if (s.liege) this.listField("liege", "Ruled under", ["culture", "person"], keep("liege"), true);
 					this.listField("parentCultures", s.parent, ["culture"], keep("parentCultures", p.parentCultures));
 				}
 				new Setting(more)
@@ -1076,7 +1075,7 @@ export class CreateEntityModal extends Modal {
 				break;
 			case "place": {
 				this.landFields(this.groupKind === "region");
-				this.listField("locatedIn", this.groupKind === "region" ? "Lies in (a larger region)" : "Located in", ["place"], keep("locatedIn", p.locatedIn ? [p.locatedIn] : []), true);
+				this.listField("locatedIn", this.groupKind === "region" ? "Part of" : "Lies in", ["place"], keep("locatedIn", p.locatedIn ? [p.locatedIn] : []), true);
 				const maps = this.plugin.index.all("map");
 				const pickMap = (v: string) => {
 					this.extra.map = v;

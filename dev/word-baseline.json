@@ -25,7 +25,7 @@
 	"render/orgchart.ts": 6,
 	"render/timeline.ts": 1,
 	"ui/arms.ts": 1,
-	"ui/CreateEntityModal.ts": 10,
+	"ui/CreateEntityModal.ts": 9,
 	"ui/EntityPanel.ts": 5,
 	"ui/filetree.ts": 1,
 	"ui/groupsplit.ts": 1,
