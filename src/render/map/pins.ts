@@ -1,3 +1,4 @@
+import { canonOf } from "../../index/canon";
 import { ROW_INFO } from "../../index/membership";
 import { groupsByRow } from "../../ui/groupsplit";
 import * as L from "leaflet";
@@ -191,6 +192,8 @@ export function makeMarker(mr: MapRenderer, place: Entity, ll: L.LatLngExpressio
 	const color = mr.colorBy === "culture" || mr.colorBy === "type" ? place.color ?? group.color : group.color;
 	const html = el("div", { cls: `universeview-pin size-${size}` + (pinSize ? ` pin-size-${pinSize}` : "") + (place.importance >= 4 ? " is-important" : "") });
 	html.dataset.key = place.key;
+	const sure = canonOf(place.props.canon);
+	if (sure) html.addClass(`is-canon-${sure.id}`);
 	html.style.setProperty("--pin-color", color);
 	if (pinSize) {
 		const hasGlyph = !!(place.logo || place.icon || mr.categories.get(styleKeyOf(place.category, place.tags) ?? "")?.icon);

@@ -1,3 +1,4 @@
+import { canonOf } from "../index/canon";
 import { Menu, TFile } from "obsidian";
 import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
@@ -1148,6 +1149,8 @@ export class TimelineRenderer {
 		node.style.setProperty("--item-color", it.color);
 		node.style.top = `${at.top}px`;
 		node.style.height = `${at.height}px`;
+		const sure = canonOf(it.entity.props.canon);
+		if (sure) node.addClass(`is-canon-${sure.id}`);
 		if (it.approx) node.addClass("is-approx");
 		if (it.open) node.addClass("is-open-ended");
 		if (it.importance >= 4) node.addClass("is-important");
