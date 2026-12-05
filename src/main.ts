@@ -16,6 +16,7 @@ import { CalendarRegistry } from "./dates/calendars";
 import { formatDate, parseDate } from "./dates/parser";
 import { EntityIndex } from "./index/EntityIndex";
 import { deduceTies } from "./index/deduce";
+import { deducePolities } from "./index/polities";
 import { openEnd } from "./index/openend";
 import { DEFAULT_REGION_WORDS, realmTree, tierWords, tierWordsWith, type RealmTree } from "./index/realms";
 import { chooseLanguage } from "./i18n";
@@ -98,7 +99,11 @@ export default class UniverseViewPlugin extends Plugin {
 		this.index = new EntityIndex(this.app, () => this.settings, this.calendars);
 		this.sounds = new Sounds(this);
 		keepWrittenOnce(this);
-		this.index.deducer = (idx) => deduceTies(idx, { isHouse: (c) => isHouse(this, c), tree: () => realmTree(idx, (c) => isHouse(this, c), undefined, tierWordsWith(this.settings.tierWords), { ...DEFAULT_REGION_WORDS, ...tierWords(this.settings.regionWords ?? "") }) });
+		const treeAt = (idx: Parameters<typeof realmTree>[0], at?: number) => realmTree(idx, (c) => isHouse(this, c), at, tierWordsWith(this.settings.tierWords), { ...DEFAULT_REGION_WORDS, ...tierWords(this.settings.regionWords ?? "") });
+		this.index.deducer = (idx) => {
+			deduceTies(idx, { isHouse: (c) => isHouse(this, c), tree: () => treeAt(idx) });
+			deducePolities(idx, { isHouse: (c) => isHouse(this, c), earlyTree: () => treeAt(idx, -1e9) });
+		};
 
 		addIcon(LOGO_ICON, LOGO_SVG);
 		this.registerView(VIEW_HUB, (leaf) => new HubView(leaf, this));
