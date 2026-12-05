@@ -3,7 +3,7 @@ import { allDocuments } from "./windows";
 import type UniverseViewPlugin from "../main";
 import type { EntityType } from "../types";
 import { TYPE_ICONS, el, entityColor, glyph, icon } from "../render/common";
-import { chainOf, tierName } from "../index/realms";
+import { chainOf, setSizeNames, tierName } from "../index/realms";
 import { GROUP_KINDS, groupKind, type GroupKind } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
 import { placeCategories } from "../settings";
@@ -25,6 +25,7 @@ export function applyIconSettings(plugin: UniverseViewPlugin) {
 	GROUP_KINDS.realm.label = ROW_INFO.realm.label = w.realm;
 	GROUP_KINDS.realm.plural = ROW_INFO.realm.plural = w.realms;
 	setRankWords(w);
+	setSizeNames(s.sizeNames);
 	const builtIn = { ...DEFAULT_GROUP_ICONS, house: w.houseIcon };
 	for (const t of Object.keys(DEFAULT_TYPE_ICONS) as EntityType[]) TYPE_ICONS[t] = s.typeIcons?.[t]?.trim() || DEFAULT_TYPE_ICONS[t];
 	for (const k of Object.keys(DEFAULT_GROUP_ICONS) as GroupKind[]) GROUP_KINDS[k].icon = s.groupIcons?.[k]?.trim() || builtIn[k];

@@ -1,8 +1,8 @@
-import { REGION_TIER_LABELS } from "../index/realms";
+import { REGION_TIER_LABELS, sizeName } from "../index/realms";
 
 /** Sizes as tile choices: the tag word as the tile, the sized thing in its tooltip ("Large duchy"). */
 export function sizeChoices(words: string[], noun: string): [string, string, string][] {
-	return words.map((v) => [v, v || "No size", v ? `${v} ${noun}` : "No size"]);
+	return words.map((v) => [v, v ? sizeName(v) : "No size", v ? `${sizeName(v)} ${noun}` : "No size"]);
 }
 
 /** Region levels as tile choices: "Not set", then 1 to 6, largest first. */

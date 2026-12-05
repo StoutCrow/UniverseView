@@ -2719,5 +2719,12 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const tr = realmTree(src, () => false, undefined, tierWordsWith(""));
 	eq([tr.nodes.get("USA.md")?.source, tr.nodes.get("South Carolina.md")?.rank], [undefined, 3.2], "realms: a state under a country stays a state");
 	setTierNames(undefined);
-}console.log(`${passed} passed, ${failed} failed`);
+}// Custom size names change the label only.
+{
+	const { setSizeNames, sizeName } = require("../src/index/realms");
+	setSizeNames({ Gigantic: "Megacity" });
+	eq([sizeName("Gigantic"), sizeName("Huge")], ["Megacity", "Huge"], "sizes: own name shows, others keep the standard one");
+	setSizeNames(undefined);
+}
+console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

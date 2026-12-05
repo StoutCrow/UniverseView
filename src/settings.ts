@@ -437,6 +437,8 @@ export interface UniverseViewSettings {
 	changeSharedPercent?: number;
 	/** The vault's own names for realm tiers ("3" → State); unset tiers keep the built-in names. */
 	tierNames?: Record<string, TierName>;
+	/** The vault's own words for the sizes, by standard size (Gigantic → Megacity); labels only, the tags stay standard. */
+	sizeNames?: Record<string, string>;
 	/** The world's setting (medieval, modern, futuristic): words, tier names, map look. Unset is medieval. */
 	worldSetting?: WorldSetting;
 	/** The one-time "this looks like a futuristic world" suggestion has been shown. */

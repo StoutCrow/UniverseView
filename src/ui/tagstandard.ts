@@ -3,7 +3,7 @@ import { IconPickerModal } from "./icons";
 import type UniverseViewPlugin from "../main";
 import type { Entity, EntityType } from "../types";
 import { TYPE_WORDS, factTag, kindTag, parseTag } from "../index/tagscheme";
-import { DEFAULT_REGION_WORDS, REGION_SIZE_OFFSET, REGION_TIER_LABELS, SIZE, chainOf, regionLevelOf, tierLabel, tierName, tierRenamed, tierWords, tierWordsWith } from "../index/realms";
+import { DEFAULT_REGION_WORDS, REGION_SIZE_OFFSET, REGION_TIER_LABELS, SIZE, sizeName, chainOf, regionLevelOf, tierLabel, tierName, tierRenamed, tierWords, tierWordsWith } from "../index/realms";
 import { el, glyph, icon } from "../render/common";
 import { tileSet } from "./tileset";
 import { regionLevelChoices, sizeChoices } from "./tilechoices";
@@ -292,7 +292,7 @@ export function standardFields(parent: HTMLElement, c: TagChoice, onChange: (c: 
 		});
 		// What that makes of its rank, in one line: lower is bigger, and the tree and map order by it.
 		const rank = rankOfChoice(c);
-		el("div", { cls: "uv-std-rank", text: rank === undefined ? "Rank: not set (give it a level)." : `Rank ${Math.round(rank * 10) / 10}: ${c.size ? `${c.size} ` : ""}${noun}. Lower ranks are bigger.` }, box);
+		el("div", { cls: "uv-std-rank", text: rank === undefined ? "Rank: not set (give it a level)." : `Rank ${Math.round(rank * 10) / 10}: ${c.size ? `${sizeName(c.size)} ` : ""}${noun}. Lower ranks are bigger.` }, box);
 		if (c.role !== undefined) {
 			// Picked from chips, so every option is in view at once; pressing the chosen one clears it.
 			const chips = (name: "role" | "status", desc: string, options: [string, string][], get: () => string | undefined, set: (v: string) => void) => {
@@ -423,7 +423,7 @@ export class TagStandardModal extends Modal {
 					sel(realmTiers().map(([v, l]) => [v, l]), c.tier, (v) => (c.tier = v));
 					if (c.tier === "6") sel(SETTLEMENT_KINDS.map((k) => [k, k]), c.settlement, (v) => (c.settlement = v));
 				} else sel(LANDFORMS.map((l) => [l, l || "Region"]), c.landform, (v) => (c.landform = v));
-				sel(SIZES.map(([v, a, b]) => [v, c.nature === "region" ? b : a]), c.size, (v) => (c.size = v));
+				sel(SIZES.map(([v, a, b]) => [v, sizeName(c.nature === "region" ? b : a)]), c.size, (v) => (c.size = v));
 				show();
 			};
 			redraw();

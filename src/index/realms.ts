@@ -147,6 +147,16 @@ export function setTierNames(custom: Record<string, TierName> | undefined) {
 	});
 }
 
+let sizeNamesNow: Record<string, string> = {};
+/** Uses a vault's own words for the sizes (Gigantic, Huge… Tiny) in labels; the tags written stay the standard ones. */
+export function setSizeNames(custom: Record<string, string> | undefined) {
+	sizeNamesNow = custom ?? {};
+}
+/** A size as the vault calls it ("Gigantic" may be "Megacity"). */
+export function sizeName(word: string): string {
+	return sizeNamesNow[word]?.trim() || word;
+}
+
 /** A realm tier's name, "State"; `many` gives "States". */
 export function tierName(tier: number, many = false): string {
 	return tierNamesNow[Math.max(1, Math.min(6, Math.round(tier)))]?.[many ? 1 : 0] ?? "";

@@ -1170,6 +1170,23 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				});
 		}
 
+		// What each size is called: a megacity for a gigantic place. Only the label changes; the tags written stay standard.
+		new Setting(containerEl).setName("Size names").setDesc("What your world calls each size, shown in the size picker and the rank line. Leave empty for the built-in word. The tags written stay #…_Size_Gigantic and so on.");
+		const sizeBox = containerEl.createDiv({ cls: "uv-tier-names" });
+		for (const word of ["Gigantic", "Enormous", "Huge", "Large", "Medium", "Small", "Tiny"]) {
+			new Setting(sizeBox).setName(word).setClass("uv-tier-name-row").addText((x) => {
+				x.setPlaceholder(word).setValue(s.sizeNames?.[word] ?? "");
+				x.inputEl.setAttr("aria-label", `Name for size ${word}`);
+				x.inputEl.addEventListener("change", () => void (async () => {
+					const next = { ...(s.sizeNames ?? {}) };
+					if (x.getValue().trim()) next[word] = x.getValue().trim();
+					else delete next[word];
+					s.sizeNames = Object.keys(next).length ? next : undefined;
+					await this.save();
+				})());
+			});
+		}
+
 		const tierRows = Object.entries(tierWords(s.tierWords)).map(([word, rank]) => ({ word, rank }));
 		const ranks = (): [string, string][] => [1, 2, 3, 4, 5, 6].map((t) => [String(t), `${t} · ${tierName(t).toLowerCase()}`]);
 		this.rows(containerEl, "Your tier words", "Extra tags or kinds that name a tier, on top of the built-in ones (empire, kingdom, realm, nation, duchy, province, county, region, barony, city…). Only used to tell which way round two titles go; the tree itself comes from your links and folders.", [
