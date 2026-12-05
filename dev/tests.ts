@@ -1,4 +1,4 @@
-import { societySpec } from "../src/index/societies";
+﻿import { societySpec } from "../src/index/societies";
 // @ts-expect-error plain JavaScript helper, no types
 import { sweep } from "./word-sweep.mjs";
 import { timeChecks, couldHaveMet } from "../src/index/timechecks";
@@ -46,7 +46,9 @@ import { blurRaster, guessCover, matchTemplate } from "../src/render/imageread";
 import { rankRealms, sampleDays, sparkPath } from "../src/index/realmstats";
 import { chargeAt, copyCentre, emblemFileName, fromShield, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import { slimSvg } from "./slimsvg.mjs";
-import { leadershipChain } from "../src/index/leadership";
+import { leadershipChain, ledVia } from "../src/index/leadership";
+import { capitalHistory } from "../src/index/capitals";
+import { timelineOf } from "../src/index/histories";
 import * as fs from "fs";
 import * as zlib from "zlib";
 import * as crypto from "crypto";
@@ -2889,5 +2891,38 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(w?.text, "Conquered by the K, day 50", "map modes: the why sentence");
 	eq(w?.event, "Siege", "map modes: the why links its event");
 }
-console.log(`${passed} passed, ${failed} failed`);
+{
+	const D = 365;
+	const r = (n: string) => ({ key: n, name: n, resolved: true });
+	const dt = (y: number) => ({ start: y * D, end: y * D + D - 1, precision: "year" as const, approx: false, calendar: "", raw: "" });
+	const none = { seats: [], holderSeats: [], moves: [], transfers: [] };
+	eq(capitalHistory(none), [], "capitals: nothing known, nothing listed");
+	const one = capitalHistory({ ...none, seats: [{ place: r("A") }] });
+	eq(one.map((c) => [c.place.name, c.moved]), [["A", false]], "capitals: one undated seat is the capital");
+	const moved = capitalHistory({ ...none, seats: [{ place: r("A") }], moves: [{ date: dt(1402), event: r("Move"), to: r("B") }, { date: dt(1450), event: r("Move2"), to: r("C") }] }, 1420 * D);
+	eq(moved.map((c) => [c.place.name, c.moved, !!c.now]), [["A", false, false], ["B", true, true], ["C", true, false]], "capitals: an undated seat is first, moves follow, the clock marks one");
+	eq(moved[0].to, dt(1402), "capitals: a capital ends when the next begins");
+	eq(capitalHistory({ ...none, seats: [{ place: r("B") }], moves: [{ date: dt(1402), event: r("Move"), to: r("B") }] }).map((c) => c.place.name), ["B"], "capitals: a seat named by a move is not listed twice");
+	eq(capitalHistory({ ...none, seats: [{ place: r("A"), from: dt(1300), to: dt(1350) }, { place: r("B"), from: dt(1351) }] }).map((c) => c.place.name), ["A", "B"], "capitals: dated seats in order");
+	eq(capitalHistory({ ...none, seats: [{ place: r("A") }], transfers: [{ date: dt(1380), event: r("Siege"), land: r("A"), gained: true }] })[0].from, dt(1380), "capitals: a land taken dates the seat");
+	eq(capitalHistory({ ...none, holderSeats: [{ place: r("X"), from: dt(1300) }, { place: r("X"), from: dt(1320) }, { place: r("Y"), from: dt(1340) }] }).map((c) => c.place.name), ["X", "Y"], "capitals: ruler homes only when nothing else is dated, repeats joined");
+	eq(capitalHistory({ ...none, seats: [{ place: r("A") }], holderSeats: [{ place: r("Z"), from: dt(1300) }] }).map((c) => c.place.name), ["A"], "capitals: ruler homes do not override a seat");
+
+	const held = (n: string, a?: number, b?: number) => ({ ref: r(n), from: a === undefined ? undefined : dt(a), to: b === undefined ? undefined : dt(b) });
+	const led = leadershipChain({ holders: [held("A", 1380, 1402), held("B", 1403)], relations: [] } as never);
+	eq(led.map((t) => t.years), [23, undefined], "leadership: years of a term, none while it is open");
+	eq(leadershipChain({ holders: [held("A", 1380), held("B", 1400)], relations: [] } as never).map((t) => t.years), [20, undefined], "leadership: an open term lasts until the next begins");
+	const grp = (key: string, places: string[], holders: ReturnType<typeof held>[]) => ({ key, places: places.map(r), holders, relations: [] });
+	const land = { key: "P", cultures: [] };
+	eq(ledVia(land as never, [grp("G", ["P"], [held("A", 1380)]) as never])?.key, "G", "leadership: a place is led through the group seated there");
+	eq(ledVia(land as never, [grp("G", ["P"], []) as never]), undefined, "leadership: a group with no leaders leads nothing");
+	eq(ledVia({ key: "P", cultures: [{ ref: r("H") }] } as never, [grp("H", [], [held("A", 1380)]) as never])?.key, "H", "leadership: a place is led through a group it belongs to");
+
+	const caps = capitalHistory({ ...none, seats: [{ place: r("A") }], moves: [{ date: dt(1402), event: r("Move"), to: r("B") }] });
+	const chain = leadershipChain({ holders: [held("K", 1390), held("L", 1410)], relations: [] } as never);
+	const ch = [{ day: 1405 * D, kind: "ended" as const, others: [] as string[], certainty: "written" as const, why: "" }, { day: undefined, kind: "founded" as const, others: [] as string[], certainty: "written" as const, why: "" }];
+	const tl = timelineOf({ capitals: caps, chain, changes: ch, fallback: "Leader", self: "Me" }, { capital: "Capital", title: (t) => (t.ref?.name === "K" ? "King" : undefined), name: (k) => k });
+	eq(tl.map((i) => [i.kind, i.text]), [["ruler", "King"], ["capital", "Moved capital to B"], ["change", "Ended"], ["ruler", "Leader"]], "timeline: capitals, rulers and changes in date order, undated left out");
+	eq(tl.map((i) => i.key), ["K", "B", "Me", "L"], "timeline: each item points at its note");
+}console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

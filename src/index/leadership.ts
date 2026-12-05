@@ -1,4 +1,5 @@
 import type { ChronDate, Entity, Ref } from "../types";
+import { YEAR_DAYS } from "../dates/at";
 import { HOLDER_KINDS } from "./realms";
 
 /**
@@ -15,6 +16,8 @@ export interface Term {
 	to?: ChronDate;
 	/** True when the story clock's day falls in it. */
 	now?: boolean;
+	/** Whole years the term lasted, when it began and ended (written, or when the next one began); not for under a year. */
+	years?: number;
 }
 
 const NEG = Number.NEGATIVE_INFINITY;
@@ -37,7 +40,18 @@ export function leadershipChain(e: Pick<Entity, "holders" | "relations">, at?: n
 		const next = sorted.slice(i + 1).find((n) => n.from);
 		const end = s.to ? s.to.end : next ? next.from!.start - 1 : Infinity;
 		if (end > reach) { reach = end; reachDate = s.to; }
-		out.push({ kind: "led", ref: s.ref, from: s.from, to: s.to, now: at !== undefined && start <= at && at <= end });
+		const years = s.from && end !== Infinity ? Math.round((end + 1 - s.from.start) / YEAR_DAYS) : 0;
+		out.push({ kind: "led", ref: s.ref, from: s.from, to: s.to, now: at !== undefined && start <= at && at <= end, years: years >= 1 ? years : undefined });
 	});
 	return out;
+}
+
+/**
+ * A place with no leader of its own is led through a group that has it as its seat (or that it belongs to): the first of
+ * those groups with a leadership chain. Undefined when none has one.
+ */
+export function ledVia<T extends Pick<Entity, "key" | "holders" | "relations" | "places">>(e: Pick<Entity, "key" | "cultures">, groups: T[]): T | undefined {
+	const tied = new Set(e.cultures.map((c) => c.ref.key));
+	const near = groups.filter((g) => g.key !== e.key && (tied.has(g.key) || g.places.some((r) => r.key === e.key)));
+	return near.find((g) => leadershipChain(g).length > 0);
 }

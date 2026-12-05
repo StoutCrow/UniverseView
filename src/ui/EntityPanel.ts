@@ -28,6 +28,7 @@ import { DEMONYM_KEYS, RULER_TITLE_KEYS } from "../index/realmwords";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
 import { leadershipCard } from "./leadershipcard";
+import { historyCard } from "./historycard";
 import { changeNoteIcon, noteIcons } from "./icons";
 import { drawArms, editArms, emblemOf , addCrest } from "./arms";
 import { TYPE_ICONS, TYPE_LABELS, bindHover, el, entityColor, glyph, helpTip, icon, openEntity, resourceUrl } from "../render/common";
@@ -285,6 +286,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		if (node.ruler && node.ruler.key !== node.holder?.key) person(s, node.ruler, "Ruler");
 	}
 	leadershipCard(p, root, e, opts);
+	historyCard(p, root, e, opts);
 	if (e.type === "person") {
 		list("Parents", "users", idx.parentsOf(e.key).map((r) => ({ ...r, sub: span(idx.get(r.key)) })));
 		list("Partners", "heart", partnersInOrder(idx.partners(e.key)).map((t) => ({ ...t.ref, sub: [partnerWord(t), formatSpan(t.from, t.to, cal) || span(idx.get(t.ref.key))].filter(Boolean).join(" · ") })));

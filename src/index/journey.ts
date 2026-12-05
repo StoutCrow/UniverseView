@@ -17,7 +17,7 @@ export interface JourneyIndex {
 const first = (d?: ChronDate) => d?.start ?? Number.POSITIVE_INFINITY;
 
 /** Where a holder was while they held something: each home that overlaps the time, in order, else their seat or birthplace. */
-function holderPlaces(holder: Entity | undefined, from?: ChronDate, to?: ChronDate): { place: Ref; from?: ChronDate; to?: ChronDate }[] {
+export function holderPlaces(holder: Entity | undefined, from?: ChronDate, to?: ChronDate): { place: Ref; from?: ChronDate; to?: ChronDate }[] {
 	if (!holder) return [];
 	if (holder.type === "person") {
 		const homes = [...holder.residences].sort((a, b) => first(a.from) - first(b.from));

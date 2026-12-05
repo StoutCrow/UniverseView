@@ -1,0 +1,87 @@
+import type UniverseViewPlugin from "../main";
+import type { ChronDate, Entity, Ref } from "../types";
+import { formatDate, formatSpan } from "../dates/parser";
+import { capitalHistory, type CapitalIn } from "../index/capitals";
+import { timelineOf } from "../index/histories";
+import { holderPlaces } from "../index/journey";
+import { ledVia, leadershipChain, type Term } from "../index/leadership";
+import { storyOf } from "../index/polities";
+import { realmWords, rulerWord } from "../index/realmwords";
+import { titleFor } from "../index/titles";
+import { settingWords } from "../index/worldsetting";
+import { el, icon } from "../render/common";
+import { noteChip, type PanelOptions } from "./EntityPanel";
+
+/** Events that say the court moved. */
+const MOVED = /\b(capital|seat|relocat\w*)\b/i;
+
+/** Who led it: its own chain, else (for a place) the chain of a group it is the seat of. `land` is the one whose chain it is. */
+export function ledChain(p: UniverseViewPlugin, e: Entity, at?: number): { chain: Term[]; land: Entity; via?: Entity } {
+	const own = leadershipChain(e, at);
+	if (own.length || e.type !== "place") return { chain: own, land: e };
+	const via = ledVia(e, p.index.all("culture"));
+	return via ? { chain: leadershipChain(via, at), land: via, via } : { chain: own, land: e };
+}
+
+/** What a ruler of this realm is called: the realm's own word, else its tier's word in the world setting. */
+export function termTitle(p: UniverseViewPlugin, land: Entity, ruler: Ref): string | undefined {
+	if (land.type !== "culture") return undefined;
+	const g = p.index.get(ruler.key)?.gender;
+	const gender = g === "f" ? "female" : g === "m" ? "male" : undefined;
+	const rank = p.realms().nodes.get(land.key)?.rank ?? 9;
+	return rulerWord(realmWords(land.props), gender) ?? (rank < 9 ? titleFor(p.settings.worldSetting, rank, gender) : undefined);
+}
+
+function capitalIn(p: UniverseViewPlugin, e: Entity): CapitalIn {
+	const idx = p.index;
+	const seats = e.places.map((place) => ({ place }));
+	const keys = new Set(seats.map((s) => s.place.key));
+	const out: CapitalIn = { seats, holderSeats: [], moves: [], transfers: [] };
+	for (const h of e.holders ?? []) if (h.from) out.holderSeats.push(...holderPlaces(idx.get(h.ref.key), h.from, h.to));
+	for (const ev of idx.events(e.key)) {
+		if (!ev.start) continue;
+		const event = { key: ev.key, name: ev.name, resolved: true };
+		const to = ev.endPlace ?? ev.places[ev.places.length - 1];
+		if (to && MOVED.test(`${ev.category ?? ""} ${ev.name}`)) out.moves.push({ date: ev.start, event, to });
+		for (const t of ev.transfers ?? []) if (keys.has(t.land.key)) out.transfers.push({ date: ev.start, event, land: t.land, gained: t.to?.key === e.key });
+	}
+	return out;
+}
+
+/** The inspector's "Capital history" and "Timeline of this land" sections for a realm or a place. */
+export function historyCard(p: UniverseViewPlugin, root: HTMLElement, e: Entity, opts: Pick<PanelOptions, "pick" | "host">) {
+	if (e.type !== "culture" && e.type !== "place") return;
+	const cal = p.calendars.get(e.calendar);
+	const at = p.clock.get();
+	const words = settingWords(p.settings.worldSetting);
+	const section = (title: string, ic: string) => {
+		const s = el("section", { cls: "universeview-ep-section" }, root);
+		const head = el("div", { cls: "universeview-ep-section-head" }, s);
+		icon(el("span", {}, head), ic);
+		el("span", { text: title }, head);
+		return el("div", { cls: "universeview-ep-people" }, s);
+	};
+
+	const caps = e.type === "culture" ? capitalHistory(capitalIn(p, e), at) : [];
+	if (caps.length > 1 || caps.some((c) => c.from)) {
+		const box = section("Capital history", "landmark");
+		for (const c of caps) {
+			const sub = c.moved && c.from ? `Moved ${formatDate(c.from, cal)}` : formatSpan(c.from, c.to, cal) || undefined;
+			const chip = noteChip(p, box, c.place, opts, sub);
+			if (c.now) chip.addClass("is-now");
+		}
+	}
+
+	const { chain, land } = ledChain(p, e);
+	const name = (k: string) => p.index.get(k)?.name ?? k;
+	const stamp = (day: number) => ({ start: day, end: day, precision: "day", approx: false, calendar: e.calendar, raw: "" }) as ChronDate;
+	const items = timelineOf(
+		{ capitals: caps, chain, changes: storyOf.get(land.key) ?? [], fallback: "Leader", self: land.key },
+		{ capital: "Capital", title: (t) => termTitle(p, land, t.ref!), name },
+	);
+	if (items.length > 1) {
+		const word = words.realm.toLowerCase();
+		const box = section(e.type === "place" ? "Timeline of this land" : `Timeline of this ${word}`, "history");
+		for (const i of items) noteChip(p, box, { key: i.key, name: i.name }, opts, `${formatDate(stamp(i.day), cal)} · ${i.text}`);
+	}
+}

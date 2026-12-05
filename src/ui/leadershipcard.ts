@@ -1,8 +1,9 @@
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { formatDate, formatSpan } from "../dates/parser";
-import { leadershipChain } from "../index/leadership";
+import { settingWords } from "../index/worldsetting";
 import { locate } from "../index/whereabouts";
+import { ledChain, termTitle } from "./historycard";
 import { el, icon } from "../render/common";
 import { noteChip, type PanelOptions } from "./EntityPanel";
 
@@ -22,17 +23,20 @@ export function leadershipCard(p: UniverseViewPlugin, root: HTMLElement, e: Enti
 		return el("div", { cls: "universeview-ep-people" }, s);
 	};
 
-	const chain = leadershipChain(e, at);
+	const { chain, land, via } = ledChain(p, e, at);
+	const words = settingWords(p.settings.worldSetting);
 	// One undated leader is already in "Held by".
 	if (chain.length > 1 || chain.some((t) => t.from || t.to)) {
-		const box = card("Led by", "crown");
+		const box = card(via ? `Led by (via ${via.name})` : "Led by", "crown");
 		for (const t of chain) {
 			if (t.kind === "vacant") {
 				const row = el("span", { cls: "universeview-ep-vacant" + (t.now ? " is-now" : ""), text: `vacant ${[t.from, t.to].map((d) => (d ? formatDate(d, cal) : "")).filter(Boolean).join(" to ")}` }, box);
 				row.setAttribute("aria-label", t.now ? "Vacant at the set date" : "Vacant");
 				continue;
 			}
-			const chip = noteChip(p, box, t.ref!, opts, formatSpan(t.from, t.to, cal) || undefined);
+			const reign = t.years ? `${words.reigned} ${t.years} year${t.years === 1 ? "" : "s"}` : "";
+			const sub = [termTitle(p, land, t.ref!), formatSpan(t.from, t.to, cal), reign].filter(Boolean).join(" · ");
+			const chip = noteChip(p, box, t.ref!, opts, sub || undefined);
 			if (t.now) chip.addClass("is-now");
 		}
 	}
