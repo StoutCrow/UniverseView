@@ -1,4 +1,5 @@
 import { societySpec } from "../src/index/societies";
+import { changesOf, changeSentence, successorTies } from "../src/index/changes";
 import { matchesSetting } from "../src/ui/settingsearch";
 import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
 import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
@@ -2539,6 +2540,35 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	// Settings search: every word, any order, in name, description or section; blank finds nothing.
 	const row = { name: "Default calendar", desc: "Which calendar dates are shown in", heading: "Calendars" };
 	eq([matchesSetting(row, "calendar"), matchesSetting(row, "SHOWN dates"), matchesSetting(row, "calendars"), matchesSetting(row, "calendar map"), matchesSetting(row, "  "), matchesSetting(row, "")], [true, true, true, false, false, false], "settings search: all words must match, case ignored, blank finds nothing");
+}
+{
+	// Changes over time (spec time-polities): merge, absorb, split, break away, rename-not-merge, conquest, union, and no change from nothing.
+	const D = 365;
+	const g = (key: string, start?: number, end?: number, holders?: { key: string; from?: number }[]) => ({ key, name: key, start, end, holders });
+	const ev = (key: string, day: number, transfers: { land: string; from?: string; to?: string }[], sides: { party: string; side: string; outcome?: string }[] = []) => ({ key, name: key, day, transfers, sides });
+	const lands = (n: number, from: string, to: string) => Array.from({ length: n }, (_, i) => ({ land: `${from}${i}`, from, to }));
+	const kinds = (m: Map<string, { kind: string }[]>, k: string) => (m.get(k) ?? []).map((c) => c.kind);
+	const merge = changesOf([g("Aragon", 0), g("Castile", 0), g("Spain", 1000 * D)], [ev("Union", 1000 * D, [...lands(3, "Aragon", "Spain"), ...lands(4, "Castile", "Spain")])]);
+	eq([kinds(merge, "Aragon"), kinds(merge, "Castile"), kinds(merge, "Spain")], [["founded", "merged-into"], ["founded", "merged-into"], ["formed-from"]], "changes: two groups merged into a new one");
+	eq([...merge.get("Spain")![0].others].sort(), ["Aragon", "Castile"], "changes: the new group lists both sources");
+	eq(changeSentence(merge.get("Spain")![0], (k) => k), "Formed from Aragon and Castile", "changes: the sentence");
+	const absorb = changesOf([g("A", 0), g("B", 0)], [ev("Annex", 500 * D, lands(2, "B", "A"))]);
+	eq([kinds(absorb, "B"), kinds(absorb, "A")], [["founded", "merged-into"], ["founded", "absorbed"]], "changes: absorbed into one that already existed");
+	const part = changesOf([g("A", 0), g("B", 0)], [ev("Cession", 500 * D, [{ land: "x", from: "B", to: "A" }, { land: "y", from: "B", to: "B" }])]);
+	eq(kinds(part, "B"), ["founded"], "changes: a group that keeps land is not merged");
+	const split = changesOf([g("Old", 0), g("N", 700 * D), g("S", 700 * D)], [ev("Partition", 700 * D, [...lands(2, "Old", "N"), ...lands(2, "Old", "S").map((l) => ({ ...l, land: l.land + "s" }))])]);
+	eq([kinds(split, "Old"), [...split.get("Old")!.find((c) => c.kind === "split-into")!.others].sort()], [["founded", "split-into"], ["N", "S"]], "changes: one group split into two");
+	const away = changesOf([g("Old", 0), g("N", 700 * D)], [ev("Revolt", 700 * D, [...lands(2, "Old", "N"), { land: "k", from: "Old", to: "Old" }])]);
+	eq([kinds(away, "N"), away.get("N")![0].others], [["broke-away"], ["Old"]], "changes: breaking away leaves the old group standing");
+	const ren = changesOf([g("Muscovy", 0), g("Russia", 900 * D)], [ev("Coronation", 900 * D, lands(10, "Muscovy", "Russia"))]);
+	eq([kinds(ren, "Muscovy"), kinds(ren, "Russia")], [["founded", "continues-as"], ["founded"]], "changes: all lands carried to a new name is a continuation");
+	const con = changesOf([g("Loser", 0, 600 * D), g("Winner", 0)], [ev("War", 600 * D - 10, [], [{ party: "Loser", side: "A", outcome: "lost" }, { party: "Winner", side: "B", outcome: "won" }])]);
+	eq([kinds(con, "Loser"), con.get("Loser")!.find((c) => c.kind === "conquered-by")?.certainty, con.get("Loser")!.find((c) => c.kind === "conquered-by")?.others], [["founded", "ended", "conquered-by"], "probably", ["Winner"]], "changes: lost its last war, then ended, is probably conquered");
+	eq(successorTies(con).map((t) => [t.from, t.to]), [["Loser", ["Winner"]]], "changes: a conquest gives an heir tie");
+	const uni = changesOf([g("E", 0, undefined, [{ key: "King", from: 100 * D }]), g("S", 0, undefined, [{ key: "King", from: 100 * D }])], []);
+	eq([kinds(uni, "E"), uni.get("E")!.find((c) => c.kind === "united")!.others], [["founded", "united"], ["S"]], "changes: one ruler of two groups is a union");
+	eq(kinds(changesOf([g("Q")], [ev("Undated", 0, [])]), "Q"), [], "changes: nothing known, nothing said");
+	eq(kinds(changesOf([g("L", 0)], [{ key: "e", name: "e", day: undefined, transfers: lands(1, "L", "M"), sides: [] }]), "L"), ["founded"], "changes: an undated event changes nothing");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -183,7 +183,7 @@ Every brief: advisor before changing code and before saying done, one test run p
 
 ---
 
-## 9. Decisions for Oli_G (recommendation first)
+## 9. Decisions for Oli_G (ANSWERED 2026-12-05: all eight as recommended, and everything goes into 5.2; P1 built, see below)
 
 1. **Which release?** *Rec:* P1 to P5 and P7 (change list, Story card, Library, actions, timeline) in **5.2**; P6 and P8 (map ghost borders, moving places, dated positions) become **6.0** if the map painter work is still running at 5.2 freeze, since they touch the pins layer and the parser. If 5.2 has room, ship all in 5.2.
 2. **Inferred ends stay "maybe" until kept?** *Rec:* yes (principle 3). The alternative (treat as ended at once) changes `existsAt` on old vaults and needs the migration check.
@@ -195,3 +195,7 @@ Every brief: advisor before changing code and before saying done, one test run p
 8. **Map pulse and toasts while scrubbing** on by default? *Rec:* pulse on, toasts only in timelapse.
 
 Open questions marked: thresholds (3), the 5 years for "seat" (5.2), how many events a merge may be spread over (risk 7), 6.0 split (1).
+
+## 10. Build status
+- **P1 done** (`src/index/changes.ts`, 13 tests in `dev/tests.ts`, 911 pass, typecheck clean): `changesOf`, `successorTies`, `changeSentence`. Pure; inputs are plain group and event records, so an adapter from the index is part of P3. Rules 1 to 7 and 4b are in; "continues as" and "split into" are extra kinds. Events spread over several days are read by looking `window` days after the first.
+- Decision 1 became: all of P1 to P8 in 5.2.
