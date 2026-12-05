@@ -466,6 +466,15 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				onChooseItem(i: BlockTemplate) { editor.replaceSelection(i.text); }
 			})(plugin.app).open();
 		} });
+		plugin.addCommand({ id: "go-to-date", name: "Go to date…", icon: "calendar-clock", callback: () => {
+			const cal = plugin.calendars.get(undefined);
+			new TextPrompt(plugin, "Story clock: which date? (empty clears it)", "", (v) => {
+				if (!v.trim()) return void plugin.clock.set(undefined);
+				const d = plugin.parseDate(v, cal.id);
+				if (!d) return void new Notice("That date was not understood.");
+				plugin.clock.set(d.start);
+			}).open();
+		} });
 		plugin.addCommand({ id: "read-as", name: "Read notes as…", icon: "eye", callback: () => {
 			new TextPrompt(plugin, "Read as which group? (empty shows everything)", plugin.settings.readAs ?? "", (v) => {
 				plugin.settings.readAs = v.trim() || undefined;
