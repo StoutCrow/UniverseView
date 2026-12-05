@@ -1,3 +1,4 @@
+import { realmsWord } from "../../houses";
 import { journeyOf } from "../../../index/journey";
 import * as L from "leaflet";
 import { Notice } from "obsidian";
@@ -390,7 +391,7 @@ export async function importColours(mr: MapRenderer) {
 	const areas = findColourAreas(raster.img, raster.scale);
 	wait.hide();
 	if (!areas.length) {
-		new Notice("No flat colours big enough to be realms were found in this picture.");
+		new Notice(`No flat colours big enough to be ${realmsWord()} were found in this picture.`);
 		return;
 	}
 	new ColourImportModal(mr.plugin, areas, async (rows, replace) => {

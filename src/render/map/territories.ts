@@ -13,7 +13,7 @@ import { shownAs, visibleTiers } from "../tiers";
 import { chainOf, tierLabel } from "../../index/realms";
 import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/territorystyle";
 import { boxOf, gridIn, inRing, labelSpot, ringKey, shapeHash, textKey, unionOutline, type P2 } from "../../index/geometry";
-import { groupKind } from "../houses";
+import { groupKind, realmWord } from "../houses";
 import { nameAt } from "../../index/renames";
 import { areaDatesSheet, bordersFromSheet, newLandSheet } from "../../ui/territoryactions";
 import { toolSheet } from "../../ui/toolsheet";
@@ -674,7 +674,7 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	}
 	// Zooming in or out through the realm's tiers (the Split tool, which cuts a land off along a line, is in the toolbar).
 	if (mr.canSplit(e.key)) act("zoom-in", "Zoom in", () => mr.drillTo(e.key));
-	if (node?.under && mr.tierBounds.has(node.under)) act("zoom-out", `Zoom out to ${mr.plugin.index.get(node.under)?.name ?? "the realm"}`, () => {
+	if (node?.under && mr.tierBounds.has(node.under)) act("zoom-out", `Zoom out to ${mr.plugin.index.get(node.under)?.name ?? `the ${realmWord()}`}`, () => {
 		mr.showWhole(node.under!);
 		mr.selectRealm(node.under);
 	});

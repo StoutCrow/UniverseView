@@ -1019,7 +1019,7 @@ export class CreateEntityModal extends Modal {
 				this.listField("parents", "Parents", ["person"], keep("parents", p.parents));
 				this.listField("birthPlace", "Born at", ["place"], keep("birthPlace"), true);
 				this.listField("cultures", "Societies", ["culture"], keep("cultures", p.cultures));
-				choiceRow(new Setting(more).setName("Gender").setDesc("Optional; used for card colors.").controlEl, [["", "Not set"], ["female", "Female"], ["male", "Male"], ["other", "Other"]], this.extra.gender ?? "", (v) => (this.extra.gender = v), "Gender");
+				choiceRow(new Setting(more).setName("Gender").setDesc("Optional; used for card colours.").controlEl, [["", "Not set"], ["female", "Female"], ["male", "Male"], ["other", "Other"]], this.extra.gender ?? "", (v) => (this.extra.gender = v), "Gender");
 				this.listField("partners", "Partners", ["person"], keep("partners"));
 				this.listField("residences", "Lives at", ["place"], keep("residences"));
 				this.relationFields("person", keep);

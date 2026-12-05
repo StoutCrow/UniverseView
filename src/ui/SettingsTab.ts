@@ -65,7 +65,7 @@ const PAGES: { id: string; label: string; heads: string[] }[] = [
 ];
 
 /** The rows the Common page repeats (by name; they are built again from the same code, so they write the same settings). */
-const COMMON_ROWS = ["Setting", "Colors", "Motion", "Density", "Animations", "Writing sounds", "Volume", "Default calendar", "Default view", "Open notes in a new tab", "Show hover cards", "Opens on", "Language"];
+const COMMON_ROWS = ["Setting", "Colours", "Motion", "Density", "Animations", "Writing sounds", "Volume", "Default calendar", "Default view", "Open notes in a new tab", "Show hover cards", "Opens on", "Language"];
 
 /** A row's name or description, without its help mark. */
 function rowText(e: Element | null | undefined): string {
@@ -1258,7 +1258,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			const input = el("input", { attr: { type: "color", "aria-label": label } }, wrap);
 			input.value = s.colors[key] || resolveColor(key);
 			el("span", { text: label }, wrap);
-			const clear = el("span", { cls: "universeview-color-clear", title: "Use the theme's color" }, wrap);
+			const clear = el("span", { cls: "universeview-color-clear", title: "Use the theme's colour" }, wrap);
 			icon(clear, "x");
 			input.addEventListener("input", () => void (async () => {
 				s.colors[key] = input.value;

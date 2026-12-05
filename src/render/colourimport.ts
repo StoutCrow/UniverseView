@@ -1,3 +1,4 @@
+import { realmWord } from "./houses";
 import { Modal, Notice } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
@@ -53,7 +54,7 @@ export class ColourImportModal extends Modal {
 			const row = el("div", { cls: "uv-cimport-row" }, list);
 			el("span", { cls: "uv-cimport-swatch" }, row).style.background = hex(a.rgb);
 			el("span", { cls: "uv-cimport-share", text: `${(a.share * 100).toFixed(1)}% · ${a.rings.length} part${a.rings.length === 1 ? "" : "s"}` }, row);
-			const input = el("input", { attr: { type: "text", placeholder: "Skip (or type a realm or place)" } }, row);
+			const input = el("input", { attr: { type: "text", placeholder: `Skip (or type a ${realmWord()} or place)` } }, row);
 			input.value = this.picks[i]?.name ?? "";
 			const dot = el("span", { cls: "uv-cimport-dot" }, row);
 			const show = () => dot.style.setProperty("background", this.picks[i] ? entityColor(this.plugin, this.picks[i]) : "transparent");

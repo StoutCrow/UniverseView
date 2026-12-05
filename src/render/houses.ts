@@ -364,6 +364,9 @@ export function groupKind(plugin: UniverseViewPlugin, c: Entity): GroupKind {
 	return "group";
 }
 
+/** The setting's word for a ruled country, lower case, one and many (realm / country / polity). */
+export const realmWord = () => GROUP_KINDS.realm.label.toLowerCase();
+export const realmsWord = () => GROUP_KINDS.realm.plural.toLowerCase();
 export const GROUP_KINDS: Record<GroupKind, { label: string; plural: string; icon: string }> = {
 	realm: { label: "Realm", plural: "Realms", icon: "crown" },
 	house: { label: "House", plural: "Houses", icon: "castle" },

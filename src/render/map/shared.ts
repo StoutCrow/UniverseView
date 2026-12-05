@@ -7,7 +7,7 @@ import { PinColorBy } from "../../settings";
 import { Pt } from "../fill";
 import { getPyramid, levelFor, type Pyramid } from "../bigimage";
 import { tierName } from "../../index/realms";
-import { GROUP_KINDS } from "../houses";
+import { GROUP_KINDS, realmWord } from "../houses";
 import { type StatKey } from "../../index/realmstats";
 
 export const WORLD_MAP = "world";
@@ -17,10 +17,10 @@ export type PaintMode = "realm" | "title" | "house" | "culture" | "faith" | "ter
 /** The ways to colour lands, in the world setting's words (tier names, what a family is called). */
 export const paintModes = (): [PaintMode, string, string, string][] => [
 	["realm", "Realms", "crown", `Each land in the colour of the realm it shows as (its ${tierName(2).toLowerCase()} from afar, its ${tierName(4).toLowerCase()} close up)`],
-	["title", "Titles", "layers", "Every title in its own colour, whatever realm it's in"],
-	["house", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon, `Coloured by the ${GROUP_KINDS.house.label.toLowerCase()} that holds each realm`],
-	["culture", "Cultures", "languages", "Coloured by each realm's culture or people"],
-	["faith", "Faiths", "sparkles", "Coloured by each realm's faith"],
+	["title", "Titles", "layers", `Every title in its own colour, whatever ${realmWord()} it's in`],
+	["house", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon, `Coloured by the ${GROUP_KINDS.house.label.toLowerCase()} that holds each ${realmWord()}`],
+	["culture", "Cultures", "languages", `Coloured by each ${realmWord()}'s culture or people`],
+	["faith", "Faiths", "sparkles", `Coloured by each ${realmWord()}'s faith`],
 	["terrain", "Terrain", "mountain", "No colour: the map itself, with borders"],
 ];
 
