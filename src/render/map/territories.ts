@@ -644,7 +644,8 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	}
 	const e = key ? mr.plugin.index.get(key) : undefined;
 	mr.modes?.selected(e?.key);
-	if (!e || mr.embedded) return;
+	// In the other modes the mode's own panel is the one place for tools.
+	if (!e || mr.embedded || (mr.modes && mr.modes.mode !== "select")) return;
 	// The inspector follows the pick, when it's open.
 	const insp = mr.plugin.app.workspace.getLeavesOfType("chronicle-inspector")[0];
 	(insp?.view as unknown as { show?: (k: string) => void } | undefined)?.show?.(e.key);

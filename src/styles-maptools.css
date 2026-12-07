@@ -257,26 +257,6 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 .is-strip .is-pics > button.uv-tp-tile { flex: none; width: 72px; min-height: 52px; }
 .is-strip .uv-tp-label:not(#uv-strong) { margin: 4px 2px; }
 
-/* The map's Create panel (MapView.toggleCreatePanel): every making tool as a tile, under the Create button. */
-.universeview-view.uv-has-create { position: relative; }
-.uv-create.uv-tp {
-	position: absolute;
-	top: var(--top);
-	right: var(--right);
-	z-index: 1100;
-	width: min(600px, calc(100% - 16px));
-	max-height: 72vh;
-	overflow: auto;
-}
-@media (max-width: 600px) { .uv-tp-grid.is-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
-/* ---- Flags on the map (Options › Flags on the map): each realm shown whole flies its flag (or arms) above its name ---- */
-.uv-map-flag-wrap { background: none; border: none; }
-.uv-map-flag { position: absolute; transform: translate(-50%, -160%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); pointer-events: none; }
-.uv-map-flag svg { display: block; }
-.is-zoomed-out .uv-map-flag { transform: translate(-50%, -160%) scale(0.8); }
-/* The picked kind, in any tone: a ring in the accent colour (the theme's own buttons keep their look otherwise). */
-
 /* ---- The mode rail, its panel, the context bar and the date strip (map painter) ---- */
 .uv-rail {
 	position: absolute;
@@ -368,3 +348,8 @@ button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; paddin
 .uv-reign-grip[data-date]::after { content: attr(data-date); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 1px 6px; white-space: nowrap; background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-sm); }
 .uv-reign-now { position: absolute; top: 0; bottom: 0; left: var(--at); width: 1px; background: var(--text-normal); pointer-events: none; }
 @media (pointer: coarse) { .uv-reign-grip { width: 18px; } button.uv-reign-x { display: flex; } }
+.uv-mode-more > summary { cursor: pointer; padding: 6px 2px; font-size: var(--font-ui-small); color: var(--uv-hud-muted, var(--text-muted)); }
+/* One line a tool, as in an editor's tool list; what it does is in its tooltip. */
+.uv-modepanel .uv-tp-grid.is-rows .uv-tp-hint { display: none; }
+.uv-modepanel .uv-tp-grid.is-rows { gap: 2px; }
+.uv-modepanel .uv-tp-grid.is-rows > button.uv-tp-tile:not(#uv-strong) { min-height: 30px; height: auto; padding-block: 4px; }

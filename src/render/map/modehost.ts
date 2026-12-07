@@ -183,6 +183,8 @@ export class ModeHost {
 	/** A land was clicked on the map in Select: the other modes act on it. */
 	picked(key: string, n: number) {
 		this.land = { key, n };
+		// Shape lists the picked land's tools: list them for this one.
+		if (this.mode === "shape") this.show("shape");
 	}
 
 	/** The card of a land or group came up, or went. */
