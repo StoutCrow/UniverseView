@@ -4,7 +4,7 @@ import { endedTieLabel, tieEnded, type TieRole } from "../index/ties";
 import { makeFolderNote, placementFor, type Placement } from "./foldernotes";
 import { choiceTags, standardFields, type TagChoice } from "./tagstandard";
 import type UniverseViewPlugin from "../main";
-import { EntityType } from "../types";
+import { EntityType, WHERE } from "../types";
 import type { Entity } from "../types";
 import { formatDate, parseDate } from "../dates/parser";
 import { readAliases } from "../index/aliases";
@@ -1011,12 +1011,12 @@ export class CreateEntityModal extends Modal {
 		switch (this.type) {
 			case "event":
 				this.dateField("date", "Date", "When it happened. Any precision works.");
-				this.listField("places", "Places", ["place"], keep("places", p.places));
+				this.listField("places", "Places", WHERE, keep("places", p.places));
 				this.listField("war", "Part of", ["event"], keep("war"), true);
 				this.listField("participants", "People", ["person"], keep("participants", p.participants));
 				this.dateField("end", "End date", "Optional: makes this a span.");
-				this.listField("startPlace", "Starts at", ["place"], keep("startPlace"));
-				this.listField("endPlace", "Ends at", ["place"], keep("endPlace"));
+				this.listField("startPlace", "Starts at", WHERE, keep("startPlace"));
+				this.listField("endPlace", "Ends at", WHERE, keep("endPlace"));
 				this.listField("leads", "Led by", ["person"], keep("leads"));
 				this.listField("cultures", "Societies", ["culture"], keep("cultures", p.cultures));
 				{
@@ -1029,11 +1029,11 @@ export class CreateEntityModal extends Modal {
 				this.dateField("born", "Born", "Birth date, if known.");
 				this.dateField("died", "Died", "Leave empty if living or unknown.");
 				this.listField("parents", "Parents", ["person"], keep("parents", p.parents));
-				this.listField("birthPlace", "Born at", ["place"], keep("birthPlace"), true);
+				this.listField("birthPlace", "Born at", WHERE, keep("birthPlace"), true);
 				this.listField("cultures", "Societies", ["culture"], keep("cultures", p.cultures));
 				choiceRow(new Setting(more).setName("Gender").setDesc("Optional; used for card colours.").controlEl, [["", "Not set"], ["female", "Female"], ["male", "Male"], ["other", "Other"]], this.extra.gender ?? "", (v) => (this.extra.gender = v), "Gender");
 				this.listField("partners", "Partners", ["person"], keep("partners"));
-				this.listField("residences", "Lives at", ["place"], keep("residences"));
+				this.listField("residences", "Lives at", WHERE, keep("residences"));
 				this.relationFields("person", keep);
 				break;
 			case "culture":
@@ -1117,11 +1117,11 @@ export class CreateEntityModal extends Modal {
 				this.dateField("made", "Made", "When it was made.");
 				this.dateField("destroyed", "Lost or destroyed", "Leave empty if it still exists.");
 				this.listField("cultures", "Held by", ["person", "culture"], keep("cultures", p.cultures));
-				this.listField("places", "Kept at", ["place"], keep("places", p.places));
+				this.listField("places", "Kept at", WHERE, keep("places", p.places));
 				break;
 			case "creature":
 				this.textField("kind", "Kind", "A dragon, a wolf, a spirit…");
-				this.listField("places", "Found in", ["place"], keep("places", p.places));
+				this.listField("places", "Found in", WHERE, keep("places", p.places));
 				this.listField("cultures", "Kept or feared by", ["culture"], keep("cultures", p.cultures));
 				break;
 			case "map":
@@ -1159,7 +1159,7 @@ export class CreateEntityModal extends Modal {
 			text("occupation", "Occupation", "What they do or did.");
 			text("number", "Number", "A regnal number or generation.", "II, 3rd");
 			text("nicknames", "Nicknames", "Names others use, separated by commas. A link written with one finds this note.", "The Bold, Red");
-			this.listField("deathPlace", "Died at", ["place"], keep("deathPlace"), true);
+			this.listField("deathPlace", "Died at", WHERE, keep("deathPlace"), true);
 			this.listField("children", "Children", ["person"], keep("children"));
 		}
 		if (type === "event") {

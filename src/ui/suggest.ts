@@ -1,12 +1,16 @@
 import { AbstractInputSuggest, App, FuzzySuggestModal, TFile, prepareFuzzySearch } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import type { Entity, EntityType } from "../types";
+import { WHERE, type Entity, type EntityType } from "../types";
+import { GROUP_KINDS, groupKind } from "../render/houses";
 import { formatSpan } from "../dates/parser";
 import { placeChain, placeLine } from "../index/placepath";
 import { TYPE_ICONS, icon } from "../render/common";
 
+const isRealm = (plugin: UniverseViewPlugin, e: Entity) => e.type === "culture" && groupKind(plugin, e) === "realm";
+const fits = (plugin: UniverseViewPlugin, types: EntityType[] | undefined, e: Entity) => !types || (types.includes(e.type) && (types !== WHERE || e.type === "place" || isRealm(plugin, e)));
+
 function rank(plugin: UniverseViewPlugin, query: string, types?: EntityType[]): Entity[] {
-	const list = plugin.index.all().filter((e) => !types || types.includes(e.type));
+	const list = plugin.index.all().filter((e) => fits(plugin, types, e));
 	const q = query.trim();
 	if (!q) return list.sort((a, b) => a.name.localeCompare(b.name)).slice(0, 50);
 	const fuzzy = prepareFuzzySearch(q);
@@ -35,7 +39,7 @@ export function renderEntityRow(plugin: UniverseViewPlugin, e: Entity, row: HTML
 	// Two places can share a name; the places above one tell them apart (Springfield, Illinois, United States).
 	const where = e.type === "place" ? placeLine(placeChain((k) => plugin.index.get(k), e.key).slice(1, 4)) : "";
 	const also = e.aka.length ? `also ${e.aka.slice(0, 2).join(", ")}` : "";
-	const note = [also, where, span, where ? "" : folder].filter(Boolean).join(" · ");
+	const note = [isRealm(plugin, e) ? GROUP_KINDS.realm.label : "", also, where, span, where ? "" : folder].filter(Boolean).join(" · ");
 	if (note) main.createDiv({ cls: "universeview-suggest-note", text: note });
 }
 
@@ -119,7 +123,7 @@ export class EntityPickerModal extends FuzzySuggestModal<Entity> {
 	}
 
 	getItems(): Entity[] {
-		return this.plugin.index.all().filter((e) => !this.types || this.types.includes(e.type));
+		return this.plugin.index.all().filter((e) => fits(this.plugin, this.types, e));
 	}
 
 	getItemText(e: Entity): string {

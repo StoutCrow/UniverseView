@@ -1,6 +1,6 @@
 import { relKind } from "../index/relkinds";
 import { societySpec } from "../index/societies";
-import type { EntityType } from "../types";
+import { WHERE, type EntityType } from "../types";
 import type { CreatePrefill } from "../ui/CreateEntityModal";
 
 /**
@@ -214,9 +214,9 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 		summary,
 		{ key: "date", label: "Date", input: "date", section: "when" },
 		{ key: "end", label: "End", input: "date", section: "when" },
-		{ key: "places", label: "Where", input: "links", types: ["place"], section: "when" },
-		{ key: "startPlace", label: "Starts at", input: "link", types: ["place"], section: "when" },
-		{ key: "endPlace", label: "Ends at", input: "link", types: ["place"], section: "when" },
+		{ key: "places", label: "Where", input: "links", types: WHERE, section: "when" },
+		{ key: "startPlace", label: "Starts at", input: "link", types: WHERE, section: "when" },
+		{ key: "endPlace", label: "Ends at", input: "link", types: WHERE, section: "when" },
 		{ key: "leaders", label: "Led by", input: "links", types: ["person"], section: "ties" },
 		{ key: "participants", label: "Who", input: "links", types: ["person"], section: "ties" },
 		{ key: "cultures", label: "Societies", input: "links", types: ["culture"], section: "ties" },
@@ -235,9 +235,9 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 		summary,
 		{ key: "date", label: "Born", input: "date", section: "when" },
 		{ key: "end", label: "Died", input: "date", section: "when" },
-		{ key: "birthPlace", label: "Born at", input: "link", types: ["place"], section: "when" },
-		{ key: "deathPlace", label: "Died at", input: "link", types: ["place"], section: "when" },
-		{ key: "residences", label: "Lives at", input: "links", types: ["place"], section: "when" },
+		{ key: "birthPlace", label: "Born at", input: "link", types: WHERE, section: "when" },
+		{ key: "deathPlace", label: "Died at", input: "link", types: WHERE, section: "when" },
+		{ key: "residences", label: "Lives at", input: "links", types: WHERE, section: "when" },
 		{ key: "parents", label: "Parents", input: "links", types: ["person"], section: "ties" },
 		{ key: "partners", label: "Partners", input: "links", types: ["person"], section: "ties" },
 		{ key: "children", label: "Children", input: "links", types: ["person"], section: "ties" },
@@ -280,7 +280,7 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 		summary,
 		{ key: "date", label: "Made", input: "date", section: "when" },
 		{ key: "end", label: "Lost or destroyed", input: "date", section: "when" },
-		{ key: "places", label: "Kept at", input: "links", types: ["place"], section: "when" },
+		{ key: "places", label: "Kept at", input: "links", types: WHERE, section: "when" },
 		{ key: "cultures", label: "Held by", input: "links", types: ["person", "culture"], section: "ties" },
 		picture(),
 		colour,
@@ -289,7 +289,7 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 		{ key: "kind", label: "Kind", input: "text", section: "identity" },
 		aliases,
 		summary,
-		{ key: "places", label: "Found in", input: "links", types: ["place"], section: "when" },
+		{ key: "places", label: "Found in", input: "links", types: WHERE, section: "when" },
 		{ key: "cultures", label: "Kept or feared by", input: "links", types: ["culture"], section: "ties" },
 		picture(),
 		colour,

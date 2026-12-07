@@ -1,4 +1,5 @@
 import { Notice, type ViewStateResult } from "obsidian";
+import { WHERE } from "../types";
 import { TextPrompt } from "../ui/TextPrompt";
 import { DEFAULT_TIMELINE_OPTIONS, TimelineGroup, TimelineOptions, TimelineRenderer } from "../render/timeline";
 import { el, icon, iconButton, uvMenu } from "../render/common";
@@ -96,7 +97,7 @@ export class TimelineView extends UniverseViewBase {
 						type: "choice", label: "Importance", options: [["0", "All events"], ["3", "3 and up"], ["4", "4 and up"], ["5", "Key events only"]], get: () => String(o.filter.minImportance ?? 0), set: (v) => { o.filter.minImportance = +v || undefined; this.update(); },
 					});
 					list.push({
-						type: "action", label: o.filter.places?.length ? "Only in another place…" : "Only in a place…", icon: "map-pin", run: () => new EntityPickerModal(this.plugin, ["place"], (place) => {
+						type: "action", label: o.filter.places?.length ? "Only in another place…" : "Only in a place…", icon: "map-pin", run: () => new EntityPickerModal(this.plugin, WHERE, (place) => {
 							o.filter.places = [place.name];
 							this.fillToolbar();
 							this.update();

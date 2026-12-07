@@ -1,7 +1,7 @@
 import { societySpec } from "../index/societies";
 import { MarkdownPostProcessorContext, Modal, Notice, Setting, TFile, debounce } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import type { ChronDate, Entity, EntityType } from "../types";
+import { WHERE, type ChronDate, type Entity, type EntityType } from "../types";
 import { buildFieldAliases, type FieldName } from "../settings";
 import { formatDate, formatSpan } from "../dates/parser";
 import { findKinship, type KinFinding } from "../detect/classify";
@@ -246,10 +246,10 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			field("parents", "Parents", ["person"], false, "parent");
 			field("partners", "Partners", ["person"], false, "partner");
 			groupRows(["realm", "house", "culture", "faith", "organisation"]);
-			field("places", "Places", ["place"]);
+			field("places", "Places", WHERE);
 		} else if (e.type === "event") {
 			field("participants", "People", ["person"]);
-			field("places", "Places", ["place"]);
+			field("places", "Places", WHERE);
 			field("cultures", "Groups", ["culture"]);
 			chips("Caused by", has(["caused-by", "caused_by"]) ?? "caused-by", ["event"]);
 			chips("Led to", has(["led-to", "led_to"]) ?? "led-to", ["event"]);

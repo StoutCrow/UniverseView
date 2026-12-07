@@ -2,6 +2,8 @@ import type { TFile } from "obsidian";
 
 export const ENTITY_TYPES = ["event", "person", "culture", "place", "map", "object", "creature"] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
+/** "Where" fields: places, and of the groups only realms (a country is somewhere; a guild is not). The pickers know this list by identity. */
+export const WHERE: EntityType[] = ["place", "culture"];
 
 export type Precision = "day" | "month" | "year" | "range";
 

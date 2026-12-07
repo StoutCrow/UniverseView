@@ -4,7 +4,7 @@
  * and `ui/wizardflows.ts` hands the result to the plugin's one note writer (`createEntityNote`).
  */
 import type { FieldName } from "../settings";
-import type { EntityType } from "../types";
+import { WHERE, type EntityType } from "../types";
 import { ROW_FORMATS } from "./periods";
 
 export type WizardId = "person" | "event" | "place" | "group";
@@ -95,7 +95,7 @@ export function stepsFor(id: WizardId, env: WizardEnv, a: Answers = {}): Step[] 
 				date("born", "Born", "When were they born?"),
 				links("parents", "Parents", "Who are their parents? Pick a note or type a new name.", ["person"]),
 				links("partners", "Partner", "Who is their partner? Pick a note or type a new name.", ["person"]),
-				links("home", "Home", "Where do they live?", ["place"], true),
+				links("home", "Home", "Where do they live?", WHERE, true),
 				links("group", "Group", "Which group do they belong to?", ["culture"], true),
 			];
 		case "event": {
@@ -104,7 +104,7 @@ export function stepsFor(id: WizardId, env: WizardEnv, a: Answers = {}): Step[] 
 				text("name", "Name", "What is it called?"),
 				date("date", "Date", "When did it happen? The story clock's date is filled in."),
 				links("people", "Who", "Who took part?", ["person", "culture"]),
-				links("place", "Where", "Where did it happen?", ["place"]),
+				links("place", "Where", "Where did it happen?", WHERE),
 			];
 			if (realms) {
 				steps.push(links("capital", "Capital", `Did a capital move? Pick the new one. It is saved as moves-capital. Without it, an event with "capital", "seat" or "relocate" in its name or kind still counts, and so does the ${env.capitalWord ?? "capital"} word of your setting.`, ["place"], true));

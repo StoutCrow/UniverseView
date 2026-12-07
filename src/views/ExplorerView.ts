@@ -4,7 +4,7 @@ import { journeyOf } from "../index/journey";
 import { partnersInOrder, partnerWord } from "../index/ties";
 import { whyNote } from "../index/deduce";
 import { Keymap, Notice, Setting, TFile, ViewStateResult, debounce } from "obsidian";
-import { ENTITY_TYPES, PIN_SIZES, type ChronDate, type Entity, type EntityType } from "../types";
+import { ENTITY_TYPES, PIN_SIZES, WHERE, type ChronDate, type Entity, type EntityType } from "../types";
 import { buildFieldAliases, findMapping, setMapping, type FieldName } from "../settings";
 import { settingWords } from "../index/worldsetting";
 import { formatDate, formatSpan } from "../dates/parser";
@@ -834,7 +834,7 @@ export class ExplorerView extends UniverseViewBase {
 			}
 			case "event":
 				add("Participants", "users", e.participants.map((p) => ref(p.key, p.name, undefined, { self: ["participants"] })), { field: "participants", on: "self", types: ["person"] });
-				add("Places", "map-pin", e.places.map((p) => ref(p.key, p.name, undefined, { self: ["places"] })), { field: "places", on: "self", types: ["place"] });
+				add("Places", "map-pin", e.places.map((p) => ref(p.key, p.name, undefined, { self: ["places"] })), { field: "places", on: "self", types: WHERE });
 				add("Sides & groups", "flag", e.cultures.map((c) => ref(c.ref.key, c.ref.name, c.role ?? c.kind, { self: ["cultures"] })),
 					{ field: "cultures", on: "self", types: ["culture"], ask: "role", objKey: "culture" });
 				break;
@@ -842,13 +842,13 @@ export class ExplorerView extends UniverseViewBase {
 				add("Held by", "hand", e.cultures.map((c) => ref(c.ref.key, c.ref.name, span(c.from, c.to), { self: ["cultures"] })),
 					{ field: "cultures", on: "self", types: ["person", "culture"], dates: true, objKey: "culture" });
 				add("Kept at", "map-pin", e.places.map((p) => ref(p.key, p.name, undefined, { self: ["places"] })),
-					{ field: "places", on: "self", types: ["place"], dates: true, objKey: "place" });
+					{ field: "places", on: "self", types: WHERE, dates: true, objKey: "place" });
 				// Where it has been: where it was kept, and where each holder was while holding it.
 				add("Journey", "route", journeyOf(idx, e).map((s) => ref(s.place.key, s.place.name, join(s.why, span(s.from, s.to)))));
 				break;
 			case "creature":
 				add("Found in", "map-pin", e.places.map((p) => ref(p.key, p.name, undefined, { self: ["places"] })),
-					{ field: "places", on: "self", types: ["place"] });
+					{ field: "places", on: "self", types: WHERE });
 				add("Belongs to", "flag", e.cultures.map((c) => ref(c.ref.key, c.ref.name, span(c.from, c.to), { self: ["cultures"] })),
 					{ field: "cultures", on: "self", types: ["culture"], dates: true, objKey: "culture" });
 				break;
