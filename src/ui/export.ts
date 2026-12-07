@@ -327,12 +327,39 @@ export function exportMenu(plugin: UniverseViewPlugin, target: HTMLElement, name
 	menu.showAtMouseEvent(evt);
 }
 
+/** The pictures played one after another and recorded (it takes as long as the video runs), or null where the device can't. */
+async function framesToVideo(imgs: HTMLImageElement[], each = 1200): Promise<{ blob: Blob; ext: string } | null> {
+	const type = typeof MediaRecorder === "undefined" ? undefined : ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+	if (!type || !imgs.length) return null;
+	const c = createEl("canvas");
+	const scale = Math.min(1, 1920 / imgs[0].width);
+	// Video sizes must be even.
+	c.width = Math.floor((imgs[0].width * scale) / 2) * 2;
+	c.height = Math.floor((imgs[0].height * scale) / 2) * 2;
+	const ctx = c.getContext("2d")!;
+	const recorder = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8_000_000 });
+	const chunks: Blob[] = [];
+	recorder.ondataavailable = (e) => chunks.push(e.data);
+	const stopped = new Promise<void>((resolve) => (recorder.onstop = () => resolve()));
+	recorder.start();
+	for (const img of imgs) {
+		// Drawn again and again: a canvas that doesn't change records no frames.
+		for (const until = Date.now() + each; Date.now() < until; ) {
+			ctx.drawImage(img, 0, 0, c.width, c.height);
+			await new Promise((r) => window.setTimeout(r, 100));
+		}
+	}
+	recorder.stop();
+	await stopped;
+	return { blob: new Blob(chunks, { type }), ext: type.startsWith("video/mp4") ? "mp4" : "webm" };
+}
+
 /**
- * A time-lapse as a series of pictures: the view is moved to each date in turn and captured, each
+ * A time-lapse as a video and a series of pictures: the view is moved to each date in turn and captured, each
  * frame captioned with its date, plus a contact sheet of every frame on one page. All go into one
  * folder under the exports folder. Returns the contact sheet.
  */
-export async function exportTimelapse(plugin: UniverseViewPlugin, target: HTMLElement, name: string, frames: { label: string; go: () => Promise<void> }[], restore: () => Promise<void>): Promise<TFile | undefined> {
+export async function exportTimelapse(plugin: UniverseViewPlugin, target: HTMLElement, name: string, frames: { label: string; note?: string; go: () => Promise<void> }[], restore: () => Promise<void>): Promise<TFile | undefined> {
 	const { vault } = plugin.app;
 	const stamp = new Date().toISOString().slice(0, 16).replace("T", " ").replace(":", ".");
 	const safe = name.replace(/^Map:\s*/, "").replace(/[\\/:*?"<>|#^[\]]/g, "-");
@@ -345,7 +372,7 @@ export async function exportTimelapse(plugin: UniverseViewPlugin, target: HTMLEl
 		for (let i = 0; i < frames.length; i++) {
 			notice.setMessage(`Time-lapse: frame ${i + 1} of ${frames.length} (${frames[i].label})…`);
 			await frames[i].go();
-			const shot = withCaption(await viewToSvg(plugin.app, target), `${name.replace(/^Map:\s*/, "")} · ${frames[i].label}`);
+			const shot = withCaption(await viewToSvg(plugin.app, target), [name.replace(/^Map:\s*/, ""), frames[i].label, frames[i].note].filter(Boolean).join(" · "));
 			const png = await svgToPng(shot.svg, shot.width, shot.height);
 			const num = String(i + 1).padStart(2, "0");
 			await vault.createBinary(normalizePath(`${folder}/${num} ${frames[i].label.replace(/[\\/:*?"<>|#^[\]]/g, "-")}.png`), await png.arrayBuffer());
@@ -368,9 +395,13 @@ export async function exportTimelapse(plugin: UniverseViewPlugin, target: HTMLEl
 		ctx.fillStyle = getComputedStyle(mainBody()).getPropertyValue("--background-secondary").trim() || "#f2f2f2";
 		ctx.fillRect(0, 0, c.width, c.height);
 		thumbs.forEach((t, i) => ctx.drawImage(t.img, gap + (i % cols) * (tw + gap), gap + Math.floor(i / cols) * (th + gap), tw, th));
-		thumbs.forEach((t) => URL.revokeObjectURL(t.img.src));
 		const sheet = await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("The contact sheet couldn't be made."))), "image/png"));
-		const file = await vault.createBinary(normalizePath(`${folder}/All frames.png`), await sheet.arrayBuffer());
+		let file = await vault.createBinary(normalizePath(`${folder}/All frames.png`), await sheet.arrayBuffer());
+		notice.setMessage("Time-lapse: the video…");
+		const video = await framesToVideo(thumbs.map((t) => t.img));
+		if (video) file = await vault.createBinary(normalizePath(`${folder}/Time-lapse.${video.ext}`), await video.blob.arrayBuffer());
+		else new Notice("This device can't record video, so you have the pictures only.");
+		thumbs.forEach((t) => URL.revokeObjectURL(t.img.src));
 		done(plugin, file);
 		return file;
 	} catch (err) {

@@ -7,6 +7,7 @@ import { renderFacts } from "../render/arc";
 import { clickNotice, entityColor } from "../render/common";
 import { relOne } from "../index/relkinds";
 import { pageName } from "../index/pagename";
+import { familyTrees, type TreeNode } from "../index/sitetree";
 import { fileOfResource } from "./export";
 
 /**
@@ -41,6 +42,7 @@ aside .universeview-facts{position:sticky;top:70px;border:1px solid var(--rule);
 .universeview-facts-label{color:var(--muted)}.universeview-facts-summary{margin-top:8px;font-style:italic}
 .body img{max-width:100%;border-radius:6px}.ties{font:15px/1.5 system-ui,sans-serif}.ties h3{font:600 1em system-ui,sans-serif;color:var(--muted);margin:1.2em 0 .3em;text-transform:uppercase;letter-spacing:.05em;font-size:.8em}
 .ties ul{margin:0;padding-left:1.1em}
+.tree,.tree ul{list-style:none;margin:0;padding-left:1.4em}.tree{padding-left:0;margin-bottom:28px}.tree ul{border-left:1px solid var(--rule)}.tree li{padding:2px 0}
 table{border-collapse:collapse;width:100%;font:15px/1.5 system-ui,sans-serif}td,th{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}td.when{white-space:nowrap;color:var(--muted)}
 figure.map{margin:1.5em 0}.map-box{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--rule)}.map-box img{display:block;width:100%}
 .map-box svg{position:absolute;inset:0;width:100%;height:100%}.map-box polygon:hover{fill-opacity:.35}
@@ -73,7 +75,7 @@ export async function buildWebsite(plugin: UniverseViewPlugin, world: string | u
 	const idx = plugin.index;
 	const inScope = (e: Entity) => !world || e.path.startsWith(world + "/");
 	const entries = idx.all().filter(inScope).filter((e) => e.type !== "map").sort((a, b) => a.name.localeCompare(b.name));
-	const taken = new Set(["index.html", "timeline.html", "maps.html", "style.css"]);
+	const taken = new Set(["index.html", "timeline.html", "maps.html", "trees.html", "style.css"]);
 	const pages = new Map(entries.map((e) => [e.key, pageName(e, taken)]));
 	const out: SitePage[] = [];
 	const assets = new Map<string, string>();
@@ -100,7 +102,7 @@ export async function buildWebsite(plugin: UniverseViewPlugin, world: string | u
 	const searchIndex = JSON.stringify(entries.map((e) => ({ n: e.name, u: pages.get(e.key), c: entityColor(plugin, e), k: [e.category ?? e.type, when(e)].filter(Boolean).join(" · "), s: e.summary ?? "" })));
 	const shell = (name: string, body: string, home = false) =>
 		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(name)} · ${esc(title)}</title><link rel="stylesheet" href="style.css"></head><body>` +
-		`<header class="site"><div class="in"><a class="brand" href="index.html">${esc(title)}</a><a href="index.html">Home</a><a href="timeline.html">Timeline</a><a href="maps.html">Maps</a><input id="q" type="search" placeholder="Search…" aria-label="Search"></div></header>` +
+		`<header class="site"><div class="in"><a class="brand" href="index.html">${esc(title)}</a><a href="index.html">Home</a><a href="timeline.html">Timeline</a><a href="maps.html">Maps</a><a href="trees.html">Family trees</a><input id="q" type="search" placeholder="Search…" aria-label="Search"></div></header>` +
 		`<main>${home ? "" : `<ul id="hits" class="grid hidden"></ul>`}${body}</main><footer>Made with UniverseView · ${new Date().toLocaleDateString()}</footer>${SEARCH(searchIndex)}</body></html>`;
 
 	// Links inside rendered notes point at the pages; vault pictures are copied.
@@ -163,6 +165,12 @@ export async function buildWebsite(plugin: UniverseViewPlugin, world: string | u
 		maps += `<figure class="map"><div class="map-box"><img src="${img}" alt="${esc(m.name)}"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${svgAreas}</svg>${pins}</div><figcaption>${esc(m.name)}</figcaption></figure>`;
 	}
 	out.push({ path: "maps.html", text: shell("Maps", maps) });
+
+	// Family trees
+	const trees = familyTrees(entries.filter((e) => e.type === "person").map((e) => ({ key: e.key, parents: e.parents.map((p) => p.key), children: idx.children(e.key), partners: idx.partners(e.key).map((p) => p.ref.key) })));
+	const branch = (n: TreeNode): string =>
+		`<li>${link(n.key)}${n.partners.length ? ` <span class="lede">with ${n.partners.map((k) => link(k)).join(", ")}</span>` : ""}${n.repeat ? ` <span class="lede">(shown above)</span>` : ""}${n.children.length ? `<ul>${n.children.map(branch).join("")}</ul>` : ""}</li>`;
+	out.push({ path: "trees.html", text: shell("Family trees", `<h1>Family trees</h1>${trees.length ? trees.map((t) => `<ul class="tree">${branch(t)}</ul>`).join("") : "<p>No parents and children are recorded yet.</p>"}`) });
 
 	// A page per note
 	const comp = new Component();

@@ -188,7 +188,15 @@ export class TimelineRenderer {
 		grip.addEventListener("pointerdown", (evt) => { grip.setPointerCapture(evt.pointerId); evt.preventDefault(); });
 		grip.addEventListener("pointermove", (evt) => { if (grip.hasPointerCapture(evt.pointerId)) this.plugin.clock.set(dayAt(evt.clientX)); });
 		this.axisEl.addEventListener("dblclick", (evt) => this.plugin.clock.set(dayAt(evt.clientX)));
-		this.offClock = this.plugin.clock.on(() => this.placeClock());
+		this.offClock = this.plugin.clock.on(() => {
+			// Seen by someone: what they know changes with the date, and the view stays where it is.
+			if (this.options.pov) {
+				this.items = this.collectItems();
+				this.rowsByLane.clear();
+				this.schedule();
+			}
+			this.placeClock();
+		});
 		if (embedded) this.addEmbedControls();
 		this.bindEvents();
 		this.resizeObs = new ResizeObserver(() => {
@@ -425,9 +433,11 @@ export class TimelineRenderer {
 			if (it.kind === "scene") it.chapter = ownChapter({ key: it.key, name: it.label, props: it.entity.props }, lookup);
 			else if (it.kind === "event" && it.entity.props.chapter !== undefined) it.chapter = chapterOf(it.entity.props.chapter, lookup);
 		}
-		// Fog of war: only what the chosen person ever learns about, up to their death.
+		// Fog of war: only what the chosen person has learned by the story clock's date, and never after their death.
 		if (options.pov) {
-			const known = plugin.knownTo(options.pov, idx.get(options.pov)?.end?.end);
+			const dies = idx.get(options.pov)?.end?.end;
+			const now = plugin.clock.get();
+			const known = plugin.knownTo(options.pov, now !== undefined && (dies === undefined || now < dies) ? now : dies);
 			for (let i = out.length - 1; i >= 0; i--) if (!known.has(out[i].key)) out.splice(i, 1);
 		}
 		// Every category there is (hidden ones too), so each keeps the same colour however it's filtered.

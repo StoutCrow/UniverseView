@@ -1,3 +1,6 @@
+import { periodAt } from "../src/index/eratheme";
+import { familyTrees } from "../src/index/sitetree";
+import { frameNote } from "../src/index/timelapse";
 import { moveRing, smoothRing } from "../src/index/areatools";
 import { keyFor, keyProblem } from "../src/index/mapkeys";
 import { cutPieces } from "../src/index/cut";
@@ -3503,6 +3506,15 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 {
 	eq([keyFor(undefined, "paint"), keyFor({ paint: "q" }, "paint")], ["p", "q"], "map keys: a chosen key replaces the usual one");
 	eq([!!keyProblem(undefined, "paint", "v"), !!keyProblem(undefined, "paint", "b"), keyProblem(undefined, "paint", "q"), keyProblem({ select: "q" }, "paint", "v")], [true, true, undefined, undefined], "map keys: no key twice, none of Paint's; a freed key can be used");
+}
+// Era themes, website family trees, time-lapse captions.
+{
+	const eras = [{ day: 200, theme: "b" }, { day: 100, theme: "a" }, { theme: "x" }];
+	eq([undefined, 50, 100, 199, 900].map((d) => periodAt<{ day?: number; theme: string }>(d, eras)?.theme), [undefined, undefined, "a", "a", "b"], "era themes: the latest period begun; none before the first or with no date");
+	const p = (key: string, parents: string[], children: string[], partners: string[] = []) => ({ key, parents, children, partners });
+	const trees = familyTrees([p("anne", [], ["liz"], ["henry8"]), p("henry7", [], ["henry8"]), p("henry8", ["henry7"], ["liz"], ["anne"]), p("liz", ["henry8", "anne"], [])]);
+	eq(trees.map((t) => [t.key, t.children.map((c) => c.key)]), [["henry7", ["henry8"]]], "website trees: one line, and a partner who married in is not a second head");
+	eq([frameNote([{ name: "A", day: 5, importance: 1 }, { name: "B", day: 6, importance: 5 }, { name: "C", day: 7, importance: 3 }, { name: "D", day: 20, importance: 5 }], 0, 10), frameNote([], 0, 10)], ["B, C and 1 more", ""], "time-lapse: the two weightiest events since the frame before");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

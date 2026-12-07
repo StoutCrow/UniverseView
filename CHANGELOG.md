@@ -8,6 +8,13 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.2.0 — not released yet
 
+### Era themes and finished requests
+- **Era themes.** Give a period of your history its own theme (Settings → Look & cards → Theme & colours → Era themes). The look follows the story clock and your own theme is left as it is.
+- **Time-lapse video.** The map's time-lapse now saves a video beside the pictures, and names the events under each date.
+- **Family trees in the website export**, on a page of their own.
+- **Check data** also warns about a parent too old at a birth (over 55 for a woman, over 80 otherwise).
+- **Seen by** on the timeline follows the story clock: only what they had learned by then.
+
 ### Painting the map over time
 - **One rail of modes on the map** (Select V, Paint P, Shape R, Draw D, Pins N, Travel T), beside the Create panel and the territory editor.
 - **More map tools.** Take in a neighbouring area, move a whole area, smooth its corners, delete all of a land's areas, gather several lands with Ctrl+Shift-click and change them together, and hold O (or Before) to see the outlines as they stood. A second occupation of a land now keeps the record of the first, and an area deleted at a date ends the day before it.

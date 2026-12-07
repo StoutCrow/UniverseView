@@ -57,7 +57,8 @@ import { FilesPanelView, VIEW_FILES, explorerButton } from "./views/FilesPanelVi
 import { KinshipModal, SuccessionModal } from "./ui/people";
 import { LiveSuggestions, inlineHelpers } from "./ui/writing";
 import { HoverCards } from "./ui/HoverCard";
-import { applyAppearance, clearAppearance } from "./appearance";
+import { applyAppearance, clearAppearance, currentThemeId, setEraTheme } from "./appearance";
+import { periodAt } from "./index/eratheme";
 import { suggestWorldSetting } from "./ui/worldsettingui";
 import { CreateEntityModal, CreatePrefill } from "./ui/CreateEntityModal";
 import { UniverseViewSettingTab } from "./ui/SettingsTab";
@@ -99,6 +100,7 @@ export default class UniverseViewPlugin extends Plugin {
 		this.applyLanguage();
 		void this.loadHistory().catch((err) => console.error("UniverseView: couldn't read the undo history", err));
 		applyAppearance(this.settings);
+		this.register(this.clock.on(() => this.followEra()));
 		setHelpDelay(this.settings.helpDelay ?? 350);
 		applyIconSettings(this);
 		// Each view's Tools menu lists its type's tools, the same list as that type's Tools page (ui/tools.ts).
@@ -478,6 +480,19 @@ export default class UniverseViewPlugin extends Plugin {
 	}
 
 	lookSettings(): UniverseViewSettings { return this.lookOverlay ?? this.settings; }
+
+	/** The period of Era themes the story clock is in, if any. */
+	eraNow() {
+		if (this.settings.eraThemesOff) return undefined;
+		const rows = (this.settings.eraThemes ?? []).map((r) => ({ ...r, day: this.parseDate(r.from, this.settings.defaultCalendar)?.start }));
+		return periodAt(this.clock.get(), rows);
+	}
+
+	/** Draws the look again when the clock moves into a period with another theme, or out of all of them. */
+	followEra() {
+		const era = this.eraNow();
+		if (setEraTheme(era ? currentThemeId(era.theme) : undefined)) applyAppearance(this.lookSettings());
+	}
 
 	moduleOn(id: string): boolean {
 		return !(this.activePrefs?.modulesOff ?? this.settings.modulesOff).includes(id);

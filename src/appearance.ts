@@ -405,10 +405,27 @@ export function surfaceOf(s: UniverseViewSettings): { tactile: boolean; off: Tac
 	};
 }
 
+/** The theme of the period the story clock is in (Era themes), drawn over your own. Never saved. */
+let eraTheme: ThemeId | undefined;
+/** Sets it, and says whether the look has to be drawn again. */
+export function setEraTheme(id: ThemeId | undefined): boolean {
+	if (id === eraTheme) return false;
+	eraTheme = id;
+	return true;
+}
+/** The settings as that theme's card shows it: your own style and font picks stay out of its way. */
+export function eraLook(s: UniverseViewSettings, id: ThemeId): UniverseViewSettings {
+	if (id === s.theme) return s;
+	const copy: UniverseViewSettings = { ...s, theme: id, fontUi: undefined, fontDisplay: undefined };
+	adoptTheme(copy);
+	return copy;
+}
+
 /** Puts the chosen theme, colors, motion and density on <body> as classes and CSS variables. */
 export function applyAppearance(s: UniverseViewSettings) {
 	// Parchment was folded into Manuscript.
 	if ((s.theme as string) === "parchment") s.theme = "manuscript";
+	if (eraTheme) s = eraLook(s, eraTheme);
 	setEmblemTheme(s.theme, s.emblemRender);
 	const body = mainBody();
 	for (const c of Array.from(body.classList)) if (c.startsWith("universeview-theme-") || c.startsWith("universeview-motion-")) body.classList.remove(c);
@@ -485,6 +502,7 @@ export function applyAppearance(s: UniverseViewSettings) {
 }
 
 export function clearAppearance() {
+	eraTheme = undefined;
 	setRoughEdges(false);
 	const body = mainBody();
 	for (const c of Array.from(body.classList)) if (c.startsWith("universeview-theme-") || c.startsWith("universeview-motion-") || /^uv-(btn|tabs|edge|font|icons|head)-/.test(c) || c.startsWith("uv-map-") || c.startsWith("uv-border-") || c === "uv-map-frame" || c === "uv-map-compass" || c === "uv-no-region-labels" || c === "uv-insp-compact" || c === "uv-ink" || c === "uv-no-dim" || c === "universeview-gender-tint" || c === "universeview-flat" || c === "uv-tactile" || c.startsWith("uv-t-") || c.startsWith("uv-band-")) body.classList.remove(c);

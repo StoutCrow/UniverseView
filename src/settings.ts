@@ -398,6 +398,10 @@ export interface UniverseViewSettings {
 	tactileOwn?: boolean;
 	/** False: the map keeps its own colours instead of being recoloured to match the theme. */
 	themeMap?: boolean;
+	/** Era themes: named periods and the look each brings when the story clock is in it. */
+	eraThemes?: { name: string; from: string; theme: ThemeId }[];
+	/** Switches Era themes off without losing the periods. */
+	eraThemesOff?: boolean;
 	/** False: none of UniverseView's own animations (writing, tabs, cards dealt, lines and maps drawn, dialogs, buttons outlined). */
 	inkAnimation?: boolean;
 	/** False: rumours, drafts, legends and questionable notes are drawn like any other. Unset (no stored value) dims them. */

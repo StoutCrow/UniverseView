@@ -215,6 +215,11 @@ function runChecks(index: EntityIndex): Issue[] {
 				if (parent.start && parent.start.start > e.start.start) push(e.key, e.name, "error", `Born before their parent ${parent.name}`);
 				else if (parent.start && e.start.start - parent.start.end < 10 * YEAR && !e.start.approx && !parent.start.approx)
 					push(e.key, e.name, "warning", `Parent ${parent.name} was under 10 at the birth`);
+				else {
+					const oldest = /^(f|female|woman)$/i.test(parent.gender ?? "") ? 55 : 80;
+					if (parent.start && e.start.start - parent.start.end > (oldest + 1) * YEAR && !e.start.approx && !parent.start.approx)
+						push(e.key, e.name, "warning", `Parent ${parent.name} was over ${oldest} at the birth`);
+				}
 				if (parent.end && e.start.start - parent.end.end > YEAR && !parent.end.approx)
 					push(e.key, e.name, "warning", `Born more than a year after ${parent.name} died`);
 			}

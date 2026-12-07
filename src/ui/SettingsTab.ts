@@ -20,7 +20,7 @@ import { SOUND_SETS, themeSoundName } from "./sounds";
 import { previewButtons, previewEdges, previewFonts, previewHeadings, previewIcons, previewRadius, previewTabs, stylePicker } from "./stylepicker";
 import { TourModal } from "./Tour";
 import { DEFAULT_FILE_STRENGTH, DEFAULT_GROUP_ICONS, DEFAULT_TYPE_ICONS, applyIconSettings, fileStrengthNames } from "./icons";
-import { BUTTON_STYLES, EDGE_STYLES, FONT_STYLES, HEADING_STYLES, ICON_STYLES, MOTIONS, looksOf, TAB_STYLES, THEMES, TACTILE_PARTS, TACTILE_PRESETS, RADIUS_PRESETS, LOOK_KEYS, adoptTheme, applyAppearance, applyThemeLook, captureLook, personalSurface, surfaceOf, themeRadius } from "../appearance";
+import { BUTTON_STYLES, EDGE_STYLES, FONT_STYLES, HEADING_STYLES, ICON_STYLES, MOTIONS, looksOf, TAB_STYLES, THEMES, TACTILE_PARTS, TACTILE_PRESETS, RADIUS_PRESETS, LOOK_KEYS, adoptTheme, applyAppearance, currentThemeId, applyThemeLook, captureLook, personalSurface, surfaceOf, themeRadius } from "../appearance";
 
 import { BUILT_IN_PRESETS, applyLook, currentLook, matchingPreset } from "./mappresets";
 import { builtInChangelog, renderHistory } from "./WhatsNew";
@@ -53,7 +53,7 @@ function resolveColor(key: string): string {
 
 /** The settings' pages, each holding the sections whose headings start as named here (anything else goes on the first). */
 const PAGES: { id: string; label: string; heads: string[] }[] = [
-	{ id: "appearance", label: "Theme & colours", heads: ["World setting", "Appearance"] },
+	{ id: "appearance", label: "Theme & colours", heads: ["World setting", "Appearance", "Era themes"] },
 	{ id: "surface", label: "Theme settings", heads: ["Selected theme", "Buttons, tabs", "Icons and headings", "Fonts", "Roundness", "Surface and tactile", "Motion and density", "Sounds", "My themes"] },
 	{ id: "views", label: "Views & panels", heads: ["Views", "Inspector", "Icons", "Hover cards"] },
 	{ id: "notes", label: "Notes & families", heads: ["Recognising notes", "New notes", "Folder notes", "Writing and families", "Relationships"] },
@@ -457,6 +457,56 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 	}
 
 	/** Every row, in order, under its section headings (the Common page's first, unless it's left out for a search). */
+	/** Era themes: named periods, each with the look it brings when the story clock reaches it. */
+	private eraThemeRows(containerEl: HTMLElement) {
+		const s = this.plugin.settings;
+		const rows = s.eraThemes ?? [];
+		const keep = async (redraw: boolean) => {
+			s.eraThemes = rows;
+			await this.save(false);
+			this.plugin.followEra();
+			if (redraw) this.update();
+		};
+		new Setting(containerEl).setName("Era themes").setHeading();
+		const now = this.plugin.eraNow();
+		new Setting(containerEl)
+			.setName("Looks follow the story clock")
+			.setDesc(now ? `Showing ${THEMES.find((t) => t.id === now.theme)?.name ?? now.theme} for ${now.name || now.from}. Your own theme returns outside your periods.` : "Give a period of your history its own theme. It shows while the story clock is in that period, until the next one begins. Your own theme is not changed.")
+			.addToggle((t) => t.setValue(!s.eraThemesOff).onChange(async (v) => {
+				s.eraThemesOff = v ? undefined : true;
+				await keep(true);
+			}));
+		rows.forEach((r, i) => {
+			const row = new Setting(containerEl).setName(r.name || `Period ${i + 1}`);
+			const check = () => row.setDesc(this.plugin.parseDate(r.from, s.defaultCalendar) ? "" : "Type the date it begins, such as 1485.");
+			check();
+			row
+				.addText((t) => t.setPlaceholder("Name").setValue(r.name).onChange(async (v) => {
+					r.name = v;
+					row.setName(v || `Period ${i + 1}`);
+					await keep(false);
+				}))
+				.addText((t) => t.setPlaceholder("Begins").setValue(r.from).onChange(async (v) => {
+					r.from = v;
+					check();
+					await keep(false);
+				}))
+				.addDropdown((d) => d.addOptions(Object.fromEntries(THEMES.map((t) => [t.id, t.name]))).setValue(currentThemeId(r.theme)).onChange(async (v) => {
+					r.theme = v as typeof r.theme;
+					await keep(false);
+				}))
+				.addExtraButton((b) => b.setIcon("trash-2").setTooltip("Remove this period").onClick(async () => {
+					rows.splice(i, 1);
+					await keep(true);
+				}));
+		});
+		new Setting(containerEl).addButton((b) => b.setButtonText("Add a period").onClick(async () => {
+			const day = this.plugin.clock.get();
+			rows.push({ name: "", from: day === undefined ? "" : formatDay(day, this.plugin.calendars.get(s.defaultCalendar), "year"), theme: s.theme });
+			await keep(true);
+		}));
+	}
+
 	private build(containerEl: HTMLElement, withCommon = true) {
 		const s = this.plugin.settings;
 		if (withCommon) this.commonRows(containerEl);
@@ -1360,6 +1410,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				input.value = resolveColor(key);
 			})(evt));
 		}
+
+		this.eraThemeRows(containerEl);
 
 		new Setting(containerEl).setName("Selected theme").setHeading();
 		const picked = looksOf(s);

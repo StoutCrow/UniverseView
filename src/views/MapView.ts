@@ -22,6 +22,7 @@ import { toolSheet } from "../ui/toolsheet";
 import { ModeHost } from "../render/map/modehost";
 import { panelSection, panelTile, toolPanel } from "../ui/toolpanel";
 import { formatDay } from "../dates/parser";
+import { frameNote } from "../index/timelapse";
 
 export const VIEW_MAP = "chronicle-map";
 
@@ -141,7 +142,7 @@ export class MapView extends UniverseViewBase {
 	protected exportExtras(): ExportExtras {
 		return {
 			caption: () => (this.options.at !== undefined ? formatDay(this.options.at, this.plugin.calendars.get(this.mapCalendar()), "year") : undefined),
-			extra: (menu) => menu.addItem((i) => i.setTitle("Save a time-lapse (a picture per date)…").setIcon("film").onClick(() => this.timelapseSheet())),
+			extra: (menu) => menu.addItem((i) => i.setTitle("Save a time-lapse (video and pictures)…").setIcon("film").onClick(() => this.timelapseSheet())),
 		};
 	}
 
@@ -154,7 +155,7 @@ export class MapView extends UniverseViewBase {
 		toolSheet(this.plugin, {
 			title: "Time-lapse of this map",
 			icon: "film",
-			intro: "The map is drawn at each date in turn, from From to To, and each picture is saved with its date under it: borders, holders, names and battles as they were then. You also get one page with every frame. They go into a folder under UniverseView exports.",
+			intro: "The map is drawn at each date in turn, from From to To, and each picture is saved with its date under it: borders, holders, names and battles as they were then. The events since the date before are named under it. You also get a video and one page with every frame. They go into a folder under UniverseView exports.",
 			fields: [
 				{ key: "from", kind: "date", label: "From", value: fmt(a), calendar: cal.id },
 				{ key: "to", kind: "date", label: "To", value: fmt(b), calendar: cal.id },
@@ -189,9 +190,12 @@ export class MapView extends UniverseViewBase {
 					// Let labels settle and fades finish before the picture is taken.
 					await new Promise((r) => window.setTimeout(r, 450));
 				};
+				const folder = this.options.folder;
+				const events = this.plugin.index.all("event").filter((e) => e.start && (!folder || e.path.startsWith(folder + "/"))).map((e) => ({ name: e.name, day: e.start!.start, importance: e.importance }));
 				const frames = Array.from({ length: n }, (_, i) => {
 					const day = Math.round(f + ((t - f) * i) / (n - 1));
-					return { label: fmt(day), go: () => goTo(day) };
+					const step = (t - f) / (n - 1);
+					return { label: fmt(day), note: frameNote(events, day - step, day), go: () => goTo(day) };
 				});
 				await exportTimelapse(this.plugin, this.body, this.getDisplayText(), frames, () => goTo(before));
 			},
