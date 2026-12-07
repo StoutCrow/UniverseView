@@ -430,6 +430,9 @@ body.uv-tools-hud.uv-hud-fixed .uv-strip :is(.universeview-chip, .universeview-i
 /* Appearance's button looks read --uvb-fg: inside a fixed-tone panel it is the tone's text. */
 body.uv-tools-hud.uv-hud-fixed :is(.uv-tp, .universeview-map .uv-modebar) { --uvb-fg: var(--uv-hud-text); }
 body.uv-tools-hud.uv-hud-fixed .uv-strip :is(.universeview-chip, input):not(#uv-strong) { background: var(--uv-hud-raise); border-color: var(--uv-hud-line); }
+/* Icon buttons on a fixed-tone surface: no light theme box behind them, so the icon reads. */
+body.uv-tools-hud.uv-hud-fixed :is(:is(.uv-strip, .uv-tp, .uv-rail, .uv-modebar) :is(.clickable-icon, .universeview-icon-btn), .uv-issues button):not(.is-active):not(#uv-strong) { background: transparent; border-color: transparent; color: var(--uv-hud-text); }
+body.uv-tools-hud.uv-hud-fixed :is(:is(.uv-strip, .uv-tp, .uv-rail, .uv-modebar) :is(.clickable-icon, .universeview-icon-btn), .uv-issues button):not(.is-active):not(#uv-strong):hover { background: var(--uv-hud-raise); }
 body.uv-tools-hud .uv-ranking-head:not(#uv-strong) { color: inherit; }
 /* A UV theme colours every .universeview-scope; the fixed tones win over it on the map's own surfaces. */
 body.uv-tools-hud.uv-hud-fixed .universeview-map :is(.uv-strip, .uv-issues, .uv-ranking, .universeview-legend, .uv-modebar):not(#uv-strong) { color: var(--uv-hud-text); }

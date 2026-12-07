@@ -432,7 +432,7 @@ export class TimeSlider {
 		icon(ic, "history");
 		el("span", { text: "Time" }, this.toggle);
 		icon(el("span", { cls: "universeview-chip-check" }, this.toggle), "check");
-		this.playBtn = el("div", { cls: "clickable-icon universeview-icon-btn", title: "Play through time" }, box);
+		this.playBtn = el("div", { cls: "clickable-icon universeview-icon-btn", attr: { "aria-label": "Play through time", role: "button" } }, box);
 		icon(this.playBtn, "play");
 		// Playback speed: click to go round 1×, 2×, 4×, ½×. It takes effect at once, even while playing.
 		const speeds = [1, 2, 4, 0.5];
@@ -443,7 +443,7 @@ export class TimeSlider {
 			speedBtn.setText(label);
 			speedBtn.setAttribute("aria-label", `Playback speed: ${this.speed === 0.5 ? "half" : this.speed} times`);
 		});
-		this.input = el("input", { cls: "slider universeview-time-range", attr: { type: "range", min: "0", max: "1000", step: "1" } }, box);
+		this.input = el("input", { cls: "slider universeview-time-range", attr: { type: "range", min: "0", max: "1000", step: "1", "aria-label": "Drag through time; the marks under it are changes" } }, box);
 		this.label = el("span", { cls: "universeview-time-label" }, box);
 		this.toggle.addEventListener("click", () => {
 			this.enabled = !this.enabled;
