@@ -411,6 +411,7 @@ export class MapView extends UniverseViewBase {
 			const idx = this.plugin.index;
 			const left = s.subject;
 			const maps: [string, string][] = [[WORLD_MAP, "World map"], ...idx.all("map").map((m) => [m.key, m.name] as [string, string])];
+			this.mapsShown = this.mapList();
 			dropdown(left, maps, o.map, (v) => {
 				o.map = v;
 				// Fill only exists on image maps, so the tools change with the map.
@@ -732,6 +733,12 @@ export class MapView extends UniverseViewBase {
 	}
 	/** Whether Map making was on when the toolbar was built: switching the module rebuilds it. */
 	private makingShown?: boolean;
+	/** The maps the picker was filled with: filled before the notes are read, it would stay empty. */
+	private mapsShown = "";
+
+	private mapList(): string {
+		return this.plugin.index.all("map").map((m) => `${m.key}:${m.name}`).join("|");
+	}
 	protected onIndexChanged() {
 		if (TIMED) mark("map.indexChanged");
 		this.indexBatch();
@@ -745,7 +752,7 @@ export class MapView extends UniverseViewBase {
 
 	private indexSettled() {
 		if (!this.renderer) return;
-		if (this.makingShown !== undefined && this.plugin.moduleOn(MAPMAKING_MODULE) !== this.makingShown) this.fillToolbar();
+		if (this.mapList() !== this.mapsShown || (this.makingShown !== undefined && this.plugin.moduleOn(MAPMAKING_MODULE) !== this.makingShown)) this.fillToolbar();
 		this.slider?.updateRange();
 		void this.renderer?.refresh();
 	}

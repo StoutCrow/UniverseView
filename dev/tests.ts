@@ -1,6 +1,6 @@
 import { moveRing, smoothRing } from "../src/index/areatools";
 import { nextChange } from "../src/index/timesteps";
-import { applyPen, areaAt, penStep, settleHandovers } from "../src/index/outlines";
+import { applyPen, liveArea, areaAt, penStep, settleHandovers } from "../src/index/outlines";
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
 import { nextHeir } from "../src/index/succession";
 import { peaceDefault, peacePlan, warTicks } from "../src/index/peace";
@@ -3484,6 +3484,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	};
 	eq([create.length > 15, editor.length > 15], [true, true], "tool homes: both old toolbars were read");
 	eq([...create, ...editor].filter((label) => !HOME[label] || !panels.includes(HOME[label])), [], "tool homes: nothing is without a place in the mode panels");
+}
+// The tool's area follows a dated edit.
+{
+	const areas = [{ n: 0, shown: false }, { n: 1, shown: true }, { n: 2, shown: true }];
+	eq([liveArea(areas, 1), liveArea(areas, 0), liveArea([{ n: 0, shown: false }], 0)], [1, 2, undefined], "outlines: the picked area stays while shown, else the last shown, else none");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

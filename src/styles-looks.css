@@ -419,3 +419,11 @@ body.uv-head-wavy:not(#uv-strong) :is(.universeview-ov-title, .universeview-modu
 	background-image: repeating-linear-gradient(90deg, var(--universeview-accent, var(--interactive-accent)) 0 4px, transparent 4px 7px); background-position: 0 100%; background-size: 100% 2px; background-repeat: no-repeat;
 	text-underline-offset: 5px;
 }
+/* Bracket buttons side by side read as loose bars in a toolbar: there they get corner ticks, so each reads as [ ]. */
+body.uv-btn-bracket:not(#uv-strong):not(#uv-strong) :is(.universeview-toolbar, .uv-strip) :is(.universeview-chip, .universeview-icon-btn):not(.uv-pv *) {
+	box-shadow: none;
+	background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+	background-position: left top, left top, left bottom, right top, right top, right bottom;
+	background-size: 1px 100%, 5px 1px, 5px 1px, 1px 100%, 5px 1px, 5px 1px;
+	background-repeat: no-repeat;
+}

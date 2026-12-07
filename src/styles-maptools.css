@@ -373,6 +373,8 @@ button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; paddin
 @media (pointer: coarse) { .uv-reign-grip { width: 18px; } button.uv-reign-x { display: flex; } }
 /* The editor bar sits above the date strip when both are up. */
 .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float { bottom: calc(var(--uv-strip-h, 0px) + 12px); }
+/* Clear of the mode rail on the left, which stands over the same corner. */
+body:not(.is-mobile) .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float { max-width: calc(100% - 104px); width: max-content; }
 /* Change marks along the date strip's slider. */
 .uv-time-wrap { position: relative; display: flex; flex: 1; min-width: 0; padding-bottom: 8px; }
 .uv-time-wrap > input { flex: 1; min-width: 0; }

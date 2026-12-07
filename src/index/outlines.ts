@@ -67,6 +67,15 @@ export function settleHandovers<T extends DatedArea>(areas: T[]): T[] {
 	return areas;
 }
 
+/**
+ * The area a tool should work on after the map changed: the picked one while it still shows, else the land's
+ * last one that does (a dated edit ends the old outline and adds the new one last), else none.
+ */
+export function liveArea(areas: { n: number; shown: boolean }[], n: number): number | undefined {
+	if (areas.some((a) => a.n === n && a.shown)) return n;
+	return areas.filter((a) => a.shown).pop()?.n;
+}
+
 /** Whether a dated area is drawn on a day (no day: always). */
 export function areaAt(t: { from?: { start: number }; to?: { end: number } }, day: number | undefined): boolean {
 	if (day === undefined) return true;

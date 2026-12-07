@@ -5,6 +5,7 @@ import { ROUGHNESS, roughenLine, roughenRing } from "../../index/rough";
 import { buildArcs, ringOf, type Arc, type Topology } from "../../index/arcs";
 import { TIMED, span } from "../../timing";
 import type { Entity, Territory } from "../../types";
+import { liveArea } from "../../index/outlines";
 import { placeCategories } from "../../settings";
 import { styleKeyOf } from "../../index/placekinds";
 import { motionMs } from "../../appearance";
@@ -507,7 +508,10 @@ export function drillTo(mr: MapRenderer, key: string) {
  * the top as it runs. Close it with ✕ or Escape.
  */
 export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number) {
+	const old = mr.editorClose;
+	old?.();
 	mr.root.querySelector(".uv-terr-editor")?.remove();
+	mr.editing = { key: e.key, n, sig: editorSig(mr, e, n) };
 	const area = mr.areasHere(e).find((a) => a.n === n);
 	const all = mr.areasHere(e).length;
 	const bar = toolPanel(mr.root, { cls: "uv-terr-editor", float: true, label: `Edit ${e.name}` });
@@ -547,6 +551,7 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number) {
 		run();
 	};
 	mr.root.doc.addEventListener("keydown", onKey, true);
+	mr.editorClose = () => mr.root.doc.removeEventListener("keydown", onKey, true);
 	const tabs = el("div", { cls: "uv-tp-across" }, bar);
 	const group = (label: string) => panelSection(tabs, label, "pics");
 	const tool = (parent: HTMLElement, ic: string, label: string, tip: string, run: () => void, cls = "") => {
@@ -974,4 +979,19 @@ export function drawGroupBorders(mr: MapRenderer, rings: Map<string, P2[][]>) {
 		if (!lines.length) continue;
 		mr.groupEdges.push(L.polyline(lines.map((l) => l.map(toLL)), { pane: "uv-realm-edges", interactive: false, fill: false, className: "uv-group-edge", smoothFactor: 1.5 }).addTo(map));
 	}
+}
+
+const editorSig = (mr: MapRenderer, e: Entity, n: number) => mr.areasHere(e).map((a) => `${a.n}${a.n === n ? "*" : ""}:${a.t.fromText ?? ""}-${a.t.toText ?? ""}`).join(",");
+
+/** The map was drawn again: an open editor shows the outline and dates as they are now. */
+export function refreshTerritoryEditor(mr: MapRenderer) {
+	const open = mr.editing;
+	if (!open || mr.mode !== "none" || !mr.root.querySelector(".uv-terr-editor")) return;
+	const e = mr.plugin.index.get(open.key);
+	const n = e && liveArea(mr.areasHere(e).map((a) => ({ n: a.n, shown: mr.shapeNow(a.t) })), open.n);
+	if (!e || n === undefined) {
+		mr.editorClose?.();
+		mr.root.querySelector(".uv-terr-editor")?.remove();
+		mr.root.removeClass("has-terr-editor");
+	} else if (n !== open.n || editorSig(mr, e, n) !== open.sig) openTerritoryEditor(mr, e, n);
 }

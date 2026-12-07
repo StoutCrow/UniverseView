@@ -8,7 +8,7 @@ import { formatDay } from "../../dates/parser";
 import type UniverseViewPlugin from "../../main";
 import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
 import { BorderChangeModal } from "../../ui/BorderChangeModal";
-import { areaAt } from "../../index/outlines";
+import { areaAt, liveArea } from "../../index/outlines";
 import { el, entityColor, icon, setPressed } from "../common";
 import { holderLane } from "./holderlane";
 import { landLanes, laneDays } from "./landlanes";
@@ -306,6 +306,17 @@ export class ModeHost {
 		} });
 	}
 
+	/** After a dated edit or a change of date, the picked land's tools move to the outline now showing. */
+	private followArea() {
+		const mr = this.renderer;
+		const e = this.land && this.env.plugin.index.get(this.land.key);
+		if (!mr || !this.land || !e) return;
+		const n = liveArea(mr.areasHere(e).map((a) => ({ n: a.n, shown: mr.shapeNow(a.t) })), this.land.n);
+		if (n === this.land.n) return;
+		this.land = n === undefined ? undefined : { key: this.land.key, n };
+		if (this.mode === "shape" && mr.mode === "none") this.show("shape");
+	}
+
 	/** A land was clicked on the map in Select: the other modes act on it. */
 	picked(key: string, n: number) {
 		this.land = { key, n };
@@ -360,6 +371,7 @@ export class ModeHost {
 		const at = this.env.options().at;
 		if (!this.joined && at !== undefined && this.env.plugin.clock.get() === undefined) this.env.plugin.clock.set(at);
 		this.joined = true;
+		this.followArea();
 		this.syncDate();
 		this.current.onKey?.("redrawn");
 		this.drawLane();
