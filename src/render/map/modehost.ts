@@ -4,6 +4,7 @@ import { formatDay } from "../../dates/parser";
 import type UniverseViewPlugin from "../../main";
 import { panelHead, toolPanel } from "../../ui/toolpanel";
 import { el, icon, setPressed } from "../common";
+import { holderLane } from "./holderlane";
 import type { MapRenderer } from "./renderer";
 import { selectTool, tileTools } from "./tools/modes";
 import { paintTool, type PaintState } from "./tools/provinces";
@@ -61,6 +62,10 @@ export class ModeHost {
 	/** Under the date line, for what a mode shows over time (the holders lane). */
 	lane: HTMLElement;
 	private offClock: () => void;
+	/** Keeps the map's bottom controls above the strip, whatever its height. */
+	private tall: ResizeObserver;
+	/** The land or group whose card is up in Select. */
+	private sel?: string;
 
 	constructor(readonly env: HostEnv, private root: HTMLElement) {
 		const paint = paintTool(this);
@@ -87,7 +92,10 @@ export class ModeHost {
 		this.offClock = env.plugin.clock.on(() => {
 			this.syncDate();
 			this.current.onKey?.("date");
+			this.drawLane();
 		});
+		this.tall = new ResizeObserver(() => root.style.setProperty("--uv-strip-h", `${this.strip.offsetHeight}px`));
+		this.tall.observe(this.strip);
 		this.syncRail();
 	}
 
@@ -126,6 +134,7 @@ export class ModeHost {
 		this.syncRail();
 		if (this.panel) t.open(this.panel);
 		else t.open(this.root);
+		this.drawLane();
 	}
 
 	private leave() {
@@ -175,6 +184,22 @@ export class ModeHost {
 		this.land = { key, n };
 	}
 
+	/** The card of a land or group came up, or went. */
+	selected(key: string | undefined) {
+		this.sel = key;
+		this.drawLane();
+	}
+
+	/** In Select, the picked one's holders over time, on the date strip. */
+	private drawLane() {
+		if (this.mode !== "select") return;
+		const e = this.sel ? this.env.plugin.index.get(this.sel) : undefined;
+		const shown = !!e && (e.type === "place" || e.type === "culture");
+		this.lane.empty();
+		this.showStrip(shown);
+		if (shown) holderLane(this.lane, this, e);
+	}
+
 	/** Paint, with this one as who is painted for. */
 	paintFor(key: string) {
 		this.renderer?.selectRealm(undefined);
@@ -202,11 +227,13 @@ export class ModeHost {
 	/** The map was redrawn (another date, a saved change, another map). */
 	redrawn() {
 		this.current.onKey?.("redrawn");
+		this.drawLane();
 	}
 
 	destroy() {
 		this.leave();
 		this.offClock();
+		this.tall.disconnect();
 		this.rail.remove();
 		this.strip.remove();
 	}

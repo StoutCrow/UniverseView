@@ -332,6 +332,9 @@ button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, va
 	box-shadow: var(--shadow-s);
 }
 .uv-strip.is-hidden { display: none; }
+/* The map's own bottom controls move up out of the strip's way. */
+.universeview-map.has-rail .uv-modebar:not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 26px); }
+.universeview-map.has-rail .leaflet-bottom:not(#uv-strong) { bottom: var(--uv-strip-h, 0px); }
 .uv-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--font-ui-small); }
 .uv-strip-date { font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
 .uv-strip-row .universeview-time { flex: 1 1 240px; min-width: 0; }
@@ -344,3 +347,24 @@ button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, va
 	.uv-modepanel.uv-tp.is-float { left: 56px; right: 8px; width: auto; top: auto; bottom: 90px; max-height: 45%; }
 	.uv-strip { left: 8px; right: 8px; bottom: calc(var(--uv-bottom-inset, 0px) + 8px); }
 }
+
+/* ---- Holders over time, on the date strip ---- */
+.uv-strip-lane:empty { display: none; }
+.uv-strip-lane { margin-top: 6px; font-size: var(--font-ui-small); }
+.uv-reign-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.uv-reign-warn { display: inline-flex; align-items: center; gap: 4px; color: var(--text-warning); }
+.uv-reign-warn svg { width: 14px; height: 14px; display: block; }
+.uv-reign-add { margin-left: auto; }
+.uv-reign-track { position: relative; margin-top: 4px; height: calc(var(--lines, 1) * 28px); max-height: 112px; overflow: hidden auto; touch-action: none; }
+.uv-reign { position: absolute; left: var(--at); width: var(--len); min-width: 14px; top: calc(var(--line, 0) * 28px); height: 24px; display: flex; align-items: center; background: color-mix(in srgb, var(--interactive-accent) 18%, var(--uv-hud-bg, var(--background-primary))); border: 1px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent); border-radius: var(--uv-r-sm); }
+.uv-reign.is-open { border-right-style: dashed; }
+button.uv-reign-name:not(#uv-strong) { flex: 1; min-width: 0; height: 100%; padding: 0 8px; background: none; box-shadow: none; border: none; color: inherit; font-size: var(--font-ui-smaller); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; justify-content: flex-start; }
+button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; padding: 0; margin-right: 8px; }
+.uv-reign:hover button.uv-reign-x, .uv-reign:focus-within button.uv-reign-x { display: flex; }
+.uv-reign-grip { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 1; }
+.uv-reign-grip.is-from { left: -2px; }
+.uv-reign-grip.is-to { right: -2px; }
+.uv-reign-grip:hover, .uv-reign-grip:focus-visible { background: var(--interactive-accent); border-radius: 2px; }
+.uv-reign-grip[data-date]::after { content: attr(data-date); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 1px 6px; white-space: nowrap; background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-sm); }
+.uv-reign-now { position: absolute; top: 0; bottom: 0; left: var(--at); width: 1px; background: var(--text-normal); pointer-events: none; }
+@media (pointer: coarse) { .uv-reign-grip { width: 18px; } button.uv-reign-x { display: flex; } }

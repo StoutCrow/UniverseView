@@ -643,6 +643,7 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 		path?.toggleClass("is-picked", !!key && (shown === key || a.owner === key));
 	}
 	const e = key ? mr.plugin.index.get(key) : undefined;
+	mr.modes?.selected(e?.key);
 	if (!e || mr.embedded) return;
 	// The inspector follows the pick, when it's open.
 	const insp = mr.plugin.app.workspace.getLeavesOfType("chronicle-inspector")[0];

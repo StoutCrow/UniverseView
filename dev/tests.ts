@@ -1,3 +1,4 @@
+import { addReign, moveEnd, readReigns, reignProblems, removeReign, writeReigns } from "../src/index/reigns";
 import { endOccupied, mergeOccupied } from "../src/index/borderchange";
 import { bucketLands, landsInLasso, landsUnderBrush, planPaint } from "../src/index/paintplan";
 import { PALETTES, contrast, forTheme, iconContrast, parseColour, readStyle as readColourStyle, readableOn, resolvePlaceColours } from "../src/index/placecolour";
@@ -3334,6 +3335,23 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(endOccupied(held, ["Sussex", "Essex"], "1010"), [{ land: "[[Essex]]", by: "[[Mercia]]", to: "1010" }, "[[Kent]] by [[Wessex]] (1010 –)"], "occupation: a row begun that day goes; one with no start keeps its end date");
 	eq(endOccupied(["[[Kent]] by [[Wessex]] (1010 –)"], ["Kent"], "1012"), ["[[Kent]] by [[Wessex]] (1010 – 1012)"], "occupation: ending writes the end date");
 	eq(endOccupied(["[[Kent]] by [[Wessex]] (1010 –)"], ["Kent"], "1010"), undefined, "occupation: nothing left removes the property");
+}
+{
+	// Rulers over time (the lane under the map). Dates here are bare years, read as that year's span.
+	const read = (s: string) => { const y = Number(s); return Number.isFinite(y) && s.trim() ? ({ start: y * 1000, end: y * 1000 + 999, precision: "year", approx: false, calendar: "", raw: s } as const) : null; };
+	const short = readReigns({ "1509": "[[Henry VIII]]", "1485": "[[Henry VII]]", "1547": "[[Edward VI]]" }, read);
+	eq(short, [{ holder: "Henry VII", from: "1485", to: "1509" }, { holder: "Henry VIII", from: "1509", to: "1547" }, { holder: "Edward VI", from: "1547", to: "" }], "reigns: the short form is read oldest first, each until the next");
+	eq(writeReigns(short), { "1485": "[[Henry VII]]", "1509": "[[Henry VIII]]", "1547": "[[Edward VI]]" }, "reigns: unchanged, it is written short again");
+	eq(moveEnd(short, 1, "from", "1510").slice(0, 2).map((r) => `${r.from}-${r.to}`), ["1485-1510", "1510-1547"], "reigns: moving a handover moves both sides");
+	const apart = moveEnd(short, 1, "from", "1515", true);
+	eq([apart[0].to, apart[1].from], ["1509", "1515"], "reigns: moved alone, the other end stays");
+	eq(writeReigns(apart), ["[[Henry VII]] (1485 – 1509)", "[[Henry VIII]] (1515 – 1547)", "[[Edward VI]] (1547 –)"], "reigns: a gap is written as full lines, so it is not lost");
+	eq(reignProblems(apart, read), [{ kind: "gap", from: "1509", to: "1515", after: "Henry VII", before: "Henry VIII" }], "reigns: a gap is found");
+	eq(reignProblems(moveEnd(short, 0, "to", "1520", true), read).map((p) => p.kind), ["overlap"], "reigns: an overlap is found");
+	eq([reignProblems(short, read), reignProblems([{ holder: "A", from: "1000", to: "1010" }, { holder: "B", from: "1011", to: "" }], read)], [[], []], "reigns: a handover in one year, or the next, is no problem");
+	eq(addReign(short, "Jane Grey", "1553", read).slice(-2), [{ holder: "Edward VI", from: "1547", to: "1553" }, { holder: "Jane Grey", from: "1553", to: "" }], "reigns: a new holder ends the one before");
+	eq(addReign(short, "Richard III", "1483", read)[0], { holder: "Richard III", from: "1483", to: "1485" }, "reigns: one added before the first runs until it");
+	eq([writeReigns(removeReign(removeReign(removeReign(short, 0), 0), 0)), removeReign(short, 1).length], [undefined, 2], "reigns: removing the last one removes the property");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
