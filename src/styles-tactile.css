@@ -201,7 +201,6 @@ body.uv-t-icons:not(#uv-strong):not(#uv-strong) :is(
 	.uv-lin-chip-icon,
 	.universeview-inspector .universeview-insp-section-head > span:first-child,
 	.universeview-ep .universeview-ep-section-head > span:first-child,
-	.universeview-insp-tab > span:first-child:not(:last-child),
 	.uv-hub-section-icon
 ) {
 	display: inline-flex;
@@ -228,7 +227,6 @@ body.uv-t-icons:not(#uv-strong):not(#uv-strong) :is(
 	.uv-lin-chip-icon,
 	.universeview-inspector .universeview-insp-section-head > span:first-child,
 	.universeview-ep .universeview-ep-section-head > span:first-child,
-	.universeview-insp-tab > span:first-child:not(:last-child),
 	.uv-hub-section-icon
 ) svg {
 	width: 14px;
