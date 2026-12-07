@@ -9,6 +9,8 @@ import type UniverseViewPlugin from "../../main";
 import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
 import { BorderChangeModal } from "../../ui/BorderChangeModal";
 import { areaAt, liveArea } from "../../index/outlines";
+import { keyFor, type MapKeyId } from "../../index/mapkeys";
+import { MapKeysModal } from "../../ui/MapKeysModal";
 import { el, entityColor, icon, setPressed } from "../common";
 import { spacePan } from "./spacepan";
 import { holderLane } from "./holderlane";
@@ -90,16 +92,19 @@ export class ModeHost {
 		root.addClass("has-rail");
 		this.rail = el("div", { cls: "uv-rail", attr: { role: "toolbar", "aria-label": "Map modes" } }, root);
 		for (const t of this.tools) {
-			const b = el("button", { cls: "clickable-icon uv-rail-btn", attr: { "data-mode": t.id, "aria-label": `${t.label} (${t.letter.toUpperCase()})`, "data-tooltip-position": "right" } }, this.rail);
+			const b = el("button", { cls: "clickable-icon uv-rail-btn", attr: { "data-mode": t.id, "data-tooltip-position": "right" } }, this.rail);
 			icon(b, t.icon);
 			b.addEventListener("click", () => this.show(t.id));
 		}
+		const keys = el("button", { cls: "clickable-icon uv-rail-keys", attr: { "aria-label": "Shortcut keys…", "data-tooltip-position": "right" } }, this.rail);
+		icon(keys, "keyboard");
+		keys.addEventListener("click", () => new MapKeysModal(env.plugin, () => this.labelRail()).open());
 		this.strip = el("div", { cls: "uv-strip is-hidden" }, root);
 		const row = el("div", { cls: "uv-strip-row" }, this.strip);
 		this.dateBox = el("input", { cls: "uv-strip-date", attr: { type: "text", placeholder: "No date", "aria-label": "Date: type any date, or leave empty for all time", spellcheck: "false" } }, row);
 		this.dateBox.addEventListener("change", () => this.typeDate(this.dateBox.value));
 		const step = (dir: 1 | -1, ic: string, label: string) => {
-			const b = el("button", { cls: "clickable-icon uv-strip-step", attr: { "aria-label": label } }, row);
+			const b = el("button", { cls: "clickable-icon uv-strip-step", attr: { "aria-label": label, "data-step": String(dir) } }, row);
 			icon(b, ic);
 			b.addEventListener("click", () => this.stepChange(dir));
 		};
@@ -119,8 +124,9 @@ export class ModeHost {
 			setPressed(eras, sticky);
 			setEras(sticky);
 		});
+		this.labelRail();
 		const onAlt = (evt: KeyboardEvent) => {
-			if (evt.key.toLowerCase() === "o" && evt.type === "keyup") this.showBefore(false);
+			if (evt.type === "keyup" && evt.key.toLowerCase() === keyFor(env.plugin.settings.mapKeys, "before")) this.showBefore(false);
 			if (evt.key === "Alt") setEras(evt.type === "keydown" || sticky);
 		};
 		const doc = root.doc;
@@ -246,6 +252,15 @@ export class ModeHost {
 		for (const b of Array.from(this.rail.children) as HTMLElement[]) setPressed(b, b.dataset.mode === this.mode);
 	}
 
+	private labelRail() {
+		for (const t of this.tools) this.rail.querySelector(`[data-mode="${t.id}"]`)?.setAttribute("aria-label", `${t.label} (${keyFor(this.env.plugin.settings.mapKeys, t.id).toUpperCase()})`);
+		const k = (id: MapKeyId) => keyFor(this.env.plugin.settings.mapKeys, id).toUpperCase();
+		const name = (sel: string, text: string) => this.root.querySelector(sel)?.setAttribute("aria-label", text);
+		name("[data-step=\"-1\"]", `Previous change (${k("prev")})`);
+		name("[data-step=\"1\"]", `Next change (${k("next")})`);
+		name(".uv-strip-before", `Hold to see the outlines as they were before the last change (or hold ${k("before")})`);
+	}
+
 	/** The map's shared keys: a mode's letter enters it, Esc goes back to Select, the rest are the mode's own. */
 	key(evt: KeyboardEvent) {
 		if (evt.ctrlKey || evt.metaKey || evt.altKey || evt.defaultPrevented) return;
@@ -254,12 +269,14 @@ export class ModeHost {
 		if (key === "escape") {
 			if (this.mode === "select") return;
 			this.show("select");
-		} else if (key === "o") {
+		} else if (key === keyFor(this.env.plugin.settings.mapKeys, "before")) {
 			if (!evt.repeat) this.showBefore(true);
-		} else if (key === "," || key === ".") {
-			this.stepChange(key === "." ? 1 : -1);
+		} else if (key === keyFor(this.env.plugin.settings.mapKeys, "next")) {
+			this.stepChange(1);
+		} else if (key === keyFor(this.env.plugin.settings.mapKeys, "prev")) {
+			this.stepChange(-1);
 		} else if (!this.current.onKey?.(key)) {
-			const t = this.tools.find((x) => x.letter === key);
+			const t = this.tools.find((x) => keyFor(this.env.plugin.settings.mapKeys, x.id) === key);
 			if (!t) return;
 			this.show(t.id);
 		}

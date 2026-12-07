@@ -40,6 +40,7 @@ import { exportWorldBook } from "../ui/worldbook";
 import { exportWebsite } from "../ui/website";
 import { applyAppearance } from "../appearance";
 import { ValidateModal } from "../ui/ValidateModal";
+import { MapKeysModal } from "../ui/MapKeysModal";
 import { DetectModal } from "../ui/DetectModal";
 import { SmartReaderModal } from "../ui/SmartReader";
 import { NormaliseTagsModal } from "../ui/NormaliseTags";
@@ -149,6 +150,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				return true;
 			},
 		});
+		plugin.addCommand({ id: "map-keys", name: "Map shortcut keys…", icon: "keyboard", callback: () => new MapKeysModal(plugin).open() });
 		plugin.addCommand({
 			id: "whats-new",
 			name: "What's new (version history)",

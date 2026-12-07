@@ -1,4 +1,5 @@
 import { moveRing, smoothRing } from "../src/index/areatools";
+import { keyFor, keyProblem } from "../src/index/mapkeys";
 import { cutPieces } from "../src/index/cut";
 import { nextChange } from "../src/index/timesteps";
 import { applyPen, liveArea, areaAt, penStep, settleHandovers } from "../src/index/outlines";
@@ -3497,6 +3498,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const two = cutPieces([square], [[7, -1], [7, 11]])!;
 	const three = cutPieces(two, [[-1, 5], [8, 5]]);
 	eq([two.length, three?.length, cutPieces([square], [[20, 0], [20, 10]])], [2, 3, undefined], "cut: each line splits what it crosses; a miss changes nothing");
+}
+// The map's own shortcut keys.
+{
+	eq([keyFor(undefined, "paint"), keyFor({ paint: "q" }, "paint")], ["p", "q"], "map keys: a chosen key replaces the usual one");
+	eq([!!keyProblem(undefined, "paint", "v"), !!keyProblem(undefined, "paint", "b"), keyProblem(undefined, "paint", "q"), keyProblem({ select: "q" }, "paint", "v")], [true, true, undefined, undefined], "map keys: no key twice, none of Paint's; a freed key can be used");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

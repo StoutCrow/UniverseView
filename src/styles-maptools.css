@@ -392,3 +392,4 @@ button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
 .universeview-map .uv-issues { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; border-radius: var(--uv-r-md); background: var(--background-primary); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); }
 .universeview-map .uv-issues .uv-issues-open { display: flex; align-items: center; gap: 6px; background: none; box-shadow: none; font-size: var(--font-ui-smaller); color: var(--text-warning); }
 .uv-issues svg { width: 14px; height: 14px; }
+.uv-rail .uv-rail-keys { margin-top: 6px; opacity: 0.75; }

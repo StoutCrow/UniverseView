@@ -435,6 +435,8 @@ export interface UniverseViewSettings {
 	roughBorders?: "off" | "light" | "medium" | "strong";
 	/** The territory brush's size (screen pixels across, halved). */
 	brushSize?: number;
+	/** The map's shortcut keys the writer changed, by action (src/index/mapkeys.ts). */
+	mapKeys?: Record<string, string>;
 	/** Days within which a new group counts as the successor of one that ended (merge, split, rename): default 30. */
 	changeWindowDays?: number;
 	/** Days a land that changed hands stays marked on the map (a pulse, and its old holder's outline); 0 turns it off. Default 365. */
