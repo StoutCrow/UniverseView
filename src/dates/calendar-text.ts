@@ -85,7 +85,8 @@ export function parseMoons(text: string): MoonDef[] {
 		const cycle = Number(rest.match(/^(\d+(?:\.\d+)?)/)?.[1] ?? num(rest, "cycle"));
 		if (!name || !(cycle > 0)) continue;
 		const c = color(rest);
-		out.push({ name, cycle, offset: num(rest, "offset") ?? 0, ...(c ? { color: c } : {}) });
+		const nodes = num(rest, "eclipses");
+		out.push({ name, cycle, offset: num(rest, "offset") ?? 0, ...(nodes ? { nodes } : {}), ...(c ? { color: c } : {}) });
 	}
 	return out;
 }

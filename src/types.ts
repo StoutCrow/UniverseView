@@ -284,6 +284,10 @@ export interface MoonDef {
 	cycle: number;
 	/** Universal day of a new moon (for custom calendars, counted from the calendar's year 1, day 1). */
 	offset: number;
+	/** Days from one crossing of the sun's path to the same one again: with it, the moon has eclipses. */
+	nodes?: number;
+	/** A day it crosses (counted as `offset` is; unset: the first new moon). */
+	node?: number;
 	color?: string;
 }
 

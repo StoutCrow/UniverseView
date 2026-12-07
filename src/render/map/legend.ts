@@ -170,6 +170,8 @@ export function drawModeBar(mr: MapRenderer) {
 			mr.isolated = undefined;
 			mr.onOptionsChange?.();
 			mr.draw();
+			// An open tool follows the mode: the painter paints people in Cultures and Faiths.
+			mr.onDrawn?.();
 		});
 	}
 	// Diplomacy and War: switch the thin lines between realms on or off.

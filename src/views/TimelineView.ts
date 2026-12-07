@@ -143,6 +143,7 @@ export class TimelineView extends UniverseViewBase {
 				["causes", "Causes", "git-pull-request-arrow", "Arrows from events to what they led to", true],
 				["scenes", "Story", "book-open", "Chapters and scenes with a story-date: property, among the events", true],
 				["eras", "Eras", "rows-3", "Shaded bands for the calendar's eras and for era, age, reign and war notes", true],
+				["sky", "Sky", "moon", "Seasons, moons and eclipses from the calendar: zoom in to see them", false],
 			];
 			// Some are on unless turned off (unset counts as on), the rest off unless turned on.
 			const isOn = ([k, , , , onByDefault]: Layer) => (onByDefault ? o[k] !== false : !!o[k]);

@@ -143,14 +143,15 @@ export class CalendarEditorModal extends Modal {
 			changed();
 		}));
 
-		const moons = section("Moons", "As many as you like. A cycle is the days from one new moon to the next; the offset moves the first new moon.");
+		const moons = section("Moons", "As many as you like. A cycle is the days from one new moon to the next; the offset moves the first new moon. Give an eclipse cycle (a little under the cycle, as 27.2 is to 29.5) and the moon has eclipses.");
 		rowEditor(this.app, moons, [
 			{ key: "name", label: "Name", kind: "text", width: "1.5fr", placeholder: "Selûne" },
 			{ key: "cycle", label: "Cycle (days)", kind: "number", width: "100px", min: 1, step: 0.1 },
 			{ key: "offset", label: "Offset", kind: "number", width: "80px", step: 0.5 },
+			{ key: "nodes", label: "Eclipse cycle", kind: "number", width: "110px", step: 0.1 },
 			{ key: "color", label: "Colour", kind: "color", width: "90px" },
 		], (c.moons ?? []) as never[], (rows) => {
-			c.moons = (rows as unknown as Record<string, unknown>[]).filter((r) => Number(r.cycle) > 0).map((r) => ({ name: asText(r.name || "Moon"), cycle: Number(r.cycle), offset: Number(r.offset) || 0, ...(r.color ? { color: asText(r.color) } : {}) }));
+			c.moons = (rows as unknown as Record<string, unknown>[]).filter((r) => Number(r.cycle) > 0).map((r) => ({ name: asText(r.name || "Moon"), cycle: Number(r.cycle), offset: Number(r.offset) || 0, ...(Number(r.nodes) > 0 ? { nodes: Number(r.nodes) } : {}), ...(r.node !== undefined ? { node: Number(r.node) } : {}), ...(r.color ? { color: asText(r.color) } : {}) }));
 			changed();
 		}, { blank: () => ({ name: "", cycle: 29.5, offset: 0 }) as never, addLabel: "Add a moon", empty: "No moons." });
 

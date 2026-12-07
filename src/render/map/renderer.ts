@@ -905,8 +905,8 @@ export class MapRenderer {
 
 	/** @internal */ stripePatterns = new Map<string, string>();
 
-	/** @internal */ stripeFill(path: HTMLElement | SVGElement, colours: string[], soft = false) {
-		return Flags.stripeFill(this, path, colours, soft);
+	/** @internal */ stripeFill(path: HTMLElement | SVGElement, colours: string[], soft = false, weights?: number[]) {
+		return Flags.stripeFill(this, path, colours, soft, weights);
 	}
 
 	/** Cached realm outlines and name curves, by realm and the shapes they were made from. */

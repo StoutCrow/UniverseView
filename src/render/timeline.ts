@@ -1,3 +1,5 @@
+import { eclipseOn, moonPhase, phaseName, seasonOf } from "../dates/calendars";
+import { moonIcon } from "./calendar";
 import { canonOf } from "../index/canon";
 import { Menu, TFile } from "obsidian";
 import { t } from "../i18n";
@@ -40,6 +42,8 @@ export interface TimelineOptions {
 	scenes?: boolean;
 	/** Shaded bands for the calendar's eras and for era, age, reign and war notes. */
 	eras?: boolean;
+	/** Seasons, moon phases and eclipses from the calendar, as far as the zoom allows. */
+	sky?: boolean;
 	/** Fog of war: only what this person knows about in their lifetime. */
 	pov?: string;
 	/** Arrows from events to what they led to (`caused-by:` / `led-to:`). */
@@ -1403,10 +1407,50 @@ export class TimelineRenderer {
 		}
 	}
 
+	/** Seasons (up to a few years across), eclipses (up to some decades) and moon quarters (a few months). */
+	private renderSky() {
+		if (!this.options.sky) return;
+		const cal = this.calendar;
+		const d0 = Math.floor(this.viewStart);
+		const d1 = Math.ceil(this.viewStart + this.width / this.pxPerDay);
+		const span = d1 - d0;
+		if (span > 20000 || (!cal.moons.length && !cal.seasons.length)) return;
+		const mark = (day: number, cls: string, title: string) => {
+			const m = el("div", { cls: `uv-tl-sky ${cls}`, attr: { title } }, this.gridEl);
+			m.style.left = `${this.x(day)}px`;
+			return m;
+		};
+		if (span <= 2200 && cal.seasons.length) {
+			let start = d0;
+			for (let day = d0 + 1; day <= d1; day++) {
+				const s = seasonOf(cal, start);
+				if (day < d1 && seasonOf(cal, day) === s) continue;
+				if (s) {
+					const band = mark(start, "is-season", s.name);
+					band.style.width = `${this.x(day) - this.x(start)}px`;
+					if (s.color) band.style.setProperty("--season", s.color);
+					el("span", { text: s.name }, band);
+				}
+				start = day;
+			}
+		}
+		for (const mo of cal.moons) {
+			for (let day = d0; day <= d1; day++) {
+				const dark = eclipseOn(day, mo);
+				if (dark) mark(day, `is-eclipse is-${dark}`, `${dark === "solar" ? "Solar" : "Lunar"} eclipse, ${formatDay(day, cal)}`);
+				else if (span <= 150) {
+					const p = moonPhase(day, mo);
+					if ([0, 0.25, 0.5, 0.75, 1].some((q) => Math.abs(p - q) < 0.5 / mo.cycle)) mark(day, "is-moon", `${mo.name}: ${phaseName(p).toLowerCase()}`).appendChild(moonIcon(p, 11, mo.color));
+				}
+			}
+		}
+	}
+
 	private renderAxis() {
 		this.axisEl.empty();
 		this.gridEl.empty();
 		this.renderEras();
+		this.renderSky();
 		// Drop ticks whose labels would collide; an era start beats a major tick, which beats a minor one.
 		const rank = (t: { major: boolean; era?: boolean }) => (t.era ? 2 : t.major ? 1 : 0);
 		const kept: { day: number; label: string; major: boolean; era?: boolean; x: number }[] = [];

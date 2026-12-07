@@ -52,14 +52,14 @@ export function drawFlags(mr: MapRenderer) {
 }
 
 /** Fills a land with equal stripes of each colour when it has several cultures or faiths; clears it otherwise. */
-export function stripeFill(mr: MapRenderer, path: HTMLElement | SVGElement, colours: string[], soft = false) {
+export function stripeFill(mr: MapRenderer, path: HTMLElement | SVGElement, colours: string[], soft = false, weights?: number[]) {
 	const svgEl = (path as SVGElement).ownerSVGElement;
 	if (colours.length < 2 || !svgEl) {
 		path.setCssStyles({ fill: "" });
 		return;
 	}
 	ensureTerritoryDefs(svgEl);
-	const key = (soft ? "soft|" : "") + colours.join("|");
+	const key = (soft ? "soft|" : "") + colours.join("|") + (weights ? "|" + weights.map((w) => w.toFixed(2)).join(",") : "");
 	let id = mr.stripePatterns.get(key);
 	if (!id || !svgEl.querySelector(`#${id}`)) {
 		id = `uv-multi-${++mr.terrSeq}`;
@@ -78,12 +78,13 @@ export function stripeFill(mr: MapRenderer, path: HTMLElement | SVGElement, colo
 			path.setCssStyles({ fill: `url(#${id})` });
 			return;
 		}
-		const n = colours.length;
+		const widths = colours.map((_, i) => (weights ? Math.max(3, Math.round(weights[i] * 40)) : 10));
+		const span = widths.reduce((a, b) => a + b, 0);
 		const pattern = createSvg("pattern");
-		for (const [k, v] of Object.entries({ id, patternUnits: "userSpaceOnUse", width: String(10 * n), height: String(10 * n), patternTransform: "rotate(45)" })) pattern.setAttribute(k, v);
+		for (const [k, v] of Object.entries({ id, patternUnits: "userSpaceOnUse", width: String(span), height: String(span), patternTransform: "rotate(45)" })) pattern.setAttribute(k, v);
 		colours.forEach((c, i) => {
 			const rect = createSvg("rect");
-			for (const [k, v] of Object.entries({ x: String(i * 10), y: "0", width: "10", height: String(10 * n) })) rect.setAttribute(k, v);
+			for (const [k, v] of Object.entries({ x: String(widths.slice(0, i).reduce((a, b) => a + b, 0)), y: "0", width: String(widths[i]), height: String(span) })) rect.setAttribute(k, v);
 			rect.setCssStyles({ fill: c });
 			pattern.appendChild(rect);
 		});

@@ -1615,3 +1615,35 @@ button.uv-card-add::before { content: ""; position: absolute; inset: -12px; bord
 .uv-tl-clock { position: absolute; top: 0; bottom: 0; left: var(--uv-clock-x, 0); width: 0; border-left: 2px solid var(--interactive-accent); z-index: 3; pointer-events: none; }
 .uv-tl-clock.is-hidden { display: none; }
 .uv-tl-clock-grip { position: absolute; top: 0; left: -8px; width: 14px; height: 18px; border-radius: 0 0 var(--radius-s) var(--radius-s); background: var(--interactive-accent); cursor: ew-resize; pointer-events: auto; touch-action: none; }
+
+/* The sky on the timeline: season bands along the foot, eclipses and moons as marks. */
+.uv-tl-sky {
+	position: absolute;
+	bottom: 0;
+	pointer-events: auto;
+}
+.uv-tl-sky.is-season {
+	height: 18px;
+	overflow: hidden;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	padding-left: 4px;
+	white-space: nowrap;
+	background: color-mix(in srgb, var(--season, var(--interactive-accent)) 14%, transparent);
+	border-left: 1px solid var(--background-modifier-border);
+}
+/* Short ticks at the foot: full-height lines striped the whole chart over a few decades. */
+.uv-tl-sky.is-eclipse {
+	bottom: 20px;
+	width: 3px;
+	height: 12px;
+	transform: translateX(-50%);
+	background: var(--color-yellow);
+}
+.uv-tl-sky.is-eclipse.is-lunar {
+	background: var(--color-red);
+}
+.uv-tl-sky.is-moon {
+	bottom: 20px;
+	transform: translateX(-50%);
+}

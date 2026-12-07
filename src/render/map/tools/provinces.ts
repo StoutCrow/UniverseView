@@ -3,6 +3,8 @@ import * as L from "leaflet";
 import { Notice, TFile } from "obsidian";
 import { bucketLands, landsInLasso, landsUnderBrush, planPaint, type PaintArea } from "../../../index/paintplan";
 import { landAt } from "../../../index/mapmaking";
+import { paintBelief, SHARE_LABEL, SHARES, type Share } from "../../../index/belief";
+import { groupKind } from "../../houses";
 import { changeEventFor, changeRows, endOccupied, mergeOccupied } from "../../../index/borderchange";
 import { nameAt } from "../../../index/renames";
 import { settingWords } from "../../../index/worldsetting";
@@ -10,6 +12,8 @@ import { writeBorderChange } from "../../../ui/borderwrite";
 import { isWar, occupationsByLand, sidesOf, victorOf, warOf, warSpan } from "../../../index/wars";
 import { areaAt } from "../../../index/outlines";
 import { peaceDefault, peacePlan, type PeaceChoice, type Running } from "../../../index/peace";
+import { formatDay } from "../../../dates/parser";
+import { areaShares } from "../territories";
 import { toolSheet } from "../../../ui/toolsheet";
 import { TextPrompt } from "../../../ui/TextPrompt";
 import { panelSection, panelSlider, panelTile, panelRow } from "../../../ui/toolpanel";
@@ -40,6 +44,9 @@ export interface PaintState {
 	occupy: boolean;
 	/** The event changes at `day` go in. */
 	event?: { day: number; path: string };
+	/** Culture and faith modes: the group painted and how much of the people it is. */
+	belief?: string;
+	share?: Share;
 	/** The war picked: occupations painted go on its note, and the strip marks its battles. */
 	war?: string;
 }
@@ -47,9 +54,91 @@ export interface PaintState {
 export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 	const state: PaintState = { tool: "brush", target: "lands", recent: [], size: 18, occupy: false };
 	let panel: HTMLElement | undefined;
+	/** The map mode the panel was built for: people (culture, faith) or holders. */
+	let builtFor: "culture" | "faith" | undefined;
 	let preview: L.LayerGroup | undefined;
 	const plugin = host.env.plugin;
 	const redraw = () => host.show("paint");
+
+	/** "culture" or "faith" while the map is in that mode: the brush then paints people, not holders. */
+	const belief = () => {
+		const mode = host.env.renderer()?.options.paint;
+		return mode === "culture" || mode === "faith" ? mode : undefined;
+	};
+	/** The biggest group of a smallest area, for the eyedropper and the bucket. */
+	const peopleOf = (k: string) => {
+		const mr = host.env.renderer();
+		const a = mr?.areaPolys.find((x) => x.owner === k);
+		return mr && a ? areaShares(mr, a.owner, a.chain)[0]?.group?.key : undefined;
+	};
+
+	/** Writes a stroke of people onto the lands' notes, and into an event when it has a date. */
+	const commitBelief = async (touched: string[], to: string | undefined, mode: "culture" | "faith") => {
+		const day = host.day();
+		const idx = plugin.index;
+		const nameOf = (k: string) => idx.get(k)?.name ?? k;
+		const cal = plugin.calendars.get(host.env.calendar());
+		const share = state.share ?? "all";
+		const lands = [...new Set(touched)];
+		if (!lands.length) return;
+		const name = to ? nameOf(to) : undefined;
+		const label = `Paint ${listed(lands.map(nameOf))}: ${name ?? `no ${mode}`}`;
+		const dated: string[] = [];
+		/** What a land with no list of its own takes from the land around it: a part-share stroke keeps those people. */
+		const inherited = (key: string): unknown => {
+			const mr = host.env.renderer();
+			const area = mr?.areaPolys.find((a) => a.owner === key);
+			const holder = mr?.realmTree?.nodes.get(key)?.holder?.key;
+			for (const above of [...[...(area?.chain ?? [])].reverse(), ...(holder ? [holder] : [])]) {
+				const file = above === key ? null : plugin.app.vault.getAbstractFileByPath(above);
+				const fm = file instanceof TFile ? plugin.app.metadataCache.getFileCache(file)?.frontmatter : undefined;
+				const list: unknown = fm?.[mode] ?? (mode === "faith" ? fm?.religion : undefined);
+				if (list !== undefined) return list;
+			}
+			return undefined;
+		};
+		const write = async () => {
+			for (const key of lands) {
+				const file = plugin.app.vault.getAbstractFileByPath(key);
+				if (!(file instanceof TFile)) continue;
+				await plugin.editFrontmatter(file, (fm) => {
+					const prop = mode === "faith" && fm.faith === undefined && fm.religion !== undefined ? "religion" : mode;
+					const next = paintBelief(fm[prop] ?? (name && share !== "all" ? inherited(key) : undefined), { name, share, day, on: day === undefined ? undefined : host.dayText(day), parse: (t) => plugin.parseDate(t, cal.id) ?? undefined, write: (d) => formatDay(d, cal) });
+					if (next === "dated") dated.push(nameOf(key));
+					else if (next.length) fm[prop] = next;
+					else delete fm[prop];
+				});
+			}
+		};
+		const done = () => {
+			if (dated.length) new Notice(`${listed(dated)} changes over time. Pick a date to paint ${dated.length === 1 ? "it" : "them"}.`);
+			preview?.clearLayers();
+			paintEventPicker();
+		};
+		if (day === undefined || !name) {
+			await plugin.undoGroup(label, write);
+			return done();
+		}
+		const title = `${name} ${mode === "faith" ? "spreads to" : "settles"} ${listed(lands.map(nameOf))}`;
+		return withEvent(day, title, async (file, named) => {
+			await plugin.undoGroup(label, async () => {
+				await write();
+				const ev = file ?? (await writeBorderChange(plugin, { rows: [], dateText: host.dayText(day), reason: "other", title: named }));
+				await plugin.editFrontmatter(ev, (fm) => {
+					const add = (prop: string, keys: string[]) => {
+						if (!keys.length) return;
+						const had = (Array.isArray(fm[prop]) ? fm[prop] : fm[prop] ? [fm[prop]] : []) as string[];
+						fm[prop] = [...new Set([...had, ...keys.map((k) => plugin.wikilink(k))])];
+					};
+					// Places go under places; the people, and lands that are realms, under participants.
+					add("places", lands.filter((k) => idx.get(k)?.type === "place"));
+					add("participants", [...(to ? [to] : []), ...lands.filter((k) => idx.get(k)?.type !== "place")]);
+				});
+				state.event = { day, path: ev.path };
+			});
+			done();
+		});
+	};
 
 	/** The bottom lands drawn here: those with no land of their own under them on this map. Geography isn't held. */
 	const provinces = (mr: MapRenderer): PaintArea[] => {
@@ -57,6 +146,8 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		const drawn = new Set(mr.drawnAreas.map((a) => a.key));
 		return mr.drawnAreas
 			.filter((a) => {
+				// People live everywhere: a land with lands of its own still has its heartland to paint (the smallest at a point wins).
+				if (belief()) return true;
 				const node = tree.nodes.get(a.key);
 				return node?.nature !== "region" && !node?.children.some((c) => drawn.has(c));
 			})
@@ -72,6 +163,8 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		const mr = host.env.renderer();
 		if (!mr || !preview) return;
 		preview.clearLayers();
+		// The map's own colours already show the people.
+		if (belief()) return;
 		const holder = holderOf();
 		for (const a of provinces(mr)) {
 			const h = plugin.index.get(holder(a.key) ?? "");
@@ -105,6 +198,8 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 
 	/** Writes one stroke: every land in one undo step. `to` undefined gives the lands to no one. */
 	const commit = async (touched: string[], to: string | undefined) => {
+		const mode = belief();
+		if (mode) return commitBelief(touched, to, mode);
 		const day = host.day();
 		const idx = plugin.index;
 		const nameOf = (k: string) => idx.get(k)?.name ?? k;
@@ -207,8 +302,9 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 	};
 
 	const useOwner = (key: string | undefined) => {
-		state.owner = key;
-		if (key) state.recent = [key, ...state.recent.filter((k) => k !== key)].slice(0, 5);
+		if (belief()) state.belief = key;
+		else state.owner = key;
+		if (key && !belief()) state.recent = [key, ...state.recent.filter((k) => k !== key)].slice(0, 5);
 		if (state.tool === "eraser" || state.tool === "dropper") state.tool = "brush";
 		redraw();
 	};
@@ -229,7 +325,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		let loop: L.LatLng[] = [];
 		let pan: { x: number; y: number } | undefined;
 		let line: L.Polyline | undefined;
-		const owner = () => (state.tool === "eraser" ? undefined : state.owner);
+		const owner = () => (state.tool === "eraser" ? undefined : belief() ? state.belief : state.owner);
 		const color = () => {
 			const o = plugin.index.get(owner() ?? "");
 			return o ? entityColor(plugin, o) : "var(--text-faint)";
@@ -249,7 +345,9 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		};
 		const dropAt = (evt: MouseEvent) => {
 			const hit = landAt(stored(map.mouseEventToLatLng(evt)), provinces(mr));
-			if (hit) useOwner(holderOf()(hit) ?? hit);
+			if (!hit) return;
+			if (belief()) useOwner(peopleOf(hit));
+			else useOwner(holderOf()(hit) ?? hit);
 		};
 		const down = (evt: PointerEvent) => {
 			if ((evt.target as HTMLElement).closest(".leaflet-control")) return;
@@ -266,7 +364,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			// Alt-drag paints no one, whatever tool is on.
 			const hit = landAt(stored(map.mouseEventToLatLng(evt)), areas);
 			if (state.tool === "bucket") {
-				if (hit) add(bucketLands(areas, hit, holderOf()));
+				if (hit) add(bucketLands(areas, hit, belief() ? peopleOf : holderOf()));
 			} else if (state.tool === "lasso") {
 				loop = [map.mouseEventToLatLng(evt)];
 				line = L.polyline(loop, { className: "uv-paint-loop", interactive: false }).addTo(preview!);
@@ -332,7 +430,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		const mr = host.env.renderer();
 		if (!mr) return;
 		mr.endMode();
-		if (state.target === "lands") startLands(mr);
+		if (state.target === "lands" || belief()) startLands(mr);
 		else startArea(mr);
 	};
 
@@ -457,15 +555,48 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		});
 	};
 
+	/** Who is painted and how much of the people: the brush goes up to broad sweeps. */
+	const beliefPanel = (box: HTMLElement, mode: "culture" | "faith") => {
+		const idx = plugin.index;
+		const fits = idx.all("culture").filter((e) => groupKind(plugin, e) === mode).sort((a, b) => a.name.localeCompare(b.name));
+		if (state.belief && !fits.some((e) => e.key === state.belief)) state.belief = undefined;
+		const how = el("select", { cls: "dropdown" }, panelRow(box, "How many", "How much of each land's people the stroke gives them. Everyone replaces who was there"));
+		for (const s of SHARES) el("option", { attr: { value: s }, text: SHARE_LABEL[s] }, how);
+		how.value = state.share ?? "all";
+		how.addEventListener("change", () => (state.share = how.value as Share));
+		if (state.tool === "brush") panelSlider(box, { label: "Size", min: 4, max: 200, step: 4, value: state.size, unit: " px", input: (v) => (state.size = v) });
+		el("div", { cls: "uv-tp-label", text: mode === "faith" ? "Faiths" : "Cultures" }, box);
+		const list = el("div", { cls: "uv-painter-list" }, box);
+		for (const e of fits) {
+			const r = el("div", { cls: "uv-painter-row" + (state.belief === e.key ? " is-active" : "") }, list);
+			el("span", { cls: "uv-painter-dot" }, r).style.setProperty("--dot", entityColor(plugin, e));
+			el("button", { cls: "uv-painter-name", text: nameAt(e, host.day()) }, r).addEventListener("click", () => useOwner(e.key));
+		}
+		if (!fits.length) el("div", { cls: "universeview-dash-muted", text: `No ${mode} notes yet. Make one below, then paint with it.` }, box);
+		panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New…", hint: `A new ${mode} to paint with`, run: () => new TextPrompt(plugin, `Name of the new ${mode}`, "", (name) => void (async () => {
+			const fm = { type: mode === "faith" ? "faith" : "culture", [plugin.fieldName("color")]: nextLandColour(idx.all().map((e) => e.color ?? "")) };
+			const file = await plugin.createEntityNote(name.replace(/[\\/:*?"<>|#^[\]]/g, "-"), plugin.settings.newNoteFolders.culture ?? "", fm, "culture", false);
+			if (!file) return;
+			for (let i = 0; i < 40 && !plugin.index.get(file.path); i++) await new Promise((r) => window.setTimeout(r, 100));
+			useOwner(file.path);
+		})()).open() });
+	};
+
 	const open = (box: HTMLElement) => {
 		panel = box;
 		const grid = panelSection(box, undefined, "pics");
 		for (const t of TOOLS) {
-			if (state.target === "area" && t.id === "dropper") continue;
+			if (state.target === "area" && !belief() && t.id === "dropper") continue;
 			panelTile(grid, { icon: t.icon, label: t.label, tip: `${t.label} (${t.key.toUpperCase()}): ${t.hint}`, on: state.tool === t.id, run: () => {
 				state.tool = t.id;
 				redraw();
 			} });
+		}
+		const mode = (builtFor = belief());
+		if (mode) {
+			beliefPanel(box, mode);
+			paintEventPicker();
+			return start();
 		}
 		const what = el("select", { cls: "dropdown" }, panelRow(box, "Paints", "Whole lands change who holds them; an area is the holder's own outline"));
 		el("option", { attr: { value: "lands" }, text: "Whole lands" }, what);
@@ -520,7 +651,9 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 				return false;
 			}
 			if (key === "redrawn") {
-				if (state.target === "lands") wash();
+				// Another map mode: the brush paints something else, so the panel is built again.
+				if (builtFor !== belief()) redraw();
+				if (state.target === "lands" || belief()) wash();
 				return true;
 			}
 			const t = TOOLS.find((x) => x.key === key);
@@ -530,7 +663,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 				return true;
 			}
 			if (key === "[" || key === "]") {
-				state.size = Math.max(4, Math.min(80, state.size + (key === "]" ? 4 : -4)));
+				state.size = Math.max(4, Math.min(belief() ? 200 : 80, state.size + (key === "]" ? 4 : -4)));
 				redraw();
 				return true;
 			}

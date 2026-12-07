@@ -44,6 +44,24 @@ export function moonPhase(days: number, moon: MoonDef): number {
 	return moon.cycle > 0 ? mod((days - moon.offset) / moon.cycle, 1) : 0;
 }
 
+/** A solar or lunar eclipse on this day, from the moon's two cycles; undefined when there is none. */
+export function eclipseOn(day: number, moon: MoonDef): "solar" | "lunar" | undefined {
+	if (!moon.nodes || !(moon.cycle > 1)) return undefined;
+	const p = moonPhase(day, moon);
+	const near = 0.5 / moon.cycle;
+	const fresh = p < near || p >= 1 - near;
+	const full = !fresh && Math.abs(p - 0.5) < near;
+	if (!fresh && !full) return undefined;
+	// The exact time of that new or full moon, and how far it falls from a crossing.
+	const at = day - (fresh ? (p > 0.5 ? p - 1 : p) : p - 0.5) * moon.cycle;
+	const half = moon.nodes / 2;
+	const past = mod(at - (moon.node ?? moon.offset), half);
+	const off = Math.min(past, half - past);
+	// Our own moon's limits (about 17 degrees for the sun, 11 for the moon), in days.
+	const limit = (fresh ? 1.3 : 0.85) * (moon.nodes / 27.212);
+	return off <= limit ? (fresh ? "solar" : "lunar") : undefined;
+}
+
 /** A name for a moon phase. */
 export function phaseName(p: number): string {
 	const names = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"];
@@ -88,7 +106,7 @@ export class GregorianCalendar implements Calendar {
 	monthNames = GREGORIAN_MONTHS;
 	weekdays = GREGORIAN_WEEKDAYS;
 	// A new moon on 6 January 2000 at 18:14 UTC, and the mean synodic month.
-	moons: MoonDef[] = [{ name: "Moon", cycle: 29.530588853, offset: daysFromCivil(2000, 1, 6) + 0.76 }];
+	moons: MoonDef[] = [{ name: "Moon", cycle: 29.530588853, offset: daysFromCivil(2000, 1, 6) + 0.76, nodes: 27.212220817, node: daysFromCivil(2024, 4, 8) + 0.76 }];
 	seasons: SeasonDef[] = [
 		{ name: "Spring", month: 3, day: 20, color: "#6abf69" },
 		{ name: "Summer", month: 6, day: 21, color: "#f2b134" },
@@ -168,7 +186,7 @@ export class CustomCalendar implements Calendar {
 		this.leaps = (def.leaps ?? []).filter((l) => l.every > 0 && l.month >= 1 && l.month <= months.length);
 		this.weekdays = (def.weekdays ?? []).filter(Boolean);
 		// Moons are written relative to year 1, day 1; keep them as universal days.
-		this.moons = (def.moons ?? []).filter((m) => m.cycle > 0).map((m) => ({ ...m, offset: def.epoch + (m.offset ?? 0) }));
+		this.moons = (def.moons ?? []).filter((m) => m.cycle > 0).map((m) => ({ ...m, offset: def.epoch + (m.offset ?? 0), ...(m.node === undefined ? {} : { node: def.epoch + m.node }) }));
 		this.seasons = def.seasons ?? [];
 		this.holidays = def.holidays ?? [];
 	}

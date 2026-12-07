@@ -257,6 +257,9 @@ function refFromObject(o: Record<string, unknown>): { value: unknown; kindFromKe
 	return null;
 }
 
+/** Properties that say what is believed or lived by, where each dated entry counts. */
+const BELIEF = /^(culture|cultures|faith|faiths|religion|religions)$/i;
+
 export function readTimedRefs(
 	entries: { alias: string; value: unknown }[],
 	resolve: LinkResolver,
@@ -289,7 +292,7 @@ export function readTimedRefs(
 				for (const t of linkTexts(r.value)) {
 					const ref = resolve(t);
 					if (!ref.name) continue;
-					const id = ref.key + "|" + asText(kind ?? r.kindFromKey ?? aliasKind);
+					const id = ref.key + "|" + asText(kind ?? r.kindFromKey ?? aliasKind) + (BELIEF.test(alias) ? `|${asText(pick(o, FROM_KEYS))}|${asText(pick(o, TO_KEYS))}` : "");
 					if (seen.has(id)) continue;
 					seen.add(id);
 					out.push({
@@ -307,7 +310,7 @@ export function readTimedRefs(
 				// One line: "[[House Whitmore]] (king, 1220 – 1258)", role and dates either way round.
 				const [, target, inside] = /^\s*(\[\[[^\]]+\]\])\s*\((.+)\)\s*$/.exec(v) ?? [];
 				const ref = resolve(linkTexts(target)[0] ?? "");
-				const id = ref.key + "|" + (aliasKind ?? "");
+				const id = ref.key + "|" + (aliasKind ?? "") + (BELIEF.test(alias) ? `|${inside}` : "");
 				if (!ref.name || seen.has(id)) continue;
 				seen.add(id);
 				// Kind, dates, custom text and gender from one reader (ties.ts), so every tie reads the same.

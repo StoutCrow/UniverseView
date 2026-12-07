@@ -1,3 +1,6 @@
+import { GregorianCalendar } from "../src/dates/calendars";
+import { eclipseOn } from "../src/dates/calendars";
+import { paintBelief, sharesAt } from "../src/index/belief";
 import { periodAt } from "../src/index/eratheme";
 import { familyTrees } from "../src/index/sitetree";
 import { frameNote } from "../src/index/timelapse";
@@ -3523,6 +3526,19 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const all = [who("Mum", 1400, { gender: "female" }), who("Dad", 1400, { gender: "male" }), who("Child", 1460, { parents: [{ key: "Mum", name: "Mum", resolved: true }, { key: "Dad", name: "Dad", resolved: true }] })];
 	const idx = { entities: new Map(all.map((e) => [e.key, e])), all: (type?: string) => all.filter((e) => !type || e.type === type), get: (k: string) => all.find((e) => e.key === k), findByName: () => undefined, scenes: [], relationsOf: new Map(), members: () => [], partners: () => [], children: () => [], events: () => [] };
 	eq(validate(idx as never).map((i) => i.message).filter((m) => m.includes("at the birth")), ["Parent Mum was over 55 at the birth"], "check data: a mother of 60 is flagged, a father of 60 is not");
+}
+// Who lives where, in broad strokes, and eclipses.
+{
+	const held = [{ key: "old", to: { end: 99 } }, { key: "new", from: { start: 100 }, role: "most" }, { key: "old", from: { start: 100 }, role: "some" }];
+	eq([sharesAt(held, 50), sharesAt(held, 150).map((s) => [s.key, Math.round(s.weight * 100)])], [[{ key: "old", weight: 1 }], [["new", 70], ["old", 25], ["", 5]]], "belief: dated groups with their parts; what no one is named for stays blank");
+	const years = { parse: (t: string) => (t ? { start: Number(t), end: Number(t) } : undefined), write: (d: number) => String(d) };
+	const after = paintBelief(["[[Catholic]]"], { name: "Lollard", share: "some", day: 1400, on: "1400", ...years });
+	eq(after, ["[[Catholic]]", "[[Lollard]] (some, 1400 –)"], "belief: a minority joins those already there");
+	eq(paintBelief(["[[Catholic]]", "[[Reformed]] (1560 –)"], { name: "Anglican", share: "all", day: 1534, on: "1534", ...years }), ["[[Catholic]] (– 1533)", "[[Reformed]] (1560 –)", "[[Anglican]] (1534 – 1559)"], "belief: everyone replaces who was there, up to the next change written");
+	eq(paintBelief(["[[Catholic]] (1000 –)"], { name: "Anglican", share: "all", ...years }), "dated", "belief: no undated stroke over a history");
+	const cal = new GregorianCalendar();
+	const found = (month: number) => { const out: string[] = []; for (let d = 1; d <= 31; d++) { const k = eclipseOn(cal.toDays(2025, month, d), cal.moons[0]); if (k) out.push(k); } return out; };
+	eq([found(3), found(6), found(9)], [["lunar", "solar"], [], ["lunar", "solar"]], "eclipses: 2025 had them in March and September, none in June");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

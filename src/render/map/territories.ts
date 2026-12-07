@@ -1,3 +1,5 @@
+import { sharesAt } from "../../index/belief";
+import { totalPopulation } from "../../index/tidy";
 import { ROW_INFO } from "../../index/membership";
 import * as L from "leaflet";
 import { Notice } from "obsidian";
@@ -223,7 +225,7 @@ export function drawTerritories(mr: MapRenderer) {
 	const at = mr.options.at;
 	const plain = mr.mode !== "none";
 	// Fog of war and shading read things that change on other days: with either, every day counts.
-	const exact = mr.options.pov || mr.options.shadeBy ? String(at ?? "") : "";
+	const exact = mr.options.pov || mr.options.shadeBy || mr.options.paint === "culture" || mr.options.paint === "faith" ? String(at ?? "") : "";
 	const sig = [
 		idx.version,
 		idx.mapStep(at),
@@ -727,7 +729,13 @@ export function applyTiers(mr: MapRenderer) {
 	mr.tiers = tree
 		? visibleTiers({ roots: tree.roots, children: (k) => tree.nodes.get(k)?.children ?? [], hasLand: (k) => mr.tierBounds.has(k), size: (k) => mr.tierSize(k) }, split)
 		: undefined;
-	const tiers = mr.tiers;
+	// By smallest areas, nothing is merged into a realm: each land shows who lives in it.
+	const bySmallest = (mr.options.paint === "culture" || mr.options.paint === "faith") && mr.options.smallest !== false;
+	const tiers = bySmallest ? undefined : mr.tiers;
+	/** Lands with no smaller land drawn in them: their people are counted once. */
+	const inner = new Set(mr.areaPolys.flatMap((x) => x.chain.filter((k) => k !== x.owner)));
+	const counted = new Set<string>();
+	const people = new Map<string, number>();
 	// Which realms show changes with the zoom: so does the range the shading spans.
 	mr.shadeRange = undefined;
 	// A split-open land whose lands within cover only part of it (a county with one barony in a
@@ -776,8 +784,16 @@ export function applyTiers(mr: MapRenderer) {
 		const keyed = grouping ?? (paintMode === "house" ? "house" : undefined);
 		if (keyed && state !== "hidden" && state !== "outline") {
 			const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
-			const gs = mr.paintGroups(shownKey);
+			const shares = bySmallest ? areaShares(mr, a.owner, a.chain) : undefined;
+			const gs = shares ? shares.flatMap((s) => (s.group ? [s.group] : [])) : mr.paintGroups(shownKey);
 			const id = gs[0]?.key ?? "";
+			if (shares) {
+				if (gs[0]) color = entityColor(mr.plugin, gs[0]);
+				else color = NO_GROUP;
+				const pop = !inner.has(a.owner) && !counted.has(a.owner) ? totalPopulation(mr.plugin.index, a.owner)?.total : undefined;
+				counted.add(a.owner);
+				if (pop) for (const s of shares) people.set(s.group?.key ?? "", (people.get(s.group?.key ?? "") ?? 0) + pop * s.weight);
+			}
 			// Click a swatch in the key to isolate one group: the other lands fade.
 			path.toggleClass("is-mode-dim", isDimmed(mr.isolated, gs.length ? gs.map((g) => g.key) : [""]));
 			const row = mr.paintKey.get(id) ?? { label: gs[0] ? nameAt(gs[0], mr.options.at) : `No ${ROW_INFO[keyed].label.toLowerCase()}`, color: gs[0] ? entityColor(mr.plugin, gs[0]) : NO_GROUP, lands: new Set<string>() };
@@ -815,7 +831,9 @@ export function applyTiers(mr: MapRenderer) {
 			path.style.setProperty("--terr-color-2", second.color2);
 		}
 		const own = second?.color2 && (second.style === "stripe" || second.style === "gradient") ? [color, second.color2] : undefined;
-		mr.stripeFill(path, stripes ?? own ?? (mr.options.shadeBy || landMode ? [] : mr.paintColors(shownOwner)), second?.style === "gradient");
+		const mix = bySmallest && !mr.options.shadeBy ? areaShares(mr, a.owner, a.chain) : undefined;
+		if (mix) mr.stripeFill(path, mix.map((s) => (s.group ? entityColor(mr.plugin, s.group) : NO_GROUP)), false, mix.map((s) => s.weight));
+		else mr.stripeFill(path, stripes ?? own ?? (mr.options.shadeBy || landMode ? [] : mr.paintColors(shownOwner)), second?.style === "gradient");
 		// Its edge and texture are those of the tier it shows as: a county inside a kingdom shown whole wears the kingdom's texture.
 		const asNode = tree?.nodes.get((tiers && shownAs(a.chain, tiers)) || a.owner);
 		const look = styleFor(mr.plugin, tierNumber(asNode?.rank, asNode?.nature));
@@ -865,6 +883,10 @@ export function applyTiers(mr: MapRenderer) {
 		}
 	}
 	mr.drawStrategy();
+	for (const [id, n] of people) {
+		const row = mr.paintKey.get(id);
+		if (row && n >= 1) row.label += ` · about ${Number(n.toPrecision(2)).toLocaleString()}`;
+	}
 	mr.drawGroupBorders(mr.options.groupBorders === false || mr.options.showTerritories === false ? new Map<string, P2[][]>() : groupRings);
 	drawRelationLines(mr, () => mapArcs(mr), mr.roughShown);
 	mr.drawFlags();
@@ -952,6 +974,22 @@ export function paintGroups(mr: MapRenderer, shown: string): Entity[] {
 	if (own.length) return own;
 	const holder = mr.realmTree?.nodes.get(shown)?.holder;
 	return of(holder ? idx.get(holder.key)?.cultures ?? [] : []);
+}
+
+/** A smallest area's people in the culture or faith mode: its own, else what the land round it says, else its holder's. */
+export function areaShares(mr: MapRenderer, owner: string, chain: Iterable<string>): { group?: Entity; weight: number }[] {
+	const mode = mr.options.paint;
+	const idx = mr.plugin.index;
+	const read = (key: string) => sharesAt((idx.get(key)?.cultures ?? []).flatMap((r) => {
+		const g = idx.get(r.ref.key);
+		return g?.type === "culture" && (r.via === mode || groupKind(mr.plugin, g) === mode) ? [{ key: g.key, from: r.from, to: r.to, role: r.role }] : [];
+	}), mr.options.at);
+	const holder = mr.realmTree?.nodes.get(owner)?.holder?.key;
+	for (const key of [owner, ...[...chain].reverse(), ...(holder ? [holder] : [])]) {
+		const found = read(key);
+		if (found.length) return found.map((s) => ({ group: s.key ? idx.get(s.key) : undefined, weight: s.weight }));
+	}
+	return [];
 }
 
 /**

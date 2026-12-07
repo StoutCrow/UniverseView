@@ -1,7 +1,7 @@
 import { Menu, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity, MoonDef } from "../types";
-import { type Calendar, holidaysOn, moonPhase, phaseName, seasonOf } from "../dates/calendars";
+import { type Calendar, eclipseOn, holidaysOn, moonPhase, phaseName, seasonOf } from "../dates/calendars";
 import { formatDay, formatSpan } from "../dates/parser";
 import { buildFieldAliases } from "../settings";
 import { bindHover, el, entityColor, icon, openEntity, showEntityMenu, svg } from "./common";
@@ -261,6 +261,10 @@ export class CalendarRenderer {
 		}
 		for (let day = a; day <= b; day++) {
 			if (this.options.holidays) for (const h of holidaysOn(cal, day)) put(day, { kind: "holiday", label: h.name, color: h.color, sort: -1 });
+			if (this.options.moons) for (const mo of cal.moons) {
+				const dark = eclipseOn(day, mo);
+				if (dark) put(day, { kind: "holiday", label: `${dark === "solar" ? "Solar" : "Lunar"} eclipse${cal.moons.length > 1 ? ` (${mo.name})` : ""}`, color: mo.color, sort: -1 });
+			}
 			// The first day of each season.
 			const s = seasonOf(cal, day);
 			if (s && seasonOf(cal, day - 1) !== s) put(day, { kind: "season", label: s.name, color: s.color, sort: -2 });
