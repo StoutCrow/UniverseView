@@ -191,6 +191,7 @@ function bordersCard(p: UniverseViewPlugin, body: HTMLElement, e: Entity) {
 				b.addEventListener("click", run);
 			};
 			const onAMap = m !== "*";
+			if (onAMap) tool("pencil-ruler", "Shape mode: every tool for this area", () => void p.drawOnMap(e.key, "shape", n, m));
 			if (onAMap) tool("pencil", "Reshape it on the map", () => void p.drawOnMap(e.key, "edit", n, m));
 			tool("calendar-range", "When it applies…", () => areaDatesSheet(p, e, onAMap ? m : (e.map?.key ?? "world"), n, t));
 			if (onAMap) tool("history", "New borders from a date…", () => void p.drawOnMap(e.key, "borders", n, m));
@@ -219,6 +220,7 @@ function bordersCard(p: UniverseViewPlugin, body: HTMLElement, e: Entity) {
 	big("paintbrush", e.territories.length ? "Draw another area" : "Draw its borders", () => void p.drawOnMap(e.key, "paint"));
 	if (e.territories.length) big("scissors", "Split a land off", () => void p.drawOnMap(e.key, "split"));
 	big("plus-square", "New land inside", () => newLandSheet(p, e, (file) => void p.drawOnMap(file.path, "paint")));
+	big("paint-bucket", "Paint lands to it", () => void p.drawOnMap(e.key, "paint-for"));
 	big("map", "Show on map", () => void p.openMap(e.key));
 }
 

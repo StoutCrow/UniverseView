@@ -536,25 +536,10 @@ export function startBrush(mr: MapRenderer, ownerKey: string, n: number) {
 		});
 	};
 	mr.modeDone = done;
-	let panning = false;
-	const onKeyUp = (evt: KeyboardEvent) => {
-		if (evt.code !== "Space" || !panning) return;
-		panning = false;
-		map.dragging.disable();
-		mr.root.removeClass("is-brush-panning");
-	};
 	mr.beginMode("brush", (evt) => {
 		if (evt.key === "Escape") mr.endMode();
 		else if (evt.key === "Enter") void done();
-		else if (evt.code === "Space") {
-			// Hold Space to move the map with the mouse.
-			evt.preventDefault();
-			if (!panning) {
-				panning = true;
-				map.dragging.enable();
-				mr.root.addClass("is-brush-panning");
-			}
-		} else if (evt.key === "Backspace" || (evt.key === "z" && (evt.ctrlKey || evt.metaKey))) {
+		else if (evt.key === "Backspace" || (evt.key === "z" && (evt.ctrlKey || evt.metaKey))) {
 			evt.preventDefault();
 			undo();
 		} else if (evt.key === "[" || evt.key === "]") {
@@ -564,7 +549,6 @@ export function startBrush(mr: MapRenderer, ownerKey: string, n: number) {
 		} else return;
 		evt.stopPropagation();
 	});
-	mr.root.doc.addEventListener("keyup", onKeyUp, true);
 	mr.root.addClass("is-painting", "is-brushing");
 	map.dragging.disable();
 	map.doubleClickZoom.disable();
@@ -597,7 +581,6 @@ export function startBrush(mr: MapRenderer, ownerKey: string, n: number) {
 	// Pointer events, so a finger brushes on a touch screen too (two fingers move the map).
 	mr.onPointer({
 		down: (ll) => {
-			if (panning) return false;
 			path = [ll];
 			stroke.setLatLngs(path);
 			style();
@@ -625,8 +608,7 @@ export function startBrush(mr: MapRenderer, ownerKey: string, n: number) {
 		},
 	});
 	mr.modeCleanup.push(() => {
-		mr.root.doc.removeEventListener("keyup", onKeyUp, true);
-		mr.root.removeClass("is-brushing", "is-brush-panning");
+		mr.root.removeClass("is-brushing");
 		mr.saveSoon();
 	});
 }

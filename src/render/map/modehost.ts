@@ -10,6 +10,7 @@ import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpane
 import { BorderChangeModal } from "../../ui/BorderChangeModal";
 import { areaAt, liveArea } from "../../index/outlines";
 import { el, entityColor, icon, setPressed } from "../common";
+import { spacePan } from "./spacepan";
 import { holderLane } from "./holderlane";
 import { landLanes, laneDays } from "./landlanes";
 import type { MapRenderer } from "./renderer";
@@ -366,7 +367,51 @@ export class ModeHost {
 	}
 
 	/** The map was redrawn (another date, a saved change, another map). */
+	/** Drops the Space-drag listeners; made on the first draw, once the map exists. */
+	private unpan?: () => void;
+
+	/** "3 border problems" on the map, looked for once it has been still for a moment. */
+	private issues?: HTMLElement;
+	private issueTimer?: number;
+	private issueSig = "";
+	private issueHidden = 0;
+
+	private lookForProblems() {
+		window.clearTimeout(this.issueTimer);
+		this.issueTimer = window.setTimeout(() => void (async () => {
+			const mr = this.renderer;
+			// Looking takes seconds on a map with hundreds of areas: there, only Check borders looks.
+			if (!mr?.map || mr.mode !== "none" || mr.checkingBorders || mr.drawnAreas.length > 150) return;
+			const sig = mr.drawnAreas.map((a) => `${a.key}#${a.n}:${a.points.length}:${a.points[0]?.join(",")}:${a.points[a.points.length >> 1]?.join(",")}`).join("|");
+			if (sig === this.issueSig) return;
+			this.issueSig = sig;
+			const count = (await mr.borderIssues())?.issues.length ?? 0;
+			if (this.renderer !== mr) return;
+			this.issues?.remove();
+			this.issues = undefined;
+			if (!count || count === this.issueHidden) return;
+			const box = (this.issues = el("div", { cls: "uv-issues universeview-scope" }, this.root));
+			L.DomEvent.disableClickPropagation(box);
+			const open = el("button", { cls: "uv-issues-open", attr: { "aria-label": "Show them and fix them" } }, box);
+			icon(el("span", {}, open), "shield-alert");
+			el("span", { text: `${count} border problem${count === 1 ? "" : "s"}` }, open);
+			open.addEventListener("click", () => {
+				box.remove();
+				this.issueSig = "";
+				void this.renderer?.checkBorders(true);
+			});
+			const hide = el("button", { cls: "clickable-icon", attr: { "aria-label": "Hide until the number changes" } }, box);
+			icon(hide, "x");
+			hide.addEventListener("click", () => {
+				this.issueHidden = count;
+				box.remove();
+			});
+		})(), 1200);
+	}
+
 	redrawn() {
+		this.unpan ??= spacePan(() => this.renderer);
+		this.lookForProblems();
 		// A map opened on a saved date hands it to the story clock, so outline edits are dated from what is shown.
 		const at = this.env.options().at;
 		if (!this.joined && at !== undefined && this.env.plugin.clock.get() === undefined) this.env.plugin.clock.set(at);
@@ -380,6 +425,9 @@ export class ModeHost {
 	destroy() {
 		this.leave();
 		this.showBefore(false);
+		this.unpan?.();
+		window.clearTimeout(this.issueTimer);
+		this.issues?.remove();
 		this.manyPanel?.remove();
 		this.offClock();
 		this.offAlt();

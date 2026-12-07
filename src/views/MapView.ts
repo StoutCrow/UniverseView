@@ -2,7 +2,7 @@ import { warSpan } from "../index/wars";
 import { onEmblemStyle } from "../armoria/themes";
 
 /** What a territory tool started from elsewhere does. */
-export type DrawHow = "paint" | "split" | "edit" | "grow" | "borders";
+export type DrawHow = "paint" | "split" | "edit" | "grow" | "borders" | "shape" | "paint-for";
 import { STAT_NAMES, type StatKey } from "../index/realmstats";
 import { tierName } from "../index/realms";
 import { Menu, Notice, ViewStateResult } from "obsidian";
@@ -289,6 +289,7 @@ export class MapView extends UniverseViewBase {
 			this.update();
 		}
 		const e = this.plugin.index.get(key);
+		if (how === "shape" || how === "paint-for") return this.openMode(key, how, n);
 		window.setTimeout(() => {
 			const r = this.renderer;
 			if (!r || !e) return;
@@ -298,6 +299,16 @@ export class MapView extends UniverseViewBase {
 			else if (how === "borders") r.bordersFrom(e, n);
 			else r.startPaint(key);
 		}, 600);
+	}
+
+	/** Opens a painting mode on a land once the map has drawn (it may still be loading its picture). */
+	private openMode(key: string, how: "shape" | "paint-for", n: number, tries = 0) {
+		window.setTimeout(() => {
+			const ready = !!this.renderer?.map && !!this.modes && (how === "paint-for" || this.renderer.drawnAreas.some((a) => a.key === key));
+			if (!ready && tries < 20) this.openMode(key, how, n, tries + 1);
+			else if (how === "shape") this.modes?.shape(key, n);
+			else this.modes?.paintFor(key);
+		}, 200);
 	}
 
 	focus(key: string) {

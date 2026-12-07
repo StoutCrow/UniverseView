@@ -300,8 +300,8 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 .universeview-map.is-brushing .leaflet-container { cursor: none; }
 /* While drawing, a finger draws: the browser mustn't take the touch for scrolling (which cancels the stroke). Two fingers still pinch the map. */
 .universeview-map.is-painting .leaflet-container, .universeview-map.is-filling .leaflet-container { touch-action: none; }
-.universeview-map.is-brushing.is-brush-panning .leaflet-container { cursor: grab; }
-.universeview-map.is-brush-panning .uv-brush-cursor { display: none; }
+.universeview-map.is-space-panning :is(.leaflet-container, .leaflet-interactive):not(#uv-strong) { cursor: grab; }
+.universeview-map.is-space-panning .uv-brush-cursor { display: none; }
 .uv-grow-lasso { stroke-dasharray: 5 5; }
 /* ---- Phones: Obsidian's bar floats over the bottom of the view (--uv-bottom-inset, measured in main.ts) ---- */
 body.is-mobile .leaflet-bottom { bottom: var(--uv-bottom-inset, 0px); }

@@ -1,6 +1,7 @@
 /** Select, and the modes that are a row of tools: Shape, Draw, Pins, Travel (spec 10.2). */
 import { Notice } from "obsidian";
 import { MAPMAKING_MODULE } from "../../../index/mapmaking";
+import { ReadPictureModal } from "../../../ui/ReadPictureModal";
 import { EntityPickerModal } from "../../../ui/suggest";
 import { areaDatesSheet, newLandSheet } from "../../../ui/territoryactions";
 import { panelSection, panelTile } from "../../../ui/toolpanel";
@@ -8,7 +9,7 @@ import type { Entity } from "../../../types";
 import { el } from "../../common";
 import type { MapTool, ModeHost, ModeId } from "../modehost";
 import type { MapRenderer } from "../renderer";
-import { moveArea, smoothArea, takeIn } from "./areaedit";
+import { cutSeveral, moveArea, smoothArea, takeIn } from "./areaedit";
 import { WORLD_MAP } from "../shared";
 
 /** Select is the map at rest: a click picks a land and shows its card (territories' selectRealm). */
@@ -61,6 +62,7 @@ export function tileTools(host: ModeHost): MapTool[] {
 			{ icon: "pencil", label: "Reshape", hint: "Drag its corners", needsLand: true, run: (mr, e, n) => mr.startEdit(e!.key, n) },
 			{ icon: "spline", label: "Simplify", hint: "Fewer corners", needsLand: true, run: (mr, e, n) => mr.startSimplify(e!.key, n) },
 			{ icon: "scissors", label: "Cut", hint: "Split a land off along a line", needsLand: true, run: (mr, e) => mr.startSplit(e!.key) },
+			{ icon: "layout-grid", label: "Cut into lands", hint: "Several lines, then name each piece", needsLand: true, run: (mr, e, n) => cutSeveral(mr, e!, n) },
 			{ icon: "expand", label: "Grow", hint: "Out to its neighbours", needsLand: true, run: (mr, e, n) => mr.startGrow(e!.key, n) },
 			{ icon: "lasso", label: "Expand", hint: "Circle new ground into it", needsLand: true, run: (mr, e, n) => mr.startExpand(e!.key, n) },
 			{ section: "More ground", icon: "brush", label: "Brush", hint: "Add, push or rub out", needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n) },
@@ -92,6 +94,7 @@ export function tileTools(host: ModeHost): MapTool[] {
 			{ icon: "trees", label: "Land cover", hint: "Forest, desert, mountains…", making: true, image: true, run: (mr) => mr.startCover() },
 			{ icon: "type", label: "Names", hint: "Seas, ranges, regions", making: true, image: true, run: (mr) => mr.startLettering() },
 			{ icon: "map-pin-plus", label: "Markers", hint: "Ruins, mines, shrines, ports…", making: true, image: true, run: (mr) => mr.startMarkers() },
+			{ section: "Read the picture", icon: "image", label: "Read the picture…", hint: "All of these in one window", image: true, run: (mr) => new ReadPictureModal(plugin, mr).open() },
 			{ section: "Read the picture", icon: "image-down", label: "Lands from colours", hint: "A coloured political map", image: true, run: (mr) => void mr.importColours() },
 			{ section: "Read the picture", icon: "land-plot", label: "Lands from seats", hint: "Share the land between seats", image: true, run: (mr) => void mr.startBorders() },
 			{ section: "Read the picture", icon: "swatch-book", label: "Cover from colours", hint: "Land cover", image: true, making: true, run: (mr) => void mr.importCover() },

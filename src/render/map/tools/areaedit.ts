@@ -2,11 +2,13 @@
 import * as L from "leaflet";
 import { Notice } from "obsidian";
 import { moveRing, smoothRing } from "../../../index/areatools";
+import { cutPieces } from "../../../index/cut";
 import type { P2 } from "../../../index/geometry";
 import { landAt } from "../../../index/mapmaking";
 import { mergeInto } from "../../../index/merge";
 import type { Entity } from "../../../types";
-import { entityColor } from "../../common";
+import { toolSheet } from "../../../ui/toolsheet";
+import { el, entityColor } from "../../common";
 import type { MapRenderer } from "../renderer";
 import { round } from "../shared";
 
@@ -85,4 +87,110 @@ export function moveArea(mr: MapRenderer, e: Entity, n: number) {
 		map.dragging.enable();
 	});
 	mr.showBanner(`Drag ${e.name}'s area to move it`, [{ label: "Cancel", run: () => mr.endMode() }]);
+}
+
+/** Draw as many lines as you like across an area, then name the pieces: the biggest stays, the rest become lands under it. */
+export function cutSeveral(mr: MapRenderer, e: Entity, n: number) {
+	const map = mr.map;
+	const ring = ringOf(mr, e, n);
+	const layer = mr.toolLayer;
+	if (!map || !ring || !layer) return;
+	let pieces: P2[][] = [ring];
+	const before: P2[][][] = [];
+	let pts: L.LatLng[] = [];
+	const color = entityColor(mr.plugin, e);
+	const shown = L.layerGroup().addTo(layer);
+	const line = L.polyline([], { className: "universeview-draft-line uv-split-line", weight: 3 }).addTo(layer);
+	const rubber = L.polyline([], { className: "universeview-draft-line", weight: 2, dashArray: "4 6" }).addTo(layer);
+	const draw = () => {
+		shown.clearLayers();
+		pieces.forEach((piece, i) => {
+			const poly = L.polygon(piece.map((p) => mr.pointToLatLng(p)), { className: "universeview-territory is-draft uv-split-target", weight: 2, fillOpacity: 0.12, interactive: false }).addTo(shown);
+			(poly.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
+			if (pieces.length > 1) L.marker(poly.getBounds().getCenter(), { icon: L.divIcon({ html: el("div", { cls: "uv-cut-number", text: String(i + 1) }), className: "universeview-vertex-wrap", iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(shown);
+		});
+		line.setLatLngs(pts);
+	};
+	const cut = () => {
+		if (pts.length < 2) return void new Notice("Draw a line across the area: at least two points.");
+		const next = cutPieces(pieces, pts.map((ll) => mr.fromLatLng(ll)));
+		if (!next) return void new Notice("The line has to cross a piece from side to side: start and end outside it.");
+		before.push(pieces);
+		pieces = next;
+		pts = [];
+		rubber.setLatLngs([]);
+		draw();
+	};
+	const name = () => {
+		if (pieces.length < 2) return void new Notice("Make a cut first.");
+		const fields = pieces.slice(1).map((_, i) => ({ key: `n${i}`, kind: "text" as const, label: `Name of piece ${i + 2}` }));
+		const parts = pieces;
+		toolSheet(mr.plugin, {
+			title: `Cut ${e.name} into ${parts.length}`,
+			icon: "scissors",
+			intro: `Piece 1 stays ${e.name}. Each other piece becomes a land of its own under it.`,
+			fields,
+			check: (v) => {
+				const names = fields.map((f) => v[f.key].trim().toLowerCase());
+				if (names.some((x) => !x)) return "Name every piece.";
+				if (new Set(names).size < names.length) return "Each name once.";
+				const taken = fields.find((f) => mr.plugin.index.findByName(v[f.key].trim()));
+				return taken ? `There's already a note called ${v[taken.key].trim()}.` : undefined;
+			},
+			preview: (v) => fields.map((f) => v[f.key].trim() || "…").join(", "),
+			submit: "Cut it",
+			run: (v) => {
+				mr.endMode();
+				const mapKey = mr.options.map;
+				void mr.plugin.undoGroup(`Cut ${e.name} into ${parts.length}`, async () => {
+					// The parent first, while it is still where the index knows it (it may move into a folder of its own).
+					await mr.plugin.saveTerritory(e.key, mapKey, n, rounded(parts[0]), [], true);
+					for (const [i, f] of fields.entries()) {
+						const parent = mr.plugin.index.findByName(e.name);
+						const file = parent && (await mr.plugin.createChildLand(parent.key, v[f.key].trim(), false));
+						if (file) await mr.plugin.saveTerritory(file.path, mapKey, null, rounded(parts[i + 1]), [], true);
+					}
+				});
+			},
+		});
+	};
+	const undoCut = () => {
+		if (pts.length) pts.pop();
+		else pieces = before.pop() ?? pieces;
+		draw();
+	};
+	mr.beginMode("paint", (evt) => {
+		if (evt.key === "Escape") mr.endMode();
+		else if (evt.key === "Enter") cut();
+		else if (evt.key === "Backspace") undoCut();
+		else return;
+		evt.preventDefault();
+		evt.stopPropagation();
+	});
+	const move = (evt: L.LeafletMouseEvent) => rubber.setLatLngs(pts.length ? [pts[pts.length - 1], evt.latlng] : []);
+	const click = (evt: L.LeafletMouseEvent) => {
+		pts.push(evt.latlng);
+		draw();
+	};
+	const dbl = (evt: L.LeafletMouseEvent) => {
+		L.DomEvent.stop(evt);
+		pts.pop();
+		cut();
+	};
+	mr.root.addClass("is-painting");
+	map.doubleClickZoom.disable();
+	map.on("mousemove", move);
+	map.on("click", click);
+	map.on("dblclick", dbl);
+	mr.modeCleanup.push(() => {
+		map.off("mousemove", move);
+		map.off("click", click);
+		map.off("dblclick", dbl);
+	});
+	draw();
+	mr.showBanner(`Cut ${e.name}: click along a line across it, then Enter. Repeat for more pieces · Backspace undoes`, [
+		{ label: "Cancel", run: () => mr.endMode() },
+		{ label: "Cut line", run: cut },
+		{ label: "Name the pieces", cta: true, run: name },
+	]);
 }

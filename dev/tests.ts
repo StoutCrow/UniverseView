@@ -1,4 +1,5 @@
 import { moveRing, smoothRing } from "../src/index/areatools";
+import { cutPieces } from "../src/index/cut";
 import { nextChange } from "../src/index/timesteps";
 import { applyPen, liveArea, areaAt, penStep, settleHandovers } from "../src/index/outlines";
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
@@ -3489,6 +3490,13 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 {
 	const areas = [{ n: 0, shown: false }, { n: 1, shown: true }, { n: 2, shown: true }];
 	eq([liveArea(areas, 1), liveArea(areas, 0), liveArea([{ n: 0, shown: false }], 0)], [1, 2, undefined], "outlines: the picked area stays while shown, else the last shown, else none");
+}
+// Cutting an outline into several.
+{
+	const square: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]];
+	const two = cutPieces([square], [[7, -1], [7, 11]])!;
+	const three = cutPieces(two, [[-1, 5], [8, 5]]);
+	eq([two.length, three?.length, cutPieces([square], [[20, 0], [20, 10]])], [2, 3, undefined], "cut: each line splits what it crosses; a miss changes nothing");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
