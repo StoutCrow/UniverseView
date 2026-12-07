@@ -121,7 +121,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 
   ```yaml
   sides: "[[Union]], [[Kansas]] vs [[Confederacy]]"
-  transfers: "[[Texas]]: [[Mexico]] > [[United States]]"
+  transfers: "[[Texas]] (from [[Mexico]] to [[United States]])"
   occupied: "[[Virginia]] by [[United States]] (1861 – 1865)"
   ```
 

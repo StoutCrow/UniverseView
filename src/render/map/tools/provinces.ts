@@ -62,9 +62,14 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 	const plugin = host.env.plugin;
 	const redraw = () => host.show("paint");
 
-	/** The brush's own sounds, whatever the interface sounds are set to. */
+	/** The brush's sounds: on or off as picked in the panel, else as the sound settings are. */
+	const loudNow = () => plugin.settings.paintSounds ?? (!!plugin.settings.soundInterface || plugin.sounds.current() !== undefined);
+	let heard = 0;
 	const sound = (kind: Kind) => {
-		if (plugin.settings.paintSounds !== false) plugin.sounds.cue(kind, true);
+		// A fast sweep takes many lands at once: their ticks are spaced out.
+		if (!loudNow() || (kind === "tick" && performance.now() - heard < 40)) return;
+		heard = performance.now();
+		plugin.sounds.cue(kind, true);
 	};
 
 	/** "culture" or "faith" while the map is in that mode: the brush then paints people, not holders. */
@@ -639,7 +644,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		}
 		warRow(box);
 		const loud = el("input", { attr: { type: "checkbox" } }, panelRow(box, "Sounds", "A sound as the brush takes each land, and when the stroke is written"));
-		loud.checked = plugin.settings.paintSounds !== false;
+		loud.checked = loudNow();
 		loud.addEventListener("change", () => {
 			plugin.settings.paintSounds = loud.checked;
 			void plugin.saveSettings();
