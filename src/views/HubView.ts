@@ -168,8 +168,8 @@ export const HUB_SECTIONS: HubSection[] = [
 		id: "time", name: "Time", icon: "calendar-range", modules: [
 			{ id: VIEW_TIMELINE, name: "Timeline", icon: "calendar-range", desc: "Every dated event and lifespan, zoomable.", view: (l, p) => new TimelineView(l, p) },
 			{ id: VIEW_LINEAGE, name: "Lineage", icon: "git-branch", desc: "How groups rise, split and fall: the timeline's second mode.", view: (l, p) => new LineageView(l, p), modeOf: VIEW_TIMELINE },
-			{ id: VIEW_CALENDAR, name: "Calendar", icon: "calendar-days", desc: "Months and years in your world's calendar.", view: (l, p) => new CalendarView(l, p) },
-			{ id: VIEW_TODAY, name: "Today", icon: "sunrise", desc: "What is happening on the world's current date: the calendar's second mode.", view: (l, p) => new TodayView(l, p), modeOf: VIEW_CALENDAR },
+			{ id: VIEW_CALENDAR, name: "Calendar", icon: "calendar-days", desc: "Months and years in your world's calendar: one of the timeline's modes.", view: (l, p) => new CalendarView(l, p), modeOf: VIEW_TIMELINE },
+			{ id: VIEW_TODAY, name: "Today", icon: "sunrise", desc: "What is happening on the world's current date: opened from the calendar.", view: (l, p) => new TodayView(l, p), modeOf: VIEW_TIMELINE },
 			{ id: VIEW_HOUSES, get name() { return GROUP_KINDS.house.plural; }, get icon() { return GROUP_KINDS.house.icon; }, get desc() { return `${GROUP_KINDS.house.plural} as bands over the generations: the timeline's third mode.`; }, view: (l, p) => new HousesView(l, p), modeOf: VIEW_TIMELINE },
 			toolsTab("time"),
 		],

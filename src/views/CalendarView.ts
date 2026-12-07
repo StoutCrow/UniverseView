@@ -6,6 +6,7 @@ import { convertDay, moonPhase, phaseName, seasonOf } from "../dates/calendars";
 import { formatDay } from "../dates/parser";
 import { dropdown, el, iconButton } from "../render/common";
 import { UniverseViewBase } from "./base";
+import { VIEW_TODAY } from "./TodayView";
 
 export const VIEW_CALENDAR = "chronicle-calendar";
 
@@ -92,6 +93,7 @@ export class CalendarView extends UniverseViewBase {
 				o.mode = v as CalendarMode;
 				this.update();
 			}, "Show");
+			if (this.plugin.moduleOn(VIEW_TODAY)) iconButton(s.time, "sunrise", "Today in the world", () => void this.plugin.activateView(VIEW_TODAY, {}));
 			iconButton(s.time, "skip-forward", "Move today on by a day", () => void this.advance(1));
 			iconButton(s.time, "fast-forward", "Move today on by a week (or 7 days)", () => void this.advance(this.renderer?.cal().weekdays.length || 7));
 			optionsButton(s.options, () => [

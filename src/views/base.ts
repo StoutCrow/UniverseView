@@ -278,24 +278,26 @@ export abstract class UniverseViewBase extends ItemView {
 	showTimeRange(_range: TimeRange) {}
 
 	/**
-	 * The timeline's two modes: events in lanes, or nations as bars with their lines of descent. Going
-	 * from one to the other keeps the same years in view.
+	 * The timeline's modes: events in lanes, nations as bars with their lines of descent, houses, and
+	 * the calendar (Today is the calendar's own second page). The three charts keep the same years in view.
 	 */
 	protected modeSwitch(parent: HTMLElement, current: string) {
 		// Views that show the same things in different ways share one dashboard tab, switched here (HUB_SECTIONS' modeOf).
 		const SETS: [string, string, string][][] = [
-			[["chronicle-timeline", "Events", "calendar-range"], ["chronicle-lineage", "Lineage", "git-branch"], ["chronicle-houses", "Houses", "castle"]],
+			[["chronicle-timeline", "Events", "calendar-range"], ["chronicle-lineage", "Lineage", "git-branch"], ["chronicle-houses", "Houses", "castle"], ["chronicle-calendar", "Calendar", "calendar-days"]],
 			[["chronicle-network", "Connections", "waypoints"], ["chronicle-family", "Family tree", "git-fork"]],
 			[["chronicle-realms", realmsWord() ?? "Realms", "crown"], ["chronicle-orgchart", "Chart", "network"]],
 			[["chronicle-explorer", "Browse", "panels-top-left"], ["chronicle-table", "Table", "table"]],
-			[["chronicle-calendar", "Calendar", "calendar-days"], ["chronicle-today", "Today", "sunrise"]],
 		];
-		// A view in no set (the Files panel shares the Library's toolbar) gets no switch.
-		const modes = SETS.find((s) => s.some(([id]) => id === current));
-		if (!modes || !modes.every(([id]) => this.plugin.moduleOn(id))) return;
+		// Today shows Calendar as picked; a click there goes back to the month.
+		const shown = current === "chronicle-today" ? "chronicle-calendar" : current;
+		// A view in no set (the Files panel shares the Library's toolbar) gets no switch. A mode that
+		// is turned off drops out, and the others stay.
+		const modes = SETS.find((s) => s.some(([id]) => id === shown))?.filter(([id]) => this.plugin.moduleOn(id));
+		if (!modes || modes.length < 2) return;
 		const box = el("div", { cls: "universeview-segmented", attr: { role: "group", "aria-label": t("toolbar.view-mode") } }, parent);
 		for (const [id, label, ic] of modes) {
-			const b = el("button", { cls: "universeview-segment" + (id === current ? " is-active" : ""), attr: { "aria-pressed": String(id === current) } }, box);
+			const b = el("button", { cls: "universeview-segment" + (id === shown ? " is-active" : ""), attr: { "aria-pressed": String(id === shown) } }, box);
 			icon(el("span", { cls: "universeview-chip-icon" }, b), ic);
 			el("span", { text: label }, b);
 			if (id === current) continue;

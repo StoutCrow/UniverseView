@@ -9,6 +9,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ## 5.2.0 — not released yet
 
 ### Era themes and finished requests
+- **Calendar joins the timeline's switch** (Events, Lineage, Houses, Calendar), in one Time tab. Today opens from the sunrise button on the calendar.
 - **Culture and faith maps by smallest areas.** Each land is striped by how much of its people each culture or faith is (everyone, most, about half, some, a few), and the key says roughly how many people that is where populations are given. Options → Coloured by switches back to colouring by who rules.
 - **Paint cultures and faiths.** In the Cultures or Faiths map mode, the Paint tool paints people instead of holders. With a date set, the change is kept in the land’s history and written into an event.
 - **Eclipses.** Moons can have an eclipse cycle; the real Moon’s eclipses are built in. They show in the calendar.
