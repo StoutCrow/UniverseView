@@ -8,6 +8,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.2.0 — not released yet
 
+### Painting the map over time
+- **One rail of modes on the map** (Select V, Paint P, Shape R, Draw D, Pins N, Travel T) replaces the Create button and panel, the Again chip and the Travel menu.
+- **Paint lands over time.** Give lands to a holder at the story clock's date, or with no date, with brush, bucket, lasso, eraser, eyedropper and an occupation switch. One stroke is one undo.
+- **Who held it, as bars under the map.** Pick a land or group, drag the start or end of each holder, add or remove one; gaps and overlaps are warned about.
+- **Shorter tool lists.** A land's tools show once a land is picked, with the rarer ones under More.
+
 ### Guided windows
 - **New person, event, place and group (guided).** One question at a time, with Back and Next, progress dots and a live box showing what will be written. Enter moves on, Esc cancels. Skipped when they do not apply: Plain story has no realms or lands changing hands. An event starts at the story clock's date and can write `transfers:`. Found in the command list, the New note window (Guided) and Home.
 

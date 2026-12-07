@@ -2,7 +2,7 @@ import { el, icon } from "../render/common";
 import { foldArrow } from "./fold";
 
 /**
- * One look for every editor and tool panel (the map's Create panel is the model): a surface in the map's
+ * One look for every editor and tool panel (the map's mode panels use it): a surface in the map's
  * Theme tone (`--uv-hud-*`, see styles-maptools.css), a head, titled sections of tiles, slider rows and a
  * footer of buttons. Tiles come in two layouts, chosen by their section: "rows" (icon left, name and a
  * line of hint) and "pics" (a picture or icon over its name). The surface's shape follows Appearance's
