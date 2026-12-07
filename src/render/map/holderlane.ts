@@ -2,7 +2,10 @@
 import { Notice, TFile } from "obsidian";
 import { formatDay } from "../../dates/parser";
 import { holdersProperty } from "../../index/periods";
-import { addReign, moveEnd, readReigns, reignProblems, removeReign, writeReigns, type Reign } from "../../index/reigns";
+import { addReign, addReigns, fixReign, moveEnd, parseReignList, readReigns, reignProblems, removeReign, writeReigns, type Reign } from "../../index/reigns";
+import { nextHeir } from "../../index/succession";
+import { kinGraph } from "../../ui/people";
+import { toolSheet } from "../../ui/toolsheet";
 import { EntityPickerModal } from "../../ui/suggest";
 import { TextPrompt } from "../../ui/TextPrompt";
 import type { Entity } from "../../types";
@@ -46,6 +49,11 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity) {
 		const warn = el("span", { cls: "uv-reign-warn", attr: { role: "status" } }, head);
 		icon(el("span", {}, warn), "triangle-alert");
 		el("span", { text: problems.map((p) => (p.kind === "gap" ? `No holder from ${p.from} to ${p.to}` : `${p.after} and ${p.before} both from ${p.from} to ${p.to}`)).join(" · ") }, warn);
+		// One click closes each: the one before runs on to the next, or hands over when the next begins.
+		for (const p of problems) {
+			const fix = el("button", { cls: "uv-reign-fix", text: p.kind === "gap" ? `Stretch ${p.after} to ${p.to}` : `${p.after} hands over at ${p.from}` }, warn);
+			fix.addEventListener("click", () => save((all) => fixReign(all, p), p.kind === "gap" ? `${p.after} until ${p.to}` : `${p.after} hands over at ${p.from}`));
+		}
 	}
 	const add = el("button", { cls: "uv-reign-add", text: "Add a holder…" }, head);
 	add.addEventListener("click", () => new EntityPickerModal(plugin, ["person"], (p) => {
@@ -57,6 +65,43 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity) {
 		if (day !== undefined) from(host.dayText(day));
 		else new TextPrompt(plugin, `${p.name} holds it from which date?`, "", from).open();
 	}, "Who held it?").open());
+	// Several at once: one per line, each from its date.
+	const many = el("button", { cls: "uv-reign-add", text: "Add a line…" }, head);
+	many.addEventListener("click", () => toolSheet(plugin, {
+		title: `Holders of ${e.name}`,
+		icon: "list-ordered",
+		intro: "One per line, with the date each one took over, in any way the calendar reads. Each ends the one before. Names with no note yet become links.",
+		fields: [{ key: "lines", kind: "lines", label: "Holders", placeholder: "1485 Henry VII\n1509 Henry VIII\n1547 Edward VI" }],
+		check: (v) => (!parseReignList(v.lines, read).rows.length ? "Write a date and a name on a line." : undefined),
+		preview: (v) => {
+			const { rows: got, unread } = parseReignList(v.lines, read);
+			return `${got.map((r) => `${r.holder} from ${r.from}`).join(", ")}${unread.length ? `. No date read in: ${unread.join("; ")}` : ""}`;
+		},
+		submit: "Add them",
+		run: (v) => save((all) => addReigns(all, parseReignList(v.lines, read).rows, read), `Holders of ${e.name}`),
+	}));
+	// The next in line, when the family tree says who: one click.
+	const latest = rows[rows.length - 1];
+	const lastKey = latest ? plugin.index.findByName(latest.holder)?.key : undefined;
+	const died = lastKey ? plugin.index.get(lastKey)?.end : undefined;
+	const endDay = latest?.to ? read(latest.to)?.start : died?.end;
+	if (lastKey && endDay !== undefined) {
+		const graph = kinGraph(plugin);
+		const heir = nextHeir({
+			children: (k) => plugin.index.children(k, false),
+			parents: (k) => graph.parents(k),
+			born: (k) => plugin.index.get(k)?.start?.start,
+			died: (k) => plugin.index.get(k)?.end?.end,
+			gender: (k) => graph.gender(k),
+		}, lastKey, endDay);
+		const who = heir ? plugin.index.get(heir) : undefined;
+		if (who && !rows.some((r) => r.holder === who.name)) {
+			const from = latest.to || died?.raw || formatDay(endDay, cal, precision);
+			const next = el("button", { cls: "uv-reign-add mod-cta", text: `Next: ${who.name}` }, head);
+			next.setAttribute("aria-label", `${who.name} holds it from ${from}, the first in line after ${latest.holder}`);
+			next.addEventListener("click", () => save((r) => addReign(r, who.name, from, read), `${who.name} holds ${e.name}`));
+		}
+	}
 
 	if (!rows.length) return void el("div", { cls: "universeview-dash-muted", text: "No one is recorded as holding it. Set the story clock, then add a holder." }, box);
 

@@ -32,6 +32,11 @@ export interface Heir {
  * lines, then their parent's siblings' lines, and so on up. People who are dead at `at` are skipped
  * but their own heirs keep their place; people not yet born aren't heirs yet.
  */
+/** The first in line after `holder` on `day` (their death, for the next holder of a title), if the family tree knows one. */
+export function nextHeir(g: SuccessionGraph, holder: string, day: number, rule: SuccessionRule = "absolute"): string | undefined {
+	return lineOfSuccession(g, holder, day, rule, 1)[0]?.key;
+}
+
 export function lineOfSuccession(g: SuccessionGraph, holder: string, at: number, rule: SuccessionRule = "absolute", limit = 25, generationsUp = 6): Heir[] {
 	const out: Heir[] = [];
 	const seen = new Set<string>([holder]);

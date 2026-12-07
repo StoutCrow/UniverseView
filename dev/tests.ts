@@ -1,5 +1,7 @@
 import { nextChange } from "../src/index/timesteps";
 import { applyPen, areaAt, penStep, settleHandovers } from "../src/index/outlines";
+import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
+import { nextHeir } from "../src/index/succession";
 import { changeEventFor } from "../src/index/borderchange";
 import { plainName } from "../src/plugin/commandname";
 import { addReign, moveEnd, readReigns, reignProblems, removeReign, writeReigns } from "../src/index/reigns";
@@ -3398,6 +3400,26 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	settleHandovers(areas);
 	eq([areas[0].to, areaAt(areas[0], 7300), areaAt(areas[1], 7300), areas[2].to], [{ start: 7299, end: 7299 }, false, true, y(7300)], "outlines: a handover year shows only the new outline; other maps untouched");
 	eq([areaAt({}, 5), areaAt({ from: { start: 6 } }, 5), areaAt({ to: { end: 4 } }, 5), areaAt({ to: { end: 4 } }, undefined)], [true, false, false, true], "outlines: an area at a day");
+}
+// A line of rulers typed at once, the heir offered next, and gaps closed in one click.
+{
+	const read = (s: string) => {
+		const m = /^(c\. )?(\d{3,4})$/.exec(s.trim());
+		return m ? ({ start: Number(m[2]) * 1000, end: Number(m[2]) * 1000 + 999, precision: "year", approx: !!m[1], calendar: "", raw: s } as const) : null;
+	};
+	const typed = "1485 Henry VII\n- Henry VIII 1509\n1547: [[Edward VI]]\nJane Grey (1553)\nc. 1553 Mary I\n\nElizabeth I\n";
+	const list = parseReignList(typed, read);
+	eq(list.rows, [{ holder: "Henry VII", from: "1485" }, { holder: "Henry VIII", from: "1509" }, { holder: "Edward VI", from: "1547" }, { holder: "Jane Grey", from: "1553" }, { holder: "Mary I", from: "c. 1553" }], "rulers: every line form, links unwrapped, fuzzy dates kept");
+	eq(list.unread, ["Elizabeth I"], "rulers: a line with no date is handed back");
+	const rows = addReigns([], list.rows.slice(0, 3), read);
+	eq(rows, [{ holder: "Henry VII", from: "1485", to: "1509" }, { holder: "Henry VIII", from: "1509", to: "1547" }, { holder: "Edward VI", from: "1547", to: "" }], "rulers: each ends the one before");
+	eq(writeReigns(rows), { "1485": "[[Henry VII]]", "1509": "[[Henry VIII]]", "1547": "[[Edward VI]]" }, "rulers: written back in the short form");
+	const gap = [{ holder: "A", from: "1000", to: "1010" }, { holder: "B", from: "1020", to: "" }];
+	eq(fixReign(gap, reignProblems(gap, read)[0]), [{ holder: "A", from: "1000", to: "1020" }, gap[1]], "rulers: a gap is closed by stretching the one before");
+	const over = [{ holder: "A", from: "1000", to: "1030" }, { holder: "B", from: "1020", to: "" }];
+	eq(fixReign(over, reignProblems(over, read)[0]), [{ holder: "A", from: "1000", to: "1020" }, over[1]], "rulers: an overlap hands over when the next begins");
+	const sg = { children: (k: string) => (k === "K" ? ["S", "D"] : []), parents: (k: string) => (k === "S" || k === "D" ? ["K"] : []), born: (k: string) => ({ K: 1, S: 30, D: 20 } as Record<string, number>)[k], died: (k: string) => (k === "K" ? 50 : undefined), gender: () => undefined };
+	eq([nextHeir(sg, "K", 50), nextHeir(sg, "Z", 50)], ["D", undefined], "rulers: the heir at the holder's death, none without family");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

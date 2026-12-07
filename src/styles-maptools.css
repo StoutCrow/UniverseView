@@ -355,6 +355,9 @@ button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, va
 .uv-reign-warn { display: inline-flex; align-items: center; gap: 4px; color: var(--text-warning); }
 .uv-reign-warn svg { width: 14px; height: 14px; display: block; }
 .uv-reign-add { margin-left: auto; }
+.uv-reign-add + .uv-reign-add { margin-left: 0; }
+.uv-reign-fix { font-size: var(--font-ui-smaller); padding: 0 8px; height: 22px; }
+.uv-sheet-control textarea { flex: 1; min-width: 0; font-family: inherit; resize: vertical; }
 .uv-reign-track { position: relative; margin-top: 4px; height: calc(var(--lines, 1) * 28px); max-height: 112px; overflow: hidden auto; touch-action: none; }
 .uv-reign { position: absolute; left: var(--at); width: var(--len); min-width: 14px; top: calc(var(--line, 0) * 28px); height: 24px; display: flex; align-items: center; background: color-mix(in srgb, var(--interactive-accent) 18%, var(--uv-hud-bg, var(--background-primary))); border: 1px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent); border-radius: var(--uv-r-sm); }
 .uv-reign.is-open { border-right-style: dashed; }

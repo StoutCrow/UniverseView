@@ -56,6 +56,49 @@ export function removeReign(rows: Reign[], i: number): Reign[] {
 	return rows.filter((_, n) => n !== i);
 }
 
+/**
+ * A line of holders typed one per line: "1509 Henry VIII", "Henry VIII 1509", "1509: Henry VIII", "Henry VIII (1509)",
+ * in any date the calendar reads ("c. 1550 Mary"). Links lose their brackets. Lines with no date are handed back.
+ */
+export function parseReignList(text: string, read: ReadDate): { rows: { holder: string; from: string }[]; unread: string[] } {
+	const rows: { holder: string; from: string }[] = [];
+	const unread: string[] = [];
+	const clean = (s: string) => s.replace(/\[\[|\]\]/g, "").split("|")[0].replace(/^[\s:,–—-]+|[\s:,–—-]+$/g, "").trim();
+	const isDate = (s: string) => !!s.trim() && !!read(s.trim());
+	for (const raw of text.split(/\r?\n/)) {
+		const line = raw.replace(/^\s*[-*•]\s+/, "").trim();
+		if (!line) continue;
+		let hit: { holder: string; from: string } | undefined;
+		const paren = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(line);
+		const colon = /^(.+?)\s*:\s+(.+)$/.exec(line);
+		if (paren && isDate(paren[2])) hit = { holder: paren[1], from: paren[2] };
+		else if (colon && isDate(colon[1])) hit = { holder: colon[2], from: colon[1] };
+		else if (colon && isDate(colon[2])) hit = { holder: colon[1], from: colon[2] };
+		else {
+			const words = line.split(/\s+/);
+			// The longest run of words at the start that reads as a date, else at the end.
+			for (let i = words.length - 1; i >= 1 && !hit; i--) if (isDate(words.slice(0, i).join(" "))) hit = { from: words.slice(0, i).join(" "), holder: words.slice(i).join(" ") };
+			for (let i = 1; i < words.length && !hit; i++) if (isDate(words.slice(i).join(" "))) hit = { from: words.slice(i).join(" "), holder: words.slice(0, i).join(" ") };
+		}
+		const holder = hit ? clean(hit.holder) : "";
+		if (hit && holder) rows.push({ holder, from: hit.from.trim() });
+		else unread.push(line);
+	}
+	return { rows, unread };
+}
+
+/** Adds several holders at once, each from its date, each ending the one before. */
+export function addReigns(rows: Reign[], list: { holder: string; from: string }[], read: ReadDate): Reign[] {
+	return list.reduce((all, r) => addReign(all, r.holder, r.from, read), rows);
+}
+
+/** Closes a gap (the one before runs on until the next) or an overlap (the one before hands over when the next begins). */
+export function fixReign(rows: Reign[], p: ReignProblem): Reign[] {
+	const [end, next] = p.kind === "gap" ? [p.from, p.to] : [p.to, p.from];
+	const i = rows.findIndex((r) => r.holder === p.after && r.to === end);
+	return i < 0 ? rows : moveEnd(rows, i, "to", next, true);
+}
+
 export interface ReignProblem { kind: "gap" | "overlap"; from: string; to: string; after: string; before: string }
 
 /** Where no one held it between two reigns, or two held it at once. A handover in the same year (or day) is neither. */

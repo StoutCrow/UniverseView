@@ -14,6 +14,7 @@ import { diceButton } from "./languages";
 export type SheetField =
 	| { key: string; kind: "text"; label: string; value?: string; placeholder?: string; hint?: string; /** A name idea for a dice button beside the box. */ dice?: () => string | undefined }
 	| { key: string; kind: "date"; label: string; value?: string; calendar: string; optional?: boolean; hint?: string }
+	| { key: string; kind: "lines"; label: string; value?: string; placeholder?: string; hint?: string }
 	| { key: string; kind: "number"; label: string; value: number; min: number; max: number; step: number; unit?: string; hint?: string }
 	| { key: string; kind: "choice"; label: string; value: string; options: [string, string][]; hint?: string; /** Icons by value: the options become picture tiles. */ icons?: Record<string, string> };
 
@@ -73,7 +74,16 @@ export class ToolSheet extends Modal {
 			el("span", { cls: "uv-sheet-label", text: f.label }, row);
 			const control = el("div", { cls: "uv-sheet-control" }, row);
 			const hint = el("span", { cls: "uv-sheet-hint", text: f.hint ?? "" }, row);
-			if (f.kind === "text" || f.kind === "date") {
+			if (f.kind === "lines") {
+				// Several lines: Enter starts a new one; Ctrl+Enter does it.
+				const area = el("textarea", { attr: { rows: "6", placeholder: f.placeholder ?? "" } }, control);
+				area.value = this.values[f.key];
+				firstInput ??= area;
+				area.addEventListener("input", () => {
+					this.values[f.key] = area.value;
+					refresh();
+				});
+			} else if (f.kind === "text" || f.kind === "date") {
 				const input = el("input", { attr: { type: "text", placeholder: f.kind === "date" ? (f.optional ? "Leave empty for open-ended" : "A date") : f.placeholder ?? "" } }, control);
 				input.value = this.values[f.key];
 				firstInput ??= input;
@@ -157,7 +167,8 @@ export class ToolSheet extends Modal {
 		go.addEventListener("click", () => void submit());
 		// Enter in any field does it (buttons keep their own Enter).
 		contentEl.addEventListener("keydown", (evt) => {
-			if (evt.key !== "Enter" || evt.isComposing || (evt.target as HTMLElement)?.tagName === "BUTTON") return;
+			const tag = (evt.target as HTMLElement)?.tagName;
+			if (evt.key !== "Enter" || evt.isComposing || tag === "BUTTON" || (tag === "TEXTAREA" && !evt.ctrlKey && !evt.metaKey)) return;
 			evt.preventDefault();
 			evt.stopPropagation();
 			void submit();
