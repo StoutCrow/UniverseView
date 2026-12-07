@@ -1644,6 +1644,6 @@ button.uv-card-add::before { content: ""; position: absolute; inset: -12px; bord
 	background: var(--color-red);
 }
 .uv-tl-sky.is-moon {
-	bottom: 20px;
+	bottom: 34px;
 	transform: translateX(-50%);
 }
