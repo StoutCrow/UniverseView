@@ -369,7 +369,7 @@ export function startPaint(mr: MapRenderer, ownerKey: string, front = false) {
  * Expand an area: circle new land (click points, or drag round it) and it joins the same area, its
  * outline grown to take it in. New ground stops at other lands' borders unless that's switched off.
  */
-export function startExpand(mr: MapRenderer, ownerKey: string, n: number) {
+export function startExpand(mr: MapRenderer, ownerKey: string, n: number, cut = false) {
 	const map = mr.map;
 	const owner = mr.plugin.index.get(ownerKey);
 	const area = owner && mr.areasHere(owner).find((a) => a.n === n);
@@ -390,6 +390,17 @@ export function startExpand(mr: MapRenderer, ownerKey: string, n: number) {
 			// Pieces left apart smaller than this (slivers in the gaps between neighbours) are dropped.
 			const k = mr.unitsPerPx(pts[0]);
 			const minPiece = Math.max((12 * k) ** 2, Math.abs(ringArea(shape)) * 0.02);
+			if (cut) {
+				// Cut out: what's circled leaves the area; pieces it leaves apart stay as their own parts.
+				const left = cutFrom(before, [shape], (12 * k) ** 2);
+				if (!left) {
+					new Notice("That would cut out the whole area. To remove it, use Delete.");
+					return false;
+				}
+				mr.endMode();
+				void mr.saveGrown(owner, n, left.ring, left.detached, `Cut out of ${owner.name}`);
+				return true;
+			}
 			const res = mergeInto(before, [shape], mr.plugin.settings.keepOffOthers === false ? [] : mr.wallsFor(owner.key, n), minPiece);
 			if (!res) {
 				new Notice("Couldn't join that shape to the area: try circling it again.");
@@ -416,7 +427,7 @@ export function startExpand(mr: MapRenderer, ownerKey: string, n: number) {
 	mr.root.addClass("is-painting");
 	map.dragging.disable();
 	map.doubleClickZoom.disable();
-	mr.showBanner(`Expanding ${owner.name}: circle the new land (click corners, or drag round it) and it joins this same area · corners snap to neighbouring borders, coasts and rivers (hold Alt to stop), and the line between two follows them · Enter or double-click to finish · Backspace undoes`, [
+	mr.showBanner(cut ? `Cutting out of ${owner.name}: circle the land to take out (click corners, or drag round it) · Enter or double-click to finish · Backspace undoes` : `Expanding ${owner.name}: circle the new land (click corners, or drag round it) and it joins this same area · corners snap to neighbouring borders, coasts and rivers (hold Alt to stop), and the line between two follows them · Enter or double-click to finish · Backspace undoes`, [
 		{ label: "Undo", run: lasso.undo },
 		{ label: "Cancel", run: () => mr.endMode() },
 		{ label: "Finish", cta: true, run: lasso.finish },
@@ -433,7 +444,7 @@ export function startExpand(mr: MapRenderer, ownerKey: string, n: number) {
  * joins on as you lift; Undo takes back a stroke; nothing is saved until Done. Space and drag (or two
  * fingers) move the map meanwhile.
  */
-export function startBrush(mr: MapRenderer, ownerKey: string, n: number) {
+export function startBrush(mr: MapRenderer, ownerKey: string, n: number, eraseFirst = false) {
 	const map = mr.map;
 	const owner = mr.plugin.index.get(ownerKey);
 	const area = owner && mr.areasHere(owner).find((a) => a.n === n);
@@ -449,7 +460,7 @@ export function startBrush(mr: MapRenderer, ownerKey: string, n: number) {
 	const neighbours = mr.wallAreas(owner.key, n);
 	/** What's been brushed, to take off the neighbours when pushing. */
 	const pushed: Pt[][] = [];
-	let erase = false;
+	let erase = eraseFirst;
 	let size = s.brushSize ?? 22;
 	const shape = L.polygon([], { className: "universeview-territory is-draft", weight: 2, fillOpacity: 0.3, interactive: false }).addTo(layer);
 	const pieces = L.layerGroup().addTo(layer);

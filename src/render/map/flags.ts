@@ -4,7 +4,7 @@ import { Pt, simplifyOpen } from "../fill";
 import { shownAs } from "../tiers";
 import { chainOf } from "../../index/realms";
 import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/territorystyle";
-import { labelSpot, ringArea, shapeHash, unionOutline, type P2 } from "../../index/geometry";
+import { inRing, labelSpot, ringArea, shapeHash, unionOutline, type P2 } from "../../index/geometry";
 import { nameSize, realmShape, type RealmShape } from "../strategy";
 import { nameAt } from "../../index/renames";
 import { drawArms, emblemOf } from "../../ui/arms";
@@ -44,7 +44,21 @@ export function drawFlags(mr: MapRenderer) {
 		const parts = mr.areaPolys.filter((a) => a.owner === k || a.chain.includes(k));
 		if (!parts.length) continue;
 		const best = parts.reduce((m, a) => (ringArea(a.points as P2[]) > ringArea(m.points as P2[]) ? a : m), parts[0]);
-		const spot = best.spot?.p ?? labelSpot(best.points).p;
+		// Over the middle of the whole realm (its lands weighed by size), where its name is centred; a realm
+		// of many lands had it over its biggest land, off in a corner. A middle outside its land (a ring of
+		// lands round a lake, say) falls back to the biggest land.
+		let ax = 0;
+		let ay = 0;
+		let total = 0;
+		for (const a of parts) {
+			const w = Math.abs(ringArea(a.points as P2[]));
+			const c = a.spot?.p ?? labelSpot(a.points).p;
+			ax += c[0] * w;
+			ay += c[1] * w;
+			total += w;
+		}
+		const mid: P2 = [ax / total, ay / total];
+		const spot = parts.length > 1 && total > 0 && parts.some((a) => inRing(mid, a.points as P2[])) ? mid : best.spot?.p ?? labelSpot(best.points).p;
 		const box = el("div", { cls: "uv-map-flag", attr: { "aria-label": `${e.name}'s ${emblem.kind === "flag" ? "flag" : "arms"}` } });
 		drawArms(box, emblem, emblem.kind === "flag" ? { width: 54, height: 42 } : { width: 30, height: 36 });
 		L.marker(mr.pointToLatLng(spot), { icon: L.divIcon({ html: box, className: "uv-map-flag-wrap", iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(mr.flagLayer);

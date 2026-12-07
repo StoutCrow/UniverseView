@@ -548,7 +548,7 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 	const whose = mr.selectedRealm && mr.selectedRealm !== e.key ? `${e.name}, ` : "";
 	el("div", { cls: "uv-lw-area", text: `${whose}area ${n + 1} of ${all} · ${when}` }, bar);
 	// One-key shortcuts for the panel's tools while it's open and no tool is running (shown on each button's tip).
-	const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d" };
+	const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d", "Rub out": "u", "Cut out": "k" };
 	const keys = new Map<string, () => void>();
 	const onKey = (evt: KeyboardEvent) => {
 		// Replaced by another area's panel (it now opens on every click): this one's listener goes too.
@@ -597,6 +597,8 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 	if (mr.isImageMap) tool(more, "palette", "Import", "Import borders from a coloured political map", () => void mr.importColours());
 	tool(more, "shield-check", "Check", "Check borders: overlaps, gaps, stray pieces…", () => void mr.checkBorders(!mr.checkingBorders));
 	const remove = group("Remove");
+	tool(remove, "eraser", "Rub out", "Brush land out of this area", () => mr.startBrush(e.key, n, true));
+	tool(remove, "lasso-select", "Cut out", "Circle land to take out of this area", () => mr.startExpand(e.key, n, true));
 	tool(remove, "box-select", "Erase", "Erase everything in a box you drag", () => mr.startErase());
 	tool(remove, "trash-2", "Delete", all > 1 ? "Delete this area, or all of its areas on this map" : "Delete this area (Undo puts it back)", () => {
 		// Just the one area: gone at once, Undo brings it back. Several: say which.

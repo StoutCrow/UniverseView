@@ -1166,12 +1166,12 @@ export class MapRenderer {
 		return ToolsShape.makeSimplifySlider(this, controls, onChange);
 	}
 
-	startExpand(ownerKey: string, n: number) {
-		return ToolsPaint.startExpand(this, ownerKey, n);
+	startExpand(ownerKey: string, n: number, cut = false) {
+		return ToolsPaint.startExpand(this, ownerKey, n, cut);
 	}
 
-	startBrush(ownerKey: string, n: number) {
-		return ToolsPaint.startBrush(this, ownerKey, n);
+	startBrush(ownerKey: string, n: number, erase = false) {
+		return ToolsPaint.startBrush(this, ownerKey, n, erase);
 	}
 
 	startSplit(ownerKey: string) {
