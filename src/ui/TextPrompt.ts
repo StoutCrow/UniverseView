@@ -4,14 +4,14 @@ import { el } from "../render/common";
 
 /** A one-line text question ("Name of the new board?"). */
 export class TextPrompt extends Modal {
-	constructor(plugin: UniverseViewPlugin, private heading: string, private value: string, private onSubmit: (v: string) => void) {
+	constructor(plugin: UniverseViewPlugin, private heading: string, private value: string, private onSubmit: (v: string) => void, private example = "") {
 		super(plugin.app);
 	}
 	onOpen() {
 		this.containerEl.addClass("universeview-scope-host");
 		this.modalEl.addClass("universeview-scope");
 		this.titleEl.setText(this.heading);
-		const input = el("input", { attr: { type: "text" } }, this.contentEl);
+		const input = el("input", { attr: { type: "text", placeholder: this.example, "aria-label": this.heading } }, this.contentEl);
 		input.value = this.value;
 		input.addClass("universeview-prompt-input");
 		const submit = () => {

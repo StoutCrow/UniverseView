@@ -155,7 +155,8 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 .uv-wizard-write-body.is-tall { max-height: 22em; }
 .uv-wizard .uv-setting-gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 0; }
 .uv-wizard-foot { flex-wrap: wrap; gap: 6px; }
-.uv-create-guided { margin-left: auto; }
+.uv-create-guided { margin-right: auto; display: inline-flex; align-items: center; gap: 6px; }
+.uv-create-guided.is-gone { display: none; }
 .uv-guided-pop { position: fixed; z-index: var(--layer-menu, 65); left: var(--uv-pop-x, 8px); top: var(--uv-pop-y, 8px); display: flex; flex-direction: column; min-width: 220px; padding: 4px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-md); background: var(--background-primary); }
 .uv-guided-pop-item { display: flex; align-items: center; gap: 8px; justify-content: flex-start; min-height: 44px; padding: 0 12px; border: 0; background: transparent; box-shadow: none; color: var(--text-normal); text-align: left; }
 .uv-guided-pop-item:is(:hover, :focus-visible) { background: var(--background-modifier-hover); }

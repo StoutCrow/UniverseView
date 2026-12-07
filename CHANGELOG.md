@@ -9,6 +9,10 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ## 5.2.0 — not released yet
 
 ### Era themes and finished requests
+- **Houses, Cultures and Faiths by smallest areas** also take the ruler of the realm above where a land says nothing of its own.
+- **Land editor** sits at the right of a wide screen with its tools in rows, instead of a bar that scrolled sideways.
+- **Moving a huge map** no longer stutters while its picture is still being prepared.
+- **Story clock:** playing and Next event work before a date is set; the date box shows an example. **New note:** Guided shows only for kinds that have it.
 - **Calendar joins the timeline's switch** (Events, Lineage, Houses, Calendar), in one Time tab. Today opens from the sunrise button on the calendar.
 - **Culture and faith maps by smallest areas.** Each land is striped by how much of its people each culture or faith is (everyone, most, about half, some, a few), and the key says roughly how many people that is where populations are given. Options → Coloured by switches back to colouring by who rules.
 - **Paint cultures and faiths.** In the Cultures or Faiths map mode, the Paint tool paints people instead of holders. With a date set, the change is kept in the land’s history and written into an event.

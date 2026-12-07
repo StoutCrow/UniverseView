@@ -54,21 +54,37 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 		const now = plugin.clock.get();
 		const menu = uvMenu();
 		const go = (title: string, ic: string, to: () => number | undefined) => menu.addItem((i) => i.setTitle(title).setIcon(ic).onClick(() => plugin.clock.set(to())));
-		const days = eventDays(plugin), at = now ?? Infinity;
+		// With no date set, stepping forward and playing start from the first event.
+		const days = eventDays(plugin), at = now ?? Infinity, after = now ?? -Infinity;
+		const fromStart = () => {
+			if (now === undefined && days.length) plugin.clock.set(days[0]);
+		};
+		// An example in the world's own calendar: the date in view, else the last event's.
+		const example = now ?? days[days.length - 1];
 		go("Back to now", "rotate-ccw", () => undefined);
 		menu.addSeparator();
 		menu.addItem((i) => i.setTitle("Set a date…").setIcon("calendar").onClick(() => new TextPrompt(plugin, "Show the world on this date", now === undefined ? "" : clockText(plugin, now), (v) => {
 			const d = parseDate(v, plugin.calendars.get());
 			if (d) plugin.clock.set(d.start);
 			else new Notice("Couldn't read that date.");
-		}).open()));
+		}, example === undefined ? "A year, or a full date" : `A year, or a date such as ${clockText(plugin, example)}`).open()));
 		menu.addItem((i) => i.setTitle("Previous event").setIcon("skip-back").setDisabled(!days.some((d) => d < at)).onClick(() => plugin.clock.set([...days].reverse().find((d) => d < at))));
-		menu.addItem((i) => i.setTitle("Next event").setIcon("skip-forward").setDisabled(now === undefined || !days.some((d) => d > now)).onClick(() => plugin.clock.set(days.find((d) => d > (now ?? -Infinity)))));
-		menu.addItem((i) => i.setTitle(lapsing() ? "Pause the timelapse" : "Play a year at a time").setIcon(lapsing() ? "pause" : "play").setDisabled(now === undefined && !lapsing()).onClick(() => (lapsing() ? stopLapse() : startLapse(plugin, "year"))));
-		menu.addItem((i) => i.setTitle("Play event to event").setIcon("fast-forward").setDisabled(now === undefined).onClick(() => startLapse(plugin, "event")));
+		menu.addItem((i) => i.setTitle("Next event").setIcon("skip-forward").setDisabled(!days.some((d) => d > after)).onClick(() => plugin.clock.set(days.find((d) => d > after))));
+		menu.addItem((i) => i.setTitle(lapsing() ? "Pause the timelapse" : "Play a year at a time").setIcon(lapsing() ? "pause" : "play").setDisabled(!days.length && !lapsing()).onClick(() => {
+			if (lapsing()) return stopLapse();
+			fromStart();
+			startLapse(plugin, "year");
+		}));
+		menu.addItem((i) => i.setTitle("Play event to event").setIcon("fast-forward").setDisabled(!days.length).onClick(() => {
+			fromStart();
+			startLapse(plugin, "event");
+		}));
 		menu.addItem((i) => i.setTitle("What changed between two dates…").setIcon("git-compare").onClick(() => plugin.runAction("date-diff")));
-		menu.addItem((i) => i.setTitle("Back a year").setIcon("chevron-left").setDisabled(now === undefined).onClick(() => plugin.clock.set(Math.round((now ?? 0) - YEAR))));
-		menu.addItem((i) => i.setTitle("Forward a year").setIcon("chevron-right").setDisabled(now === undefined).onClick(() => plugin.clock.set(Math.round((now ?? 0) + YEAR))));
+		// A year either way needs a date to count from.
+		if (now !== undefined) {
+			menu.addItem((i) => i.setTitle("Back a year").setIcon("chevron-left").onClick(() => plugin.clock.set(Math.round(now - YEAR))));
+			menu.addItem((i) => i.setTitle("Forward a year").setIcon("chevron-right").onClick(() => plugin.clock.set(Math.round(now + YEAR))));
+		}
 		menu.addSeparator();
 		const moments = plugin.settings.moments ?? [];
 		const keep = (list: Moment[]) => {
@@ -76,7 +92,7 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 			void plugin.saveSettings();
 		};
 		for (const m of moments) menu.addItem((i) => i.setTitle(`${m.name}, ${clockText(plugin, m.day)}`).setIcon("bookmark").setChecked(momentOn(moments, now)?.name === m.name).onClick(() => plugin.clock.set(m.day)));
-		menu.addItem((i) => i.setTitle("Save this moment…").setIcon("bookmark-plus").setDisabled(now === undefined).onClick(() => new TextPrompt(plugin, "Name this moment", "", (v) => keep(saveMoment(moments, v, now ?? 0))).open()));
+		if (now !== undefined) menu.addItem((i) => i.setTitle("Save this moment…").setIcon("bookmark-plus").onClick(() => new TextPrompt(plugin, "Name this moment", "", (v) => keep(saveMoment(moments, v, now))).open()));
 		if (moments.length) menu.addItem((i) => i.setTitle("Delete a moment…").setIcon("bookmark-minus").onClick(() => {
 			const forget = uvMenu();
 			for (const m of moments) forget.addItem((j) => j.setTitle(m.name).onClick(() => keep(forgetMoment(moments, m.name))));

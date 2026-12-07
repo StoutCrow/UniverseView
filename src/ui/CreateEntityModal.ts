@@ -16,7 +16,7 @@ import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms
 import { EntityInputSuggest } from "./suggest";
 import { lightTile, panelTile } from "./toolpanel";
 import { QuickCreator } from "./QuickCreator";
-import { openWizard, wizardMenu } from "./wizardflows";
+import { openWizard } from "./wizardflows";
 import type { WizardId } from "../index/wizards";
 import { essentialFields, fullWindowPrefill, parseQuickAdd, splitBatch } from "../import/quickadd";
 import { generateNames, givenNames, trainNames } from "../index/names";
@@ -51,6 +51,8 @@ const TYPE_TIPS: Record<EntityType, string> = {
 
 /** The types the creator offers, in order. */
 const CREATE_TYPES: EntityType[] = ["event", "person", "place", "culture", "object", "creature", "map"];
+/** The types that have a guided window. */
+const GUIDED: Partial<Record<EntityType, WizardId>> = { person: "person", event: "event", place: "place", culture: "group" };
 
 /** Each type's kinds: [button id, kind written on the note, icon, label]. "nationality" is a culture: a realm's people (a society's kind can't be "culture", the type's own name). */
 const KINDS: Partial<Record<EntityType, [string, string | undefined, string, string][]>> = {
@@ -318,6 +320,7 @@ export class CreateEntityModal extends Modal {
 	private formsWrap!: HTMLDetailsElement;
 	private submitting = false;
 	private typeButtons = new Map<EntityType, HTMLElement>();
+	private guidedBtn?: HTMLElement;
 	/** The row of kind buttons under the types. */
 	private subEl!: HTMLElement;
 	/** The ticked way of writing the name ("Kingdom of {name}"), the row it sits in, and whether the bare name is kept as an alias. */
@@ -396,16 +399,6 @@ export class CreateEntityModal extends Modal {
 			});
 			this.typeButtons.set(t, b);
 		}
-		// The guided version of the type on show: one question at a time.
-		const guided = el("button", { cls: "universeview-type-btn uv-create-guided", attr: { "aria-label": "Answer one question at a time" } }, types);
-		icon(el("span", {}, guided), "wand-2");
-		el("span", { text: "Guided" }, guided);
-		guided.addEventListener("click", (evt) => {
-			const id = ({ person: "person", event: "event", place: "place", culture: "group" } as Partial<Record<EntityType, WizardId>>)[this.type];
-			this.close();
-			if (id) openWizard(this.plugin, id, this.prefill.scope);
-			else wizardMenu(this.plugin, evt, this.prefill.scope);
-		});
 		this.subEl = el("div", { cls: "universeview-sub-switch" }, contentEl);
 		let nameInput: HTMLInputElement | undefined;
 		const nameSetting = new Setting(contentEl).setName("Name").addText((t) => {
@@ -482,6 +475,16 @@ export class CreateEntityModal extends Modal {
 		this.folderInput = folderInput;
 		this.folderHint = el("div", { cls: "uv-create-placement" });
 		footer.before(this.folderHint);
+		// The guided version of the type on show: one question at a time. Only for types that have one.
+		const guided = el("button", { cls: "uv-create-guided", attr: { "aria-label": "Answer one question at a time" } }, footer);
+		icon(el("span", {}, guided), "wand-2");
+		el("span", { text: "Guided" }, guided);
+		guided.addEventListener("click", () => {
+			const id = GUIDED[this.type];
+			this.close();
+			if (id) openWizard(this.plugin, id, this.prefill.scope);
+		});
+		this.guidedBtn = guided;
 		const cancel = el("button", { text: "Cancel" }, footer);
 		cancel.addEventListener("click", () => this.close());
 		const create = el("button", { cls: "mod-cta", text: "Create" }, footer);
@@ -509,6 +512,7 @@ export class CreateEntityModal extends Modal {
 		if (t === "place" && this.groupKind === "region") this.std = { ...this.std, nature: "region" };
 		else if (t === "culture" && this.groupKind === "realm") this.std = { ...this.std, nature: "realm", tier: this.std.nature === "realm" && this.std.tier !== "6" ? this.std.tier : "2" };
 		for (const [k, b] of this.typeButtons) b.toggleClass("is-active", k === t);
+		this.guidedBtn?.toggleClass("is-gone", !GUIDED[t]);
 		this.forms = [];
 		this.withThe = false;
 		this.renderForms();

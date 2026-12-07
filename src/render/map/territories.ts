@@ -729,8 +729,8 @@ export function applyTiers(mr: MapRenderer) {
 	mr.tiers = tree
 		? visibleTiers({ roots: tree.roots, children: (k) => tree.nodes.get(k)?.children ?? [], hasLand: (k) => mr.tierBounds.has(k), size: (k) => mr.tierSize(k) }, split)
 		: undefined;
-	// By smallest areas, nothing is merged into a realm: each land shows who lives in it.
-	const bySmallest = (mr.options.paint === "culture" || mr.options.paint === "faith") && mr.options.smallest !== false;
+	// By smallest areas, nothing is merged into a realm: each land shows its own house or people.
+	const bySmallest = (mr.options.paint === "house" || mr.options.paint === "culture" || mr.options.paint === "faith") && mr.options.smallest !== false;
 	const tiers = bySmallest ? undefined : mr.tiers;
 	/** Lands with no smaller land drawn in them: their people are counted once. */
 	const inner = new Set(mr.areaPolys.flatMap((x) => x.chain.filter((k) => k !== x.owner)));
@@ -784,7 +784,7 @@ export function applyTiers(mr: MapRenderer) {
 		const keyed = grouping ?? (paintMode === "house" ? "house" : undefined);
 		if (keyed && state !== "hidden" && state !== "outline") {
 			const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
-			const shares = bySmallest ? areaShares(mr, a.owner, a.chain) : undefined;
+			const shares = bySmallest && grouping ? areaShares(mr, a.owner, a.chain) : undefined;
 			const gs = shares ? shares.flatMap((s) => (s.group ? [s.group] : [])) : mr.paintGroups(shownKey);
 			const id = gs[0]?.key ?? "";
 			if (shares) {
@@ -831,7 +831,7 @@ export function applyTiers(mr: MapRenderer) {
 			path.style.setProperty("--terr-color-2", second.color2);
 		}
 		const own = second?.color2 && (second.style === "stripe" || second.style === "gradient") ? [color, second.color2] : undefined;
-		const mix = bySmallest && !mr.options.shadeBy ? areaShares(mr, a.owner, a.chain) : undefined;
+		const mix = bySmallest && grouping && !mr.options.shadeBy ? areaShares(mr, a.owner, a.chain) : undefined;
 		if (mix) mr.stripeFill(path, mix.map((s) => (s.group ? entityColor(mr.plugin, s.group) : NO_GROUP)), false, mix.map((s) => s.weight));
 		else mr.stripeFill(path, stripes ?? own ?? (mr.options.shadeBy || landMode ? [] : mr.paintColors(shownOwner)), second?.style === "gradient");
 		// Its edge and texture are those of the tier it shows as: a county inside a kingdom shown whole wears the kingdom's texture.
@@ -937,9 +937,9 @@ export function paintColor(mr: MapRenderer, a: { owner: string; color: string },
 	if (mode === "realm" || mode === "terrain") return realmColour;
 	if (mode === "title") return a.color;
 	const idx = mr.plugin.index;
-	const node = mr.realmTree?.nodes.get(shown);
 	if (mode === "house") {
-		const house = node?.house ? idx.get(node.house.key) : undefined;
+		const of = houseOf(mr, shown);
+		const house = of ? idx.get(of.key) : undefined;
 		return house ? entityColor(mr.plugin, house) : NO_GROUP;
 	}
 	return mr.paintColors(shown)[0] ?? NO_GROUP;
@@ -960,7 +960,7 @@ export function paintGroups(mr: MapRenderer, shown: string): Entity[] {
 	const mode = mr.options.paint ?? "realm";
 	const idx = mr.plugin.index;
 	if (mode === "house") {
-		const house = mr.realmTree?.nodes.get(shown)?.house;
+		const house = houseOf(mr, shown);
 		const h = house ? idx.get(house.key) : undefined;
 		return h ? [h] : [];
 	}
@@ -976,7 +976,18 @@ export function paintGroups(mr: MapRenderer, shown: string): Entity[] {
 	return of(holder ? idx.get(holder.key)?.cultures ?? [] : []);
 }
 
-/** A smallest area's people in the culture or faith mode: its own, else what the land round it says, else its holder's. */
+/** The house that holds a land: its own, else that of the nearest land above it that has one. */
+function houseOf(mr: MapRenderer, key: string) {
+	const seen = new Set<string>();
+	for (let k: string | undefined = key; k && !seen.has(k); k = mr.realmTree?.nodes.get(k)?.under) {
+		seen.add(k);
+		const house = mr.realmTree?.nodes.get(k)?.house;
+		if (house) return house;
+	}
+	return undefined;
+}
+
+/** A smallest area's people in the culture or faith mode: its own, else what the land round it says, else the ruler's (its own holder, or the nearest above). */
 export function areaShares(mr: MapRenderer, owner: string, chain: Iterable<string>): { group?: Entity; weight: number }[] {
 	const mode = mr.options.paint;
 	const idx = mr.plugin.index;
@@ -984,8 +995,9 @@ export function areaShares(mr: MapRenderer, owner: string, chain: Iterable<strin
 		const g = idx.get(r.ref.key);
 		return g?.type === "culture" && (r.via === mode || groupKind(mr.plugin, g) === mode) ? [{ key: g.key, from: r.from, to: r.to, role: r.role }] : [];
 	}), mr.options.at);
-	const holder = mr.realmTree?.nodes.get(owner)?.holder?.key;
-	for (const key of [owner, ...[...chain].reverse(), ...(holder ? [holder] : [])]) {
+	const up = [owner, ...[...chain].reverse().filter((k) => k !== owner)];
+	const holders = up.flatMap((k) => mr.realmTree?.nodes.get(k)?.holder?.key ?? []);
+	for (const key of [...up, ...holders]) {
 		const found = read(key);
 		if (found.length) return found.map((s) => ({ group: s.key ? idx.get(s.key) : undefined, weight: s.weight }));
 	}

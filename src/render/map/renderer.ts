@@ -24,6 +24,7 @@ import { type DrawnLabel } from "../mapmaking";
 import { WORLD_MAP, MapOptions, Pin, Group, MapMode, Mode, GrowPlan, DrawnArea, WaterMask, SnapAt, round } from "./shared";
 import * as Image from "./image";
 import * as Pins from "./pins";
+import { holdCutting } from "../bigimage";
 import * as Labels from "./labels";
 import * as Legend from "./legend";
 import * as Ranking from "./ranking";
@@ -472,6 +473,8 @@ export class MapRenderer {
 			this.scheduleDeclutter();
 		};
 		map.on("zoomend", zoomClass);
+		map.on("movestart zoomstart", () => holdCutting(30_000));
+		map.on("moveend zoomend", () => holdCutting(1500));
 		map.on("moveend", () => {
 			// Names only need sorting out again after a pan when ones that were off screen came into view
 			// (zooming sorts them out on its own); once the map settles is enough.

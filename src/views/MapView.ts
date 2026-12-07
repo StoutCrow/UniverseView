@@ -645,7 +645,7 @@ export class MapView extends UniverseViewBase {
 		const by = o.colorBy ?? this.plugin.settings.pinColorBy;
 		return [
 			{ type: "heading", label: "Map" },
-			...(o.paint === "culture" || o.paint === "faith" ? [{ type: "choice" as const, label: "Coloured by", options: [["smallest", "Smallest areas"], ["ruled", "As they are ruled"]] as [string, string][], get: () => (o.smallest === false ? "ruled" : "smallest"), set: (v: string) => { o.smallest = v === "ruled" ? false : undefined; this.update(); }, hint: "Smallest areas shows each one's own mix of people, as wide a stripe as their part" }] : []),
+			...(o.paint === "house" || o.paint === "culture" || o.paint === "faith" ? [{ type: "choice" as const, label: "Coloured by", options: [["smallest", "Smallest areas"], ["ruled", "As they are ruled"]] as [string, string][], get: () => (o.smallest === false ? "ruled" : "smallest"), set: (v: string) => { o.smallest = v === "ruled" ? false : undefined; this.update(); }, hint: "Smallest areas shows each one's own house, or its own mix of people, as wide a stripe as their part" }] : []),
 			{ type: "choice", label: "Map mode", options: paintModes().map(([k, label]) => [k, label] as [string, string]), get: () => o.paint ?? "realm", set: (v) => { o.paint = v as MapOptions["paint"]; this.update(); }, hint: "What the lands are coloured by" },
 			{ type: "choice", label: "Map style", options: [["strategy", "Strategy"], ["atlas", "Atlas"]], get: () => o.style ?? "strategy", set: (v) => { o.style = v as "strategy" | "atlas"; this.update(); }, hint: "Strategy: solid realms, bold borders, names across the land. Atlas: light colours, every area outlined and named" },
 			{ type: "heading", label: "Colours" },

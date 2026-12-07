@@ -14,6 +14,13 @@ export const PIECE = 1024;
 /** Decoded pieces kept at once (4 MB each). */
 const PIECES_KEPT = 48;
 
+/** Cutting a piece can hold the screen up for a moment, so it waits while a map is being moved. */
+let quietFrom = 0;
+export function holdCutting(ms: number) {
+	quietFrom = Date.now() + ms;
+}
+const pause = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
+
 export interface Level {
 	src: CanvasImageSource;
 	width: number;
@@ -63,12 +70,14 @@ export class FullImage {
 		this.pieces = new Array<Blob | null>(this.cols * this.rows).fill(null);
 	}
 
-	/** Cuts the bitmap into pieces, a few at a time so the app stays responsive, then lets it go. */
+	/** Cuts the bitmap into pieces, one at a time between other work so the app stays responsive, then lets it go. */
 	async cut() {
 		const bmp = this.bitmap;
 		if (!bmp) return;
 		try {
 			for (let i = 0; i < this.pieces.length; i++) {
+				do await pause(60);
+				while (Date.now() < quietFrom);
 				const [x, y] = this.origin(i);
 				const c = new OffscreenCanvas(Math.min(PIECE, this.width - x), Math.min(PIECE, this.height - y));
 				c.getContext("2d")!.drawImage(bmp, x, y, c.width, c.height, 0, 0, c.width, c.height);

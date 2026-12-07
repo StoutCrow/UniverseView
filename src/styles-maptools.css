@@ -395,6 +395,17 @@ button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
 /* A running tool's bar sits above the date strip, not under it. */
 .universeview-map.has-rail .universeview-map-banner.universeview-map-banner:not(#uv-strong):not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 14px); z-index: 1003; }
 .universeview-map.has-rail.has-terr-editor .universeview-map-banner.universeview-map-banner:not(#uv-strong):not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 150px); }
+/* On a wide screen the land editor is a column at the right with its tools in rows: nothing scrolls
+   sideways and the middle of the map stays clear. A phone keeps the bar along the foot. */
+body:not(.is-mobile) .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float:not(#uv-strong) { left: auto; right: 12px; transform: none; width: 306px; max-width: calc(100% - 80px); max-height: calc(100% - var(--uv-strip-h, 0px) - 150px); overflow-y: auto; }
+body:not(.is-mobile) .uv-terr-editor .uv-tp-across:not(#uv-strong) { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
+body:not(.is-mobile) .uv-terr-editor .uv-tp-across > .uv-tp-section:not(#uv-strong) { padding: 0; border-left: none; }
+body:not(.is-mobile) .uv-terr-editor .uv-tp-across .uv-tp-grid.is-pics:not(#uv-strong) { flex-wrap: wrap; }
+body:not(.is-mobile) .uv-terr-editor .uv-tp-across .is-pics > button.uv-tp-tile:not(#uv-strong) { width: 64px; height: 50px; }
+body:not(.is-mobile) .universeview-map.has-rail.has-terr-editor .uv-modebar:not(#uv-strong):not(#uv-strong) { right: 330px; bottom: calc(var(--uv-strip-h, 0px) + 26px); max-width: calc(100% - 590px); min-width: 220px; }
+body:not(.is-mobile) .universeview-map.has-rail.has-terr-editor .universeview-legend:not(#uv-strong):not(#uv-strong) { display: block; }
+body:not(.is-mobile) .universeview-map.has-rail.has-terr-editor .leaflet-bottom:not(#uv-strong):not(#uv-strong) { bottom: var(--uv-strip-h, 0px); }
+body:not(.is-mobile) .universeview-map.has-rail.has-terr-editor .universeview-map-banner.universeview-map-banner:not(#uv-strong):not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 14px); }
 .universeview-map .uv-issues { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; border-radius: var(--uv-r-md); background: var(--background-primary); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); }
 .universeview-map .uv-issues .uv-issues-open { display: flex; align-items: center; gap: 6px; background: none; box-shadow: none; font-size: var(--font-ui-smaller); color: var(--text-warning); }
 .uv-issues svg { width: 14px; height: 14px; }

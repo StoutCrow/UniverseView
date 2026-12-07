@@ -90,7 +90,7 @@ export interface MapOptions {
 	style?: "strategy" | "atlas";
 	/** What the lands are coloured by: their realm, their own title, the ruling house, culture or faith; or not at all (terrain). */
 	paint?: PaintMode;
-	/** Culture and faith modes: colour each smallest area by its own people (unset), or whole realms. */
+	/** House, culture and faith modes: colour each smallest area by its own (unset), or whole realms. */
 	smallest?: boolean;
 	/** Territories too small to make out fade away as you zoom out (size from the settings). */
 	fadeSmall?: boolean;
