@@ -276,3 +276,71 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 .uv-map-flag svg { display: block; }
 .is-zoomed-out .uv-map-flag { transform: translate(-50%, -160%) scale(0.8); }
 /* The picked kind, in any tone: a ring in the accent colour (the theme's own buttons keep their look otherwise). */
+
+/* ---- The mode rail, its panel, the context bar and the date strip (map painter) ---- */
+.uv-rail {
+	position: absolute;
+	left: 10px;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: 1002;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 4px;
+	background: var(--uv-hud-bg, var(--background-primary));
+	border: 1px solid var(--uv-hud-line, var(--background-modifier-border));
+	border-radius: var(--uv-r-lg);
+	box-shadow: var(--shadow-s);
+}
+.universeview-map.has-rail .uv-ranking { margin-left: 46px; }
+button.uv-rail-btn { width: 32px; height: 32px; color: var(--uv-hud-muted, var(--text-muted)); }
+button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, var(--interactive-accent) 22%, transparent); color: var(--uv-hud-text, var(--text-normal)); }
+.uv-modepanel.uv-tp.is-float {
+	position: absolute;
+	left: 56px;
+	top: 12px;
+	z-index: 1001;
+	width: 250px;
+	max-height: calc(100% - 130px);
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+.uv-modepanel .uv-tp-head { margin-bottom: 0; }
+.uv-modepanel .uv-tp-grid.is-rows { grid-template-columns: 1fr; }
+/* The tool row: icons only, named by their tooltips. */
+.uv-modepanel .uv-tp-grid.is-pics { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.uv-modepanel .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong) { width: auto; height: 36px; min-width: 0; padding: 0; }
+.uv-modepanel .uv-tp-grid.is-pics .uv-tp-name { display: none; }
+/* One date slider at a time: while the strip is up, the toolbar's hides. */
+.uv-has-strip .universeview-toolbar .universeview-time:not(#uv-strong) { display: none; }
+.uv-modepanel .uv-painter-list { flex: 1 0 140px; max-height: 260px; }
+.uv-painter-dot.is-none { width: 16px; height: 16px; border-radius: 50%; border: 1px dashed var(--uv-tp-muted, var(--text-faint)); }
+.uv-strip {
+	position: absolute;
+	left: 56px;
+	right: 56px;
+	bottom: 10px;
+	z-index: 1002;
+	padding: 6px 10px;
+	background: var(--uv-hud-bg, var(--background-primary));
+	color: var(--uv-hud-text, var(--text-normal));
+	border: 1px solid var(--uv-hud-line, var(--background-modifier-border));
+	border-radius: var(--uv-r-lg);
+	box-shadow: var(--shadow-s);
+}
+.uv-strip.is-hidden { display: none; }
+.uv-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--font-ui-small); }
+.uv-strip-date { font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
+.uv-strip-row .universeview-time { flex: 1 1 240px; min-width: 0; }
+.uv-strip-row .universeview-time-range { flex: 1; }
+.uv-strip-event select { max-width: 220px; }
+.uv-paint-wash { fill: var(--terr-color); fill-opacity: 0.38; stroke: none; }
+.uv-paint-stroke { fill: var(--terr-color); fill-opacity: 0.72; stroke: var(--terr-color); stroke-width: 2; }
+.uv-paint-loop { fill: none; stroke: var(--interactive-accent); stroke-width: 2; stroke-dasharray: 4 5; }
+@media (max-width: 600px) {
+	.uv-modepanel.uv-tp.is-float { left: 56px; right: 8px; width: auto; top: auto; bottom: 90px; max-height: 45%; }
+	.uv-strip { left: 8px; right: 8px; bottom: calc(var(--uv-bottom-inset, 0px) + 8px); }
+}

@@ -19,6 +19,7 @@ import { TIMED, mark } from "../timing";
 import { coalesce } from "../index/coalesce";
 import { exportTimelapse, type ExportExtras } from "../ui/export";
 import { toolSheet } from "../ui/toolsheet";
+import { ModeHost } from "../render/map/modehost";
 import { panelSection, panelTile, toolPanel } from "../ui/toolpanel";
 import { formatDay } from "../dates/parser";
 
@@ -99,6 +100,20 @@ export class MapView extends UniverseViewBase {
 		this.renderer.onPlaceClick = (pos) => this.placeAt(pos);
 		this.renderer.onOptionsChange = () => this.app.workspace.requestSaveLayout();
 		this.renderer.onModeChange = () => this.syncToolButtons();
+		const host = (this.modes = new ModeHost({
+			plugin: this.plugin,
+			renderer: () => this.renderer,
+			options: () => this.options,
+			calendar: () => this.mapCalendar(),
+			setPlacing: (on) => {
+				if (on || this.placing) this.setPlacing(on);
+			},
+			update: () => this.update(),
+			view: this.containerEl,
+		}, this.renderer.root));
+		this.renderer.modes = host;
+		this.renderer.onDrawn = () => host.redrawn();
+		this.registerDomEvent(this.containerEl, "keydown", (evt) => host.key(evt));
 		this.onOpenExtra();
 	}
 
@@ -256,6 +271,8 @@ export class MapView extends UniverseViewBase {
 	}
 
 	private pendingPlace?: string;
+	/** The mode rail on the map. */
+	private modes?: ModeHost;
 
 	/**
 	 * A territory tool started from elsewhere (the inspector's Borders card): opens the right map on the
@@ -474,12 +491,11 @@ export class MapView extends UniverseViewBase {
 						this.update();
 					},
 				},
-				{ section: "Lands", mode: undefined, icon: "brush", label: "Paint a new land", hint: "Type a name, press Enter, then paint it", start: () => this.renderer?.togglePainter("new") },
-				{ section: "Lands", mode: undefined, icon: "palette", label: "Land palette", hint: "Pick a land and paint it; make a new one", start: () => this.renderer?.togglePainter() },
+				{ section: "Lands", mode: "lands", icon: "brush", label: "Paint", hint: "Give lands to a holder, at the date", start: () => this.openPaint("brush", "lands") },
 				{ section: "Lands", mode: undefined, icon: "land-plot", label: "Change borders", hint: "Hand lands to a new holder on a date", start: () => void this.plugin.runAction("change-borders") },
-				{ section: "Lands", mode: "paint", icon: "paintbrush", label: "Paint", hint: "Click corners or drag round a land", start: () => this.paint("paint") },
+				{ section: "Lands", mode: "paint", icon: "paintbrush", label: "Draw an area", hint: "Click corners or drag round a land", start: () => this.openPaint("lasso", "area") },
 				...(image ? [
-					{ section: "Lands", mode: "fill", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's coasts and borders", start: () => this.paint("fill") },
+					{ section: "Lands", mode: "fill", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's coasts and borders", start: () => this.openPaint("bucket", "area") },
 					{ section: "Lands", mode: "import", icon: "image-down", label: "From colours", hint: "Borders from a coloured political map", start: () => void this.renderer?.importColours() },
 					{ section: "Lands", mode: "borders", icon: "land-plot", label: "From seats", hint: "Share the land between groups' seats", start: () => void this.renderer?.startBorders() },
 				] as CreateTile[] : []),
@@ -705,15 +721,12 @@ export class MapView extends UniverseViewBase {
 		this.contentEl.removeClass("uv-has-create");
 	}
 
-	private paint(how: "paint" | "fill") {
-		// Paint with no land picked in the palette opens the palette (a new land ready) instead of asking.
-		if (how === "paint" && !this.renderer?.pickedLand) return this.renderer?.togglePainter("paint");
-		new EntityPickerModal(
-			this.plugin,
-			["culture", "place"],
-			(e) => (how === "fill" ? void this.renderer?.startFill(e.key) : this.renderer?.startPaint(e.key)),
-			"Whose territory? (a nation, house, faith, region…)",
-		).open();
+	/** Opens Paint mode with a tool picked (the Create tiles, and the land palette action). */
+	private openPaint(tool: "brush" | "bucket" | "lasso", target: "lands" | "area") {
+		if (!this.modes) return;
+		this.modes.paint.tool = tool;
+		this.modes.paint.target = target;
+		this.modes.show("paint");
 	}
 	/** Whether Map making was on when the toolbar was built: switching the module rebuilds it. */
 	private makingShown?: boolean;
@@ -737,6 +750,7 @@ export class MapView extends UniverseViewBase {
 
 	async onClose() {
 		this.closeCreatePanel();
+		this.modes?.destroy();
 		this.slider?.stop();
 		this.toggleCompare(false);
 		this.renderer?.destroy();
@@ -745,7 +759,7 @@ export class MapView extends UniverseViewBase {
 	/** Opens the land palette (the land-palette action); false while the map is still loading. */
 	openPalette(): boolean {
 		if (!this.renderer) return false;
-		if (!this.contentEl.querySelector(".uv-painter")) this.renderer.togglePainter();
+		if (this.modes?.mode !== "paint") this.openPaint("brush", "lands");
 		return true;
 	}
 

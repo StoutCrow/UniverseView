@@ -237,6 +237,8 @@ const occupied: RowFormat = {
 		return rows.map((r) => {
 			const from = r.from?.trim(), to = r.to?.trim();
 			const when = from && to ? ` (${from} – ${to})` : from ? ` (${from} –)` : "";
+			// An end with no start has no short form: write it as properties, or it would be lost.
+			if (!from && to) return { land: wiki(r.land), by: wiki(r.by ?? ""), to };
 			return `${wiki(r.land)} by ${wiki(r.by ?? "")}${when}`;
 		});
 	},

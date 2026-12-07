@@ -129,7 +129,7 @@ export interface Group {
 	target?: string;
 }
 
-export type MapMode = "none" | "paint" | "expand" | "brush" | "simplify" | "grow" | "fill" | "import" | "edit" | "measure" | "route" | "notes" | "rings" | "journey" | "borders" | "coast" | "trace" | "erase" | "cover" | "lettering" | "markers" | "symbols"
+export type MapMode = "none" | "paint" | "expand" | "brush" | "simplify" | "grow" | "fill" | "import" | "edit" | "measure" | "route" | "notes" | "rings" | "journey" | "borders" | "coast" | "trace" | "erase" | "cover" | "lettering" | "markers" | "symbols" | "lands"
 	/** Never a running mode: names the border check's menu entry. */
 	| "check";
 

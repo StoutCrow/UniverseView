@@ -1,3 +1,5 @@
+import { endOccupied, mergeOccupied } from "../src/index/borderchange";
+import { bucketLands, landsInLasso, landsUnderBrush, planPaint } from "../src/index/paintplan";
 import { PALETTES, contrast, forTheme, iconContrast, parseColour, readStyle as readColourStyle, readableOn, resolvePlaceColours } from "../src/index/placecolour";
 import { connectionHeading, connectionKind, groupConnections } from "../src/index/connections";
 import { outline, splitChildren, treeMove } from "../src/index/realmoutline";
@@ -3306,6 +3308,32 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(resolvePlaceColours({}), { from: {}, style: "none" }, "colour: nothing set means nothing (so views keep their old colours)");
 	eq([resolvePlaceColours({ note: { color2: "#222222" } }).style, resolvePlaceColours({ note: { style: "glow" } }).style], ["ring", "none"], "colour: a second colour alone is a ring; a style without one is none");
 	eq([readColourStyle(" Gradient "), readColourStyle("wavy"), PALETTES.every((p) => p.colours.length >= 7)], ["gradient", undefined, true], "colour: styles read back, palettes are full");
+}
+
+// ---- Map painter: which lands a stroke touches and what it may change ----------------------------
+{
+	const sq = (key: string, x: number, y: number, s = 10) => ({ key, ring: [[x, y], [x + s, y], [x + s, y + s], [x, y + s]] as [number, number][] });
+	const areas = [sq("Kent", 0, 0), sq("Sussex", 10, 0), sq("Essex", 20, 0), sq("Wessex", 0, 0, 30), sq("Mann", 60, 60, 2)];
+	const leaves = areas.filter((a) => a.key !== "Wessex");
+	eq(landsUnderBrush(leaves, [10, 5], 3).sort(), ["Kent", "Sussex"], "paint: a brush on a border takes both lands");
+	eq(landsUnderBrush(leaves, [61, 61], 8), ["Mann"], "paint: a land wholly under the brush is taken");
+	eq(landsInLasso(leaves, [[1, -1], [19, -1], [19, 12], [1, 12]]).sort(), ["Kent", "Sussex"], "paint: a lasso takes the lands whose middle it goes round");
+	const holder: Record<string, string | undefined> = { Kent: "Wessex", Sussex: "Wessex", Essex: "Mercia", Mann: "Wessex" };
+	eq(bucketLands(leaves, "Kent", (k) => holder[k]).sort(), ["Kent", "Sussex"], "paint: the bucket floods joined lands with one holder, not distant ones");
+	const under: Record<string, string | undefined> = { Mercia: "England", England: undefined, Kent: "Mercia", Essex: undefined };
+	const holderOf = (k: string) => under[k];
+	const hasHistory = (k: string) => k === "Essex";
+	eq(planPaint({ lands: ["Kent", "Essex", "England", "Mercia"], to: "Mercia", day: 100, holderOf, hasHistory }), { lands: ["Essex"], circular: ["England"], dated: [] }, "paint: no circle, no repeat, the holder itself left alone");
+	eq(planPaint({ lands: ["Essex", "Kent"], to: "England", holderOf, hasHistory }), { lands: ["Kent"], circular: [], dated: ["Essex"] }, "paint: with no date a land with a dated history is refused, never silently unchanged");
+	eq(planPaint({ lands: ["Kent", "Essex"], day: 1, holderOf, hasHistory }), { lands: ["Kent"], circular: [], dated: [] }, "paint: no one takes only lands that have a holder");
+}
+
+{
+	const held = mergeOccupied(["[[Kent]] by [[Mercia]] (1000 –)", "[[Essex]] by [[Mercia]]"], ["Kent", "Sussex"], "Wessex", "1010");
+	eq(held, ["[[Essex]] by [[Mercia]]", "[[Kent]] by [[Wessex]] (1010 –)", "[[Sussex]] by [[Wessex]] (1010 –)"], "occupation: painting replaces the land's row and keeps the others");
+	eq(endOccupied(held, ["Sussex", "Essex"], "1010"), [{ land: "[[Essex]]", by: "[[Mercia]]", to: "1010" }, "[[Kent]] by [[Wessex]] (1010 –)"], "occupation: a row begun that day goes; one with no start keeps its end date");
+	eq(endOccupied(["[[Kent]] by [[Wessex]] (1010 –)"], ["Kent"], "1012"), ["[[Kent]] by [[Wessex]] (1010 – 1012)"], "occupation: ending writes the end date");
+	eq(endOccupied(["[[Kent]] by [[Wessex]] (1010 –)"], ["Kent"], "1010"), undefined, "occupation: nothing left removes the property");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

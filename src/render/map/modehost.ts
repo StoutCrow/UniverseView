@@ -1,0 +1,213 @@
+import * as L from "leaflet";
+import { TimeSlider } from "../../views/base";
+import { formatDay } from "../../dates/parser";
+import type UniverseViewPlugin from "../../main";
+import { panelHead, toolPanel } from "../../ui/toolpanel";
+import { el, icon, setPressed } from "../common";
+import type { MapRenderer } from "./renderer";
+import { selectTool, tileTools } from "./tools/modes";
+import { paintTool, type PaintState } from "./tools/provinces";
+import type { MapOptions } from "./shared";
+
+export type ModeId = "select" | "paint" | "shape" | "draw" | "pins" | "travel";
+
+/** One of the map's modes (spec 10.4): a letter, an icon, a panel, and what it does while it's the mode. */
+export interface MapTool {
+	id: ModeId;
+	/** The key that enters it. */
+	letter: string;
+	icon: string;
+	label: string;
+	/** Changes made in this mode are dated: the date strip shows. */
+	dated?: boolean;
+	/** Fills the panel and starts whatever the mode runs on the map. */
+	open(panel: HTMLElement): void;
+	close?(): void;
+	/** A key pressed while the mode is on; true when used. */
+	onKey?(key: string): boolean;
+}
+
+/** What the host needs from the map view. */
+export interface HostEnv {
+	plugin: UniverseViewPlugin;
+	renderer: () => MapRenderer | undefined;
+	options: () => MapOptions;
+	calendar: () => string;
+	/** Starts or stops "click the map to place a pin". */
+	setPlacing: (on: boolean) => void;
+	/** Redraws the map after an option changed. */
+	update: () => void;
+	/** The view: marked while the date strip is up, so the toolbar's own date slider steps aside. */
+	view: HTMLElement;
+}
+
+/**
+ * The mode rail, the one tool panel, the shared keys and the date strip. It lives on the map's root; the
+ * view owns it.
+ */
+export class ModeHost {
+	mode: ModeId = "select";
+	/** The land last clicked, which the modes act on. */
+	land?: { key: string; n: number };
+	private tools: MapTool[];
+	/** What Paint remembers: its tool and who it paints for. */
+	readonly paint: PaintState;
+	private rail: HTMLElement;
+	private panel?: HTMLElement;
+	private strip: HTMLElement;
+	private dateLine: HTMLElement;
+	/** The paint mode's part of the date line: the event a change goes in. */
+	eventSlot: HTMLElement;
+	/** Under the date line, for what a mode shows over time (the holders lane). */
+	lane: HTMLElement;
+	private offClock: () => void;
+
+	constructor(readonly env: HostEnv, private root: HTMLElement) {
+		const paint = paintTool(this);
+		this.paint = paint.state;
+		this.tools = [selectTool(), paint, ...tileTools(this)];
+		root.addClass("has-rail");
+		this.rail = el("div", { cls: "uv-rail", attr: { role: "toolbar", "aria-label": "Map modes" } }, root);
+		for (const t of this.tools) {
+			const b = el("button", { cls: "clickable-icon uv-rail-btn", attr: { "data-mode": t.id, "aria-label": `${t.label} (${t.letter.toUpperCase()})`, "data-tooltip-position": "right" } }, this.rail);
+			icon(b, t.icon);
+			b.addEventListener("click", () => this.show(t.id));
+		}
+		this.strip = el("div", { cls: "uv-strip is-hidden" }, root);
+		const row = el("div", { cls: "uv-strip-row" }, this.strip);
+		this.dateLine = el("span", { cls: "uv-strip-date" }, row);
+		this.eventSlot = el("span", { cls: "uv-strip-event" }, row);
+		new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
+		this.lane = el("div", { cls: "uv-strip-lane" }, this.strip);
+		for (const box of [this.rail, this.strip]) {
+			L.DomEvent.disableClickPropagation(box);
+			L.DomEvent.disableScrollPropagation(box);
+		}
+		// The view's own date follows the clock a moment after it: read the clock.
+		this.offClock = env.plugin.clock.on(() => {
+			this.syncDate();
+			this.current.onKey?.("date");
+		});
+		this.syncRail();
+	}
+
+	private get current(): MapTool {
+		return this.tools.find((t) => t.id === this.mode)!;
+	}
+
+	/** The day changes are written at, or undefined for no date. */
+	day(): number | undefined {
+		const at = this.env.plugin.clock.get();
+		return at === undefined ? undefined : Math.floor(at);
+	}
+
+	dayText(day: number): string {
+		return formatDay(day, this.env.plugin.calendars.get(this.env.calendar()));
+	}
+
+	/** Enters a mode (again, to redraw its panel). */
+	show(id: ModeId) {
+		this.leave();
+		this.mode = id;
+		const t = this.current;
+		if (id !== "select") {
+			this.env.setPlacing(false);
+			this.env.renderer()?.endMode();
+			this.root.querySelector(".uv-terr-editor")?.remove();
+			this.root.removeClass("has-terr-editor");
+			const panel = (this.panel = toolPanel(this.root, { cls: "uv-modepanel", float: true, label: t.label }));
+			L.DomEvent.disableClickPropagation(panel);
+			L.DomEvent.disableScrollPropagation(panel);
+			panelHead(panel, { title: t.label, onClose: () => this.show("select"), closeTip: "Back to Select (Esc)" });
+			this.root.addClass("has-modepanel");
+		}
+		this.showStrip(!!t.dated);
+		this.syncDate();
+		this.syncRail();
+		if (this.panel) t.open(this.panel);
+		else t.open(this.root);
+	}
+
+	private leave() {
+		this.current.close?.();
+		this.eventSlot.empty();
+		this.lane.empty();
+		this.panel?.remove();
+		this.panel = undefined;
+		this.root.removeClass("has-modepanel");
+	}
+
+	/** Shows the date strip while the current mode has something on it (the holders lane in Select). */
+	showStrip(on: boolean) {
+		this.strip.toggleClass("is-hidden", !on);
+		this.env.view.toggleClass("uv-has-strip", on);
+		if (on) this.syncDate();
+	}
+
+	private syncDate() {
+		const day = this.day();
+		this.dateLine.setText(day === undefined ? "No date" : `At ${this.dayText(day)}`);
+	}
+
+	private syncRail() {
+		for (const b of Array.from(this.rail.children) as HTMLElement[]) setPressed(b, b.dataset.mode === this.mode);
+	}
+
+	/** The map's shared keys: a mode's letter enters it, Esc goes back to Select, the rest are the mode's own. */
+	key(evt: KeyboardEvent) {
+		if (evt.ctrlKey || evt.metaKey || evt.altKey || evt.defaultPrevented) return;
+		if ((evt.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+		const key = evt.key === "Escape" ? "escape" : evt.key.toLowerCase();
+		if (key === "escape") {
+			if (this.mode === "select") return;
+			this.show("select");
+		} else if (!this.current.onKey?.(key)) {
+			const t = this.tools.find((x) => x.letter === key);
+			if (!t) return;
+			this.show(t.id);
+		}
+		evt.preventDefault();
+		evt.stopPropagation();
+	}
+
+	/** A land was clicked on the map in Select: the other modes act on it. */
+	picked(key: string, n: number) {
+		this.land = { key, n };
+	}
+
+	/** Paint, with this one as who is painted for. */
+	paintFor(key: string) {
+		this.renderer?.selectRealm(undefined);
+		this.paint.owner = key;
+		this.paint.target = "lands";
+		this.show("paint");
+	}
+
+	/** Shape mode on this land: every tool that changes its outline. */
+	shape(key: string, n: number) {
+		this.land = { key, n };
+		this.renderer?.selectRealm(undefined);
+		this.show("shape");
+	}
+
+	reshape(key: string, n: number) {
+		this.shape(key, n);
+		this.renderer?.startEdit(key, n);
+	}
+
+	private get renderer() {
+		return this.env.renderer();
+	}
+
+	/** The map was redrawn (another date, a saved change, another map). */
+	redrawn() {
+		this.current.onKey?.("redrawn");
+	}
+
+	destroy() {
+		this.leave();
+		this.offClock();
+		this.rail.remove();
+		this.strip.remove();
+	}
+}

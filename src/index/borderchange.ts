@@ -86,3 +86,22 @@ export function landChanges(events: { key: string; name: string; day?: number; t
 	}
 	return out.sort((a, b) => a.day - b.day);
 }
+
+/** An event's `occupied:` with these lands held by `by` from a date (a row it already has for one of them is replaced). */
+export function mergeOccupied(existing: unknown, lands: string[], by: string, from: string): unknown {
+	const fmt = ROW_FORMATS.occupied;
+	const taken = new Set(lands.map((l) => l.toLowerCase()));
+	const kept = fmt.read(existing).filter((r) => !taken.has(r.land.toLowerCase()));
+	return fmt.write([...kept, ...lands.map((land) => ({ land, by, from, to: "" }))]);
+}
+
+/**
+ * Ends the occupation of these lands on a date: a row that began that day goes, the others get it as their end.
+ * Returns undefined when nothing is left (the property is then removed).
+ */
+export function endOccupied(existing: unknown, lands: string[], on: string): unknown {
+	const fmt = ROW_FORMATS.occupied;
+	const ended = new Set(lands.map((l) => l.toLowerCase()));
+	const rows = fmt.read(existing).flatMap((r) => (!ended.has(r.land.toLowerCase()) ? [r] : r.from === on ? [] : [{ ...r, to: on }]));
+	return rows.length ? fmt.write(rows) : undefined;
+}

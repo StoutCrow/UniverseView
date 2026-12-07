@@ -131,6 +131,10 @@ export class MapRenderer {
 	onOptionsChange?: () => void;
 	/** Set by the view: a tool started or ended, so its button can show it's on. */
 	onModeChange?: (mode: MapMode) => void;
+	/** The mode rail, on a map view that has one. */
+	modes?: { picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void };
+	/** The map has just been drawn again. */
+	onDrawn?: () => void;
 	/** Set by the view: the user panned or zoomed (for keeping two maps side by side in step). */
 	onMoved?: (center: L.LatLng, zoom: number) => void;
 	private syncing = false;
@@ -300,6 +304,7 @@ export class MapRenderer {
 		if (TIMED) mark("map.refresh");
 		try {
 			await this.render();
+			this.onDrawn?.();
 		} catch (err) {
 			this.showError(err);
 		}

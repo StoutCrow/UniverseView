@@ -2,10 +2,11 @@ import { Modal, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { formatDay } from "../dates/parser";
 import { settingWords } from "../index/worldsetting";
-import { REASON_KINDS, beforeAfter, changeRows, changeTitle, checkChange, eventProps, type ReasonKind } from "../index/borderchange";
+import { REASON_KINDS, beforeAfter, changeRows, changeTitle, checkChange, type ReasonKind } from "../index/borderchange";
 import { EntityInputSuggest } from "./suggest";
 import { el, icon } from "../render/common";
 import { pickLandsOnMap } from "./landpicker";
+import { writeBorderChange } from "./borderwrite";
 
 export interface BorderChangeOpts {
 	/** Keys of the lands to start with. */
@@ -185,36 +186,10 @@ export class BorderChangeModal extends Modal {
 		const shared = !this.opts.edit || (target?.transfers?.length ?? 0) > 1;
 		if (target?.start && target.start.start !== day && shared) return void new Notice(`${target.name} is dated ${formatDay(target.start.start, cal)}. Use that date, or another title.`);
 		this.close();
+		const found = target ? p.app.vault.getAbstractFileByPath(target.key) : undefined;
+		const only = !!this.opts.edit && (target?.transfers?.length ?? 0) <= 1;
 		await p.undoGroup(`Change borders: ${rows.map((r) => r.land).join(", ")}`, async () => {
-			let file: TFile | null = null;
-			if (target) {
-				const f = p.app.vault.getAbstractFileByPath(target.key);
-				file = f instanceof TFile ? f : null;
-			} else {
-				const name = (this.title || changeTitle(rows, to, reason)).replace(/[\\/:*?"<>|#^[\]]/g, "-");
-				file = await p.createEntityNote(name, p.settings.newNoteFolders.event ?? "", {}, "event", false, true);
-				// Undo removes this note whole.
-				if (p.openStep) (p.openStep.created ??= []).push(file.path);
-			}
-			if (!file) return;
-			const made = file;
-			try {
-				await p.editFrontmatter(file, (fm) => {
-					const props = eventProps({ dateText, reason: this.reason, rows, existing: fm, capital: this.capital });
-					if (props["moves-capital"]) fm["moves-capital"] = props["moves-capital"];
-					fm.transfers = props.transfers;
-					// An existing event keeps its own date and kind, unless this is its only row and it is being edited.
-					if (!fm.date || (this.opts.edit && (target?.transfers?.length ?? 0) <= 1)) fm.date = props.date;
-					if (props.kind && (!fm.kind || this.opts.edit)) fm.kind = props.kind;
-				}, "Change borders");
-			} catch (err) {
-				// Nothing half-made: a note made for this change goes again.
-				if (p.openStep?.created?.includes(made.path)) {
-					p.openStep.created = p.openStep.created.filter((c) => c !== made.path);
-					await p.app.fileManager.trashFile(made);
-				}
-				throw err;
-			}
+			await writeBorderChange(p, { rows, dateText, reason: this.reason, capital: this.capital, file: found instanceof TFile ? found : undefined, title: this.title || changeTitle(rows, to, reason), redate: only, retype: !!this.opts.edit });
 		});
 		new Notice("Borders changed. Undo is in the history.");
 	}
