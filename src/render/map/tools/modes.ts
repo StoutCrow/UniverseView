@@ -22,8 +22,9 @@ export function tileTools(host: ModeHost): MapTool[] {
 	const plugin = env.plugin;
 	const picker = (types: ("place" | "culture" | "person")[] | undefined, title: string, run: (e: Entity) => void) => new EntityPickerModal(plugin, types, run, title).open();
 
-	const mode = (id: ModeId, letter: string, icon: string, label: string, tiles: () => Tile[]): MapTool => ({
+	const mode = (id: ModeId, letter: string, icon: string, label: string, tiles: () => Tile[], dated = false): MapTool => ({
 		id,
+		dated,
 		letter,
 		icon,
 		label,
@@ -75,7 +76,7 @@ export function tileTools(host: ModeHost): MapTool[] {
 			} },
 			{ icon: "box-select", label: "Erase in a box", hint: "Lines, notes, areas", run: (mr) => mr.startErase() },
 			{ icon: "shield-check", label: "Check borders", hint: "Overlaps, gaps, stray pieces", run: (mr) => void mr.checkBorders(!mr.checkingBorders) },
-		]),
+		], true),
 		mode("draw", "d", "pen-line", "Draw", () => [
 			{ icon: "route", label: "Route", hint: "A road, river or sea lane", run: (mr) => picker(undefined, "Whose route?", (x) => mr.startRoute(x.key)) },
 			{ icon: "sticky-note", label: "Notes", hint: "Sticky notes, arrows, lines", run: (mr) => mr.startAnnotate() },

@@ -65,6 +65,7 @@ export class ModeHost {
 	/** Under the date line, for what a mode shows over time (the holders lane). */
 	lane: HTMLElement;
 	private offClock: () => void;
+	private offAlt: () => void;
 	/** Keeps the map's bottom controls above the strip, whatever its height. */
 	private tall: ResizeObserver;
 	/** The land or group whose card is up in Select. */
@@ -94,6 +95,26 @@ export class ModeHost {
 		step(1, "chevron-right", "Next change (.)");
 		this.slider = new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
 		this.eventSlot = el("span", { cls: "uv-strip-event" }, row);
+		// The pen: with a date, outline edits start then. "Every era" (or Alt held) changes them in every era instead.
+		const eras = el("button", { cls: "universeview-chip is-toggle uv-strip-eras", text: "Every era", attr: { "aria-label": "Outline edits change every era, not only from this date (or hold Alt)" } }, row);
+		let sticky = false;
+		const setEras = (on: boolean) => (env.plugin.allEras = on);
+		eras.addEventListener("click", () => {
+			sticky = !sticky;
+			setPressed(eras, sticky);
+			setEras(sticky);
+		});
+		const onAlt = (evt: KeyboardEvent) => {
+			if (evt.key === "Alt") setEras(evt.type === "keydown" || sticky);
+		};
+		const doc = root.doc;
+		doc.addEventListener("keydown", onAlt, true);
+		doc.addEventListener("keyup", onAlt, true);
+		this.offAlt = () => {
+			doc.removeEventListener("keydown", onAlt, true);
+			doc.removeEventListener("keyup", onAlt, true);
+			setEras(false);
+		};
 		this.lane = el("div", { cls: "uv-strip-lane" }, this.strip);
 		for (const box of [this.rail, this.strip]) {
 			L.DomEvent.disableClickPropagation(box);
@@ -279,6 +300,7 @@ export class ModeHost {
 	destroy() {
 		this.leave();
 		this.offClock();
+		this.offAlt();
 		this.tall.disconnect();
 		this.rail.remove();
 		this.strip.remove();

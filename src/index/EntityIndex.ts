@@ -10,6 +10,7 @@ import { RULE_NAMES, lineOfSuccession, type SuccessionRule } from "./succession"
 import { SOLE_ROLE } from "./validate";
 import { readNames } from "./renames";
 import { holdersProperty, readHolders, readMoves, readOccupied, readSides, readTransfers } from "./periods";
+import { settleHandovers } from "./outlines";
 import { readWorld, type WorldSettings } from "./world";
 import { asText } from "./text";
 import { otherNames } from "./aliases";
@@ -375,7 +376,7 @@ export class EntityIndex extends Events {
 				if (t) out.push(t);
 			}
 		}
-		return out;
+		return settleHandovers(out);
 	}
 
 	readFile(file: TFile): Entity | null {

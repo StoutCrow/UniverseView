@@ -1,0 +1,74 @@
+/**
+ * Outlines over time (time design, step 2): with the story clock set, an edit of a land's outline is written
+ * from that day. An outline that began earlier is forked (it ends there, a copy starts there and takes the edit);
+ * a delete ends it. Pure: rows and days only, no Obsidian.
+ */
+
+/** The date edits are written from: the day and the words it is written in. */
+export interface Pen { day: number; text: string }
+
+/** What an edit of one dated area does. */
+export type PenStep = "edit" | "fork" | "delete" | "end";
+
+/**
+ * With no pen, or on an outline that starts on the pen's own day, the edit changes it in place (or deletes it).
+ * An outline that began before keeps its past: it is forked (or ended).
+ */
+export function penStep(area: { fromDay?: number; fromText?: string }, pen: Pen | undefined, deleting: boolean): PenStep {
+	const same = !pen || area.fromDay === pen.day || (area.fromText !== undefined && area.fromText.trim() === pen.text.trim());
+	if (deleting) return same ? "delete" : "end";
+	return same ? "edit" : "fork";
+}
+
+/**
+ * Applies a step to a written list of areas: returns the new list and the row the edit goes into (-1 when none).
+ * A fork ends the old row at the pen's text and adds a copy from it, which keeps the old row's end.
+ */
+export function applyPen<T extends Record<string, unknown>>(list: T[], at: number, step: PenStep, text: string): { list: T[]; at: number } {
+	const out = [...list];
+	if (at < 0 || at >= out.length) return { list: out, at: -1 };
+	if (step === "delete") {
+		out.splice(at, 1);
+		return { list: out, at: -1 };
+	}
+	if (step === "end") {
+		out[at] = { ...out[at], to: text };
+		return { list: out, at: -1 };
+	}
+	if (step === "fork") {
+		const copy = { ...out[at], from: text } as T;
+		out[at] = { ...out[at], to: text };
+		out.push(copy);
+		return { list: out, at: out.length - 1 };
+	}
+	return { list: out, at };
+}
+
+interface DatedArea {
+	map: string;
+	from?: { start: number; end: number };
+	to?: { start: number; end: number };
+	fromText?: string;
+	toText?: string;
+}
+
+/**
+ * Handovers: an outline whose end is written as another outline's start (same map, same words) stops the day
+ * before that one begins, so "to: 1803" and "from: 1803" never draw both during 1803. Changes the areas in place.
+ */
+export function settleHandovers<T extends DatedArea>(areas: T[]): T[] {
+	for (const t of areas) {
+		if (!t.to || !t.toText) continue;
+		const next = areas.find((s) => s !== t && s.map === t.map && s.from && s.fromText?.trim() === t.toText!.trim());
+		if (!next?.from || next.from.start > t.to.end) continue;
+		const end = next.from.start - 1;
+		t.to = { ...t.to, start: Math.min(t.to.start, end), end };
+	}
+	return areas;
+}
+
+/** Whether a dated area is drawn on a day (no day: always). */
+export function areaAt(t: { from?: { start: number }; to?: { end: number } }, day: number | undefined): boolean {
+	if (day === undefined) return true;
+	return !(t.from && t.from.start > day) && !(t.to && t.to.end < day);
+}

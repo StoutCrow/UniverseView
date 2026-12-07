@@ -11,6 +11,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ### Painting the map over time
 - **One rail of modes on the map** (Select V, Paint P, Shape R, Draw D, Pins N, Travel T), beside the Create panel and the territory editor.
 - **Type a date and paint.** The date strip takes any date as you write it ("c. 1550") and keeps your words, marks every change along the slider, and steps between changes with the arrows or , and . . Painting at a date no longer asks you to name an event: it goes into the event on that day, or a new one.
+- **Outlines follow the date.** With a date set, reshaping, brushing, growing or filling a land starts a new outline from that date and the old one ends there; a new area starts then, and deleting ends it. "Every era" on the date strip (or Alt) changes every era instead. An outline that ends the year the next begins no longer draws twice that year.
 - **Paint lands over time.** Give lands to a holder at the story clock's date, or with no date, with brush, bucket, lasso, eraser, eyedropper and an occupation switch. One stroke is one undo.
 - **Who held it, as bars under the map.** Pick a land or group, drag the start or end of each holder, add or remove one; gaps and overlaps are warned about.
 

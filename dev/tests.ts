@@ -1,4 +1,5 @@
 import { nextChange } from "../src/index/timesteps";
+import { applyPen, areaAt, penStep, settleHandovers } from "../src/index/outlines";
 import { changeEventFor } from "../src/index/borderchange";
 import { plainName } from "../src/plugin/commandname";
 import { addReign, moveEnd, readReigns, reignProblems, removeReign, writeReigns } from "../src/index/reigns";
@@ -3381,6 +3382,22 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(changeEventFor([ev("a", 5), ev("b", 5)], "b", 5), "b", "pen: the remembered event while the day stands");
 	eq(changeEventFor([ev("a", 5), ev("battle", 5, false), ev("c", 6)], "c", 5), "a", "pen: else the one change of borders on that day");
 	eq([changeEventFor([ev("a", 5), ev("b", 5)], undefined, 5), changeEventFor([ev("battle", 5, false)], undefined, 5)], [undefined, undefined], "pen: two or none means a new one");
+}
+// Outlines over time: an edit at a date forks an outline that began earlier; handovers never draw twice.
+{
+	const pen = { day: 100, text: "1803" };
+	eq([penStep({ fromDay: 50 }, pen, false), penStep({ fromDay: 100 }, pen, false), penStep({ fromText: " 1803" }, pen, false), penStep({ fromDay: 50 }, undefined, false)], ["fork", "edit", "edit", "edit"], "outlines: fork an older outline, edit one that starts that day or with no date");
+	eq([penStep({}, pen, true), penStep({ fromDay: 100 }, pen, true), penStep({}, undefined, true)], ["end", "delete", "delete"], "outlines: a delete at a date ends it, unless it starts that day");
+	const rows = [{ map: "m", points: "a" }, { map: "m", points: "b", from: "1783", to: "1900" }];
+	eq(applyPen(rows, 1, "fork", "1803"), { list: [{ map: "m", points: "a" }, { map: "m", points: "b", from: "1783", to: "1803" }, { map: "m", points: "b", from: "1803", to: "1900" }], at: 2 }, "outlines: a fork ends the old at the date and the copy keeps its end");
+	eq(applyPen(rows, 0, "end", "1803"), { list: [{ map: "m", points: "a", to: "1803" }, rows[1]], at: -1 }, "outlines: end writes to:");
+	eq(applyPen(rows, 0, "delete", "x").list.length, 1, "outlines: delete removes the row");
+	eq(applyPen(rows, 5, "edit", "x").at, -1, "outlines: a missing row edits nothing");
+	const y = (a: number) => ({ start: a, end: a + 364 });
+	const areas = [{ map: "m", from: y(0), fromText: "1783", to: y(7300), toText: "1803" }, { map: "m", from: y(7300), fromText: "1803" }, { map: "n", to: y(7300), toText: "1803" }];
+	settleHandovers(areas);
+	eq([areas[0].to, areaAt(areas[0], 7300), areaAt(areas[1], 7300), areas[2].to], [{ start: 7299, end: 7299 }, false, true, y(7300)], "outlines: a handover year shows only the new outline; other maps untouched");
+	eq([areaAt({}, 5), areaAt({ from: { start: 6 } }, 5), areaAt({ to: { end: 4 } }, 5), areaAt({ to: { end: 4 } }, undefined)], [true, false, false, true], "outlines: an area at a day");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

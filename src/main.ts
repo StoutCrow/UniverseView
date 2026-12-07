@@ -87,6 +87,8 @@ export default class UniverseViewPlugin extends Plugin {
 	sounds!: Sounds;
 	/** The one day the time sliders of every view share. */
 	clock = new StoryClock();
+	/** The map's "Every era" pen (or Alt held): outline edits change every era instead of starting at the clock's day. */
+	allEras = false;
 	/** The group the map's Diplomacy mode compares the others with (set by the map; the hover card shows each one's standing with it). */
 	diplomacyFocus?: string;
 	hoverCards?: HoverCards;

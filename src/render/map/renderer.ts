@@ -18,6 +18,7 @@ import { type PaletteHow } from "../landpalette";
 import { moveMapSheet } from "../../ui/territoryactions";
 import type { MapNote } from "../../settings";
 import { placesInside } from "../../index/placepath";
+import { areaAt } from "../../index/outlines";
 import { MAPMAKING_MODULE, type CoverArea, type MapLabel, type MapMarker } from "../../index/mapmaking";
 import { type DrawnLabel } from "../mapmaking";
 import { WORLD_MAP, MapOptions, Pin, Group, MapMode, Mode, GrowPlan, DrawnArea, WaterMask, SnapAt, round } from "./shared";
@@ -391,9 +392,7 @@ export class MapRenderer {
 
 	/** Whether a dated shape (a border that changed, a road built later) applies at the time slider's date. */
 	/** @internal */ shapeNow(t: Territory): boolean {
-		const at = this.options.at;
-		if (at === undefined) return true;
-		return !(t.from && t.from.start > at) && !(t.to && t.to.end < at);
+		return areaAt(t, this.options.at);
 	}
 
 	/** @internal */ imageFor(m: Entity | undefined): string | undefined {
