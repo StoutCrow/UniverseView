@@ -324,7 +324,7 @@ export function onPointer(mr: MapRenderer, h: {
 		return { pt, ll: map.containerPointToLatLng(pt) };
 	};
 	const onDown = (evt: PointerEvent) => {
-		if (evt.button !== 0 || (evt.target as HTMLElement).closest(".leaflet-control, .universeview-map-banner, .uv-terr-editor")) return;
+		if (evt.button !== 0 || (evt.target as HTMLElement).closest(".leaflet-control, .universeview-map-banner, .uv-land-window")) return;
 		fingers.add(evt.pointerId);
 		if (fingers.size > 1) {
 			// Two fingers: a pinch, not a stroke.

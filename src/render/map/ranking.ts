@@ -139,7 +139,8 @@ export function buildRanking(mr: MapRenderer) {
 		});
 	}
 	const list = el("ol", { cls: "uv-ranking-list" }, box);
-	const ctl = new L.Control({ position: "topleft" });
+	// Bottom left, folded to its head by default, like a strategy game's ledger button.
+	const ctl = new L.Control({ position: "bottomleft" });
 	ctl.onAdd = () => box;
 	ctl.addTo(map);
 	mr.ranking = ctl;

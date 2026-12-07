@@ -66,7 +66,6 @@ body.uv-tools-hud .universeview-map-banner.has-actions:not(#uv-strong) {
 	border-radius: var(--uv-r-lg);
 }
 body.uv-tools-hud .is-tool .universeview-map-hint { display: none; }
-body.uv-tools-hud .has-terr-editor .universeview-map-banner.has-actions:not(#uv-strong) { bottom: 156px; }
 body.uv-tools-hud .universeview-map-banner .uv-banner-title { font-family: var(--uv-hud-font); font-size: var(--font-ui-medium); font-weight: 600; }
 body.uv-tools-hud .universeview-map-banner .uv-banner-help { display: none; }
 body.uv-tools-hud .universeview-map-banner.is-help-open .uv-banner-help { display: block; margin-top: 4px; color: var(--uv-hud-muted); font-size: var(--font-ui-smaller); }
@@ -293,7 +292,6 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 	border-radius: var(--uv-r-lg);
 	box-shadow: var(--shadow-s);
 }
-.universeview-map.has-rail .uv-ranking { margin-left: 46px; }
 button.uv-rail-btn { width: 32px; height: 32px; color: var(--uv-hud-muted, var(--text-muted)); }
 button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, var(--interactive-accent) 22%, transparent); color: var(--uv-hud-text, var(--text-normal)); }
 .uv-modepanel.uv-tp.is-float {
@@ -318,45 +316,10 @@ button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, va
 .uv-has-strip .universeview-toolbar .universeview-time:not(#uv-strong) { display: none; }
 .uv-modepanel .uv-painter-list { flex: 1 0 140px; max-height: 260px; }
 .uv-painter-dot.is-none { width: 16px; height: 16px; border-radius: 50%; border: 1px dashed var(--uv-tp-muted, var(--text-faint)); }
-.uv-strip {
-	position: absolute;
-	left: 56px;
-	right: 56px;
-	bottom: 10px;
-	z-index: 1002;
-	padding: 6px 10px;
-	background: var(--uv-hud-bg, var(--background-primary));
-	color: var(--uv-hud-text, var(--text-normal));
-	border: 1px solid var(--uv-hud-line, var(--background-modifier-border));
-	border-radius: var(--uv-r-lg);
-	box-shadow: var(--shadow-s);
-}
-.uv-strip.is-hidden { display: none; }
-/* The map's own bottom controls move up out of the strip's way. */
-.universeview-map.has-rail .uv-modebar:not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 26px); }
-.universeview-map.has-rail .leaflet-bottom:not(#uv-strong) { bottom: var(--uv-strip-h, 0px); }
-/* Each bottom thing keeps its own ground: the key beside the tool rail, the mode row beside the key
-   (wrapping when the pane is narrow), and both out of the way of an open land editor. */
-.universeview-map.has-rail .leaflet-bottom.leaflet-left { margin-left: 52px; }
-.universeview-map.has-rail .uv-modebar:not(#uv-strong) { max-width: max(220px, calc(100% - 260px)); }
-.universeview-map.has-rail.has-terr-editor .uv-modebar:not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 170px); max-width: calc(100% - 24px); }
-.universeview-map.has-rail.has-terr-editor .universeview-legend:not(#uv-strong) { display: none; }
-.uv-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--font-ui-small); }
-.uv-strip-date { font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
-.uv-strip-row .universeview-time { flex: 1 1 240px; min-width: 0; }
-.uv-strip-row .universeview-time-range { flex: 1; }
-.uv-strip-event select { max-width: 220px; }
 .uv-paint-wash { fill: var(--terr-color); fill-opacity: 0.38; stroke: none; }
 .uv-paint-stroke { fill: var(--terr-color); fill-opacity: 0.72; stroke: var(--terr-color); stroke-width: 2; }
 .uv-paint-loop { fill: none; stroke: var(--interactive-accent); stroke-width: 2; stroke-dasharray: 4 5; }
-@media (max-width: 600px) {
-	.uv-modepanel.uv-tp.is-float { left: 56px; right: 8px; width: auto; top: auto; bottom: 90px; max-height: 45%; }
-	.uv-strip { left: 8px; right: 8px; bottom: calc(var(--uv-bottom-inset, 0px) + 8px); }
-}
 
-/* ---- Holders over time, on the date strip ---- */
-.uv-strip-lane:empty { display: none; }
-.uv-strip-lane { margin-top: 6px; font-size: var(--font-ui-small); max-height: 40vh; overflow-y: auto; }
 .uv-reign-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .uv-reign-warn { display: inline-flex; align-items: center; gap: 4px; color: var(--text-warning); }
 .uv-reign-warn svg { width: 14px; height: 14px; display: block; }
@@ -377,10 +340,6 @@ button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; paddin
 .uv-reign-grip[data-date]::after { content: attr(data-date); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 1px 6px; white-space: nowrap; background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-sm); }
 .uv-reign-now { position: absolute; top: 0; bottom: 0; left: var(--at); width: 1px; background: var(--text-normal); pointer-events: none; }
 @media (pointer: coarse) { .uv-reign-grip { width: 18px; } button.uv-reign-x { display: flex; } }
-/* The editor bar sits above the date strip when both are up. */
-.universeview-map.has-rail .uv-terr-editor.uv-tp.is-float { bottom: calc(var(--uv-strip-h, 0px) + 12px); }
-/* Clear of the mode rail on the left, which stands over the same corner. */
-body:not(.is-mobile) .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float { max-width: calc(100% - 104px); width: max-content; }
 /* Change marks along the date strip's slider. */
 .uv-time-wrap { position: relative; display: flex; flex: 1; min-width: 0; padding-bottom: 8px; }
 .uv-time-wrap > input { flex: 1; min-width: 0; }
@@ -390,23 +349,114 @@ body:not(.is-mobile) .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float {
 button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
 .leaflet-container path.uv-move-area { cursor: move; }
 .leaflet-container path.uv-before { stroke: var(--terr-color); stroke-width: 2; stroke-dasharray: 5 5; }
-.universeview-map .uv-many.uv-tp.is-float { top: 8px; right: 8px; left: auto; width: 240px; }
 .uv-cut-number { position: absolute; transform: translate(-50%, -50%); min-width: 22px; padding: 2px 6px; text-align: center; font-weight: 600; border-radius: var(--uv-r-sm); background: var(--background-primary); border: 1px solid var(--background-modifier-border); color: var(--text-normal); pointer-events: none; }
-/* A running tool's bar sits above the date strip, not under it. */
-.universeview-map.has-rail .universeview-map-banner.universeview-map-banner:not(#uv-strong):not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 14px); z-index: 1003; }
-.universeview-map.has-rail.has-terr-editor .universeview-map-banner.universeview-map-banner:not(#uv-strong):not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 150px); }
-/* On a wide screen the land editor is a column at the right with its tools in rows: nothing scrolls
-   sideways and the middle of the map stays clear. A phone keeps the bar along the foot. */
-body:not(.is-mobile) .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float:not(#uv-strong) { left: auto; right: 12px; transform: none; width: 306px; max-width: calc(100% - 80px); max-height: calc(100% - var(--uv-strip-h, 0px) - 108px); overflow-y: auto; }
-body:not(.is-mobile) .uv-terr-editor .uv-tp-across:not(#uv-strong) { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
-body:not(.is-mobile) .uv-terr-editor .uv-tp-across > .uv-tp-section:not(#uv-strong) { padding: 0; border-left: none; }
-body:not(.is-mobile) .uv-terr-editor .uv-tp-across .uv-tp-grid.is-pics:not(#uv-strong) { flex-wrap: wrap; }
-body:not(.is-mobile) .uv-terr-editor .uv-tp-across .is-pics > button.uv-tp-tile:not(#uv-strong) { width: 64px; height: 50px; }
-body:not(.is-mobile) .universeview-map.has-rail.has-terr-editor .uv-modebar:not(#uv-strong):not(#uv-strong) { right: 330px; bottom: calc(var(--uv-strip-h, 0px) + 26px); max-width: calc(100% - 590px); min-width: 220px; }
-body:not(.is-mobile) .universeview-map.has-rail.has-terr-editor .universeview-legend:not(#uv-strong):not(#uv-strong) { display: block; }
-body:not(.is-mobile) .universeview-map.has-rail.has-terr-editor .leaflet-bottom:not(#uv-strong):not(#uv-strong) { bottom: var(--uv-strip-h, 0px); }
-body:not(.is-mobile) .universeview-map.has-rail.has-terr-editor .universeview-map-banner.universeview-map-banner:not(#uv-strong):not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 14px); }
-.universeview-map .uv-issues { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; border-radius: var(--uv-r-md); background: var(--background-primary); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); }
-.universeview-map .uv-issues .uv-issues-open { display: flex; align-items: center; gap: 6px; background: none; box-shadow: none; font-size: var(--font-ui-smaller); color: var(--text-warning); }
-.uv-issues svg { width: 14px; height: 14px; }
 .uv-rail .uv-rail-keys { margin-top: 6px; opacity: 0.75; }
+
+/* ---- Map corners: the map fills the view and everything hugs an edge, like a strategy game ----
+   Top left: one window at a time (the picked land, a mode's panel, or the gathered lands), beside the mode rail.
+   Top centre: the border-problem alert. Top right: the story clock's plate.
+   Bottom left: the ranking and the key, folded to their heads. Bottom right: the map modes as icons.
+   Every surface takes the tool panels' tone (--uv-hud-*), so it follows the theme, ink or parchment. */
+.universeview-map :is(.uv-land-window, .uv-many).uv-tp.is-float,
+.uv-modepanel.uv-tp.is-float {
+	position: absolute;
+	left: 56px;
+	right: auto;
+	top: 12px;
+	z-index: 1001;
+	width: 272px;
+	max-height: calc(100% - 140px);
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+.universeview-map .uv-land-window.uv-tp.is-float { border-top: 3px solid var(--terr-color); --uv-tp-icon: color-mix(in srgb, var(--terr-color) 70%, currentColor); }
+.uv-land-window .uv-tp-head { flex-wrap: wrap; row-gap: 0; }
+.uv-land-window .uv-tp-sub { flex-basis: 100%; order: 3; padding-left: 20px; }
+.uv-land-window .uv-tp-swatch { background: color-mix(in srgb, var(--terr-color) 35%, transparent); border-color: var(--terr-color); }
+.uv-land-window.is-folded > :not(.uv-tp-head) { display: none; }
+
+/* Icon rows: the window's actions and the Borders tab's tools. Names live in the tooltips. */
+.uv-lw-actions,
+.uv-lw-borders .uv-tp-grid.is-pics:not(#uv-strong) { display: flex; flex-wrap: wrap; gap: 2px; }
+.uv-lw-actions > button.uv-tp-tile,
+.uv-lw-borders .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong) { width: 32px; height: 32px; min-height: 0; padding: 0; gap: 0; border-color: transparent; background: transparent; }
+.uv-lw-actions > button.uv-tp-tile:hover,
+.uv-lw-borders .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong):hover { background: var(--uv-tp-raise); border-color: var(--uv-tp-line); }
+:is(.uv-lw-actions, .uv-lw-borders) .uv-tp-name { display: none; }
+:is(.uv-lw-actions, .uv-lw-borders) .uv-tp-icon svg { width: 18px; height: 18px; }
+.uv-lw-actions { margin: 2px 0 8px; }
+
+/* Tabs: Borders, Holders, History. The open one is underlined in the land's colour. */
+.uv-lw-tabs { display: flex; gap: 2px; margin: 0 -12px 8px; padding: 0 12px; border-bottom: 1px solid var(--uv-tp-line); }
+button.uv-lw-tab { height: 28px; padding: 0 10px; margin-bottom: -1px; background: none; box-shadow: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--uv-tp-muted); font-size: var(--font-ui-small); }
+button.uv-lw-tab:hover { color: var(--uv-hud-text, var(--text-normal)); }
+button.uv-lw-tab[aria-selected="true"] { color: var(--uv-hud-text, var(--text-normal)); border-bottom-color: var(--terr-color); font-weight: var(--font-semibold); }
+body.uv-tools-hud button.uv-lw-tab { font-family: var(--uv-hud-font); }
+.uv-lw-body[hidden] { display: none; }
+.uv-lw-area { margin-bottom: 6px; color: var(--uv-tp-muted); font-size: var(--font-ui-smaller); }
+.uv-lw-empty { margin: 4px 0; color: var(--uv-tp-muted); font-size: var(--font-ui-small); }
+/* The Borders tab: one section per row, its name above its icons. */
+.uv-lw-borders .uv-tp-across { flex-direction: column; gap: 6px; overflow: visible; }
+.uv-lw-borders .uv-tp-across > .uv-tp-section:not(#uv-strong) { padding: 0; border-left: none; }
+.uv-lw-holders, .uv-lw-history { font-size: var(--font-ui-small); }
+
+/* The story clock: a small plate, top right. Date, previous and next change, play, speed; the slider, Before and Every era unfold from the arrows. */
+.universeview-map .uv-strip.uv-tp.is-float {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	left: auto;
+	bottom: auto;
+	z-index: 1002;
+	width: max-content;
+	max-width: calc(100% - 360px);
+	padding: 4px 6px;
+}
+.universeview-map .uv-strip.uv-tp.is-float.is-open { width: 400px; }
+.uv-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--font-ui-small); }
+.uv-strip-row .universeview-time { display: flex; align-items: center; gap: 2px; flex: none; }
+.uv-strip.is-open .uv-strip-row .universeview-time { flex: 1 1 100%; order: 5; }
+.uv-strip.is-open .uv-strip-row .universeview-time-range { flex: 1; }
+.uv-strip:not(.is-open) :is(.universeview-time > .is-toggle, .universeview-time-range, .uv-time-wrap, .universeview-time-label, .uv-strip-before, .uv-strip-eras):not(#uv-strong) { display: none; }
+.uv-strip.is-open :is(.uv-strip-before, .uv-strip-eras) { order: 6; }
+.uv-strip-event:empty { display: none; }
+.uv-strip-event select { max-width: 220px; }
+.uv-strip.is-open button.uv-strip-more { color: var(--uv-hud-text, var(--text-normal)); }
+.uv-modepanel .uv-strip-event { display: block; margin-top: 4px; }
+
+/* The alert: an icon and a count, top centre. */
+.universeview-map .uv-issues { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--uv-r-md); background: var(--uv-hud-bg, var(--background-primary)); border: 1px solid var(--uv-hud-line, var(--background-modifier-border)); box-shadow: var(--shadow-s); }
+.universeview-map .uv-issues .uv-issues-open { display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 6px; background: none; box-shadow: none; font-variant-numeric: tabular-nums; font-weight: var(--font-semibold); color: var(--text-warning); }
+.uv-issues svg { width: 14px; height: 14px; }
+
+/* Bottom left: the ranking and the key, clear of the mode rail. */
+.universeview-map.has-rail .leaflet-bottom.leaflet-left { margin-left: 46px; }
+/* The ledger opened on purpose stands over the window above it (the window stops short of the folded heads). */
+.universeview-map .leaflet-bottom.leaflet-left { z-index: 1002; }
+
+/* Bottom right: the map modes, icons only (their names and what they show are the tooltips). */
+.universeview-map .uv-modebar:not(#uv-strong) { right: 10px; bottom: 24px; max-width: calc(100% - 24px); background: var(--uv-hud-bg, var(--background-primary)); border-color: var(--uv-hud-line, var(--background-modifier-border)); box-shadow: var(--shadow-s); }
+.uv-modebar-btn > span { display: none; }
+.uv-modebar-btn { width: 30px; height: 30px; padding: 0; justify-content: center; color: var(--uv-hud-muted, var(--text-muted)); }
+.uv-modebar-btn svg { width: 16px; height: 16px; }
+.uv-modebar-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, var(--interactive-accent) 22%, transparent); color: var(--uv-hud-text, var(--text-normal)); }
+
+/* Bracket buttons: one pair of brackets round each group of icons, not one per icon. */
+body.uv-btn-bracket :is(.uv-lw-actions, .uv-lw-borders .uv-tp-grid.is-pics, .universeview-map .uv-modebar, .uv-strip-row .universeview-time):not(#uv-strong):not(#uv-strong) {
+	padding-left: 6px;
+	padding-right: 6px;
+	background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor);
+	background-position: left top, left top, left bottom, right top, right top, right bottom;
+	background-size: 1px 100%, 5px 1px, 5px 1px, 1px 100%, 5px 1px, 5px 1px;
+	background-repeat: no-repeat;
+}
+body.uv-btn-bracket:not(#uv-strong):not(#uv-strong) .uv-strip :is(.universeview-chip, .universeview-icon-btn):not(.uv-pv *):not(#uv-strong) { background-image: none; box-shadow: none; }
+
+/* Narrow panes and phones: the window comes up from the foot, the plate spans the top. */
+@media (max-width: 600px) {
+	.universeview-map :is(.uv-land-window, .uv-many).uv-tp.is-float,
+	.uv-modepanel.uv-tp.is-float { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(var(--uv-bottom-inset, 0px) + 64px); max-height: 50%; }
+	.universeview-map .uv-strip.uv-tp.is-float { left: 56px; right: 8px; width: auto; max-width: none; }
+	.universeview-map .uv-strip.uv-tp.is-float.is-open { width: auto; }
+	.universeview-map .uv-issues { top: 56px; }
+}

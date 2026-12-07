@@ -134,7 +134,7 @@ export class MapRenderer {
 	/** Set by the view: a tool started or ended, so its button can show it's on. */
 	onModeChange?: (mode: MapMode) => void;
 	/** The mode rail, on a map view that has one. */
-	modes?: { mode: string; gather: (key: string) => void; picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void; selected: (key: string | undefined) => void };
+	modes?: { mode: string; gather: (key: string) => void; picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void; selected: (key: string | undefined) => void; closeMany: () => void; show: (id: "select") => void };
 	/** The open territory editor's land and area, and how to drop its keys. */
 	/** @internal */ editing?: { key: string; n: number; sig: string };
 	/** @internal */ editorClose?: () => void;
@@ -620,7 +620,8 @@ export class MapRenderer {
 		return Legend.drawLegend(this);
 	}
 
-	/** @internal */ legendCollapsed = false;
+	/** Folded to its head until wanted, so the map stays clear (bottom left, beside the ranking). */
+	/** @internal */ legendCollapsed = true;
 
 	// ---- Realm ranking: the realms on this map ranked by land, population, places or people ----------
 
@@ -629,7 +630,7 @@ export class MapRenderer {
 	/** The ranking's figures, by map, measure, stretch of time and index version. */
 	/** @internal */ rankCache = new Map<string, ReturnType<typeof rankRealms>>();
 	/** @internal */ rankingTimer = 0;
-	/** @internal */ rankingCollapsed = false;
+	/** @internal */ rankingCollapsed = true;
 	/** The panel's parts, kept while the map lives, so a new date moves its rows rather than redrawing them. */
 	/** @internal */ rankingParts?: { box: HTMLElement; list: HTMLElement; measures: HTMLElement; rows: Map<string, { row: HTMLElement; place: HTMLElement; name: HTMLElement; value: HTMLElement; fill: HTMLElement; spark: HTMLElement }> };
 	/** Each listed realm's share over the world's history, for the little line in its row: worked out once per map, measure and drawing. */
@@ -822,8 +823,8 @@ export class MapRenderer {
 		return ToolsRead.importColours(this);
 	}
 
-	openTerritoryEditor(e: Entity, n: number) {
-		return Territories.openTerritoryEditor(this, e, n);
+	openTerritoryEditor(e: Entity, n: number, show = true) {
+		return Territories.openTerritoryEditor(this, e, n, show);
 	}
 
 	bordersFrom(e: Entity, n: number) {

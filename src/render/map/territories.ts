@@ -169,10 +169,10 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 			const realm = key !== e.key ? mr.plugin.index.get(key) : undefined;
 			const own = realm ? mr.areasHere(realm).find((a) => mr.shapeNow(a.t)) : undefined;
 			mr.modes?.picked(realm && own ? realm.key : e.key, realm && own ? own.n : n);
-			// In a mode, its own panel lists the tools; at rest the editor bar does.
+			// In a mode, its own panel lists the tools; at rest the land window's Borders tab does.
 			if (mr.modes && mr.modes.mode !== "select") return;
-			if (realm && own) mr.openTerritoryEditor(realm, own.n);
-			else mr.openTerritoryEditor(e, n);
+			if (realm && own) mr.openTerritoryEditor(realm, own.n, false);
+			else mr.openTerritoryEditor(e, n, false);
 			clearOfEditor(mr, evt.originalEvent);
 		}
 	});
@@ -504,40 +504,49 @@ export function drillTo(mr: MapRenderer, key: string) {
 	mr.map.flyToBounds(b.pad(0.08), { duration: duration || 0.01, animate: duration > 0 });
 }
 
-/**
- * The territory editor: a bar along the bottom of the map for one area, with every tool as a
- * button (reshape, dates, new borders from a date, paint and fill more, split, a new land inside,
- * grow to the neighbours, erase, delete). It stays while you work; a tool's own banner shows at
- * the top as it runs. Close it with ✕ or Escape.
- */
-/** If the editor opened over the spot that was clicked, the map slides the land out from under it. */
+/** If the land window opened over the spot that was clicked, the map slides the land out from under it. */
 function clearOfEditor(mr: MapRenderer, at: MouseEvent) {
-	const box = mr.root.querySelector(".uv-terr-editor")?.getBoundingClientRect();
-	if (!box || !mr.map || at.clientX < box.left - 20 || at.clientY < box.top - 20) return;
-	const column = box.width < mr.root.clientWidth * 0.7;
-	mr.map.panBy(column ? [at.clientX - box.left + 60, 0] : [0, at.clientY - box.top + 60]);
+	const box = mr.root.querySelector(".uv-land-window")?.getBoundingClientRect();
+	if (!box || !mr.map || at.clientX > box.right + 20 || at.clientY < box.top - 20 || at.clientY > box.bottom + 20) return;
+	mr.map.panBy([at.clientX - box.right - 60, 0]);
 }
 
-export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number) {
-	const old = mr.editorClose;
-	old?.();
-	mr.root.querySelector(".uv-terr-editor")?.remove();
+/** The land window's open tab, kept while you pick one land after another. */
+let landTab: "borders" | "holders" | "history" = "borders";
+
+function showLandTab(card: HTMLElement, tab: typeof landTab) {
+	landTab = tab;
+	for (const b of Array.from(card.querySelectorAll<HTMLElement>(".uv-lw-tab"))) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+	for (const body of Array.from(card.querySelectorAll<HTMLElement>(".uv-lw-body"))) body.toggleAttribute("hidden", body.dataset.tab !== tab);
+}
+
+/**
+ * The land window's Borders tab: every tool for one area of the land, in rows of icons (Shape,
+ * Over time, Lands, Draw, Remove), each with its one-key shortcut on its tip. A tool's own banner
+ * shows at the top as it runs. Escape closes the window. With `show`, the Borders tab comes to the front.
+ */
+export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show = true) {
+	const find = () => mr.root.querySelector<HTMLElement>(".uv-land-window .uv-lw-borders");
+	// Asked for from a menu while another mode's panel holds the slot: back to Select, where the window lives.
+	if (show && mr.modes && mr.modes.mode !== "select") mr.modes.show("select");
+	if (!find()) mr.selectRealm(e.key);
+	const bar = find();
+	if (!bar) return;
+	mr.editorClose?.();
+	bar.empty();
+	const card = bar.closest<HTMLElement>(".uv-land-window")!;
+	if (show) showLandTab(card, "borders");
 	mr.editing = { key: e.key, n, sig: editorSig(mr, e, n) };
 	const area = mr.areasHere(e).find((a) => a.n === n);
 	const all = mr.areasHere(e).length;
-	const bar = toolPanel(mr.root, { cls: "uv-terr-editor", float: true, label: `Edit ${e.name}` });
-	// The legend and other bottom controls move up out of its way while it's open.
-	mr.root.addClass("has-terr-editor");
-	bar.style.setProperty("--terr-color", entityColor(mr.plugin, e));
-	L.DomEvent.disableClickPropagation(bar);
-	L.DomEvent.disableScrollPropagation(bar);
 	const when = area?.t.fromText || area?.t.toText ? `${area?.t.fromText ?? "…"} – ${area?.t.toText ?? "…"}` : "always";
 	const shut = () => {
-		mr.root.removeClass("has-terr-editor");
-		bar.remove();
 		mr.root.doc.removeEventListener("keydown", onKey, true);
+		mr.selectRealm(undefined);
 	};
-	panelHead(bar, { title: e.name, sub: `area ${n + 1} of ${all} · ${when}`, swatch: true, onClose: shut, closeTip: "Close the editor (Esc)" });
+	// Which area the tools work on: a vassal's own, under its realm's window, says whose.
+	const whose = mr.selectedRealm && mr.selectedRealm !== e.key ? `${e.name}, ` : "";
+	el("div", { cls: "uv-lw-area", text: `${whose}area ${n + 1} of ${all} · ${when}` }, bar);
 	// One-key shortcuts for the panel's tools while it's open and no tool is running (shown on each button's tip).
 	const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d" };
 	const keys = new Map<string, () => void>();
@@ -548,13 +557,8 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number) {
 			return;
 		}
 		if (mr.mode !== "none" || mr.root.doc.querySelector(".modal-container")) return;
-		if (evt.key === "Escape") {
-			evt.stopPropagation();
-			shut();
-			return;
-		}
 		const target = evt.target as HTMLElement | null;
-		if (evt.ctrlKey || evt.metaKey || evt.altKey || target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+		if (bar.hidden || evt.ctrlKey || evt.metaKey || evt.altKey || target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
 		const run = keys.get(evt.key.toLowerCase());
 		if (!run) return;
 		evt.preventDefault();
@@ -568,14 +572,15 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number) {
 	const tool = (parent: HTMLElement, ic: string, label: string, tip: string, run: () => void, cls = "") => {
 		const key = SHORTCUTS[label];
 		if (key) keys.set(key, run);
-		panelTile(parent, { icon: ic, label, tip: key ? `${tip} (${key.toUpperCase()})` : tip, danger: cls === "is-danger", run });
+		// Icons only, like a strategy game's: the tip says the name, what it does and its key.
+		panelTile(parent, { icon: ic, label, tip: `${label}: ${tip}${key ? ` (${key.toUpperCase()})` : ""}`, danger: cls === "is-danger", run });
 	};
 	const shape = group("Shape");
 	tool(shape, "pencil", "Reshape", "Drag its corners; shared corners move both borders", () => mr.startEdit(e.key, n));
 	tool(shape, "spline", "Simplify", "Fewer corners where they make little difference; real detail such as a coast stays", () => mr.startSimplify(e.key, n));
 	tool(shape, "lasso", "Expand", "Circle new land and it joins this same area", () => mr.startExpand(e.key, n));
 	tool(shape, "brush", "Brush", "Paint land onto this same area, push a neighbour back, or rub it out", () => mr.startBrush(e.key, n));
-		tool(shape, "flag", "Occupied", "Paint ground this land holds for a while, with dates; its real borders stay", () => mr.startPaint(e.key, true));
+	tool(shape, "flag", "Occupied", "Paint ground this land holds for a while, with dates; its real borders stay", () => mr.startPaint(e.key, true));
 	tool(shape, "expand", "Grow", "Grow it out to its neighbours, filling the gaps between (tried on first)", () => mr.startGrow(e.key, n));
 	tool(shape, "square-plus", "New area", "Paint another, separate area for it (an island, an exclave)", () => mr.startPaint(e.key));
 	if (mr.isImageMap) tool(shape, "paint-bucket", "Fill", "Fill land up to the picture's coasts, rivers and borders, joining this same area", () => void mr.startFill(e.key, n));
@@ -661,67 +666,76 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 		const shown = (tiers && shownAs(a.chain, tiers)) || a.owner;
 		path?.toggleClass("is-picked", !!key && (shown === key || a.owner === key));
 	}
+	mr.editorClose?.();
+	mr.editorClose = undefined;
+	mr.editing = undefined;
 	const e = key ? mr.plugin.index.get(key) : undefined;
-	mr.modes?.selected(e?.key);
-	if (!e || mr.embedded) return;
+	// In Paint, Shape or another mode, that mode's panel holds the left slot: one window at a time.
+	if (!e || mr.embedded || (mr.modes && mr.modes.mode !== "select")) return void mr.modes?.selected(e?.key);
 	// The inspector follows the pick, when it's open.
 	const insp = mr.plugin.app.workspace.getLeavesOfType("chronicle-inspector")[0];
 	(insp?.view as unknown as { show?: (k: string) => void } | undefined)?.show?.(e.key);
 	const node = mr.realmTree?.nodes.get(e.key) ?? mr.plugin.realms(mr.options.at).nodes.get(e.key);
-	// The shared tool panel, edged in the realm's colour like the territory editor.
-	const card = toolPanel(mr.root, { cls: "uv-map-picked", float: true, label: nameAt(e, mr.options.at) });
+	// The land window, like a strategy game's: on the left, edged in the land's colour, one at a time.
+	mr.modes?.closeMany();
+	const card = toolPanel(mr.root, { cls: "uv-map-picked uv-land-window", float: true, label: nameAt(e, mr.options.at) });
 	card.style.setProperty("--terr-color", entityColor(mr.plugin, e));
+	L.DomEvent.disableClickPropagation(card);
+	L.DomEvent.disableScrollPropagation(card);
 	const sub = [tierLabel(node), node?.holder ? `held by ${node.holder.name}` : "", node?.under ? `under ${mr.plugin.index.get(node.under)?.name ?? ""}` : ""].filter(Boolean).join(" · ");
-	panelHead(card, { title: nameAt(e, mr.options.at), sub: sub || undefined, swatch: true, onClose: () => mr.selectRealm(undefined), closeTip: "Clear", fold: foldState(mr.plugin, "picked-card") });
-	const row = panelSection(card, undefined, "rows");
-	row.addClass("uv-map-picked-actions");
+	panelHead(card, { title: nameAt(e, mr.options.at), sub: sub || undefined, swatch: true, onClose: () => mr.selectRealm(undefined), closeTip: "Close (Esc)", fold: foldState(mr.plugin, "land-window") });
+	// What you do with the land itself: one row of icons under the name.
+	const row = el("div", { cls: "uv-lw-actions" }, card);
 	const act = (ic: string, label: string, run: () => void) => void panelTile(row, { icon: ic, label, run: () => run() });
-	// Delete: the area that was clicked, at once (Undo puts it back). The Delete key does the same.
-	const hit = mr.clickedArea;
-	const hitOwner = hit ? mr.plugin.index.get(hit.key) : undefined;
-	const remove = () => {
-		if (!hit) return;
-		mr.selectRealm(undefined);
-		void mr.plugin.deleteArea(hit.key, mr.options.map, hit.n);
-	};
-	if (hit && hitOwner) {
-		panelTile(row, {
-			icon: "trash-2",
-			label: hitOwner.key === e.key ? "Delete this area" : `Delete ${hitOwner.name}'s area`,
-			tip: `Delete this area of ${hitOwner.name} (Delete key)`,
-			danger: true,
-			cls: "uv-map-picked-delete",
-			run: () => remove(),
-		});
-		const onKey = (evt: KeyboardEvent) => {
-			if (!card.isConnected) {
-				mr.root.doc.removeEventListener("keydown", onKey, true);
-				return;
-			}
-			if ((evt.key !== "Delete" && evt.key !== "Backspace") || mr.mode !== "none") return;
-			if ((evt.target as HTMLElement)?.closest?.("input, textarea, [contenteditable='true']") || mr.root.doc.querySelector(".modal-container")) return;
-			evt.preventDefault();
-			evt.stopPropagation();
-			mr.root.doc.removeEventListener("keydown", onKey, true);
-			remove();
-		};
-		mr.root.doc.addEventListener("keydown", onKey, true);
-	}
-	// Zooming in or out through the realm's tiers (the Split tool, which cuts a land off along a line, is in the toolbar).
+	// Zooming in or out through the realm's tiers.
 	if (mr.canSplit(e.key)) act("zoom-in", "Zoom in", () => mr.drillTo(e.key));
 	if (node?.under && mr.tierBounds.has(node.under)) act("zoom-out", `Zoom out to ${mr.plugin.index.get(node.under)?.name ?? `the ${realmWord()}`}`, () => {
 		mr.showWhole(node.under!);
 		mr.selectRealm(node.under);
 	});
-	// Its borders on this map.
-	const first = mr.areasHere(e)[0];
+	const isLand = e.type === "place" || e.type === "culture";
 	const modes = mr.modes;
-	if (modes && (e.type === "place" || e.type === "culture")) act("brush", "Paint for it", () => modes.paintFor(e.key));
-	if (first) act("pencil-ruler", "Edit borders", () => mr.openTerritoryEditor(e, first.n));
+	if (modes && isLand) act("brush", "Paint for it", () => modes.paintFor(e.key));
 	// A land (or a group's land) changing hands: the Change borders window, with this one chosen.
-	if (e.type === "place" || e.type === "culture") act("land-plot", "Change borders", () => new BorderChangeModal(mr.plugin, { lands: [e.key] }).open());
+	if (isLand) act("land-plot", "Change borders", () => new BorderChangeModal(mr.plugin, { lands: [e.key] }).open());
 	act("panel-right", "Inspect", () => void mr.plugin.inspect(e.key, "edit"));
 	act("file-text", "Open note", () => openEntity(mr.plugin, e.key));
+	// Tabs: Borders (its tools), Holders and History (its dated changes, for lands).
+	const tabs: [typeof landTab, string][] = isLand ? [["borders", "Borders"], ["holders", "Holders"], ["history", "History"]] : [["borders", "Borders"]];
+	if (tabs.length > 1) {
+		const strip = el("div", { cls: "uv-lw-tabs", attr: { role: "tablist" } }, card);
+		for (const [tab, label] of tabs) {
+			const b = el("button", { cls: "uv-lw-tab", text: label, attr: { role: "tab", "data-tab": tab } }, strip);
+			b.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				showLandTab(card, tab);
+			});
+		}
+	}
+	for (const [tab] of tabs) el("div", { cls: `uv-lw-body uv-lw-${tab}${tab === "borders" ? " uv-terr-editor" : ""}`, attr: { role: tabs.length > 1 ? "tabpanel" : "group", "data-tab": tab } }, card);
+	showLandTab(card, tabs.some(([t]) => t === landTab) ? landTab : "borders");
+	const first = mr.areasHere(e)[0];
+	if (first) openTerritoryEditor(mr, e, first.n, false);
+	else el("p", { cls: "uv-lw-empty", text: isLand ? "No borders on this map yet. Paint for it to draw them." : "No borders on this map." }, card.querySelector<HTMLElement>(".uv-lw-borders")!);
+	// Escape closes the window; Delete removes the area that was clicked, at once (Undo puts it back).
+	const hit = mr.clickedArea;
+	const onKey = (evt: KeyboardEvent) => {
+		if (!card.isConnected) {
+			mr.root.doc.removeEventListener("keydown", onKey, true);
+			return;
+		}
+		if (mr.mode !== "none" || mr.root.doc.querySelector(".modal-container")) return;
+		if ((evt.target as HTMLElement)?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+		const del = (evt.key === "Delete" || evt.key === "Backspace") && hit && mr.plugin.index.get(hit.key);
+		if (evt.key !== "Escape" && !del) return;
+		evt.preventDefault();
+		evt.stopPropagation();
+		mr.root.doc.removeEventListener("keydown", onKey, true);
+		mr.selectRealm(undefined);
+		if (del && hit) void mr.plugin.deleteArea(hit.key, mr.options.map, hit.n);
+	};
+	mr.root.doc.addEventListener("keydown", onKey, true);
+	mr.modes?.selected(e.key);
 }
 
 /** Whether a realm's own areas cover this area (its middle lies inside one of them). */
@@ -1045,12 +1059,10 @@ const editorSig = (mr: MapRenderer, e: Entity, n: number) => mr.areasHere(e).map
 /** The map was drawn again: an open editor shows the outline and dates as they are now. */
 export function refreshTerritoryEditor(mr: MapRenderer) {
 	const open = mr.editing;
-	if (!open || mr.mode !== "none" || !mr.root.querySelector(".uv-terr-editor")) return;
+	if (!open || mr.mode !== "none" || !mr.root.querySelector(".uv-lw-borders")) return;
 	const e = mr.plugin.index.get(open.key);
 	const n = e && liveArea(mr.areasHere(e).map((a) => ({ n: a.n, shown: mr.shapeNow(a.t) })), open.n);
-	if (!e || n === undefined) {
-		mr.editorClose?.();
-		mr.root.querySelector(".uv-terr-editor")?.remove();
-		mr.root.removeClass("has-terr-editor");
-	} else if (n !== open.n || editorSig(mr, e, n) !== open.sig) openTerritoryEditor(mr, e, n);
+	// The area went: the window starts again on what's left (or goes, with the land).
+	if (!e || n === undefined) mr.selectRealm(mr.selectedRealm);
+	else if (n !== open.n || editorSig(mr, e, n) !== open.sig) openTerritoryEditor(mr, e, n, false);
 }

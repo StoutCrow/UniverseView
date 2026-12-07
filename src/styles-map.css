@@ -172,21 +172,7 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 /* ---- A realm picked on the map ---- */
 .universeview-territory.is-picked { filter: drop-shadow(0 0 6px var(--terr-color)); }
 .universeview-territory.is-picked:not(#uv-strong) { stroke-width: 3.5px; stroke-opacity: 1; fill-opacity: 0.38; }
-/* The picked realm: a shared tool panel (ui/toolpanel.ts), edged in the realm's colour like the territory editor. */
-/* Fixed corners: the realm ranking holds the top left, the land palette the top right, the tool dock the bottom.
-   The card takes the top right; while the palette is there, it goes top left, under the ranking when that shows. */
-.uv-map-picked.uv-tp { position: absolute; right: 12px; top: 12px; z-index: 1000; width: min(300px, calc(100% - 80px)); --uv-tp-icon: color-mix(in srgb, var(--terr-color) 70%, currentColor); }
-@media (pointer: fine) {
-	.has-painter .uv-map-picked.uv-tp { right: auto; left: 56px; }
-	.has-painter.has-ranking .uv-map-picked.uv-tp { left: 10px; top: calc(var(--uv-ranking-bottom, 0px) + 8px); max-height: calc(100% - var(--uv-ranking-bottom, 0px) - 20px); overflow: auto; }
-}
-.uv-map-picked.uv-tp.is-float { border-top: 3px solid var(--terr-color); }
-.uv-map-picked .uv-tp-head { flex-wrap: wrap; row-gap: 0; }
-.uv-map-picked .uv-tp-sub { flex-basis: 100%; order: 3; padding-left: 20px; }
-.uv-map-picked .uv-tp-swatch { background: color-mix(in srgb, var(--terr-color) 35%, transparent); border-color: var(--terr-color); }
-.uv-map-picked-actions.uv-tp-grid.is-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-.uv-map-picked-actions > button.uv-tp-tile { padding: 5px 8px; }
-.uv-map-picked-actions .uv-tp-icon svg { width: 16px; height: 16px; }
+/* The picked land's window lives with the map corners (styles-maptools.css, "Map corners"). */
 
 /* ---- Realm statistics and shading ---- */
 .uv-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
@@ -206,10 +192,8 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 	.universeview-chip, .uv-lin-chip, .uv-quickadd-chip { min-height: 32px; }
 	.uv-today-row, .uv-tidy-row, .uv-names-row input { min-height: 34px; }
 	.universeview-map-banner button:not(.uv-tp-tile), .uv-notice-actions button { min-height: 36px; padding: 0 12px; }
-	.uv-map-picked-actions > button.uv-tp-tile { min-height: 40px; }
 	/* No hovering on a touch screen: the timer ring would never show anything useful. */
 	.universeview-hover-ring { display: none; }
-	.uv-map-picked.uv-tp { left: 8px; right: 8px; top: auto; bottom: 12px; width: auto; }
 }
 @media (max-width: 600px) {
 	.uv-today { padding: 12px; }
@@ -287,11 +271,6 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 .uv-banner-switch input:checked + .uv-banner-switch-track::after { transform: translateX(13px); }
 .uv-banner-switch input:focus-visible + .uv-banner-switch-track { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
 
-/* ---- Territory editor: one bar of tools for an area ---- */
-/* The territory editor (MapRenderer.openTerritoryEditor): a ToolPanel docked at the foot of the map, edged in the land's own colour. */
-.uv-terr-editor.uv-tp.is-float { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1000; max-width: calc(100% - 24px); padding: 8px 10px 10px; border-top: 3px solid var(--terr-color); --uv-tp-icon: color-mix(in srgb, var(--terr-color) 70%, currentColor); }
-.uv-terr-editor .uv-tp-swatch { background: color-mix(in srgb, var(--terr-color) 35%, transparent); border-color: var(--terr-color); }
-@media (pointer: coarse) { .uv-terr-editor .uv-tp-across .is-pics > button.uv-tp-tile { width: 72px; height: 60px; } }
 /* ---- Brushing and expanding a territory ---- */
 .uv-brush-stroke { stroke: var(--terr-color, var(--interactive-accent)); stroke-opacity: 0.45; fill: none; }
 .uv-brush-stroke.is-erasing { stroke: var(--background-primary); stroke-opacity: 0.7; stroke-dasharray: 2 6; }
@@ -305,11 +284,7 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 .uv-grow-lasso { stroke-dasharray: 5 5; }
 /* ---- Phones: Obsidian's bar floats over the bottom of the view (--uv-bottom-inset, measured in main.ts) ---- */
 body.is-mobile .leaflet-bottom { bottom: var(--uv-bottom-inset, 0px); }
-body.is-mobile .uv-terr-editor { left: 8px; right: 8px; transform: none; max-width: none; bottom: calc(var(--uv-bottom-inset, 0px) + 8px); padding: 6px 8px 8px; }
-body.is-mobile .uv-terr-editor .uv-tp-across .is-pics > button.uv-tp-tile { width: 62px; height: 54px; }
 /* While the tools are open the legend steps aside: there's no room for both on a phone. */
-body.is-mobile .has-terr-editor .leaflet-bottom { display: none; }
-body.is-mobile .uv-map-picked { bottom: calc(var(--uv-bottom-inset, 0px) + 12px); }
 body.is-mobile .uv-shade-legend { bottom: calc(var(--uv-bottom-inset, 0px) + 64px); }
 body.is-mobile .uv-modebar { bottom: calc(var(--uv-bottom-inset, 0px) + 26px); }
 body.is-mobile .universeview-map-hint:not(#uv-strong) { bottom: calc(var(--uv-bottom-inset, 0px) + 16px); }
@@ -318,8 +293,6 @@ body.is-mobile .universeview-map-banner.has-actions { width: auto; max-width: no
 body.is-mobile .universeview-map-banner.has-actions:not(#uv-strong) { left: 8px; right: 8px; }
 body.is-mobile .universeview-map-banner.has-actions .universeview-banner-text { flex: 1 1 100%; }
 /* ---- Quick delete ---- */
-/* Delete is the picked-realm card's red tile (is-danger), last in its grid, away from Edit. */
-.uv-map-picked-actions .uv-map-picked-delete { order: 9; }
 .universeview-popup-actions .uv-popup-delete { margin-left: auto; padding: 0 8px; color: var(--text-muted); }
 .universeview-popup-actions .uv-popup-delete:hover { color: var(--color-red); background: color-mix(in srgb, var(--color-red) 12%, transparent); }
 .universeview-popup-actions .uv-popup-delete svg { width: 14px; height: 14px; }
@@ -327,8 +300,6 @@ body.is-mobile .universeview-map-banner.has-actions .universeview-banner-text { 
 .universeview-territory.is-faded-out:not(#uv-strong) { pointer-events: none; }
 .universeview-map.is-tool .universeview-territory.uv-split-piece { cursor: pointer; }
 .universeview-map.is-tool .universeview-territory.uv-split-piece:not(#uv-strong) { pointer-events: auto; }
-/* The territory editor sits along the bottom: the map's bottom controls (legend, scale) lift above it. */
-.has-terr-editor .leaflet-bottom { bottom: 112px; transition: bottom 150ms ease; }
 .uv-banner-segments { display: inline-flex; gap: 2px; padding: 2px; border-radius: var(--uv-r-md); background: color-mix(in srgb, currentColor 14%, transparent); }
 .uv-banner-segment { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: var(--uv-r-md); background: transparent; box-shadow: none; color: inherit; font-size: var(--font-ui-small); }
 .uv-banner-segment svg { width: 13px; height: 13px; }

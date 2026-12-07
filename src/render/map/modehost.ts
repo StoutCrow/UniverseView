@@ -70,12 +70,9 @@ export class ModeHost {
 	private slider: TimeSlider;
 	/** The paint mode's part of the date line: the event a change goes in. */
 	eventSlot: HTMLElement;
-	/** Under the date line, for what a mode shows over time (the holders lane). */
-	lane: HTMLElement;
+	private stripRow: HTMLElement;
 	private offClock: () => void;
 	private offAlt: () => void;
-	/** Keeps the map's bottom controls above the strip, whatever its height. */
-	private tall: ResizeObserver;
 	/** Lands gathered with Ctrl+Shift-click, and their panel. */
 	private many = new Set<string>();
 	private manyPanel?: HTMLElement;
@@ -99,8 +96,9 @@ export class ModeHost {
 		const keys = el("button", { cls: "clickable-icon uv-rail-keys", attr: { "aria-label": "Shortcut keys…", "data-tooltip-position": "right" } }, this.rail);
 		icon(keys, "keyboard");
 		keys.addEventListener("click", () => new MapKeysModal(env.plugin, () => this.labelRail()).open());
-		this.strip = el("div", { cls: "uv-strip is-hidden" }, root);
-		const row = el("div", { cls: "uv-strip-row" }, this.strip);
+		// The story clock's plate, top right like a strategy game's date: date, steps, play and speed; the rest unfolds from the date.
+		this.strip = el("div", { cls: "uv-strip uv-tp is-float universeview-scope" }, root);
+		const row = (this.stripRow = el("div", { cls: "uv-strip-row" }, this.strip));
 		this.dateBox = el("input", { cls: "uv-strip-date", attr: { type: "text", placeholder: "No date", "aria-label": "Date: type any date, or leave empty for all time", spellcheck: "false" } }, row);
 		this.dateBox.addEventListener("change", () => this.typeDate(this.dateBox.value));
 		const step = (dir: 1 | -1, ic: string, label: string) => {
@@ -110,7 +108,14 @@ export class ModeHost {
 		};
 		step(-1, "chevron-left", "Previous change (,)");
 		step(1, "chevron-right", "Next change (.)");
-		this.slider = new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
+		const more = el("button", { cls: "clickable-icon uv-strip-more", attr: { "aria-label": "More of the clock: the slider, Before and Every era", "aria-expanded": "false" } }, row);
+		icon(more, "chevrons-up-down");
+		more.addEventListener("click", () => {
+			const open = !this.strip.hasClass("is-open");
+			this.strip.toggleClass("is-open", open);
+			more.setAttribute("aria-expanded", String(open));
+		});
+		this.slider =new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
 		const before = el("button", { cls: "universeview-chip uv-strip-before", text: "Before", attr: { "aria-label": "Hold to see the outlines as they were before the last change (or hold O)" } }, row);
 		before.addEventListener("pointerdown", () => this.showBefore(true));
 		for (const end of ["pointerup", "pointerleave", "pointercancel"]) before.addEventListener(end, () => this.showBefore(false));
@@ -137,7 +142,6 @@ export class ModeHost {
 			doc.removeEventListener("keyup", onAlt, true);
 			setEras(false);
 		};
-		this.lane = el("div", { cls: "uv-strip-lane" }, this.strip);
 		for (const box of [this.rail, this.strip]) {
 			L.DomEvent.disableClickPropagation(box);
 			L.DomEvent.disableScrollPropagation(box);
@@ -148,8 +152,8 @@ export class ModeHost {
 			this.current.onKey?.("date");
 			this.drawLane();
 		});
-		this.tall = new ResizeObserver(() => root.style.setProperty("--uv-strip-h", `${this.strip.offsetHeight}px`));
-		this.tall.observe(this.strip);
+		// One clock on the map: the toolbar's steps aside for the plate.
+		env.view.addClass("uv-has-strip");
 		this.syncRail();
 	}
 
@@ -176,36 +180,31 @@ export class ModeHost {
 		if (id !== "select") {
 			this.env.setPlacing(false);
 			this.env.renderer()?.endMode();
-			this.root.querySelector(".uv-terr-editor")?.remove();
-			this.root.removeClass("has-terr-editor");
+			// One window at a time: a mode's panel takes the land window's place.
+			this.renderer?.selectRealm(undefined);
 			const panel = (this.panel = toolPanel(this.root, { cls: "uv-modepanel", float: true, label: t.label }));
 			L.DomEvent.disableClickPropagation(panel);
 			L.DomEvent.disableScrollPropagation(panel);
 			panelHead(panel, { title: t.label, onClose: () => this.show("select"), closeTip: "Back to Select (Esc)" });
 			this.root.addClass("has-modepanel");
 		}
-		this.showStrip(!!t.dated);
 		this.syncDate();
 		this.syncRail();
-		if (this.panel) t.open(this.panel);
-		else t.open(this.root);
+		if (this.panel) {
+			t.open(this.panel);
+			// The event a dated change goes in belongs to the mode, so it sits in the mode's panel, not on the clock.
+			this.panel.append(this.eventSlot);
+		} else t.open(this.root);
 		this.drawLane();
 	}
 
 	private leave() {
 		this.current.close?.();
 		this.eventSlot.empty();
-		this.lane.empty();
+		this.stripRow.append(this.eventSlot);
 		this.panel?.remove();
 		this.panel = undefined;
 		this.root.removeClass("has-modepanel");
-	}
-
-	/** Shows the date strip while the current mode has something on it (the holders lane in Select). */
-	showStrip(on: boolean) {
-		this.strip.toggleClass("is-hidden", !on);
-		this.env.view.toggleClass("uv-has-strip", on);
-		if (on) this.syncDate();
 	}
 
 	private syncDate() {
@@ -311,6 +310,8 @@ export class ModeHost {
 		this.manyPanel?.remove();
 		this.manyPanel = undefined;
 		if (!this.many.size) return;
+		// One window at a time: the gathered lands take the land window's place.
+		this.renderer?.selectRealm(undefined);
 		const idx = this.env.plugin.index;
 		const panel = (this.manyPanel = toolPanel(this.root, { cls: "uv-many", float: true, label: "Gathered lands" }));
 		L.DomEvent.disableClickPropagation(panel);
@@ -324,6 +325,13 @@ export class ModeHost {
 			new BorderChangeModal(this.env.plugin, { lands: [...this.many] }).open();
 			clear();
 		} });
+	}
+
+	/** Lets the gathered lands go (a single land's window is opening in their place). */
+	closeMany() {
+		this.many.clear();
+		this.manyPanel?.remove();
+		this.manyPanel = undefined;
 	}
 
 	/** After a dated edit or a change of date, the picked land's tools move to the outline now showing. */
@@ -350,15 +358,17 @@ export class ModeHost {
 		this.drawLane();
 	}
 
-	/** In Select, the picked one's holders over time, on the date strip. */
+	/** In Select, the picked one's holders (Holders tab) and what it belonged to, its outlines and occupations (History tab), on one scale. */
 	private drawLane() {
 		if (this.mode !== "select") return;
 		const e = this.sel ? this.env.plugin.index.get(this.sel) : undefined;
-		const shown = !!e && (e.type === "place" || e.type === "culture");
-		this.lane.empty();
-		this.showStrip(shown);
-		// Its holders, then what it belonged to, its outlines and its occupations, all on one scale.
-		if (shown) landLanes(this.lane, this, e, holderLane(this.lane, this, e, laneDays(this, e)));
+		const holders = this.root.querySelector<HTMLElement>(".uv-lw-holders");
+		const history = this.root.querySelector<HTMLElement>(".uv-lw-history");
+		holders?.empty();
+		history?.empty();
+		if (!e || (e.type !== "place" && e.type !== "culture") || !holders || !history) return;
+		landLanes(history, this, e, holderLane(holders, this, e, laneDays(this, e)));
+		if (!history.childElementCount) el("p", { cls: "uv-lw-empty", text: "Nothing dated yet. Set the story clock, then paint or reshape to record a change." }, history);
 	}
 
 	/** Paint, with this one as who is painted for. */
@@ -412,8 +422,10 @@ export class ModeHost {
 			const box = (this.issues = el("div", { cls: "uv-issues universeview-scope" }, this.root));
 			L.DomEvent.disableClickPropagation(box);
 			const open = el("button", { cls: "uv-issues-open", attr: { "aria-label": "Show them and fix them" } }, box);
+			// An alert like a strategy game's: the icon and the number; the words are its tooltip.
+			open.setAttribute("aria-label", `${count} border problem${count === 1 ? "" : "s"}: show them and fix them`);
 			icon(el("span", {}, open), "shield-alert");
-			el("span", { text: `${count} border problem${count === 1 ? "" : "s"}` }, open);
+			el("span", { text: String(count) }, open);
 			open.addEventListener("click", () => {
 				box.remove();
 				this.issueSig = "";
@@ -450,8 +462,8 @@ export class ModeHost {
 		this.manyPanel?.remove();
 		this.offClock();
 		this.offAlt();
-		this.tall.disconnect();
 		this.rail.remove();
 		this.strip.remove();
+		this.env.view.removeClass("uv-has-strip");
 	}
 }
