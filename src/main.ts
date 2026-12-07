@@ -488,6 +488,12 @@ export default class UniverseViewPlugin extends Plugin {
 		return periodAt(this.clock.get(), rows);
 	}
 
+	/** After you pick a theme: says so when a period's own theme is covering it. */
+	eraNote() {
+		const era = this.eraNow();
+		if (era && era.theme !== this.settings.theme) new Notice(`Era themes: ${era.name || era.from} has its own look just now. Your pick shows outside your periods.`);
+	}
+
 	/** Draws the look again when the clock moves into a period with another theme, or out of all of them. */
 	followEra() {
 		const era = this.eraNow();

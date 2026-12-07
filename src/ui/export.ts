@@ -398,9 +398,12 @@ export async function exportTimelapse(plugin: UniverseViewPlugin, target: HTMLEl
 		const sheet = await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("The contact sheet couldn't be made."))), "image/png"));
 		let file = await vault.createBinary(normalizePath(`${folder}/All frames.png`), await sheet.arrayBuffer());
 		notice.setMessage("Time-lapse: the video…");
-		const video = await framesToVideo(thumbs.map((t) => t.img));
+		const video = await framesToVideo(thumbs.map((t) => t.img)).catch((err) => {
+			console.error("UniverseView time-lapse video:", err);
+			return null;
+		});
 		if (video) file = await vault.createBinary(normalizePath(`${folder}/Time-lapse.${video.ext}`), await video.blob.arrayBuffer());
-		else new Notice("This device can't record video, so you have the pictures only.");
+		else new Notice("The video couldn't be recorded here, so you have the pictures only.");
 		thumbs.forEach((t) => URL.revokeObjectURL(t.img.src));
 		done(plugin, file);
 		return file;

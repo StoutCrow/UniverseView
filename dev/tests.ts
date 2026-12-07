@@ -3516,5 +3516,13 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(trees.map((t) => [t.key, t.children.map((c) => c.key)]), [["henry7", ["henry8"]]], "website trees: one line, and a partner who married in is not a second head");
 	eq([frameNote([{ name: "A", day: 5, importance: 1 }, { name: "B", day: 6, importance: 5 }, { name: "C", day: 7, importance: 3 }, { name: "D", day: 20, importance: 5 }], 0, 10), frameNote([], 0, 10)], ["B, C and 1 more", ""], "time-lapse: the two weightiest events since the frame before");
 }
+// A parent too old at a birth.
+{
+	const day = (y: number) => ({ start: y * 365.25, end: y * 365.25, precision: "day", approx: false });
+	const who = (key: string, born: number, extra: Record<string, unknown> = {}) => ({ key, name: key, path: key, type: "person", start: day(born), parents: [], adoptiveParents: [], participants: [], partners: [], places: [], cultures: [], parentCultures: [], leads: [], territories: [], tags: [], props: {}, issues: [], relations: [], causes: [], effects: [], titles: [], leaders: [], seen: [], residences: [], journeys: [], occupations: [], ...extra });
+	const all = [who("Mum", 1400, { gender: "female" }), who("Dad", 1400, { gender: "male" }), who("Child", 1460, { parents: [{ key: "Mum", name: "Mum", resolved: true }, { key: "Dad", name: "Dad", resolved: true }] })];
+	const idx = { entities: new Map(all.map((e) => [e.key, e])), all: (type?: string) => all.filter((e) => !type || e.type === type), get: (k: string) => all.find((e) => e.key === k), findByName: () => undefined, scenes: [], relationsOf: new Map(), members: () => [], partners: () => [], children: () => [], events: () => [] };
+	eq(validate(idx as never).map((i) => i.message).filter((m) => m.includes("at the birth")), ["Parent Mum was over 55 at the birth"], "check data: a mother of 60 is flagged, a father of 60 is not");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

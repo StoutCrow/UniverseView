@@ -1380,6 +1380,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			s.theme = id;
 			const cleared = adoptTheme(s);
 			await save();
+			this.plugin.eraNote();
 			if (cleared) new Notice(`${THEMES.find((t) => t.id === id)?.name ?? "Theme"} applied. ${cleared} of your own style ${cleared === 1 ? "pick was" : "picks were"} cleared so the theme shows as on its card.`);
 	})(), s.themeStyles === false, mineThemes);
 				
