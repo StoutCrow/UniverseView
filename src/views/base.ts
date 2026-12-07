@@ -386,6 +386,25 @@ export class TimeSlider {
 	private enabled: boolean;
 	private range: [number, number] = [0, 1];
 	private input: HTMLInputElement;
+	private tickBox?: HTMLElement;
+
+	/** Marks under the slider where something changes; a click goes there. */
+	ticks(days: number[]) {
+		if (!this.tickBox) {
+			const wrap = createSpan({ cls: "uv-time-wrap" });
+			this.input.replaceWith(wrap);
+			wrap.appendChild(this.input);
+			this.tickBox = wrap.createSpan({ cls: "uv-time-ticks" });
+		}
+		this.tickBox.empty();
+		const [from, to] = this.range;
+		if (!(to > from)) return;
+		for (const day of days.filter((d) => d >= from && d <= to).slice(0, 400)) {
+			const t = this.tickBox.createSpan({ cls: "uv-time-tick" });
+			t.style.setProperty("--at", String((day - from) / (to - from)));
+			t.addEventListener("click", () => this.plugin.clock.set(day));
+		}
+	}
 	private label: HTMLElement;
 	private toggle: HTMLElement;
 	private playBtn: HTMLElement;

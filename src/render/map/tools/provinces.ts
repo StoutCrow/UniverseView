@@ -3,7 +3,7 @@ import * as L from "leaflet";
 import { Notice, TFile } from "obsidian";
 import { bucketLands, landsInLasso, landsUnderBrush, planPaint, type PaintArea } from "../../../index/paintplan";
 import { landAt } from "../../../index/mapmaking";
-import { changeRows, endOccupied, mergeOccupied } from "../../../index/borderchange";
+import { changeEventFor, changeRows, endOccupied, mergeOccupied } from "../../../index/borderchange";
 import { nameAt } from "../../../index/renames";
 import { settingWords } from "../../../index/worldsetting";
 import { writeBorderChange } from "../../../ui/borderwrite";
@@ -84,10 +84,12 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		host.eventSlot.empty();
 		const day = host.day();
 		if (day === undefined) return;
-		if (state.event && state.event.day !== day) state.event = undefined;
-		el("span", { text: "in " }, host.eventSlot);
+		const into = changeEventFor(plugin.index.all("event"), state.event?.day === day ? state.event.path : undefined, day);
+		if (into) state.event = { day, path: into };
+		else if (state.event && state.event.day !== day) state.event = undefined;
+		el("span", { text: "into " }, host.eventSlot);
 		const sel = el("select", { cls: "dropdown", attr: { "aria-label": "Event the change goes in" } }, host.eventSlot);
-		el("option", { attr: { value: "" }, text: "a new event (you name it)" }, sel);
+		el("option", { attr: { value: "" }, text: "a new event" }, sel);
 		const events = eventsOn(day);
 		for (const e of events) el("option", { attr: { value: e.path }, text: e.name }, sel);
 		if (state.event && !events.some((e) => e.path === state.event!.path)) el("option", { attr: { value: state.event.path }, text: state.event.path.replace(/^.*\/|\.md$/g, "") }, sel);
@@ -177,18 +179,17 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		});
 	};
 
-	/** The event for a dated change: the one on the date line, else a name for a new one is asked. */
-	const withEvent = async (day: number, title: string, write: (file: TFile | undefined, title: string) => Promise<void>) => {
-		const picked = state.event?.day === day ? plugin.app.vault.getAbstractFileByPath(state.event.path) : undefined;
-		const run = (file: TFile | undefined, name: string) => void write(file, name).catch((err: Error) => new Notice(`Couldn't paint: ${err.message}`));
-		if (picked instanceof TFile) return run(picked, title);
-		new TextPrompt(plugin, "Name the event for this change", title, (name) => {
-			const same = plugin.index.findByName(name);
-			if (same && (same.type !== "event" || same.start?.start !== day)) return void new Notice(`${same.name} already exists and isn't an event on this date.`);
-			const file = same && plugin.app.vault.getAbstractFileByPath(same.path);
-			run(file instanceof TFile ? file : undefined, name);
-		}).open();
-		wash();
+	/** The event a dated change goes in: the one on the date line, else a new one named after the change. Never asks. */
+	const withEvent = (day: number, title: string, write: (file: TFile | undefined, title: string) => Promise<void>) => {
+		const path = changeEventFor(plugin.index.all("event"), state.event?.day === day ? state.event.path : undefined, day) ?? (state.event?.day === day ? state.event.path : undefined);
+		const picked = path ? plugin.app.vault.getAbstractFileByPath(path) : undefined;
+		let name = title;
+		for (let n = 2; !picked && plugin.index.findByName(name); n++) name = `${title} (${n})`;
+		void write(picked instanceof TFile ? picked : undefined, name)
+			.then(() => {
+				if (!(picked instanceof TFile)) new Notice(`Written into a new event: ${name}`);
+			})
+			.catch((err: Error) => new Notice(`Couldn't paint: ${err.message}`));
 	};
 
 	const useOwner = (key: string | undefined) => {

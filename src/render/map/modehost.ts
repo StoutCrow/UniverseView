@@ -1,4 +1,6 @@
 import * as L from "leaflet";
+import { Notice } from "obsidian";
+import { mapChangeDays, nextChange } from "../../index/timesteps";
 import { TimeSlider } from "../../views/base";
 import { formatDay } from "../../dates/parser";
 import type UniverseViewPlugin from "../../main";
@@ -56,7 +58,8 @@ export class ModeHost {
 	private rail: HTMLElement;
 	private panel?: HTMLElement;
 	private strip: HTMLElement;
-	private dateLine: HTMLElement;
+	private dateBox: HTMLInputElement;
+	private slider: TimeSlider;
 	/** The paint mode's part of the date line: the event a change goes in. */
 	eventSlot: HTMLElement;
 	/** Under the date line, for what a mode shows over time (the holders lane). */
@@ -80,9 +83,17 @@ export class ModeHost {
 		}
 		this.strip = el("div", { cls: "uv-strip is-hidden" }, root);
 		const row = el("div", { cls: "uv-strip-row" }, this.strip);
-		this.dateLine = el("span", { cls: "uv-strip-date" }, row);
+		this.dateBox = el("input", { cls: "uv-strip-date", attr: { type: "text", placeholder: "No date", "aria-label": "Date: type any date, or leave empty for all time", spellcheck: "false" } }, row);
+		this.dateBox.addEventListener("change", () => this.typeDate(this.dateBox.value));
+		const step = (dir: 1 | -1, ic: string, label: string) => {
+			const b = el("button", { cls: "clickable-icon uv-strip-step", attr: { "aria-label": label } }, row);
+			icon(b, ic);
+			b.addEventListener("click", () => this.stepChange(dir));
+		};
+		step(-1, "chevron-left", "Previous change (,)");
+		step(1, "chevron-right", "Next change (.)");
+		this.slider = new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
 		this.eventSlot = el("span", { cls: "uv-strip-event" }, row);
-		new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
 		this.lane = el("div", { cls: "uv-strip-lane" }, this.strip);
 		for (const box of [this.rail, this.strip]) {
 			L.DomEvent.disableClickPropagation(box);
@@ -111,7 +122,7 @@ export class ModeHost {
 	}
 
 	dayText(day: number): string {
-		return formatDay(day, this.env.plugin.calendars.get(this.env.calendar()));
+		return this.env.plugin.clock.textAt(day) ?? formatDay(day, this.env.plugin.calendars.get(this.env.calendar()));
 	}
 
 	/** Enters a mode (again, to redraw its panel). */
@@ -156,7 +167,36 @@ export class ModeHost {
 
 	private syncDate() {
 		const day = this.day();
-		this.dateLine.setText(day === undefined ? "No date" : `At ${this.dayText(day)}`);
+		if (this.dateBox.doc.activeElement !== this.dateBox) this.dateBox.value = day === undefined ? "" : this.dayText(day);
+		this.slider.ticks(this.changeDays());
+	}
+
+	private typeDate(text: string) {
+		const clock = this.env.plugin.clock;
+		if (!text.trim()) return clock.set(undefined);
+		const read = this.env.plugin.parseDate(text.trim(), this.env.calendar());
+		if (!read) {
+			new Notice("Couldn't read that date.");
+			return this.syncDate();
+		}
+		clock.set(read.start, undefined, text.trim());
+		this.syncDate();
+	}
+
+	/** The days something changes: the picked one's own while its card is up, else anything on the map. */
+	private changeDays(): number[] {
+		const idx = this.env.plugin.index;
+		const key = this.mode === "select" ? this.sel : undefined;
+		if (!key) return mapChangeDays(idx.all());
+		const touching = idx.all("event").filter((e) => e.transfers?.some((t) => t.land.key === key) || e.occupied?.some((o) => o.land.key === key));
+		const own = idx.get(key);
+		return mapChangeDays([...(own ? [own] : []), ...touching]);
+	}
+
+	private stepChange(dir: 1 | -1) {
+		const day = nextChange(this.changeDays(), this.day(), dir);
+		if (day === undefined) return void new Notice(dir > 0 ? "No later change." : "No earlier change.");
+		this.env.plugin.clock.set(day);
 	}
 
 	private syncRail() {
@@ -171,6 +211,8 @@ export class ModeHost {
 		if (key === "escape") {
 			if (this.mode === "select") return;
 			this.show("select");
+		} else if (key === "," || key === ".") {
+			this.stepChange(key === "." ? 1 : -1);
 		} else if (!this.current.onKey?.(key)) {
 			const t = this.tools.find((x) => x.letter === key);
 			if (!t) return;

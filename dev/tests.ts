@@ -1,3 +1,5 @@
+import { nextChange } from "../src/index/timesteps";
+import { changeEventFor } from "../src/index/borderchange";
 import { plainName } from "../src/plugin/commandname";
 import { addReign, moveEnd, readReigns, reignProblems, removeReign, writeReigns } from "../src/index/reigns";
 import { endOccupied, mergeOccupied } from "../src/index/borderchange";
@@ -3361,6 +3363,24 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	plainName(command);
 	command.name = `UniverseView: ${command.name}`;
 	eq(command.name, "UniverseView: Open x", "commands: a name built by a getter can still be written over");
+}
+// The clock is the pen: the date as it was typed, the change before and after, and the event a stroke goes into.
+{
+	const c = new StoryClock();
+	const heard: (number | undefined)[] = [];
+	c.on((d) => heard.push(d));
+	c.set(100, undefined, "c. 1550");
+	eq([c.textAt(100), c.textAt(101)], ["c. 1550", undefined], "clock: keeps the typed text for its day only");
+	c.set(100);
+	eq([c.textAt(100), heard.length], ["c. 1550", 1], "clock: a slider repeating the day keeps the text");
+	c.set(101);
+	eq(c.textAt(101), undefined, "clock: moving drops the text");
+	eq([nextChange([10, 20, 30], 20, 1), nextChange([10, 20, 30], 20, -1), nextChange([10, 20, 30], 25, -1)], [30, 10, 20], "ticks: the change after and before");
+	eq([nextChange([10, 20], 20, 1), nextChange([10, 20], 10, -1), nextChange([10, 20], undefined, 1), nextChange([10, 20], undefined, -1), nextChange([], 5, 1)], [undefined, undefined, 10, 20, undefined], "ticks: at the ends and with no date");
+	const ev = (path: string, day: number, moves = true) => ({ path, start: { start: day }, transfers: moves ? [{}] : [] });
+	eq(changeEventFor([ev("a", 5), ev("b", 5)], "b", 5), "b", "pen: the remembered event while the day stands");
+	eq(changeEventFor([ev("a", 5), ev("battle", 5, false), ev("c", 6)], "c", 5), "a", "pen: else the one change of borders on that day");
+	eq([changeEventFor([ev("a", 5), ev("b", 5)], undefined, 5), changeEventFor([ev("battle", 5, false)], undefined, 5)], [undefined, undefined], "pen: two or none means a new one");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

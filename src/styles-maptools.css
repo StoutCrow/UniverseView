@@ -370,3 +370,10 @@ button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; paddin
 @media (pointer: coarse) { .uv-reign-grip { width: 18px; } button.uv-reign-x { display: flex; } }
 /* The editor bar sits above the date strip when both are up. */
 .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float { bottom: calc(var(--uv-strip-h, 0px) + 12px); }
+/* Change marks along the date strip's slider. */
+.uv-time-wrap { position: relative; display: flex; flex: 1; min-width: 0; padding-bottom: 8px; }
+.uv-time-wrap > input { flex: 1; min-width: 0; }
+.uv-time-ticks { position: absolute; inset: auto 8px 0; height: 8px; }
+.uv-time-tick { position: absolute; left: calc(var(--at) * 100%); width: 5px; height: 8px; margin-left: -2px; cursor: pointer; background: linear-gradient(90deg, transparent 2px, var(--interactive-accent) 2px 3px, transparent 3px); }
+.uv-strip-row input.uv-strip-date { width: 9em; font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
+button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }

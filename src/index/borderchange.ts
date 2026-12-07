@@ -105,3 +105,14 @@ export function endOccupied(existing: unknown, lands: string[], on: string): unk
 	const rows = fmt.read(existing).flatMap((r) => (!ended.has(r.land.toLowerCase()) ? [r] : r.from === on ? [] : [{ ...r, to: on }]));
 	return rows.length ? fmt.write(rows) : undefined;
 }
+
+/**
+ * Which event a stroke at a day goes into: the one used last while it is still on that day, else the only
+ * event there that already changes borders. Undefined means make a new one.
+ */
+export function changeEventFor(events: { path: string; start?: { start: number }; transfers?: unknown[]; occupied?: unknown[] }[], remembered: string | undefined, day: number): string | undefined {
+	const there = events.filter((e) => e.start?.start === day);
+	if (remembered && there.some((e) => e.path === remembered)) return remembered;
+	const changes = there.filter((e) => e.transfers?.length || e.occupied?.length);
+	return changes.length === 1 ? changes[0].path : undefined;
+}

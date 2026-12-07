@@ -72,3 +72,9 @@ export function timeStep(bounds: number[], at: number | undefined): number {
 	}
 	return lo;
 }
+
+/** The change after (`dir` 1) or before (-1) a day, in sorted days; with no day, the first or the last. */
+export function nextChange(days: number[], at: number | undefined, dir: 1 | -1): number | undefined {
+	if (at === undefined) return dir > 0 ? days[0] : days[days.length - 1];
+	return dir > 0 ? days[timeStep(days, at)] : days[timeStep(days, at - 1) - 1];
+}
