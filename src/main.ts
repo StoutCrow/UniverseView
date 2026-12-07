@@ -1,3 +1,4 @@
+import { plainName } from "./plugin/commandname";
 import { keepWrittenOnce } from "./ui/inkonce";
 import { mainBody, trackWindows } from "./ui/windows";
 import { Sounds } from "./ui/sounds";
@@ -669,8 +670,9 @@ export default class UniverseViewPlugin extends Plugin {
 
 	addCommand(command: Command): Command {
 		this.actions.set(command.id, command);
-		if (PALETTE_COMMANDS.has(command.id) || command.editorCallback || command.editorCheckCallback) return super.addCommand(command);
-		return command;
+		if (!PALETTE_COMMANDS.has(command.id) && !command.editorCallback && !command.editorCheckCallback) return command;
+		plainName(command);
+		return super.addCommand(command);
 	}
 
 	/** Runs an action by id; false when it needs something that isn't there (a current note, say). */

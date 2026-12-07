@@ -1,3 +1,4 @@
+import { plainName } from "../src/plugin/commandname";
 import { addReign, moveEnd, readReigns, reignProblems, removeReign, writeReigns } from "../src/index/reigns";
 import { endOccupied, mergeOccupied } from "../src/index/borderchange";
 import { bucketLands, landsInLasso, landsUnderBrush, planPaint } from "../src/index/paintplan";
@@ -3353,6 +3354,13 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(addReign(short, "Richard III", "1483", read)[0], { holder: "Richard III", from: "1483", to: "1485" }, "reigns: one added before the first runs until it");
 	eq(readReigns({ who: "[[Mary I]]", from: "1553", to: "1558" }, read), [{ holder: "Mary I", from: "1553", to: "1558" }], "reigns: one row written with other words keeps its end");
 	eq([writeReigns(removeReign(removeReign(removeReign(short, 0), 0), 0)), removeReign(short, 1).length], [undefined, 2], "reigns: removing the last one removes the property");
+}
+// Obsidian writes its own prefix into `name`: a name that is only a getter stops the plugin loading.
+{
+	const command = { id: "open-x", get name() { return "Open x"; } };
+	plainName(command);
+	command.name = `UniverseView: ${command.name}`;
+	eq(command.name, "UniverseView: Open x", "commands: a name built by a getter can still be written over");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

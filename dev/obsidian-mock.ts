@@ -954,6 +954,9 @@ export class Plugin extends Component {
 		return document.createElement("div");
 	}
 	addCommand(c: any) {
+		// Obsidian writes over the name (it adds the plugin's): a name that is only a getter must fail here too.
+		// eslint-disable-next-line no-self-assign
+		c.name = c.name;
 		this.app._commands.push(c);
 		return c;
 	}
