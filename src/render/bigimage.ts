@@ -21,6 +21,58 @@ export function holdCutting(ms: number) {
 }
 const pause = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
 
+/**
+ * Compressing a piece takes the main thread up to half a second (the pause after a map stops moving),
+ * so it's done in a worker. Null when workers can't start; then it's done here as before.
+ */
+let worker: Worker | null | undefined;
+const waiting = new Map<number, { done: (b: Blob) => void; fail: (e: unknown) => void }>();
+let nextJob = 0;
+function encoder(): Worker | null {
+	if (worker !== undefined) return worker;
+	try {
+		const code =
+			'onmessage=async(e)=>{const{id,bmp}=e.data;try{const c=new OffscreenCanvas(bmp.width,bmp.height);c.getContext("2d").drawImage(bmp,0,0);bmp.close();' +
+			'postMessage({id,blob:await c.convertToBlob({type:"image/webp",quality:0.95})})}catch(err){postMessage({id,error:String(err)})}}';
+		const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+		worker = new Worker(url);
+		URL.revokeObjectURL(url);
+		worker.onmessage = (e: MessageEvent<{ id: number; blob?: Blob; error?: string }>) => {
+			const job = waiting.get(e.data.id);
+			waiting.delete(e.data.id);
+			if (e.data.blob) job?.done(e.data.blob);
+			else job?.fail(e.data.error);
+		};
+		worker.onerror = () => {
+			worker = null;
+			for (const job of waiting.values()) job.fail("worker failed");
+			waiting.clear();
+		};
+	} catch {
+		worker = null;
+	}
+	return worker;
+}
+
+async function encodePiece(bmp: ImageBitmap, x: number, y: number, w: number, h: number): Promise<Blob> {
+	const wk = encoder();
+	if (wk) {
+		try {
+			const crop = await createImageBitmap(bmp, x, y, w, h);
+			const id = nextJob++;
+			return await new Promise<Blob>((done, fail) => {
+				waiting.set(id, { done, fail });
+				wk.postMessage({ id, bmp: crop }, [crop]);
+			});
+		} catch {
+			// Fall back to compressing here.
+		}
+	}
+	const c = new OffscreenCanvas(w, h);
+	c.getContext("2d")!.drawImage(bmp, x, y, w, h, 0, 0, w, h);
+	return c.convertToBlob({ type: "image/webp", quality: 0.95 });
+}
+
 export interface Level {
 	src: CanvasImageSource;
 	width: number;
@@ -79,9 +131,7 @@ export class FullImage {
 				do await pause(60);
 				while (Date.now() < quietFrom);
 				const [x, y] = this.origin(i);
-				const c = new OffscreenCanvas(Math.min(PIECE, this.width - x), Math.min(PIECE, this.height - y));
-				c.getContext("2d")!.drawImage(bmp, x, y, c.width, c.height, 0, 0, c.width, c.height);
-				this.pieces[i] = await c.convertToBlob({ type: "image/webp", quality: 0.95 });
+				this.pieces[i] = await encodePiece(bmp, x, y, Math.min(PIECE, this.width - x), Math.min(PIECE, this.height - y));
 			}
 		} catch (err) {
 			// Keep drawing from the bitmap.
