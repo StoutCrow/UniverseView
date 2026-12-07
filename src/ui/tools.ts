@@ -87,6 +87,9 @@ export const OLD_TOOL_IDS: string[] = [
 	"website", "world-book", "export-gedcom", "import-gedcom",
 ];
 
+/** The six areas, as the Tools menu in a view lists the ones it isn't about. */
+export const AREAS: [keyof typeof TYPE_TOOLS, string, string][] = [["home", "Home", "layout-grid"], ["people", "People", "users"], ["groups", "Societies", "crown"], ["places", "Places", "map"], ["time", "Time", "calendar-range"], ["library", "Library", "folder-tree"]];
+
 /** The settings page each type's Tools page links to. */
 export const SETTINGS_FOR: Record<keyof typeof TYPE_TOOLS, string> = { home: "appearance", people: "notes", groups: "realms", places: "maps", time: "time", library: "notes" };
 

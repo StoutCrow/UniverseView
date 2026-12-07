@@ -7,7 +7,7 @@ import { STAT_NAMES, type StatKey } from "../index/realmstats";
 import { tierName } from "../index/realms";
 import { Menu, Notice, ViewStateResult } from "obsidian";
 import { DEFAULT_MAP_OPTIONS, MapMode, MapOptions, MapRenderer, paintModes, WORLD_MAP } from "../render/map";
-import { addSubmenu, dropdown, el, icon, iconButton, setPressed, toggleChip } from "../render/common";
+import { addSubmenu, dropdown, el, icon, iconButton, setPressed, toggleChip, uvMenu } from "../render/common";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { GROUP_KINDS } from "../render/houses";
@@ -449,7 +449,7 @@ export class MapView extends UniverseViewBase {
 				el("span", { text: o.trace ? `Journey: ${nameOf(o.trace)}` : `Seen by ${nameOf(o.pov)}` }, lens);
 				if (o.trace && o.pov) el("span", { cls: "universeview-chip-count", text: `seen by ${nameOf(o.pov)}` }, lens);
 				lens.addEventListener("click", (evt) => {
-					const menu = new Menu();
+					const menu = uvMenu();
 					this.lensMenu(menu);
 					menu.showAtMouseEvent(evt);
 				});
@@ -608,7 +608,6 @@ export class MapView extends UniverseViewBase {
 			}));
 		});
 		this.lensMenu(menu);
-		menu.addSeparator();
 	}
 
 	/** The Options panel: map mode and style, colours, and what is drawn, in groups. */

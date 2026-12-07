@@ -2,14 +2,14 @@ import { relLabel } from "../index/relkinds";
 import { t } from "../i18n";
 import { whyNote } from "../index/deduce";
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
-import { Menu, Notice } from "obsidian";
+import { Notice } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { addLink, linkChoices } from "../ui/relations";
 import { TextPrompt } from "../ui/TextPrompt";
 import type { Entity, EntityFilter, EntityType, TimedRef } from "../types";
 import { activeAt } from "../index/EntityIndex";
 import { PanZoom } from "./panzoom";
-import { bindHover, clickOrDouble, el, emptyState, entityColor, icon, iconButton, openEntity, showEntityMenu, svg } from "./common";
+import { bindHover, clickOrDouble, el, emptyState, entityColor, icon, iconButton, openEntity, showEntityMenu, svg, uvMenu } from "./common";
 
 export interface NetworkOptions {
 	filter: EntityFilter;
@@ -430,7 +430,7 @@ export class NetworkRenderer {
 			const other = over && this.nodes.find((x) => x.key === over.getAttribute("data-key"));
 			if (!other || other.key === n.key) return;
 			const choices = linkChoices(this.plugin, n.entity, other.entity);
-			const menu = new Menu();
+			const menu = uvMenu();
 			menu.addItem((i) => i.setTitle(`${n.entity.name} ↔ ${other.entity.name}`).setDisabled(true));
 			for (const c of choices) menu.addItem((i) => i.setTitle(c.label).setIcon(c.icon).onClick(() => void c.run().then(() => new Notice(`Linked: ${c.label}`))));
 			menu.addItem((i) =>

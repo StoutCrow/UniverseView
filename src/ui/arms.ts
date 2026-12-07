@@ -1,7 +1,7 @@
-import { Menu, Modal, Notice, Setting, TFile, setIcon } from "obsidian";
+import { Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
-import { cultureColor, el, emptyState, resourceUrl, svg } from "../render/common";
+import { cultureColor, el, emptyState, resourceUrl, svg, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
 import type { Charge, Coa, Ordinary } from "../armoria/types";
@@ -543,7 +543,7 @@ export class ArmsModal extends Modal {
 		const coa = normalizeCoa(this.coa);
 		if (!coa) return;
 		const kind = this.what;
-		const m = new Menu();
+		const m = uvMenu();
 		for (const f of ["svg", "png"] as ExportFormat[]) {
 			m.addItem((i) => i.setTitle(`Save as ${f.toUpperCase()} in ${exportFolder(this.plugin)}`).setIcon(f === "svg" ? "file-code" : "file-image").onClick(() => void exportEmblem(this.plugin, this.target.name, coa, kind, f, creditLine)));
 		}

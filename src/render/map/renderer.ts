@@ -1,12 +1,12 @@
 import { TIMED, mark, span, spanAsync } from "../../timing";
 import * as L from "leaflet";
-import { Menu, Notice, Platform, debounce } from "obsidian";
+import { Notice, Platform, debounce } from "obsidian";
 import { phoneCopy } from "../phonecopy";
 import type UniverseViewPlugin from "../../main";
 import type { Entity, PinSize, Territory } from "../../types";
 import { PinColorBy, parseMapCategories } from "../../settings";
 import { motionMs } from "../../appearance";
-import { el, emptyState } from "../common";
+import { el, emptyState, uvMenu } from "../common";
 import { Pt, Raster } from "../fill";
 import { type RouteLine, type XY } from "../travel";
 import { type Tiers } from "../tiers";
@@ -1197,7 +1197,7 @@ export class MapRenderer {
 	private mapMenu(evt: L.LeafletMouseEvent) {
 		const pos = this.fromLatLng(evt.latlng);
 		const mapName = this.isImageMap ? this.plugin.index.get(this.options.map)?.name : undefined;
-		const menu = new Menu();
+		const menu = uvMenu();
 		// Inside a painted land, the new place starts out located in it.
 		const land = this.landUnder(pos);
 		menu.addItem((i) => i.setTitle(land ? `New place here, in ${land.name}…` : "New place here…").setIcon("map-pin-plus").onClick(() => this.plugin.createEntityPrompt({ type: "place", map: mapName, position: pos, locatedIn: land?.name })));

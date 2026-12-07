@@ -99,12 +99,6 @@ body {
 .universeview-toolbar-group.is-empty {
 	display: none;
 }
-/* A narrow pane: the Tools menu folds into ⋯. */
-@container (max-width: 600px) {
-	.universeview-toolbar .uv-tools-btn {
-		display: none;
-	}
-}
 .universeview-toolbar-label {
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);

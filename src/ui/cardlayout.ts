@@ -1,6 +1,6 @@
-import { Menu, Platform } from "obsidian";
+import { Platform } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { el, iconButton } from "../render/common";
+import { el, iconButton, uvMenu } from "../render/common";
 
 /** One page's arrangement of cards: anything not set keeps the page's own layout. */
 export interface CardPrefs {
@@ -241,7 +241,7 @@ export class CardLayout {
 			evt.preventDefault();
 			const id = c.dataset.card ?? "";
 			const p = this.prefs;
-			const menu = new Menu();
+			const menu = uvMenu();
 			menu.addItem((i) => i.setTitle("Hide this card").setIcon("eye-off").onClick(() => {
 				p.hidden = [...(p.hidden ?? []), id];
 				this.save();

@@ -1,8 +1,8 @@
 import { tierName } from "../index/realms";
-import { ItemView, Menu, Notice, TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
-import { el, entityColor, helpTip, icon, tuckDescriptions, TYPE_ICONS } from "../render/common";
+import { el, entityColor, helpTip, icon, tuckDescriptions, TYPE_ICONS, uvMenu } from "../render/common";
 import type { Entity, EntityType } from "../types";
 import { UNDER_SOURCE_WORDS, chainOf, holdingsOf } from "../index/realms";
 import { GROUP_KINDS, groupKind } from "../render/houses";
@@ -355,7 +355,7 @@ export class InspectorView extends ItemView {
 			icon(el("span", {}, b), "map-pin-off");
 			el("span", { text: "Remove from map…" }, b);
 			b.addEventListener("click", (evt) => {
-				const menu = new Menu();
+				const menu = uvMenu();
 				const strip = (pin: boolean, area: boolean, label: string) =>
 					void p.editFrontmatter(file, (fm) => {
 						if (pin) for (const k of pinKeys) delete fm[k];

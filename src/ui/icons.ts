@@ -195,6 +195,7 @@ export class IconPickerModal extends SuggestModal<string> {
 
 	constructor(plugin: UniverseViewPlugin, private onPick: (id: string | null) => void, current?: string) {
 		super(plugin.app);
+		this.modalEl.addClass("universeview-scope");
 		let ids: string[] = [];
 		try {
 			ids = getIconIds().map((x) => x.replace(/^lucide-/, ""));

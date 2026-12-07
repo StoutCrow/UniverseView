@@ -1,11 +1,11 @@
-import { Menu, Platform } from "obsidian";
+import { Platform } from "obsidian";
 import { t } from "../i18n";
 import { AddRelativesModal, relativeMenu } from "../ui/AddRelatives";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { formatDate, yearsBetween } from "../dates/parser";
 import { PanZoom } from "./panzoom";
-import { INSPECT_CLICK, bindHover, clickOrDouble, icon, cssNumber, cultureColor, el, emptyState, iconButton, openEntity, resourceUrl, showEntityMenu, svg, warningItem } from "./common";
+import { INSPECT_CLICK, bindHover, clickOrDouble, icon, cssNumber, cultureColor, el, emptyState, iconButton, openEntity, resourceUrl, showEntityMenu, svg, warningItem, uvMenu } from "./common";
 import { personTitle } from "./rulertitle";
 import { groupLine, type CardGroups } from "../ui/groupsplit";
 import { everyoneLayout, generationName, type FamilyGraph } from "../index/kinlayout";
@@ -728,7 +728,7 @@ export class FamilyTreeRenderer {
 
 	/** What can be done with a relative who has no note: add their relatives, or write them up. */
 	private ghostMenu(key: string, name: string, evt: MouseEvent) {
-		const menu = new Menu();
+		const menu = uvMenu();
 		menu.addItem((i) => {
 			i.setTitle(`${name} · not created yet`).setIcon("user-round").setDisabled(true);
 			(i as unknown as { setIsLabel?: (v: boolean) => void }).setIsLabel?.(true);

@@ -51,6 +51,7 @@ export class EntityInputSuggest extends AbstractInputSuggest<Entity> {
 		private filter?: (e: Entity) => boolean,
 	) {
 		super(app, input);
+		(this as unknown as { suggestEl?: HTMLElement }).suggestEl?.addClass("universeview-scope");
 	}
 
 	getSuggestions(query: string): Entity[] {
@@ -73,6 +74,7 @@ export class EntityInputSuggest extends AbstractInputSuggest<Entity> {
 export class ImagePickerModal extends FuzzySuggestModal<TFile> {
 	constructor(app: App, private onPick: (f: TFile) => void, placeholder = "Choose an image…") {
 		super(app);
+		this.modalEl.addClass("universeview-scope");
 		this.setPlaceholder(placeholder);
 	}
 
@@ -112,6 +114,7 @@ export class EntityPickerModal extends FuzzySuggestModal<Entity> {
 		placeholder = "Choose…",
 	) {
 		super(plugin.app);
+		this.modalEl.addClass("universeview-scope");
 		this.setPlaceholder(placeholder);
 	}
 

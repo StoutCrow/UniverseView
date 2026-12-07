@@ -82,7 +82,7 @@ export function wizardMenu(plugin: UniverseViewPlugin, evt: MouseEvent, scope?: 
 	const anchor = target?.instanceOf(HTMLElement) ? target : undefined;
 	const doc = anchor?.doc ?? activeDocument;
 	doc.querySelector(".uv-guided-pop")?.remove();
-	const pop = el("div", { cls: "uv-guided-pop", attr: { role: "group", "aria-label": "Guided windows" } }, doc.body);
+	const pop = el("div", { cls: "uv-guided-pop universeview-scope", attr: { role: "group", "aria-label": "Guided windows" } }, doc.body);
 	const items: [string, string, string, () => void][] = wizardList().map(([id, name, ic]) => [id, name, ic, () => openWizard(plugin, id, scope)]);
 	items.push(["world", "New world (guided)", "globe", () => openWorldWizard(plugin)]);
 	const buttons = items.map(([, name, ic, run]) => {

@@ -1,7 +1,7 @@
 import { eclipseOn, moonPhase, phaseName, seasonOf } from "../dates/calendars";
 import { moonIcon } from "./calendar";
 import { canonOf } from "../index/canon";
-import { Menu, TFile } from "obsidian";
+import { TFile } from "obsidian";
 import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import { buildFieldAliases } from "../settings";
@@ -13,7 +13,7 @@ import { chainOf, holdingsOf } from "../index/realms";
 import { renamings } from "../index/renames";
 import { chapterLookup, chapterOf, ownChapter, shortChapter, storyChapters, type Chapter } from "../index/chapters";
 import { fitRange } from "./layout";
-import { INSPECT_CLICK, bindHover, cssNumber, el, emptyState, entityColor, icon, iconButton, openEntity, showEntityMenu, svg, svgMarkup, TYPE_ICONS, typeColorVar } from "./common";
+import { INSPECT_CLICK, bindHover, cssNumber, el, emptyState, entityColor, icon, iconButton, openEntity, showEntityMenu, svg, svgMarkup, TYPE_ICONS, typeColorVar, uvMenu } from "./common";
 import { drawNation, nameFits } from "./nationbar";
 import { battlesOf, eventCategories, isBattle, namedAsWar, occupationsByLand, sidesOf, warOf } from "../index/wars";
 import { causePath, packRows, rowLayout, stackLevels, type Box, type TimeRange } from "./timelinerows";
@@ -916,7 +916,7 @@ export class TimelineRenderer {
 				next.splice(to, 0, ids[at]);
 				save(next);
 			};
-			const menu = new Menu();
+			const menu = uvMenu();
 			if (at > 0) {
 				menu.addItem((i) => i.setTitle("Move to the top").setIcon("arrow-up-to-line").onClick(() => moved(0)));
 				menu.addItem((i) => i.setTitle("Move up").setIcon("arrow-up").onClick(() => moved(at - 1)));
@@ -1150,7 +1150,7 @@ export class TimelineRenderer {
 				this.schedule();
 				return;
 			}
-			const menu = new Menu();
+			const menu = uvMenu();
 			for (const m of members) menu.addItem((i) => i.setTitle(`${m.label}`).setIcon(m.kind === "event" ? "calendar" : "circle").onClick(() => this.select(m.id)));
 			menu.showAtMouseEvent(evt);
 		});

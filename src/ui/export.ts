@@ -1,6 +1,6 @@
 import { Menu, Notice, TFile, normalizePath, requestUrl, type App } from "obsidian";
 import { mainBody } from "./windows";
-import { clickNotice } from "../render/common";
+import { clickNotice, uvMenu } from "../render/common";
 import type UniverseViewPlugin from "../main";
 import { resourcePaths } from "../index/text";
 
@@ -313,7 +313,7 @@ export interface ExportExtras {
 }
 
 export function exportMenu(plugin: UniverseViewPlugin, target: HTMLElement, name: string, evt: MouseEvent, extras: ExportExtras = {}) {
-	const menu = new Menu();
+	const menu = uvMenu();
 	const cap = () => extras.caption?.();
 	menu.addItem((i) => i.setTitle("Save as PNG image").setIcon("image").onClick(() => void exportView(plugin, target, name, "png", cap())));
 	if (target.querySelector(".universeview-map")) menu.addItem((i) => i.setTitle("Save as a decorated map (PNG)").setIcon("scroll").onClick(() => void exportView(plugin, target, name, "decorated", cap())));

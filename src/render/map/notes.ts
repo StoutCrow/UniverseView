@@ -1,6 +1,6 @@
 import * as L from "leaflet";
-import { Menu, Notice, TFile } from "obsidian";
-import { el, warningItem } from "../common";
+import { Notice, TFile } from "obsidian";
+import { el, warningItem, uvMenu } from "../common";
 import { mapNoteSheet } from "../../ui/territoryactions";
 import { readPoints, writePoints } from "../../index/reader";
 import type { MapNote } from "../../settings";
@@ -50,7 +50,7 @@ export function drawNotes(mr: MapRenderer) {
 		const color = n.color || "#e8b33a";
 		const menu = (evt: L.LeafletMouseEvent) => {
 			L.DomEvent.stop(evt);
-			const m = new Menu();
+			const m = uvMenu();
 			{
 				m.addItem((it) => it.setTitle(n.kind === "note" ? "Edit the note…" : "Label and colour…").setIcon("pencil").onClick(() => mapNoteSheet(mr.plugin, { kind: n.kind, text: n.text, color }, (text, c) => {
 					const next = [...notes];

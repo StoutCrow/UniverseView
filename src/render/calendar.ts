@@ -1,10 +1,10 @@
-import { Menu, Notice, TFile } from "obsidian";
+import { Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity, MoonDef } from "../types";
 import { type Calendar, eclipseOn, holidaysOn, moonPhase, phaseName, seasonOf } from "../dates/calendars";
 import { formatDay, formatSpan } from "../dates/parser";
 import { buildFieldAliases } from "../settings";
-import { bindHover, el, entityColor, icon, openEntity, showEntityMenu, svg } from "./common";
+import { bindHover, el, entityColor, icon, openEntity, showEntityMenu, svg, uvMenu } from "./common";
 
 export type CalendarMode = "month" | "week" | "year" | "agenda";
 
@@ -376,7 +376,7 @@ export class CalendarRenderer {
 		});
 		cell.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
-			const menu = new Menu();
+			const menu = uvMenu();
 			menu.addItem((i) => i.setTitle("New event on this day").setIcon("calendar-plus").onClick(() => this.newEvent(day)));
 			menu.addItem((i) => i.setTitle("Make this today in the world").setIcon("calendar-check").onClick(() => void this.plugin.setToday(this.options.folder ?? "", cal.id, day).then(() => this.refresh())));
 			menu.showAtMouseEvent(evt);

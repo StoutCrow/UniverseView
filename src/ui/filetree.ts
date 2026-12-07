@@ -6,7 +6,7 @@ import { aliveAt, spanAt } from "../dates/at";
 import type { UniverseViewSettings } from "../settings";
 import { followPath, moveTarget } from "../index/moves";
 import { kindLabel } from "../index/reader";
-import { TYPE_ICONS, TYPE_LABELS, addSubmenu, clickNotice, copyLink, el, icon, openEntity, showEntityMenu, typeColorVar, warningItem } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, addSubmenu, clickNotice, copyLink, el, icon, openEntity, showEntityMenu, typeColorVar, warningItem, uvMenu } from "../render/common";
 import type { OptionEntry } from "../render/optionsmenu";
 import { changeNoteIcon, fileIconBox, tintRow } from "./icons";
 import { relativeMenu } from "./AddRelatives";
@@ -109,6 +109,7 @@ export function folderViews(path: string): [string, string, string, Record<strin
 class MoveToModal extends FuzzySuggestModal<TFolder> {
 	constructor(app: App, private path: string, private isFolder: boolean, private onPick: (dest: string) => void) {
 		super(app);
+		this.modalEl.addClass("universeview-scope");
 		this.setPlaceholder("Move to which folder?");
 	}
 	getItems() {
@@ -392,7 +393,7 @@ export class FileTree {
 		row.addEventListener("click", (evt) => this.openOther(f, evt));
 		row.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
-			const menu = new Menu();
+			const menu = uvMenu();
 			menu.addItem((it) => it.setTitle("Open").setIcon("file").onClick(() => void this.plugin.app.workspace.getLeaf(false).openFile(f)));
 			menu.addItem((it) => it.setTitle("Open beside").setIcon("columns-2").onClick(() => void this.plugin.app.workspace.getLeaf("split").openFile(f)));
 			menu.addSeparator();
@@ -439,7 +440,7 @@ export class FileTree {
 				danger: (m) => warningItem(m, "Delete…", "trash-2", () => this.remove(f.path)),
 			});
 			else {
-				const menu = new Menu();
+				const menu = uvMenu();
 				menu.addItem((it) => it.setTitle("Open note").setIcon("file-text").onClick(() => openEntity(this.plugin, f.path)));
 				menu.addItem((it) => it.setTitle("Open beside").setIcon("columns-2").onClick(() => void this.plugin.app.workspace.getLeaf("split").openFile(f)));
 				menu.addSeparator();
@@ -510,7 +511,7 @@ export class FileTree {
 	}
 
 	private folderMenu(path: string, evt: MouseEvent) {
-		const menu = new Menu();
+		const menu = uvMenu();
 		menu.addItem((i) => i.setTitle("New note here…").setIcon("plus").onClick(() => this.plugin.createEntityPrompt({ scope: path.split("/")[0] })));
 		menu.addItem((i) => i.setTitle("Folder settings and notes").setIcon("folder-cog").onClick(() => void this.plugin.activateView("chronicle-explorer", { select: path, isFolder: true })));
 		menu.addSeparator();

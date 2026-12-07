@@ -1,6 +1,6 @@
 import * as L from "leaflet";
-import { Menu, Notice, TFile } from "obsidian";
-import { warningItem } from "../common";
+import { Notice, TFile } from "obsidian";
+import { warningItem, uvMenu } from "../common";
 import { placeNameDice } from "../../ui/languages";
 import { type P2 } from "../../index/geometry";
 import { toolSheet } from "../../ui/toolsheet";
@@ -78,7 +78,7 @@ export function drawMarker(mr: MapRenderer, m: MapMarker, i: number) {
 	});
 	mk.on("contextmenu", (evt: L.LeafletMouseEvent) => {
 		L.DomEvent.stop(evt);
-		const menu = new Menu();
+		const menu = uvMenu();
 		menu.addItem((it) => it.setTitle("Edit the marker…").setIcon("pencil").onClick(() => mr.editMarker(i)));
 		if (link) menu.addItem((it) => it.setTitle(`Open ${link}`).setIcon("file-text").onClick(() => void mr.plugin.app.workspace.openLinkText(link, mr.options.map)));
 		menu.addItem((it) => it.setTitle("Move it").setIcon("move").onClick(() => {
@@ -143,7 +143,7 @@ export function labelMenu(mr: MapRenderer, i: number, evt: MouseEvent) {
 	const l = mr.labelsHere()[i];
 	if (!l) return;
 	const save = (next: MapLabel[], label: string) => void mr.saveMaking(LABELS_KEY, writeLabels(next), label);
-	const menu = new Menu();
+	const menu = uvMenu();
 	menu.addItem((it) => it.setTitle("Edit the name…").setIcon("pencil").onClick(() => mr.labelSheet(l, false, (v) => {
 		const next = mr.labelsHere();
 		next[i] = { ...v, points: l.points };

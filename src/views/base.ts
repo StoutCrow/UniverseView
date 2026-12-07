@@ -8,8 +8,9 @@ import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
 import { realmsWord } from "../index/worldsetting";
 import { renameInState } from "../index/mapmaking";
-import { addSubmenu, dropdown, el, icon, iconButton, setPressed } from "../render/common";
+import { addSubmenu, dropdown, el, icon, setPressed, uvMenu } from "../render/common";
 import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
+import { AREAS, toolsFor } from "../ui/tools";
 import { foldArrow } from "../ui/fold";
 import { isFolded, toggleFolded } from "../ui/foldstate";
 import { openSettingsFrom, setOptionsSettingsOpener } from "../render/optionsmenu";
@@ -120,24 +121,10 @@ export abstract class UniverseViewBase extends ItemView {
 		fill(slots);
 		this.watchKeys();
 		if (this.toolbarExtras) {
-			const tools = toolsForView(this.getViewType());
-			const toolsBtn = tools.length ? this.toolsButton(slots.tools) : undefined;
 			// The shared date sits in the time slot, after a view's own time controls; views with their own time slider already follow and set it.
 			if (!["chronicle-map", "chronicle-network", "chronicle-orgchart"].includes(this.getViewType())) clockChip(slots.time, this.plugin);
-			// What UniverseView changed lately, to undo back to any point.
-			iconButton(slots.history, "history", "Undo history", () => new UndoHistoryModal(this.plugin).open());
-			// What every view has in common, in one place rather than a row of icons.
-			iconButton(slots.more, "more-horizontal", "More: save this view, export, settings", (evt) => {
-				const menu = new Menu();
-				// A narrow pane hides the Tools button: its menu folds in here.
-				if (toolsBtn && !toolsBtn.getClientRects().length) addSubmenu(menu, "Tools", "wrench", (m) => this.fillToolsMenu(m));
-				this.moreMenu(menu);
-				menu.addItem((i) => i.setTitle("Save this view…").setIcon("bookmark-plus").onClick(() => this.plugin.saveCurrentView(this)));
-				if (this.exportable) menu.addItem((i) => i.setTitle("Export as an image or PDF…").setIcon("image-down").onClick(() => exportMenu(this.plugin, this.body, this.getDisplayText(), evt, this.exportExtras())));
-				menu.addItem((i) => i.setTitle("Settings for this view").setIcon("settings").onClick(() => openSettingsFrom(this.containerEl, this.settingsTab, (tab) => this.plugin.openSettings(tab))));
-				menu.addItem((i) => i.setTitle("Shortcuts…").setIcon("keyboard").onClick(() => new ShortcutsModal(this.plugin).open()));
-				menu.showAtMouseEvent(evt);
-			});
+			// One place for every tool: this view's, this kind of note's, the other areas', history and help.
+			this.toolsButton(slots.tools);
 		}
 		for (const name of SLOT_ORDER) slots[name].toggleClass("is-empty", !slots[name].childElementCount);
 		// A small arrow folds the whole toolbar down to itself, for more room; the choice is kept per kind of view.
@@ -160,33 +147,47 @@ export abstract class UniverseViewBase extends ItemView {
 		this.watchToolbarLines();
 	}
 
-	/** A view's own entries at the top of the More menu (the map's Travel tools). */
+	/** A view's own entries at the top of the Tools menu (the map's Travel tools). */
 	protected moreMenu(_menu: Menu) {}
 
-	/** This type's tools, the ones that fit this view first. */
-	private toolsButton(parent: HTMLElement): HTMLElement {
+	private toolsButton(parent: HTMLElement) {
 		const b = el("button", { cls: "universeview-chip uv-tools-btn", attr: { "aria-haspopup": "menu", "aria-label": t("toolbar.tools"), title: t("toolbar.tools-for") } }, parent);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "wrench");
 		el("span", { text: "Tools" }, b);
 		b.addEventListener("click", (evt) => {
-			const menu = new Menu();
-			this.fillToolsMenu(menu);
+			const menu = uvMenu();
+			this.fillToolsMenu(menu, evt);
 			menu.showAtMouseEvent(evt);
 		});
-		return b;
 	}
 
-	private fillToolsMenu(menu: Menu) {
-		groupTools(toolsForView(this.getViewType())).forEach(([label, items], n) => {
-			if (n) menu.addSeparator();
-			menu.addItem((i) => {
-				i.setTitle(label);
-				(i as unknown as { setIsLabel?: (v: boolean) => void }).setIsLabel?.(true);
-			});
-			for (const t of items) menu.addItem((i) => i.setTitle(t.name).setIcon(t.icon).onClick(() => this.plugin.runAction(t.id)));
+	private fillToolsMenu(menu: Menu, evt: MouseEvent) {
+		const heading = (title: string) => menu.addItem((i) => {
+			i.setTitle(title);
+			(i as unknown as { setIsLabel?: (v: boolean) => void }).setIsLabel?.(true);
 		});
+		const add = (title: string, iconName: string, run: () => void, to: Menu = menu) => to.addItem((i) => i.setTitle(title).setIcon(iconName).onClick(run));
+		heading("This view");
+		this.moreMenu(menu);
+		add("Save this view…", "bookmark-plus", () => void this.plugin.saveCurrentView(this));
+		if (this.exportable) add("Export as an image or PDF…", "image-down", () => exportMenu(this.plugin, this.body, this.getDisplayText(), evt, this.exportExtras()));
+		add("Settings for this view", "settings", () => openSettingsFrom(this.containerEl, this.settingsTab, (tab) => this.plugin.openSettings(tab)));
+		const own = toolsForView(this.getViewType());
+		for (const [label, items] of groupTools(own)) {
+			menu.addSeparator();
+			heading(label);
+			for (const x of items) add(x.name, x.icon, () => this.plugin.runAction(x.id));
+		}
+		menu.addSeparator();
+		heading("Everything else");
+		const listed = new Set(own.map((x) => x.id));
+		for (const [section, label, areaIcon] of AREAS) {
+			const rest = toolsFor(section, (m) => this.plugin.moduleOn(m)).filter((x) => !listed.has(x.id));
+			if (rest.length) addSubmenu(menu, label, areaIcon, (m) => rest.forEach((x) => add(x.name, x.icon, () => this.plugin.runAction(x.id), m)));
+		}
+		if (!listed.has("undo-history")) add("Undo history", "history", () => new UndoHistoryModal(this.plugin).open());
+		add("Shortcuts…", "keyboard", () => new ShortcutsModal(this.plugin).open());
 	}
-
 	private keysWatched = false;
 
 	/** N new, / search, T tools, O options, F fit: only while the view has focus and nothing is being typed. */

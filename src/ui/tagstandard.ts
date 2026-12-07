@@ -1,10 +1,10 @@
-import { Menu, Modal, Notice, Setting, TFile } from "obsidian";
+import { Modal, Notice, Setting, TFile } from "obsidian";
 import { IconPickerModal } from "./icons";
 import type UniverseViewPlugin from "../main";
 import type { Entity, EntityType } from "../types";
 import { TYPE_WORDS, factTag, kindTag, parseTag } from "../index/tagscheme";
 import { DEFAULT_REGION_WORDS, REGION_SIZE_OFFSET, REGION_TIER_LABELS, SIZE, sizeName, chainOf, regionLevelOf, tierLabel, tierName, tierRenamed, tierWords, tierWordsWith } from "../index/realms";
-import { el, glyph, icon } from "../render/common";
+import { el, glyph, icon, uvMenu } from "../render/common";
 import { tileSet } from "./tileset";
 import { regionLevelChoices, sizeChoices } from "./tilechoices";
 import { LAND_FORMS, PLACE_ROLES, PLACE_STATUSES, STATUS_ICONS, SETTLEMENT_LADDER, defaultRoles, defaultStatuses, type PlaceTrait, normaliseKind, resolvePlace, usualSize } from "../index/placekinds";
@@ -319,7 +319,7 @@ export function standardFields(parent: HTMLElement, c: TagChoice, onChange: (c: 
 					if (p) {
 						b.addEventListener("contextmenu", (evt) => {
 							evt.preventDefault();
-							const menu = new Menu();
+							const menu = uvMenu();
 							menu.addItem((i) => i.setTitle("Change icon…").setIcon("image").onClick(() => new IconPickerModal(p, (id) => id && editTraits(p, name, (list) => list.map((t) => (t.name.toLowerCase() === v ? { ...t, icon: id } : t))), ic).open()));
 							menu.addItem((i) => i.setTitle(`Remove this ${name}`).setIcon("trash-2").onClick(() => editTraits(p, name, (list) => list.filter((t) => t.name.toLowerCase() !== v))));
 							menu.showAtMouseEvent(evt);

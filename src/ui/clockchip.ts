@@ -1,8 +1,8 @@
-import { Menu, Notice } from "obsidian";
+import { Notice } from "obsidian";
 import { formatDate, parseDate } from "../dates/parser";
 import type { ChronDate } from "../types";
 import type UniverseViewPlugin from "../main";
-import { el, icon } from "../render/common";
+import { el, icon, uvMenu } from "../render/common";
 import { TextPrompt } from "./TextPrompt";
 import { forgetMoment, momentOn, saveMoment, type Moment } from "../index/moments";
 
@@ -52,7 +52,7 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 	const off = plugin.clock.on((day) => (chip.isConnected ? paint(day) : off()));
 	chip.addEventListener("click", (evt) => {
 		const now = plugin.clock.get();
-		const menu = new Menu();
+		const menu = uvMenu();
 		const go = (title: string, ic: string, to: () => number | undefined) => menu.addItem((i) => i.setTitle(title).setIcon(ic).onClick(() => plugin.clock.set(to())));
 		const days = eventDays(plugin), at = now ?? Infinity;
 		go("Back to now", "rotate-ccw", () => undefined);
@@ -78,7 +78,7 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 		for (const m of moments) menu.addItem((i) => i.setTitle(`${m.name}, ${clockText(plugin, m.day)}`).setIcon("bookmark").setChecked(momentOn(moments, now)?.name === m.name).onClick(() => plugin.clock.set(m.day)));
 		menu.addItem((i) => i.setTitle("Save this moment…").setIcon("bookmark-plus").setDisabled(now === undefined).onClick(() => new TextPrompt(plugin, "Name this moment", "", (v) => keep(saveMoment(moments, v, now ?? 0))).open()));
 		if (moments.length) menu.addItem((i) => i.setTitle("Delete a moment…").setIcon("bookmark-minus").onClick(() => {
-			const forget = new Menu();
+			const forget = uvMenu();
 			for (const m of moments) forget.addItem((j) => j.setTitle(m.name).onClick(() => keep(forgetMoment(moments, m.name))));
 			forget.showAtMouseEvent(evt);
 		}));

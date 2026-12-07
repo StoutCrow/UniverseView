@@ -63,6 +63,7 @@ const SNIPPETS: { name: string; text: string }[] = [
 class SnippetModal extends SuggestModal<{ name: string; text: string }> {
 	constructor(plugin: UniverseViewPlugin, private editor: Editor) {
 		super(plugin.app);
+		this.modalEl.addClass("universeview-scope");
 		this.setPlaceholder("Which view should be embedded?");
 	}
 	getSuggestions(q: string) {
@@ -97,6 +98,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 					}
 				})(plugin.app);
 				picker.setPlaceholder("Find an action: new note, export, check data, open timeline…");
+				picker.modalEl.addClass("universeview-scope");
 				picker.open();
 			},
 		});
@@ -198,6 +200,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 					}
 				})(plugin);
 				picker.setPlaceholder("Map look preset…");
+				picker.modalEl.addClass("universeview-scope");
 				picker.open();
 			},
 		});
@@ -468,11 +471,13 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				...[...TAB_PRESETS, ...parseCustomPresets(plugin.settings.tabPresets)].map((p) => ({ label: `Tabs · ${p.label}`, text: tabsFromPreset(p, names) })),
 				...OTHER_BLOCKS,
 			];
-			new (class extends FuzzySuggestModal<BlockTemplate> {
+			const blocks = new (class extends FuzzySuggestModal<BlockTemplate> {
 				getItems() { return items; }
 				getItemText(i: BlockTemplate) { return i.label; }
 				onChooseItem(i: BlockTemplate) { editor.replaceSelection(i.text); }
-			})(plugin.app).open();
+			})(plugin.app);
+			blocks.modalEl.addClass("universeview-scope");
+			blocks.open();
 		} });
 		plugin.addCommand({ id: "go-to-date", name: "Go to date…", icon: "calendar-clock", callback: () => {
 			const cal = plugin.calendars.get(undefined);

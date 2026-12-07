@@ -1,8 +1,8 @@
-import { Keymap, Menu, Platform, ViewStateResult } from "obsidian";
+import { Keymap, Platform, ViewStateResult } from "obsidian";
 import type { Entity, EntityType } from "../types";
 import { rangeOf } from "../index/EntityIndex";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, icon, iconButton, setPressed } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, icon, iconButton, setPressed, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { kinCount } from "../render/panels";
 import { DashboardView } from "./DashboardView";
@@ -204,7 +204,7 @@ export class OverviewView extends UniverseViewBase {
 			t.addEventListener("click", (evt) => void p.activateView(type, state, Keymap.isModEvent(evt) ? "tab" : false));
 			t.addEventListener("contextmenu", (evt) => {
 				evt.preventDefault();
-				const menu = new Menu();
+				const menu = uvMenu();
 				menu.addItem((i) => i.setTitle("Open").setIcon(iconName).onClick(() => void p.activateView(type, state)));
 				menu.addItem((i) => i.setTitle("Open in new tab").setIcon("plus-square").onClick(() => void p.activateView(type, state, "tab")));
 				menu.addItem((i) => i.setTitle("Open to the right").setIcon("separator-vertical").onClick(() => void p.activateView(type, state, "split")));

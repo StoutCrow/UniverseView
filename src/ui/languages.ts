@@ -1,7 +1,7 @@
 import { Menu, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
-import { el, emptyState, icon } from "../render/common";
+import { el, emptyState, icon, uvMenu } from "../render/common";
 import { tileSet } from "./tileset";
 import { FANTASY_LISTS, splitBases, styleFromId, styleId } from "../language/styletiles";
 import { groupKind } from "../render/houses";
@@ -82,7 +82,7 @@ const newSeed = () => Math.floor(Math.random() * 1e6);
 
 /** A menu of styles: a new invented language, or a name list (real-world ones, then fantasy ones). */
 export function styleMenu(evt: MouseEvent, onPick: (s: NamingStyle | null) => void, current?: NamingStyle | null) {
-	const menu = new Menu();
+	const menu = uvMenu();
 	menu.addItem((i) => i.setTitle("An invented language").setIcon("sparkles").onClick(() => onPick({ kind: "invented", seed: newSeed() })));
 	const lists = nameBases();
 	const group = (title: string, fantasy: boolean) => menu.addItem((i) => {

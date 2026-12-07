@@ -1,8 +1,8 @@
-import { MarkdownRenderer, Menu, Modal, Notice, Setting, TFile, ViewStateResult, debounce } from "obsidian";
+import { MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, debounce } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Board, BoardModule, ModuleKind } from "../settings";
 import { buildBlock, Renderer } from "../codeblocks";
-import { el, icon, iconButton, toggleChip } from "../render/common";
+import { el, icon, iconButton, toggleChip, uvMenu } from "../render/common";
 import { ListKind, kinCount, listRows, renderList, renderStats } from "../render/panels";
 import { EntityInputSuggest } from "../ui/suggest";
 import { UniverseViewBase } from "./base";
@@ -268,7 +268,7 @@ export class DashboardView extends UniverseViewBase {
 	}
 
 	private addMenu(evt: MouseEvent) {
-		const menu = new Menu();
+		const menu = uvMenu();
 		const groups: ModuleKind[][] = [["timeline", "family", "graph", "lineage", "org", "map", "calendar", "houses"], ["stats", "events", "people", "places", "cultures", "wars", "recent", "note"]];
 		groups.forEach((g, i) => {
 			if (i) menu.addSeparator();
@@ -292,7 +292,7 @@ export class DashboardView extends UniverseViewBase {
 	}
 
 	private templateMenu(evt: MouseEvent) {
-		const menu = new Menu();
+		const menu = uvMenu();
 		for (const p of PRESETS) {
 			menu.addItem((it) =>
 				it.setTitle(`New board: ${p.name}`).setIcon(p.icon).onClick(() => {
@@ -309,7 +309,7 @@ export class DashboardView extends UniverseViewBase {
 	private boardMenu(evt: MouseEvent) {
 		const s = this.plugin.settings;
 		const board = this.board!;
-		const menu = new Menu();
+		const menu = uvMenu();
 		menu.addItem((it) => it.setTitle("Rename board…").setIcon("pencil").onClick(() => new TextPrompt(this.plugin, "Rename board", board.name, (v) => {
 			board.name = v;
 			this.save();
@@ -568,7 +568,7 @@ class ModuleHost {
 		this.bindResize(handle);
 		head.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
-			const menu = new Menu();
+			const menu = uvMenu();
 			menu.addItem((i) => i.setTitle("Options…").setIcon("sliders-horizontal").onClick(() => this.openSettings()));
 			if (info.view) menu.addItem((i) => i.setTitle("Open as a full view").setIcon("maximize-2").onClick(() => this.expand()));
 			menu.addItem((i) => i.setTitle("Duplicate").setIcon("copy").onClick(() => view.duplicateModule(m)));

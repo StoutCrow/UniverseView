@@ -146,6 +146,7 @@ export function exportGedcomPrompt(plugin: UniverseViewPlugin) {
 		class ScopeModal extends SuggestModal<string> {
 			constructor(readonly plugin: UniverseViewPlugin) {
 				super(plugin.app);
+				this.modalEl.addClass("universeview-scope");
 			}
 			getSuggestions(q: string) {
 				return scopes.filter((s) => (s || "whole vault").toLowerCase().includes(q.toLowerCase()));
@@ -195,6 +196,7 @@ export function pickWorld(plugin: UniverseViewPlugin, placeholder: string, run: 
 		class WorldModal extends SuggestModal<string> {
 			constructor(readonly plugin: UniverseViewPlugin) {
 				super(plugin.app);
+				this.modalEl.addClass("universeview-scope");
 			}
 			getSuggestions(q: string) {
 				return ["", ...worlds].filter((s) => (s || "whole vault").toLowerCase().includes(q.toLowerCase()));

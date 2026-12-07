@@ -402,12 +402,22 @@ export function warningItem(menu: Menu, title: string, iconName: string, run: ()
 	});
 }
 
+/** Puts UniverseView's theme on a menu: a bare Obsidian menu sits outside it. */
+function themeMenu(menu: Menu): Menu {
+	(menu as unknown as { dom?: HTMLElement }).dom?.addClass("universeview-scope", "uv-menu");
+	return menu;
+}
+
+/** Every menu UniverseView opens comes from here, so none of them is left in another look. */
+export function uvMenu(): Menu {
+	return themeMenu(new Menu());
+}
+
 /**
  * A menu entry that opens a submenu. Where Obsidian has no submenus, its items are listed flat, each titled
  * "<flatPrefix>: <title>", so nothing is lost and nothing reads the same as something else.
  */
-export function addSubmenu(menu: Menu, title: string, iconName: string, build: (m: Menu) => void, flatPrefix?: string, section?: string) {
-	const native = typeof (MenuItem.prototype as unknown as { setSubmenu?: unknown }).setSubmenu === "function";
+export function addSubmenu(menu: Menu, title: string, iconName: string, build: (m: Menu) => void, flatPrefix?: string, section?: string) {	const native = typeof (MenuItem.prototype as unknown as { setSubmenu?: unknown }).setSubmenu === "function";
 	if (native) {
 		let sub: Menu | undefined;
 		menu.addItem((i) => {
@@ -415,7 +425,10 @@ export function addSubmenu(menu: Menu, title: string, iconName: string, build: (
 			if (section) i.setSection(section);
 			sub = (i as unknown as { setSubmenu: () => Menu }).setSubmenu();
 		});
-		if (sub) build(sub);
+		if (sub) {
+			themeMenu(sub);
+			build(sub);
+		}
 		return;
 	}
 	const prefix = flatPrefix ?? title;
@@ -469,7 +482,7 @@ export function addShortcutMenus(menu: Menu, plugin: UniverseViewPlugin, e: Enti
  */
 export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: MouseEvent, opts: EntityMenuOptions = {}) {
 	const e = plugin.index.get(key);
-	const menu = new Menu();
+	const menu = uvMenu();
 	if (e) {
 		menu.addItem((i) => {
 			i.setTitle(`${e.name}${e.category ? ` · ${kindLabel(e.category)}` : ""}`).setIcon(TYPE_ICONS[e.type] ?? "file").setDisabled(true);

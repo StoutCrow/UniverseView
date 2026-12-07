@@ -1,6 +1,6 @@
 import { VIEW_TODAY } from "../views/TodayView";
-import { ItemView, Menu, Notice, SuggestModal, WorkspaceLeaf } from "obsidian";
-import { clickNotice } from "../render/common";
+import { ItemView, Notice, SuggestModal, WorkspaceLeaf } from "obsidian";
+import { clickNotice, uvMenu } from "../render/common";
 import { realmsWord } from "../index/worldsetting";
 import { VIEW_TIMELINE } from "../views/TimelineView";
 import { VIEW_FAMILY } from "../views/FamilyTreeView";
@@ -103,6 +103,7 @@ export function pickSavedView(plugin: UniverseViewPlugin) {
 		class ViewsModal extends SuggestModal<SavedView> {
 			constructor(readonly plugin: UniverseViewPlugin) {
 				super(plugin.app);
+				this.modalEl.addClass("universeview-scope");
 			}
 			getSuggestions(q: string) {
 				return this.plugin.settings.savedViews.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
@@ -129,7 +130,7 @@ export function pickSavedView(plugin: UniverseViewPlugin) {
 	}
 
 export function showViewMenu(plugin: UniverseViewPlugin, evt?: MouseEvent, pos?: { x: number; y: number }) {
-		const menu = new Menu();
+		const menu = uvMenu();
 		for (const v of VIEWS.filter((x) => plugin.moduleOn(x.type))) menu.addItem((i) => i.setTitle(v.name).setIcon(v.icon).onClick(() => void plugin.activateView(v.type)));
 		menu.addSeparator();
 		menu.addItem((i) => i.setTitle("Another dashboard to the right").setIcon("columns-2").onClick(() => void plugin.openHubBeside("split", plugin.app.workspace.getActiveViewOfType(HubView)?.place())));
@@ -145,7 +146,7 @@ export function showViewMenu(plugin: UniverseViewPlugin, evt?: MouseEvent, pos?:
 	}
 
 export function showThemeMenu(plugin: UniverseViewPlugin, evt: MouseEvent) {
-		const menu = new Menu();
+		const menu = uvMenu();
 		for (const t of THEMES) {
 			menu.addItem((i) =>
 				i

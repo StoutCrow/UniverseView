@@ -1,10 +1,10 @@
-import { ItemView, Keymap, Menu, Notice, Platform, debounce, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Keymap, Notice, Platform, debounce, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { buildLabel } from "../version";
 import { hubText, t } from "../i18n";
 import { orderSections, toolsFor } from "../ui/tools";
 import { drawToolsPage } from "../ui/toolspage";
 import type UniverseViewPlugin from "../main";
-import { el, icon } from "../render/common";
+import { el, icon, uvMenu } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { HUB_SETTINGS_EVENT } from "../render/optionsmenu";
 import { dragToReorder } from "../ui/cardlayout";
@@ -566,7 +566,7 @@ export class HubView extends ItemView {
 			this.plugin.settings.hubOrder = order;
 			void this.saveTabs();
 		};
-		const menu = new Menu();
+		const menu = uvMenu();
 		if (at > 0) menu.addItem((i) => i.setTitle("Move up").setIcon("arrow-up").onClick(() => step(at - 1)));
 		if (at < shown.length - 1) menu.addItem((i) => i.setTitle("Move down").setIcon("arrow-down").onClick(() => step(at + 1)));
 		// Settings stays, so nothing can be hidden for good.

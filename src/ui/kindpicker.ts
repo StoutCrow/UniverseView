@@ -15,6 +15,7 @@ export function kindsFor(plugin: UniverseViewPlugin, type: EntityType): KindChoi
 export class KindSuggest extends AbstractInputSuggest<KindChoice> {
 	constructor(app: App, private input: HTMLInputElement, private choices: () => KindChoice[], private onPick: (kind: string) => void) {
 		super(app, input);
+		(this as unknown as { suggestEl?: HTMLElement }).suggestEl?.addClass("universeview-scope");
 	}
 
 	getSuggestions(query: string): KindChoice[] {

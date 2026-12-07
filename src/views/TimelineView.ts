@@ -1,7 +1,7 @@
-import { Menu, Notice, type ViewStateResult } from "obsidian";
+import { Notice, type ViewStateResult } from "obsidian";
 import { TextPrompt } from "../ui/TextPrompt";
 import { DEFAULT_TIMELINE_OPTIONS, TimelineGroup, TimelineOptions, TimelineRenderer } from "../render/timeline";
-import { el, icon, iconButton } from "../render/common";
+import { el, icon, iconButton, uvMenu } from "../render/common";
 import { EntityPickerModal } from "../ui/suggest";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import type { TimeRange } from "../render/timelinerows";
@@ -154,7 +154,7 @@ export class TimelineView extends UniverseViewBase {
 			const sync = () => count.setText(`${layers.filter(isOn).length}/${layers.length}`);
 			sync();
 			show.addEventListener("click", (evt) => {
-				const menu = new Menu();
+				const menu = uvMenu();
 				for (const l of layers) {
 					menu.addItem((i) => {
 						i.setTitle(l[1]).setIcon(l[2]).setChecked(isOn(l)).onClick(() => {
@@ -180,7 +180,7 @@ export class TimelineView extends UniverseViewBase {
 					this.fillToolbar();
 					this.update();
 				};
-				const menu = new Menu();
+				const menu = uvMenu();
 				if (!list.length) menu.addItem((i) => i.setTitle("Nothing on the timeline yet").setDisabled(true));
 				let kinds = false;
 				for (const c of list) {
@@ -223,7 +223,7 @@ export class TimelineView extends UniverseViewBase {
 			iconButton(s.time, "calendar-search", "Go to a date, or to today", (evt) => {
 				const cal = o.calendar ?? this.plugin.index.dominantCalendar(o.filter.folder);
 				const today = this.plugin.todayFor(o.filter.folder ?? "", cal);
-				const menu = new Menu();
+				const menu = uvMenu();
 				if (today !== undefined) menu.addItem((i) => i.setTitle("Today").setIcon("calendar-check").onClick(() => this.jumpTo(today)));
 				menu.addItem((i) => i.setTitle("A date…").setIcon("calendar-search").onClick(() => new TextPrompt(this.plugin, "Go to which date? (in this calendar, e.g. 1215 or 12 March 1215)", "", (v) => {
 					const d = this.plugin.parseDate(v, cal);
