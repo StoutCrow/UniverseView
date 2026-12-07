@@ -444,6 +444,9 @@ export class ModeHost {
 
 	redrawn() {
 		this.unpan ??= spacePan(() => this.renderer);
+		// The bar's span comes from the dated notes: a map opened before the index was ready spanned a single year.
+		this.slider.updateRange();
+		this.syncDate();
 		this.lookForProblems();
 		// A map opened on a saved date hands it to the story clock, so outline edits are dated from what is shown.
 		const at = this.env.options().at;
