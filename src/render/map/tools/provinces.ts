@@ -14,6 +14,8 @@ import { areaAt } from "../../../index/outlines";
 import { peaceDefault, peacePlan, type PeaceChoice, type Running } from "../../../index/peace";
 import { formatDay } from "../../../dates/parser";
 import { areaShares } from "../territories";
+import { drawOccupation } from "../occupation";
+import type { Kind } from "../../../ui/soundvoices";
 import { toolSheet } from "../../../ui/toolsheet";
 import { TextPrompt } from "../../../ui/TextPrompt";
 import { panelSection, panelSlider, panelTile, panelRow } from "../../../ui/toolpanel";
@@ -59,6 +61,11 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 	let preview: L.LayerGroup | undefined;
 	const plugin = host.env.plugin;
 	const redraw = () => host.show("paint");
+
+	/** The brush's own sounds, whatever the interface sounds are set to. */
+	const sound = (kind: Kind) => {
+		if (plugin.settings.paintSounds !== false) plugin.sounds.cue(kind, true);
+	};
 
 	/** "culture" or "faith" while the map is in that mode: the brush then paints people, not holders. */
 	const belief = () => {
@@ -331,11 +338,14 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			return o ? entityColor(plugin, o) : "var(--text-faint)";
 		};
 		const add = (keys: string[]) => {
+			let more = false;
 			for (const k of keys) {
 				if (!stroke || stroke.has(k)) continue;
 				stroke.add(k);
+				more = true;
 				for (const a of areas) if (a.key === k) shade(mr, a, color(), "uv-paint-stroke");
 			}
+			if (more) sound("tick");
 		};
 		const brushAt = (evt: PointerEvent) => {
 			const p = map.mouseEventToContainerPoint(evt);
@@ -395,6 +405,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 				wash();
 				return void new Notice("Pick who to paint for in the panel first.");
 			}
+			if (lands.length) sound(!to ? "back" : state.occupy && !belief() ? "pin" : "stroke");
 			void commit(lands, to);
 		};
 		const menu = (evt: MouseEvent) => {
@@ -525,6 +536,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			},
 			submit: "Make peace",
 			run: async (v) => {
+				sound("chapter");
 				const plan = peacePlan(running, (o) => (v[(o as Running & { id: string }).id] === "keep" ? "keep" : "give"));
 				await plugin.undoGroup(`Peace in ${war.name}`, async () => {
 					if (plan.rows.length) {
@@ -614,7 +626,25 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			state.occupy = occupy.checked;
 			redraw();
 		});
+		if (state.occupy) {
+			const look = el("select", { cls: "dropdown" }, panelRow(box, "Shown as", "How occupied ground looks over its owner's colour"));
+			for (const [value, text] of [["", "Stripes"], ["fill", "Tint"], ["edge", "Heavy edge"]]) el("option", { attr: { value }, text }, look);
+			look.value = plugin.settings.occupationLook ?? "";
+			look.addEventListener("change", () => {
+				plugin.settings.occupationLook = (look.value || undefined) as "fill" | "edge" | undefined;
+				void plugin.saveSettings();
+				const mr = host.env.renderer();
+				if (mr) drawOccupation(mr);
+			});
+		}
 		warRow(box);
+		const loud = el("input", { attr: { type: "checkbox" } }, panelRow(box, "Sounds", "A sound as the brush takes each land, and when the stroke is written"));
+		loud.checked = plugin.settings.paintSounds !== false;
+		loud.addEventListener("change", () => {
+			plugin.settings.paintSounds = loud.checked;
+			void plugin.saveSettings();
+			sound("stroke");
+		});
 		if (state.target === "lands" && state.tool === "brush") panelSlider(box, { label: "Size", min: 4, max: 80, step: 2, value: state.size, unit: " px", input: (v) => (state.size = v) });
 		el("div", { cls: "uv-tp-label", text: settingWords(plugin.settingFor()).realms }, box);
 		const find = el("input", { attr: { type: "search", placeholder: "Find…", spellcheck: "false" } }, box);

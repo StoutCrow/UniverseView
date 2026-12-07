@@ -418,6 +418,10 @@ export interface UniverseViewSettings {
 	soundClicks?: boolean;
 	/** A soft cue when you change tab, open a panel, or pick a pin or a card. */
 	soundInterface?: boolean;
+	/** The map's Paint brush makes a sound (on when unset). */
+	paintSounds?: boolean;
+	/** How occupied ground is drawn over its owner's colour (stripes when unset). */
+	occupationLook?: "fill" | "edge";
 	/** A quiet pad of slow chords behind everything, in the key of the sound set. */
 	soundPad?: boolean;
 	/** How loud the pad is, 0 to 100 (30 when unset). */

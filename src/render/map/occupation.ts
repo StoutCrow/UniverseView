@@ -7,7 +7,7 @@ import type { MapRenderer } from "./renderer";
 
 /**
  * Occupied lands at the time slider's date: the owner's colour stays, with the occupier's stripes
- * over it, and ground drawn as occupied (`occupied-areas:`) the same way. Only at a date: over
+ * (or its tint, or a heavy edge: `occupationLook`) over it, and ground drawn as occupied (`occupied-areas:`) the same way. Only at a date: over
  * all of history, every occupation at once would say nothing.
  */
 export function drawOccupation(mr: MapRenderer) {
@@ -24,6 +24,11 @@ export function drawOccupation(mr: MapRenderer) {
 		const path = poly.getElement() as SVGElement | undefined;
 		const svgEl = path?.ownerSVGElement;
 		if (!path || !svgEl) return;
+		const color = entityColor(mr.plugin, by);
+		path.style.setProperty("--terr-color", color);
+		const look = mr.plugin.settings.occupationLook;
+		// A faint fill stays under the edge, so drawn ground can still be pointed at.
+		if (look) return void path.setCssStyles(look === "fill" ? { fill: color, fillOpacity: "0.55" } : { fill: color, fillOpacity: "0.08", strokeWidth: "5" });
 		ensureTerritoryDefs(svgEl);
 		let id = patterns.get(by.key);
 		if (!id) {
@@ -33,14 +38,13 @@ export function drawOccupation(mr: MapRenderer) {
 			for (const [k, v] of Object.entries({ id, patternUnits: "userSpaceOnUse", width: "14", height: "14", patternTransform: "rotate(45)" })) pattern.setAttribute(k, v);
 			const line = createSvg("line");
 			for (const [k, v] of Object.entries({ x1: "0", y1: "0", x2: "0", y2: "14" })) line.setAttribute(k, v);
-			line.setAttribute("stroke", entityColor(mr.plugin, by));
+			line.setAttribute("stroke", color);
 			line.setAttribute("stroke-width", "7");
 			line.setAttribute("stroke-opacity", "0.6");
 			pattern.appendChild(line);
 			svgEl.querySelector("#uv-terr-defs")?.appendChild(pattern);
 		}
 		path.setCssStyles({ fill: `url(#${id})` });
-		path.style.setProperty("--terr-color", entityColor(mr.plugin, by));
 	};
 	for (const o of occupationsAt(idx, at)) {
 		const by = idx.get(o.by.key);

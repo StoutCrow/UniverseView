@@ -1,4 +1,5 @@
 import { readPair } from "../index/reader";
+import { tidyRows } from "../index/periods";
 import { formatDay } from "../dates/parser";
 import { askDateDiff } from "../ui/DateDiff";
 import { UndoHistoryModal } from "../ui/undohistory";
@@ -277,6 +278,25 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		});
 		plugin.addCommand({ id: "normalise-tags", name: "Normalise all tags", icon: "tags", callback: () => new NormaliseTagsModal(plugin).open() });
 		plugin.addCommand({ id: "tag-scheme", name: "Fix kinds and tags", icon: "tags", callback: () => new NormaliseTagsModal(plugin, true).open() });
+		plugin.addCommand({ id: "tidy-change-rows", name: "Tidy border change lines in properties", icon: "land-plot", callback: () => void (async () => {
+			let notes = 0;
+			await plugin.undoGroup("Tidy border change lines", async () => {
+				for (const e of plugin.index.all("event")) {
+					const file = plugin.app.vault.getAbstractFileByPath(e.path);
+					if (!(file instanceof TFile)) continue;
+					const fm = plugin.app.metadataCache.getFileCache(file)?.frontmatter;
+					if (!tidyRows("transfers", fm?.transfers) && !tidyRows("occupied", fm?.occupied)) continue;
+					await plugin.editFrontmatter(file, (f) => {
+						for (const prop of ["transfers", "occupied"] as const) {
+							const next = tidyRows(prop, f[prop]);
+							if (next) f[prop] = next;
+						}
+					});
+					notes++;
+				}
+			});
+			new Notice(notes ? `Tidied ${notes} note${notes === 1 ? "" : "s"}.` : "Nothing to tidy.");
+		})() });
 		plugin.addCommand({ id: "smart-reader", name: "Smart reader: find facts in your notes' text", icon: "scan-text", callback: () => new SmartReaderModal(plugin).open() });
 		plugin.addCommand({
 			id: "smart-reader-note",

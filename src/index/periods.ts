@@ -116,11 +116,14 @@ const holders: RowFormat = {
 
 /**
  * Lands that change hands in an event (a war, a treaty, a marriage): `transfers:` on the event,
- * one line each, "land: from > to". The old owner can be left out, and several lands share a line:
+ * one line each, "land (from owner to owner)". The old owner can be left out, and several lands share a line:
  *
  *   transfers:
- *     - "[[Los Angeles County]]: [[United States]] > [[Mexico]]"
- *     - "[[Virginia]], [[Ohio]] > [[Mexico]]"
+ *     - "[[Los Angeles County]] (from [[United States]] to [[Mexico]])"
+ *     - "[[Virginia]], [[Ohio]] (to [[Mexico]])"
+ *
+ * The older "land: from > to" is still read, but isn't written: a line that begins with [[ and ends with ]]
+ * is shown by Obsidian's properties as one broken link.
  *
  * From the event's date the land answers to `to` (none: it becomes independent); before it, to `from`.
  */
@@ -132,6 +135,8 @@ const transfers: RowFormat = {
 				return [{ land: link(first(o, ["land", "title", "place", "territory", "realm"])), from: link(first(o, ["from", "loser", "ceded-by", "was"])), to: link(first(o, ["to", "winner", "gained-by", "now"])) }];
 			}
 			if (typeof item !== "string") return [];
+			const m = /^(.*?)\s*\((?:from\s+(\[\[.*?\]\]|.*?)\s+)?to\s+(.*?)\)\s*$/.exec(item);
+			if (m) return namesIn(m[1]).map((land) => ({ land, from: link(m[2] ?? ""), to: m[3] === "no one" ? "" : link(m[3]) }));
 			const [left, to = ""] = item.split(">");
 			const [lands, from = ""] = left.trim().split(/:\s+/);
 			return namesIn(lands).map((land) => ({ land, from: link(from.trim()), to: link(to.trim()) }));
@@ -139,8 +144,8 @@ const transfers: RowFormat = {
 	},
 	write(rows) {
 		return rows.map((r) => {
-			const from = r.from?.trim() ? `: ${wiki(r.from)}` : "";
-			return `${wiki(r.land)}${from} > ${r.to?.trim() ? wiki(r.to) : ""}`.trim();
+			const from = r.from?.trim() ? `from ${wiki(r.from)} ` : "";
+			return `${wiki(r.land)} (${from}to ${r.to?.trim() ? wiki(r.to) : "no one"})`;
 		});
 	},
 };
@@ -217,7 +222,7 @@ export function readSides(value: unknown, victor: unknown, defeated: unknown, re
 
 /**
  * Lands held for a while by someone else (`occupied:` on a war or battle), one line each. The land
- * keeps its owner; without dates it lasts as long as the event:
+ * keeps its owner; without dates ("(throughout)") it lasts as long as the event:
  *
  *   occupied:
  *     - "[[Virginia]], [[Ohio]] by [[Mexico]] (1240 – 1241)"
@@ -232,14 +237,14 @@ const occupied: RowFormat = {
 			if (typeof item !== "string") return [];
 			const m = /^(.+?)\s+by\s+(.+?)(?:\s*\(([^)]+)\))?\s*$/.exec(item);
 			if (!m) return [];
-			const [from, to] = splitSpan(m[3] ?? "");
+			const [from, to] = splitSpan(m[3] === "throughout" ? "" : m[3] ?? "");
 			return namesIn(m[1]).map((land) => ({ land, by: link(m[2]), from, to }));
 		}).filter((r) => r.land && r.by);
 	},
 	write(rows) {
 		return rows.map((r) => {
 			const from = r.from?.trim(), to = r.to?.trim();
-			const when = from && to ? ` (${from} – ${to})` : from ? ` (${from} –)` : "";
+			const when = from && to ? ` (${from} – ${to})` : from ? ` (${from} –)` : " (throughout)";
 			// An end with no start has no short form: write it as properties, or it would be lost.
 			if (!from && to) return { land: wiki(r.land), by: wiki(r.by ?? ""), to };
 			return `${wiki(r.land)} by ${wiki(r.by ?? "")}${when}`;
@@ -264,6 +269,22 @@ export function holdersProperty(fm: Record<string, unknown>): unknown {
 }
 
 export const ROW_FORMATS: Record<string, RowFormat> = { holders, transfers, sides, occupied };
+
+/**
+ * `transfers:` or `occupied:` with each line Obsidian would show as one broken link written the new way.
+ * Everything else, and a line that can't be read, is left exactly as it is. Undefined: nothing to change.
+ */
+export function tidyRows(prop: "transfers" | "occupied", value: unknown): unknown[] | undefined {
+	let changed = false;
+	const out = listOf(value).flatMap((item) => {
+		if (typeof item !== "string" || !/^\s*\[\[[\s\S]*\]\]\s*$/.test(item) || !(prop === "transfers" ? item.includes(">") : /\sby\s/.test(item))) return [item];
+		const rows = ROW_FORMATS[prop].read(item);
+		if (!rows.length) return [item];
+		changed = true;
+		return ROW_FORMATS[prop].write(rows);
+	});
+	return changed ? out : undefined;
+}
 
 /** The parties that won, if any are marked. */
 export function victorsOf(sides: Side[] | undefined): Side[] {

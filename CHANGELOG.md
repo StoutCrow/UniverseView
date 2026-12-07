@@ -9,6 +9,8 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ## 5.2.0 — not released yet
 
 ### Era themes and finished requests
+- **Border change lines are readable in Properties.** They are now written as "Land (from A to B)"; the old form still reads. *Tidy border change lines in properties* (Actions…) rewrites the old ones.
+- **Painting has sounds** and **occupation has three looks** (stripes, tint, heavy edge), both set in the Paint panel.
 - **Houses, Cultures and Faiths by smallest areas** also take the ruler of the realm above where a land says nothing of its own.
 - **Land editor** sits at the right of a wide screen with its tools in rows, instead of a bar that scrolled sideways.
 - **Moving a huge map** no longer stutters while its picture is still being prepared.

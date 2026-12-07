@@ -82,7 +82,7 @@ import * as crypto from "crypto";
 import { chapterDateClashes, chapterLookup, chapterOf, numberIn, ownChapter, shortChapter, storyChapters, type ChapterNote } from "../src/index/chapters";
 import { CHARGES, TINCTURES, contrastOf, isLight, nearestTincture, readArms, tincture, toCoa } from "../src/render/heraldry";
 import { PLACE_KINDS, PLACE_ROLES, PLACE_STATUSES, STATUS_ICONS, defaultKindsText, setPlaceTraits, groupOfKind, knownKindsText, normaliseKind, resolvePlace, styleKeyOf, usualSize } from "../src/index/placekinds";
-import { ROW_FORMATS, holdersProperty, readHolders, readOccupied, readSides, readTransfers, victorsOf } from "../src/index/periods";
+import { ROW_FORMATS, tidyRows, holdersProperty, readHolders, readOccupied, readSides, readTransfers, victorsOf } from "../src/index/periods";
 import { checkBorders, withoutCorners } from "../src/index/bordercheck";
 import { boxOf, labelSpot, mainAxis, snapToNeighbour, unionOutline } from "../src/index/geometry";
 import { nameSize, realmShape } from "../src/render/strategy";
@@ -1604,7 +1604,12 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	eq(f.holders.write(f.holders.read(["[[A]] (1220 – 1258)", { holder: "[[B]]", from: "1258" }])), ["[[A]] (1220 – 1258)", "[[B]] (1258 –)"], "holders: dates kept when they don't chain");
 	eq(f.holders.write(f.holders.read({ "1220": "[[A]]", "1258": "[[B]]" })), { "1220": "[[A]]", "1258": "[[B]]" }, "holders: the short map survives editing");
 	eq(readTransfers("[[L]], [[M]]: [[F]] > [[T]]", resolve as never)!.map((t) => [t.land.name, t.from?.name, t.to?.name]), [["L", "F", "T"], ["M", "F", "T"]], "transfers: one line, several lands");
-	eq(f.transfers.write(f.transfers.read([{ land: "[[L]]", to: "[[T]]" }])), ["[[L]] > [[T]]"], "transfers: rows save as one line");
+	eq(f.transfers.write(f.transfers.read([{ land: "[[L]]", to: "[[T]]" }])), ["[[L]] (to [[T]])"], "transfers: rows save as one line");
+	eq(f.transfers.write(f.transfers.read(["[[L]]: [[F]] > [[T]]", "[[M]] >"])), ["[[L]] (from [[F]] to [[T]])", "[[M]] (to no one)"], "transfers: the old line saves the new way");
+	eq(f.transfers.read(["[[Road to Rome (old)]] (from [[Gate to X]] to [[T]])", "[[M]] (to no one)"]), [{ land: "Road to Rome (old)", from: "Gate to X", to: "T" }, { land: "M", from: "", to: "" }], "transfers: the new line reads back, whatever the names hold");
+	eq(f.occupied.read(f.occupied.write(f.occupied.read(["[[L]] by [[X]]"]))), [{ land: "L", by: "X", from: "", to: "" }], "occupied: one with no dates saves and reads back");
+	eq(tidyRows("transfers", ["[[L]] > [[T]]", "[[M]] (to [[T]])", "[[Odd]] [[row]]"]), ["[[L]] (to [[T]])", "[[M]] (to [[T]])", "[[Odd]] [[row]]"], "tidy: only broken-link lines change; unreadable ones stay");
+	eq([tidyRows("occupied", ["[[L]] by [[X]] (1240 – 1241)"]), tidyRows("occupied", "[[L]] by [[X]]")], [undefined, ["[[L]] by [[X]] (throughout)"]], "tidy: occupations");
 	eq(writeNames(nameRows({ "1625": "New Amsterdam", "1664": "New York" })), { "1625": "New Amsterdam", "1664": "New York" }, "names: the short map survives editing");
 	eq(nameRows(["New York (1664 – 1897)", "Old York until 1600"]), [{ name: "New York", from: "1664", to: "1897" }, { name: "Old York", from: "", to: "1600" }], "names: one-line forms read as rows");
 	eq(readNames({ "1625": "New Amsterdam", "1664": "New York" }, cal)!.map((n) => [n.name, !!n.to]), [["New Amsterdam", true], ["New York", false]], "names: the short map, each until the next");
@@ -3074,11 +3079,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(b.checkChange({ lands: ["K"], to: "k", independent: false, day: 1 }), "A land can't be handed to itself.", "borders: not to itself");
 	eq(b.checkChange({ lands: ["K"], independent: true, day: 1 }), undefined, "borders: independent is fine");
 	const merged = b.mergeTransfers(["[[Kent]]: [[Wessex]] > [[Mercia]]", "[[Essex]] > [[Mercia]]"], [{ land: "Kent", from: "Mercia", to: "Wales" }]);
-	eq(merged, ["[[Essex]] > [[Mercia]]", "[[Kent]]: [[Mercia]] > [[Wales]]"], "borders: a land's row is replaced, others kept");
+	eq(merged, ["[[Essex]] (to [[Mercia]])", "[[Kent]] (from [[Mercia]] to [[Wales]])"], "borders: a land's row is replaced, others kept");
 	eq(b.dropTransfer(["[[Kent]] > [[Mercia]]"], "kent"), undefined, "borders: dropping the last row leaves nothing");
-	eq(b.dropTransfer(["[[Kent]] > [[Mercia]]", "[[Essex]] > [[Mercia]]"], "Kent"), ["[[Essex]] > [[Mercia]]"], "borders: dropping one row keeps the rest");
+	eq(b.dropTransfer(["[[Kent]] > [[Mercia]]", "[[Essex]] > [[Mercia]]"], "Kent"), ["[[Essex]] (to [[Mercia]])"], "borders: dropping one row keeps the rest");
 	const p = b.eventProps({ dateText: "1066", reason: "treaty", rows: [{ land: "Kent", to: "Mercia" }] });
-	eq([p.date, p.kind, p.transfers], ["1066", "treaty", ["[[Kent]] > [[Mercia]]"]], "borders: event properties");
+	eq([p.date, p.kind, p.transfers], ["1066", "treaty", ["[[Kent]] (to [[Mercia]])"]], "borders: event properties");
 	eq(b.eventProps({ dateText: "1066", reason: "other", rows: [] }).kind, undefined, "borders: other writes no kind");
 	eq(b.beforeAfter([{ land: "Kent", from: "Wessex" }, { land: "Essex", from: "Wessex" }], "Mercia"), "Before: Wessex held Kent, Essex. After: Mercia holds Kent, Essex.", "borders: before and after line");
 	eq(b.beforeAfter([{ land: "Kent", from: "Wessex" }], undefined), "Before: Wessex held Kent. After: Kent is independent.", "borders: independent line");
@@ -3121,7 +3126,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(p.fm, { born: "1516", parents: ["[[Anne]]", "[[Harry]]"], partners: ["[[Philip]]"], residences: ["[[London]]"] }, "wizard: person properties");
 	eq(p.make.map((m) => m.name).join(","), "Harry,Philip", "wizard: unknown parents and partners are created");
 	const ev = build("event", { kind: "treaty", name: "Peace", date: "1540", land: "Calais", from: "England", to: "France" }, e);
-	eq(ev.fm, { __kind: "treaty", date: "1540", transfers: ["[[Calais]]: [[England]] > [[France]]"] }, "wizard: a land changing hands writes transfers");
+	eq(ev.fm, { __kind: "treaty", date: "1540", transfers: ["[[Calais]] (from [[England]] to [[France]])"] }, "wizard: a land changing hands writes transfers");
 	eq(build("event", { kind: "other", name: "x" }, e).fm, {}, "wizard: other writes no kind");
 	eq(build("event", { name: "Court moves", capital: ["York"] }, e).fm["moves-capital"], "[[York]]", "wizard: a new capital writes moves-capital");
 	eq(build("event", { name: "Court moves", capital: ["York"] }, env("plain")).fm["moves-capital"], undefined, "wizard: plain story has no capitals to move");
@@ -3349,7 +3354,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 
 {
 	const held = mergeOccupied(["[[Kent]] by [[Mercia]] (1000 –)", "[[Essex]] by [[Mercia]]"], ["Kent", "Sussex"], "Wessex", "1010");
-	eq(held, ["[[Kent]] by [[Mercia]] (1000 – 1010)", "[[Essex]] by [[Mercia]]", "[[Kent]] by [[Wessex]] (1010 –)", "[[Sussex]] by [[Wessex]] (1010 –)"], "occupation: a new holder ends the one before and keeps the others");
+	eq(held, ["[[Kent]] by [[Mercia]] (1000 – 1010)", "[[Essex]] by [[Mercia]] (throughout)", "[[Kent]] by [[Wessex]] (1010 –)", "[[Sussex]] by [[Wessex]] (1010 –)"], "occupation: a new holder ends the one before and keeps the others");
 	eq(endOccupied(held, ["Sussex", "Essex"], "1010"), ["[[Kent]] by [[Mercia]] (1000 – 1010)", { land: "[[Essex]]", by: "[[Mercia]]", to: "1010" }, "[[Kent]] by [[Wessex]] (1010 –)"], "occupation: a row begun that day goes; one with no start keeps its end date");
 	eq(endOccupied(["[[Kent]] by [[Wessex]] (1010 –)"], ["Kent"], "1012"), ["[[Kent]] by [[Wessex]] (1010 – 1012)"], "occupation: ending writes the end date");
 	eq(endOccupied(["[[Kent]] by [[Wessex]] (1010 –)"], ["Kent"], "1010"), undefined, "occupation: nothing left removes the property");
