@@ -75,7 +75,7 @@ class PortraitPickModal extends Modal {
 		this.modalEl.addClass("universeview-scope", "uv-portrait-pick");
 		const grid = el("div", { cls: "uv-portrait-grid is-pick" }, this.contentEl);
 		for (const f of this.images) {
-			const b = el("button", { cls: "uv-portrait-thumb", attr: { title: f.path, "aria-label": f.basename } }, grid);
+			const b = el("button", { cls: "uv-portrait-thumb", attr: { "aria-label": f.basename } }, grid);
 			el("img", { attr: { src: resourceUrl(plugin, f.path) ?? "", alt: "", loading: "lazy" } }, b);
 			b.addEventListener("click", () => void setPortrait(plugin, person, f).then(() => this.close()));
 		}
@@ -142,7 +142,7 @@ export function renderPortraits(p: UniverseViewPlugin, host: HTMLElement, query 
 	if (!waiting.length) el("div", { cls: "uv-portraits-hint", text: `Pictures saved into the “${folderOf(p) || "vault"}” folder show here until they are someone's portrait.` }, inbox);
 	const strip = el("div", { cls: "uv-portrait-grid is-strip" }, inbox);
 	for (const f of waiting.slice(0, 60)) {
-		const b = el("button", { cls: "uv-portrait-thumb", attr: { title: `${f.basename}: give it to someone`, "aria-label": f.basename } }, strip);
+		const b = el("button", { cls: "uv-portrait-thumb", attr: { "aria-label": `${f.basename}: give it to someone` } }, strip);
 		el("img", { attr: { src: resourceUrl(p, f.path) ?? "", alt: "", loading: "lazy" } }, b);
 		b.addEventListener("click", () => new EntityPickerModal(p, ["person"], (person) => void setPortrait(p, person, f), `Whose portrait is ${f.basename}?`).open());
 	}

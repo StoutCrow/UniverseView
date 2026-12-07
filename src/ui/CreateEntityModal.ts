@@ -272,7 +272,7 @@ export class LinkList {
 			if (said) el("span", { cls: "universeview-linkchip-note", text: ` · ${said}` }, chip);
 			if (this.ties) {
 				// A pencil to edit the tie: its kind, when, how it ended, and text of your own.
-				const pen = el("button", { cls: "universeview-linkchip-pen", attr: { "aria-label": said ? "Edit this relationship" : "Add details to this relationship", title: said ? "Edit this relationship" : "Add details to this relationship" } }, chip);
+				const pen = el("button", { cls: "universeview-linkchip-pen", attr: { "aria-label": said ? "Edit this relationship" : "Add details to this relationship" } }, chip);
 				icon(pen, "pencil");
 				pen.addEventListener("click", (evt) => {
 					evt.stopPropagation();

@@ -151,7 +151,7 @@ export abstract class UniverseViewBase extends ItemView {
 	protected moreMenu(_menu: Menu) {}
 
 	private toolsButton(parent: HTMLElement) {
-		const b = el("button", { cls: "universeview-chip uv-tools-btn", attr: { "aria-haspopup": "menu", "aria-label": t("toolbar.tools"), title: t("toolbar.tools-for") } }, parent);
+		const b = el("button", { cls: "universeview-chip uv-tools-btn", attr: { "aria-haspopup": "menu", "aria-label": t("toolbar.tools") } }, parent);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "wrench");
 		el("span", { text: "Tools" }, b);
 		b.addEventListener("click", (evt) => {
@@ -436,7 +436,7 @@ export class TimeSlider {
 		icon(this.playBtn, "play");
 		// Playback speed: click to go round 1×, 2×, 4×, ½×. It takes effect at once, even while playing.
 		const speeds = [1, 2, 4, 0.5];
-		const speedBtn = el("button", { cls: "universeview-chip uv-speed", text: "1×", attr: { title: "Playback speed", "aria-label": "Playback speed: 1 times" } }, box);
+		const speedBtn = el("button", { cls: "universeview-chip uv-speed", text: "1×", attr: { "aria-label": "Playback speed: 1 times" } }, box);
 		speedBtn.addEventListener("click", () => {
 			this.speed = speeds[(speeds.indexOf(this.speed) + 1) % speeds.length];
 			const label = this.speed === 0.5 ? "½×" : `${this.speed}×`;

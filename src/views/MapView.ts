@@ -451,7 +451,7 @@ export class MapView extends UniverseViewBase {
 			}
 			// The place the map is narrowed to (with everything inside it): click to show every place again.
 			if (o.within) {
-				const only = el("button", { cls: "universeview-chip is-active", attr: { title: "Showing only this place and what is in it. Click to show every place", "aria-label": `Only in ${idx.get(o.within)?.name ?? "a place"}: click to clear` } }, left);
+				const only = el("button", { cls: "universeview-chip is-active", attr: { "aria-label": `Only in ${idx.get(o.within)?.name ?? "a place"}: click to clear` } }, left);
 				icon(el("span", { cls: "universeview-chip-icon" }, only), "map-pin");
 				el("span", { text: `In ${idx.get(o.within)?.name ?? "a place"}` }, only);
 				only.addEventListener("click", () => {

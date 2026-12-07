@@ -73,7 +73,7 @@ class OwnTraitModal extends Modal {
 		};
 		paint();
 		for (const ic of OWN_ICONS[this.kind]) {
-			const b = el("button", { cls: "clickable-icon", attr: { "aria-label": ic, title: ic } }, row);
+			const b = el("button", { cls: "clickable-icon", attr: { "aria-label": ic } }, row);
 			glyph(b, ic);
 			b.addEventListener("click", () => {
 				this.chosen = ic;

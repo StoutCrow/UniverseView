@@ -260,7 +260,7 @@ const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o)) as T;
 
 /** A plain icon that acts as a button (not a <button>, so Appearance's button styles don't frame it); lit while `on`. */
 function iconTool(parent: HTMLElement, ic: string, label: string, run: (evt: MouseEvent) => void, on = false): HTMLElement {
-	const b = el("div", { cls: "clickable-icon uv-forge-tool" + (on ? " is-on" : ""), attr: { role: "button", tabindex: "0", "aria-label": label, title: label, "aria-pressed": String(on) } }, parent);
+	const b = el("div", { cls: "clickable-icon uv-forge-tool" + (on ? " is-on" : ""), attr: { role: "button", tabindex: "0", "aria-label": label, "aria-pressed": String(on) } }, parent);
 	setIcon(b, ic);
 	b.addEventListener("click", (evt) => run(evt));
 	b.addEventListener("keydown", (evt) => {
@@ -317,13 +317,13 @@ function tincturePicker(parent: HTMLElement, value: string, onChange: (v: string
 		for (const [, ts] of [...TINCTURE_GROUPS, ["Others", all.filter((t) => !grouped.has(t))] as [string, string[]]]) {
 			const group = el("div", { cls: "uv-forge-swatch-group" }, row);
 			for (const t of ts) {
-				const b = el("button", { cls: "uv-forge-swatch" + (t === cur ? " is-on" : ""), attr: { "aria-label": tinctureLabel(t), title: tinctureLabel(t), "aria-pressed": String(t === cur) } }, group);
+				const b = el("button", { cls: "uv-forge-swatch" + (t === cur ? " is-on" : ""), attr: { "aria-label": tinctureLabel(t), "aria-pressed": String(t === cur) } }, group);
 				b.style.setProperty("--swatch", emblemStyle().palette[t] ?? DEFAULT_COLORS[t]);
 				b.addEventListener("click", () => pick(t));
 			}
 		}
 		// Your own colour, beyond heraldry's.
-		const own = el("input", { cls: "uv-forge-own", attr: { type: "color", "aria-label": "Your own colour", title: "Your own colour" } }, row);
+		const own = el("input", { cls: "uv-forge-own", attr: { type: "color", "aria-label": "Your own colour" } }, row);
 		own.value = cur.startsWith("#") ? cur : "#888888";
 		own.addEventListener("change", () => pick(own.value));
 	};
@@ -434,7 +434,7 @@ export function finishPanel(p: UniverseViewPlugin, parent: HTMLElement, sample: 
 	slider("Outline width", 0, 4, 0.25, cur.edgeWidth ?? 1, (v) => put({ edge: v }));
 	sub("Outline colour");
 	const row = el("div", { cls: "uv-forge-swatches" }, parent);
-	const own = el("input", { cls: "uv-forge-own", attr: { type: "color", "aria-label": "Outline colour", title: "Outline colour" } }, row);
+	const own = el("input", { cls: "uv-forge-own", attr: { type: "color", "aria-label": "Outline colour" } }, row);
 	own.value = /^#[\da-f]{6}$/i.test(cur.border) ? cur.border : "#333333";
 	own.addEventListener("change", () => put({ edgeColor: own.value }));
 	chips(parent, [["reset", "Back to the theme's finish"]], "", () => put(null));
@@ -1005,7 +1005,7 @@ export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
 		}
 	}
 	// The finish (light, outline) is one click away from the page that shows every shield.
-	const finish = el("button", { cls: "clickable-icon uv-heraldry-finish", attr: { "aria-label": "Heraldry finish: light and outline", title: "Heraldry finish: light and outline" } }, host);
+	const finish = el("button", { cls: "clickable-icon uv-heraldry-finish", attr: { "aria-label": "Heraldry finish: light and outline" } }, host);
 	setIcon(finish, "sun");
 	finish.addEventListener("click", () => new FinishModal(p).open());
 	const page = el("div", { cls: "uv-heraldry-page" }, host);

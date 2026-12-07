@@ -68,7 +68,7 @@ export function panelTile(grid: HTMLElement, t: PanelTile): HTMLButtonElement {
 	const tip = t.tip ?? (t.hint ? `${t.label}: ${t.hint}` : t.label);
 	const b = el("button", {
 		cls: ["uv-tp-tile", t.on ? "is-on" : "", t.danger ? "is-danger" : "", t.cls ?? ""].filter(Boolean).join(" "),
-		attr: { "aria-label": tip, title: tip, "aria-pressed": String(!!t.on) },
+		attr: { "aria-label": tip, "aria-pressed": String(!!t.on) },
 	}, grid);
 	const pic = el("span", { cls: "uv-tp-icon" }, b);
 	if (t.picture) t.picture(pic);

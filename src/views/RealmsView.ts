@@ -223,7 +223,7 @@ export class RealmsView extends UniverseViewBase {
 				icon(el("span", {}, h), "crown");
 				el("span", { text: o.holder }, h);
 			}
-			if (extra) el("span", { cls: "universeview-realms-badge", text: extra, attr: o.tip ? { title: o.tip, "aria-label": o.tip } : {} }, r);
+			if (extra) el("span", { cls: "universeview-realms-badge", text: extra, attr: o.tip ? { "aria-label": o.tip } : {} }, r);
 			r.addEventListener("click", () => this.select(e.key));
 			bindHover(this.plugin, r, e.key, this.hoverHost);
 			this.makeDraggable(r, e);

@@ -411,6 +411,8 @@ export class ModeHost {
 			const mr = this.renderer;
 			// Looking takes seconds on a map with hundreds of areas: there, only Check borders looks.
 			if (!mr?.map || mr.mode !== "none" || mr.checkingBorders || mr.drawnAreas.length > 150) return;
+			// Looking holds the screen for a moment: never while the map is moving.
+			if (mr.root.hasClass("uv-moving")) return this.lookForProblems();
 			const sig = mr.drawnAreas.map((a) => `${a.key}#${a.n}:${a.points.length}:${a.points[0]?.join(",")}:${a.points[a.points.length >> 1]?.join(",")}`).join("|");
 			if (sig === this.issueSig) return;
 			this.issueSig = sig;

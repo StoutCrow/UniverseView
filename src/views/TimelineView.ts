@@ -120,7 +120,7 @@ export class TimelineView extends UniverseViewBase {
 			const chips = s.subject;
 			// The place the timeline is narrowed to (it takes in everything inside it): click to take it off.
 			if (o.filter.places?.length) {
-				const only = el("button", { cls: "universeview-chip is-active", attr: { title: "Showing only what is in or under this place. Click to show everything again", "aria-label": `Only in ${o.filter.places[0]}: click to clear` } }, chips);
+				const only = el("button", { cls: "universeview-chip is-active", attr: { "aria-label": `Only in ${o.filter.places[0]}: click to clear` } }, chips);
 				icon(el("span", { cls: "universeview-chip-icon" }, only), "map-pin");
 				el("span", { text: `In ${o.filter.places[0]}` }, only);
 				icon(el("span", { cls: "universeview-chip-check" }, only), "x");

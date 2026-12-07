@@ -206,7 +206,7 @@ export class QuickCreator {
 		this.chipEls.clear();
 		// One row of icon squares; the chosen one says its name.
 		for (const [id, ic, label] of CHOICES) {
-			const b = el("button", { cls: "uv-quickadd-chip uv-creator-typechip", attr: { "aria-label": label, title: label } }, chips);
+			const b = el("button", { cls: "uv-quickadd-chip uv-creator-typechip", attr: { "aria-label": label } }, chips);
 			icon(el("span", {}, b), ic);
 			el("span", { cls: "uv-creator-chip-label", text: label }, b);
 			b.addEventListener("click", () => {
