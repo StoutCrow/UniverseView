@@ -10,7 +10,7 @@ import { entityColor } from "../../common";
 import type { MapRenderer } from "../renderer";
 import { round } from "../shared";
 
-const ringOf = (mr: MapRenderer, e: Entity, n: number) => mr.areasHere(e).find((a) => a.n === n)?.t.points as P2[] | undefined;
+const ringOf = (mr: MapRenderer, e: Entity, n: number) => mr.areasHere(e).find((a) => a.n === n)?.t.points;
 const rounded = (ring: P2[]): P2[] => ring.map(([x, y]) => [round(x, 2), round(y, 2)]);
 
 export async function smoothArea(mr: MapRenderer, e: Entity, n: number) {
@@ -27,13 +27,13 @@ export function takeIn(mr: MapRenderer, e: Entity, n: number) {
 	const ring = ringOf(mr, e, n);
 	if (!map || !ring) return;
 	const click = (evt: L.LeafletMouseEvent) => {
-		const at = mr.fromLatLng(evt.latlng) as P2;
-		const areas = mr.drawnAreas.filter((a) => a.key !== e.key).map((a) => ({ key: a.key, ring: a.points as P2[] }));
+		const at = mr.fromLatLng(evt.latlng);
+		const areas = mr.drawnAreas.filter((a) => a.key !== e.key).map((a) => ({ key: a.key, ring: a.points }));
 		const key = landAt(at, areas);
-		const hit = mr.drawnAreas.find((a) => a.key === key && landAt(at, [{ key: a.key, ring: a.points as P2[] }]));
+		const hit = mr.drawnAreas.find((a) => a.key === key && landAt(at, [{ key: a.key, ring: a.points }]));
 		const other = hit && mr.plugin.index.get(hit.key);
 		if (!hit || !other) return void new Notice(`Click another land's area.`);
-		const res = mergeInto(ring, [hit.points as P2[]]);
+		const res = mergeInto(ring, [hit.points]);
 		if (!res || res.detached.length) return void new Notice(`${other.name} doesn't touch this area.`);
 		mr.endMode();
 		void mr.plugin.undoGroup(`${e.name} takes in ${other.name}`, async () => {
@@ -61,12 +61,12 @@ export function moveArea(mr: MapRenderer, e: Entity, n: number) {
 	let from: P2 | undefined;
 	let by: P2 = [0, 0];
 	const down = (evt: L.LeafletMouseEvent) => {
-		from = mr.fromLatLng(evt.latlng) as P2;
+		from = mr.fromLatLng(evt.latlng);
 		map.dragging.disable();
 	};
 	const move = (evt: L.LeafletMouseEvent) => {
 		if (!from) return;
-		const at = mr.fromLatLng(evt.latlng) as P2;
+		const at = mr.fromLatLng(evt.latlng);
 		by = [at[0] - from[0], at[1] - from[1]];
 		ghost.setLatLngs(moveRing(ring, ...by).map((p) => mr.pointToLatLng(p)));
 	};
