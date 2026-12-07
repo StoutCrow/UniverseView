@@ -432,8 +432,8 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 					if (plan.rows.length) {
 						const path = changeEventFor(idx.all("event"), state.event?.day === day ? state.event.path : undefined, day);
 						const file = path ? plugin.app.vault.getAbstractFileByPath(path) : undefined;
-						let title = `${war.name}: peace`;
-						for (let n = 2; !(file instanceof TFile) && idx.findByName(title); n++) title = `${war.name}: peace (${n})`;
+						let title = `Peace in ${war.name}`;
+						for (let n = 2; !(file instanceof TFile) && idx.findByName(title); n++) title = `Peace in ${war.name} (${n})`;
 						const ev = await writeBorderChange(plugin, { rows: plan.rows, dateText: text, reason: "treaty", file: file instanceof TFile ? file : undefined, title });
 						state.event = { day, path: ev.path };
 					}

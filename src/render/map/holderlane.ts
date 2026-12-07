@@ -12,7 +12,11 @@ import type { Entity } from "../../types";
 import { el, icon } from "../common";
 import type { ModeHost } from "./modehost";
 
-export function holderLane(box: HTMLElement, host: ModeHost, e: Entity) {
+/** The stretch of days the lanes share, so the holders and the other lanes line up. */
+export interface LaneSpan { first: number; last: number }
+
+/** Draws the holders lane; `extra` are the other lanes' days, so all share one scale (returned). */
+export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: number[] = []): LaneSpan {
 	const plugin = host.env.plugin;
 	const cal = plugin.calendars.get(host.env.calendar());
 	const read = (s: string) => plugin.parseDate(s, cal.id);
@@ -31,7 +35,7 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity) {
 	};
 
 	const today = plugin.todayFor(e.path, cal.id);
-	const days = [...rows.flatMap((r) => [r.from ? read(r.from)?.start : undefined, r.to ? read(r.to)?.end : undefined]), e.start?.start, e.end?.end, host.day()].filter((d): d is number => d !== undefined);
+	const days = [...rows.flatMap((r) => [r.from ? read(r.from)?.start : undefined, r.to ? read(r.to)?.end : undefined]), e.start?.start, e.end?.end, host.day(), ...extra].filter((d): d is number => d !== undefined);
 	let first = days.length ? Math.min(...days) : 0;
 	let last = days.length ? Math.max(...days) : 365;
 	if (today !== undefined && rows.some((r) => !r.to)) last = Math.max(last, today);
@@ -103,7 +107,10 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity) {
 		}
 	}
 
-	if (!rows.length) return void el("div", { cls: "universeview-dash-muted", text: "No one is recorded as holding it. Set the story clock, then add a holder." }, box);
+	if (!rows.length) {
+		el("div", { cls: "universeview-dash-muted", text: "No one is recorded as holding it. Set the story clock, then add a holder." }, box);
+		return { first, last };
+	}
 
 	// Bars that would cover each other go on their own line.
 	const lines: number[] = [];
@@ -168,4 +175,5 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity) {
 	track.style.setProperty("--lines", String(lines.length));
 	const day = host.day();
 	if (day !== undefined) el("div", { cls: "uv-reign-now" }, track).style.setProperty("--at", pct(day));
+	return { first, last };
 }

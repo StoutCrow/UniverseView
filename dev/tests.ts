@@ -3,6 +3,7 @@ import { applyPen, areaAt, penStep, settleHandovers } from "../src/index/outline
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
 import { nextHeir } from "../src/index/succession";
 import { peaceDefault, peacePlan, warTicks } from "../src/index/peace";
+import { belongsBars, setOccupiedEnd } from "../src/index/lanes";
 import { changeEventFor } from "../src/index/borderchange";
 import { plainName } from "../src/plugin/commandname";
 import { addReign, moveEnd, readReigns, reignProblems, removeReign, writeReigns } from "../src/index/reigns";
@@ -3436,6 +3437,20 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(plan.rows, [{ land: "California", from: "Mexico", to: "United States" }], "peace: only kept lands change hands, once each");
 	eq([...plan.ends], [["War", ["California", "Texas"]], ["Battle", ["Sonora", "California"]]], "peace: every running occupation ends, on its own note");
 	eq(peacePlan([{ land: "A", by: "B", event: "E", holder: "B" }], () => "keep").rows, [], "peace: nothing moves to whoever already holds it");
+}
+// The land's lanes: what it belonged to, its outlines' ends, its occupations' ends.
+{
+	eq(belongsBars("Mexico", [{ day: 50, to: "United States", event: "T" }, { day: 20, to: "Texas", event: "R" }]), [
+		{ label: "Mexico", to: 19 },
+		{ label: "Texas", from: 20, to: 49, source: "R" },
+		{ label: "United States", from: 50, to: undefined, source: "T" },
+	], "lanes: each holder until the next change");
+	eq(belongsBars(undefined, [{ day: 5, event: "E" }, { day: 5, to: "B", event: "F" }]), [{ label: "B", from: 5, to: undefined, source: "F" }], "lanes: no holder first, two changes in a day keep the last");
+	eq(belongsBars(undefined, [], "No one"), [{ label: "No one", to: undefined }], "lanes: never held");
+	const outlines = [{ n: 0, from: "1783", to: "1803" }, { n: 1, from: "1803", to: "" }];
+	eq([moveEnd(outlines, 0, "to", "1804"), moveEnd(outlines, 0, "to", "1804", true)], [[{ n: 0, from: "1783", to: "1804" }, { n: 1, from: "1804", to: "" }], [{ n: 0, from: "1783", to: "1804" }, outlines[1]]], "lanes: a shared outline end moves both, Alt moves one");
+	eq(setOccupiedEnd([{ land: "[[California]]", by: "[[United States]]", from: "1846", to: "" }], "California", "to", "1848"), ["[[California]] by [[United States]] (1846 – 1848)"], "lanes: an occupation's end moves on its own row");
+	eq(setOccupiedEnd([], "Texas", "to", "1848"), undefined, "lanes: no row, nothing written");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

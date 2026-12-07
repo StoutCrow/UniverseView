@@ -9,6 +9,7 @@ import type UniverseViewPlugin from "../../main";
 import { panelHead, toolPanel } from "../../ui/toolpanel";
 import { el, icon, setPressed } from "../common";
 import { holderLane } from "./holderlane";
+import { landLanes, laneDays } from "./landlanes";
 import type { MapRenderer } from "./renderer";
 import { selectTool, tileTools } from "./tools/modes";
 import { paintTool, type PaintState } from "./tools/provinces";
@@ -271,7 +272,8 @@ export class ModeHost {
 		const shown = !!e && (e.type === "place" || e.type === "culture");
 		this.lane.empty();
 		this.showStrip(shown);
-		if (shown) holderLane(this.lane, this, e);
+		// Its holders, then what it belonged to, its outlines and its occupations, all on one scale.
+		if (shown) landLanes(this.lane, this, e, holderLane(this.lane, this, e, laneDays(this, e)));
 	}
 
 	/** Paint, with this one as who is painted for. */

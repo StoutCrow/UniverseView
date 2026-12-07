@@ -32,7 +32,7 @@ export function writeReigns(rows: Reign[]): unknown {
  * Moves one end of a reign. A handover (this start is the last one's end, or this end the next one's start)
  * moves both, unless `alone`.
  */
-export function moveEnd(rows: Reign[], i: number, end: "from" | "to", text: string, alone = false): Reign[] {
+export function moveEnd<T extends { from: string; to: string }>(rows: T[], i: number, end: "from" | "to", text: string, alone = false): T[] {
 	const out = rows.map((r) => ({ ...r }));
 	const other = end === "from" ? i - 1 : i + 1;
 	const across = end === "from" ? "to" : "from";

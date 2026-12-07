@@ -350,7 +350,7 @@ button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, va
 
 /* ---- Holders over time, on the date strip ---- */
 .uv-strip-lane:empty { display: none; }
-.uv-strip-lane { margin-top: 6px; font-size: var(--font-ui-small); }
+.uv-strip-lane { margin-top: 6px; font-size: var(--font-ui-small); max-height: 40vh; overflow-y: auto; }
 .uv-reign-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .uv-reign-warn { display: inline-flex; align-items: center; gap: 4px; color: var(--text-warning); }
 .uv-reign-warn svg { width: 14px; height: 14px; display: block; }

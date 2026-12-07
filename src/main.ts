@@ -543,6 +543,8 @@ export default class UniverseViewPlugin extends Plugin {
 
 	endFronts(key: string, indexes: number[], to: string) { return Mapedit.endFronts(this, key, indexes, to); }
 
+	areaDates(key: string, mapKey: string, changes: { n: number; from: string; to: string }[], label: string) { return Mapedit.areaDates(this, key, mapKey, changes, label); }
+
 	deleteFront(key: string, index: number) { return Mapedit.deleteFront(this, key, index); }
 
 	async openMap(focus?: string) {

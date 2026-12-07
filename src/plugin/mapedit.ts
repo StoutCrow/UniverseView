@@ -224,6 +224,14 @@ export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" |
 			// `index` counts only this map's shapes, as the map view numbers them.
 			const onMap = list.map((t, i) => ({ t, i })).filter(({ t }) => t.map === mapRef || (mapKey === WORLD_MAP && t.map === "world"));
 			let at = index === null || Array.isArray(index) ? -1 : onMap[index]?.i ?? -1;
+			// Already forked at this date (a tool still holds the old outline's number): the edit goes to the outline that starts then.
+			if (pen && at >= 0 && step !== "edit" && step !== "delete" && asText(list[at].to ?? "").trim() === pen.text.trim()) {
+				const next = onMap.find(({ t }) => asText(t.from ?? "").trim() === pen.text.trim());
+				if (next) {
+					at = next.i;
+					step = points === null ? "delete" : "edit";
+				}
+			}
 			// Other lands on this map, for closing the gaps a new border leaves: those drawn on the pen's day, or with no pen, those with no dates.
 			const there = (t: Territory) => (pen ? areaAt(t, pen.day) : !t.fromText && !t.toText);
 			const neighbours = what === "territory" && points ? plugin.index.all().filter((x) => x.key !== key).flatMap((x) => x.territories.filter((t) => (t.map === mapKey || t.map === "*") && there(t) && t.points.length >= 3).map((t) => t.points)) : [];
@@ -357,6 +365,38 @@ export async function splitLand(plugin: UniverseViewPlugin, parentKey: string, m
 		await plugin.saveTerritory(file.path, mapKey, null, piece);
 		new Notice(`Split ${name} off ${parent.name}. Zoomed out it shows as part of ${parent.name}; zoom in or click it to see it apart.`);
 	}
+
+/** Sets the dates of several areas of one note on a map at once (a handover moves two), in one write. Empty clears. */
+export async function areaDates(plugin: UniverseViewPlugin, key: string, mapKey: string, changes: { n: number; from: string; to: string }[], label: string) {
+	const file = plugin.app.vault.getAbstractFileByPath(key);
+	const entity = plugin.index.get(key);
+	if (!(file instanceof TFile) || !entity || !changes.length) return;
+	const here = mapKey === WORLD_MAP ? "world" : mapKey;
+	await plugin.editFrontmatter(file, (front) => {
+		const field = ["territory", "territories", "borders"].find((k) => k in front) ?? "territory";
+		const mapRef = mapKey === WORLD_MAP ? "world" : `[[${plugin.index.get(mapKey)?.name ?? mapKey}]]`;
+		let n = 0;
+		front[field] = entity.territories.map((t) => {
+			const row: Record<string, unknown> = {
+				map: t.map === "world" ? "world" : t.map === "*" ? mapRef : `[[${plugin.index.get(t.map)?.name ?? t.map}]]`,
+				points: writePoints(t.points),
+				...(t.kind ? { kind: t.kind } : {}),
+				...(t.name ? { name: t.name } : {}),
+				...(t.fromText ? { from: t.fromText } : {}),
+				...(t.toText ? { to: t.toText } : {}),
+			};
+			// Numbered the way the map numbers them (`areasHere`).
+			const c = t.map === here || t.map === "*" ? changes.find((x) => x.n === n++) : undefined;
+			if (c) {
+				delete row.from;
+				delete row.to;
+				if (c.from.trim()) row.from = c.from.trim();
+				if (c.to.trim()) row.to = c.to.trim();
+			}
+			return row;
+		});
+	}, label);
+}
 
 /** Ends ground a realm held for a while (`occupied-areas:`, by position) at a date: the peace, or the day it was given up. */
 export async function endFronts(plugin: UniverseViewPlugin, key: string, indexes: number[], to: string) {
