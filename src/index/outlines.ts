@@ -4,8 +4,8 @@
  * a delete ends it. Pure: rows and days only, no Obsidian.
  */
 
-/** The date edits are written from: the day and the words it is written in. */
-export interface Pen { day: number; text: string }
+/** The date edits are written from: the day, the words it is written in, and the day before in words. */
+export interface Pen { day: number; text: string; before?: string }
 
 /** What an edit of one dated area does. */
 export type PenStep = "edit" | "fork" | "delete" | "end";

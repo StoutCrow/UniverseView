@@ -8,6 +8,7 @@ import type { Entity } from "../../../types";
 import { el } from "../../common";
 import type { MapTool, ModeHost, ModeId } from "../modehost";
 import type { MapRenderer } from "../renderer";
+import { moveArea, smoothArea, takeIn } from "./areaedit";
 import { WORLD_MAP } from "../shared";
 
 /** Select is the map at rest: a click picks a land and shows its card (territories' selectRealm). */
@@ -67,11 +68,19 @@ export function tileTools(host: ModeHost): MapTool[] {
 			{ section: "More ground", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's borders", needsLand: true, image: true, run: (mr, e, n) => void mr.startFill(e!.key, n) },
 			{ section: "More ground", icon: "flag", label: "Occupied area", hint: "Held for a while, with dates", needsLand: true, run: (mr, e) => mr.startPaint(e!.key, true) },
 			{ section: "More ground", icon: "square-plus", label: "New land inside", hint: "Name it, then draw it", needsLand: true, run: (mr, e) => newLandSheet(plugin, e!, (file) => mr.startPaint(file.path)) },
+			{ section: "Tidy the outline", icon: "git-merge", label: "Take in a neighbour", hint: "Click an area touching this one: it joins", needsLand: true, run: (mr, e, n) => takeIn(mr, e!, n) },
+			{ section: "Tidy the outline", icon: "move", label: "Move area", hint: "Drag the whole outline", needsLand: true, run: (mr, e, n) => moveArea(mr, e!, n) },
+			{ section: "Tidy the outline", icon: "wand-sparkles", label: "Smooth", hint: "Round the corners no neighbour shares", needsLand: true, run: (mr, e, n) => void smoothArea(mr, e!, n) },
 			{ section: "Over time", icon: "calendar-range", label: "Dates", hint: "When this area applies", needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
 			{ section: "Over time", icon: "history", label: "New borders", hint: "Another outline from a date", needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
 			{ section: "Remove", icon: "trash-2", label: "Delete this area", hint: "Undo puts it back", needsLand: true, run: (mr, e, n) => {
 				host.land = undefined;
 				void plugin.deleteArea(e!.key, mr.options.map, n);
+				host.show("shape");
+			} },
+			{ section: "Remove", icon: "trash", label: "Delete all its areas", hint: "On this map; Undo puts them back", needsLand: true, run: (mr, e) => {
+				host.land = undefined;
+				void mr.deleteAreas(e!.key, mr.areasHere(e!).map((a) => a.n));
 				host.show("shape");
 			} },
 			{ icon: "box-select", label: "Erase in a box", hint: "Lines, notes, areas", run: (mr) => mr.startErase() },

@@ -133,7 +133,7 @@ export class MapRenderer {
 	/** Set by the view: a tool started or ended, so its button can show it's on. */
 	onModeChange?: (mode: MapMode) => void;
 	/** The mode rail, on a map view that has one. */
-	modes?: { mode: string; picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void; selected: (key: string | undefined) => void };
+	modes?: { mode: string; gather: (key: string) => void; picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void; selected: (key: string | undefined) => void };
 	/** The map has just been drawn again. */
 	onDrawn?: () => void;
 	/** Set by the view: the user panned or zoomed (for keeping two maps side by side in step). */

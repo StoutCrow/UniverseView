@@ -496,6 +496,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			for (let i = 0; i < 40 && !plugin.index.get(file.path); i++) await new Promise((r) => window.setTimeout(r, 100));
 			useOwner(file.path);
 		})()).open() });
+		panelTile(panelSection(box, undefined, "rows"), { icon: "land-plot", label: "Change borders", hint: "The full form: reason, capital, many lands", run: () => void plugin.runAction("change-borders") });
 		paintEventPicker();
 		start();
 	};

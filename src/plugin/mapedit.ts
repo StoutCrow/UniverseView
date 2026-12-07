@@ -21,7 +21,8 @@ export function penOf(plugin: UniverseViewPlugin, calendar?: string): Pen | unde
 	const day = plugin.clock.get();
 	if (day === undefined || plugin.allEras) return undefined;
 	const d = Math.floor(day);
-	return { day: d, text: plugin.clock.textAt(day) ?? formatDay(d, plugin.calendars.get(calendar)) };
+	const cal = plugin.calendars.get(calendar);
+	return { day: d, text: plugin.clock.textAt(day) ?? formatDay(d, cal), before: formatDay(d - 1, cal) };
 }
 
 /** Writes a place's location: coordinates on the world map, or map + position on an image map. */
@@ -196,10 +197,11 @@ export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" |
 		// With the clock set, an outline edit is written from that day (time design, step 2).
 		const pen = what === "territory" ? penOf(plugin, plugin.index.get(key)?.calendar) : undefined;
 		let step: PenStep = "edit";
+		// Numbered the way the map numbers them (`areasHere`).
+		const here = mapKey === WORLD_MAP ? "world" : mapKey;
+		const areasOnMap = what === "territory" ? plugin.index.get(key)?.territories.filter((x) => x.map === here || x.map === "*") ?? [] : [];
 		if (pen && typeof index === "number") {
-			// Numbered the way the map numbers them (`areasHere`).
-			const here = mapKey === WORLD_MAP ? "world" : mapKey;
-			const t = plugin.index.get(key)?.territories.filter((x) => x.map === here || x.map === "*")[index];
+			const t = areasOnMap[index];
 			step = penStep({ fromDay: t?.from?.start, fromText: t?.fromText }, pen, points === null);
 			if (step === "fork") label = `New outline from ${pen.text}`;
 			if (step === "end") label = `End an area at ${pen.text}`;
@@ -255,9 +257,18 @@ export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" |
 			if (points === null && Array.isArray(index)) {
 				// Several at once, from the back so the positions stay right.
 				const ats = index.map((n) => onMap[n]?.i ?? -1).filter((i) => i >= 0).sort((a, b) => b - a);
-				for (const i of ats) list.splice(i, 1);
+				for (const i of ats) {
+					if (!pen) {
+						list.splice(i, 1);
+						continue;
+					}
+					// At a date, only the areas showing then go, and they keep their past.
+					const t = areasOnMap[onMap.findIndex((o) => o.i === i)];
+					if (t && areaAt(t, pen.day)) list = applyPen(list, i, penStep({ fromDay: t.from?.start, fromText: t.fromText }, pen, true), pen.before ?? pen.text).list;
+				}
 			} else if (points === null) {
-				if (at >= 0) list = applyPen(list, at, step === "edit" ? "delete" : step, pen?.text ?? "").list;
+				// "to:" counts its own day or year, so an area ended at a date is written to the day before.
+				if (at >= 0) list = applyPen(list, at, step === "edit" ? "delete" : step, pen?.before ?? pen?.text ?? "").list;
 			} else {
 				if (at >= 0 && step === "fork" && pen) ({ list, at } = applyPen(list, at, "fork", pen.text));
 				if (at >= 0) list[at] = entry(points, list[at]);
@@ -272,7 +283,7 @@ export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" |
 			else delete front[field];
 		}, label);
 		if (pen && step === "fork") new Notice(`New outline from ${pen.text}; the one before ends there. Turn on "Every era" (or hold Alt) to change it in every era.`);
-		if (pen && step === "end") new Notice(`The area ends at ${pen.text}; it stays before then. Turn on "Every era" (or hold Alt) to delete it outright.`);
+		if (pen && step === "end") new Notice(`The area is gone from ${pen.text}; it stays before then. Turn on "Every era" (or hold Alt) to delete it outright.`);
 		// A land drawn or redrawn inside another: file it there.
 		if (what === "territory" && points) syncAfterMapEdit(plugin, key, mapKey);
 	}

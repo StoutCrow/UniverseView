@@ -1,3 +1,4 @@
+import { moveRing, smoothRing } from "../src/index/areatools";
 import { nextChange } from "../src/index/timesteps";
 import { applyPen, areaAt, penStep, settleHandovers } from "../src/index/outlines";
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
@@ -3339,8 +3340,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 
 {
 	const held = mergeOccupied(["[[Kent]] by [[Mercia]] (1000 –)", "[[Essex]] by [[Mercia]]"], ["Kent", "Sussex"], "Wessex", "1010");
-	eq(held, ["[[Essex]] by [[Mercia]]", "[[Kent]] by [[Wessex]] (1010 –)", "[[Sussex]] by [[Wessex]] (1010 –)"], "occupation: painting replaces the land's row and keeps the others");
-	eq(endOccupied(held, ["Sussex", "Essex"], "1010"), [{ land: "[[Essex]]", by: "[[Mercia]]", to: "1010" }, "[[Kent]] by [[Wessex]] (1010 –)"], "occupation: a row begun that day goes; one with no start keeps its end date");
+	eq(held, ["[[Kent]] by [[Mercia]] (1000 – 1010)", "[[Essex]] by [[Mercia]]", "[[Kent]] by [[Wessex]] (1010 –)", "[[Sussex]] by [[Wessex]] (1010 –)"], "occupation: a new holder ends the one before and keeps the others");
+	eq(endOccupied(held, ["Sussex", "Essex"], "1010"), ["[[Kent]] by [[Mercia]] (1000 – 1010)", { land: "[[Essex]]", by: "[[Mercia]]", to: "1010" }, "[[Kent]] by [[Wessex]] (1010 –)"], "occupation: a row begun that day goes; one with no start keeps its end date");
 	eq(endOccupied(["[[Kent]] by [[Wessex]] (1010 –)"], ["Kent"], "1012"), ["[[Kent]] by [[Wessex]] (1010 – 1012)"], "occupation: ending writes the end date");
 	eq(endOccupied(["[[Kent]] by [[Wessex]] (1010 –)"], ["Kent"], "1010"), undefined, "occupation: nothing left removes the property");
 }
@@ -3451,6 +3452,38 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([moveEnd(outlines, 0, "to", "1804"), moveEnd(outlines, 0, "to", "1804", true)], [[{ n: 0, from: "1783", to: "1804" }, { n: 1, from: "1804", to: "" }], [{ n: 0, from: "1783", to: "1804" }, outlines[1]]], "lanes: a shared outline end moves both, Alt moves one");
 	eq(setOccupiedEnd([{ land: "[[California]]", by: "[[United States]]", from: "1846", to: "" }], "California", "to", "1848"), ["[[California]] by [[United States]] (1846 – 1848)"], "lanes: an occupation's end moves on its own row");
 	eq(setOccupiedEnd([], "Texas", "to", "1848"), undefined, "lanes: no row, nothing written");
+}
+// A second occupation of a land keeps the record of the first.
+{
+	const first = mergeOccupied(undefined, ["Calais"], "France", "1500");
+	eq(ROW_FORMATS.occupied.read(mergeOccupied(first, ["Calais"], "Spain", "1510")).map((r) => `${r.by} ${r.from}-${r.to}`), ["France 1500-1510", "Spain 1510-"], "occupation: the one before ends where the new one begins");
+	eq(ROW_FORMATS.occupied.read(mergeOccupied(first, ["Calais"], "Spain", "1500")).map((r) => r.by), ["Spain"], "occupation: the same day replaces");
+	eq(ROW_FORMATS.occupied.read(mergeOccupied([{ land: "Calais", by: "France", from: "1500", to: "1505" }], ["Calais"], "Spain", "1510")).map((r) => `${r.by} ${r.to}`), ["France 1505", "Spain "], "occupation: a finished one is left alone");
+}
+
+// Area tools: smoothing leaves borders shared with a neighbour; moving shifts every corner.
+{
+	const square: [number, number][] = [[0, 0], [8, 0], [8, 8], [0, 8]];
+	const round = smoothRing(square, [[8, 0], [8, 8]]);
+	eq([round.length, round.some((p) => p[0] === 8 && p[1] === 0), round.some((p) => p[0] === 0 && p[1] === 0)], [6, true, false], "smooth: free corners are cut, shared ones stay");
+	eq(moveRing(square, 2, -1)[1], [10, -1], "move: every corner by the same step");
+}
+
+// Every tool of the old Create panel and territory editor has a place in the mode panels.
+{
+	const read = (p: string) => readFileSync(p, "utf8");
+	const create = [...read("src/views/MapView.ts").matchAll(/section: "(?:Places|Lands|Map making|Lines and notes|Tidy)", mode: [^,]+, icon: "[^"]+", label: "([^"]+)"/g)].map((m) => m[1]);
+	const editor = [...read("src/render/map/territories.ts").matchAll(/\btool\(\w+, "[^"]+", "([^"]+)"/g)].map((m) => m[1]);
+	const panels = [...[read("src/render/map/tools/modes.ts"), read("src/render/map/tools/provinces.ts")].join("\n").matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
+	const HOME: Record<string, string> = {
+		"Place a pin": "Place a pin", "New place": "New place", "Move pins": "Move pins", Paint: "Brush", "Change borders": "Change borders", "Draw an area": "Lasso", Fill: "Fill",
+		"From colours": "Lands from colours", "From seats": "Lands from seats", "Land cover": "Land cover", Names: "Names", Markers: "Markers", "Cover from colours": "Cover from colours",
+		"Find all like this": "Find all like this", Route: "Route", "Map notes": "Notes", "Find coasts": "Coasts", "Trace roads": "Roads and rivers", "Erase in a box": "Erase in a box", "Check borders": "Check borders",
+		Reshape: "Reshape", Simplify: "Simplify", Expand: "Expand", Brush: "Brush", Occupied: "Occupied area", Grow: "Grow", "New area": "New area", Dates: "Dates", "New borders": "New borders",
+		Split: "Cut", "New land": "New land inside", Import: "Lands from colours", Check: "Check borders", Erase: "Erase in a box", Delete: "Delete this area",
+	};
+	eq([create.length > 15, editor.length > 15], [true, true], "tool homes: both old toolbars were read");
+	eq([...create, ...editor].filter((label) => !HOME[label] || !panels.includes(HOME[label])), [], "tool homes: nothing is without a place in the mode panels");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

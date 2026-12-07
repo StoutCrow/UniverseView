@@ -150,6 +150,8 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 		const tiersNow = mr.tiers;
 		// A split realm's border: show that realm whole again.
 		if (tiersNow && !shownAs(chain, tiersNow) && mr.tiersOn) return mr.showWhole(e.key);
+		// Ctrl+Shift-click gathers several lands, to change them together.
+		if (mod && evt.originalEvent.shiftKey && mr.modes) return mr.modes.gather(key);
 		// Shift-click goes up a tier: the realm above shows whole again.
 		if (evt.originalEvent.shiftKey && mr.realmTree?.nodes.get(key)?.under) return mr.showWhole(mr.realmTree.nodes.get(key)!.under!);
 		// Ctrl/Cmd-click opens the note; a click picks the realm as it shows now (a kingdom

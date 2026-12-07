@@ -6,8 +6,10 @@ import { battlesOf, occupationsByLand, warOf } from "../../index/wars";
 import { TimeSlider } from "../../views/base";
 import { formatDay } from "../../dates/parser";
 import type UniverseViewPlugin from "../../main";
-import { panelHead, toolPanel } from "../../ui/toolpanel";
-import { el, icon, setPressed } from "../common";
+import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
+import { BorderChangeModal } from "../../ui/BorderChangeModal";
+import { areaAt } from "../../index/outlines";
+import { el, entityColor, icon, setPressed } from "../common";
 import { holderLane } from "./holderlane";
 import { landLanes, laneDays } from "./landlanes";
 import type { MapRenderer } from "./renderer";
@@ -71,6 +73,12 @@ export class ModeHost {
 	private offAlt: () => void;
 	/** Keeps the map's bottom controls above the strip, whatever its height. */
 	private tall: ResizeObserver;
+	/** Lands gathered with Ctrl+Shift-click, and their panel. */
+	private many = new Set<string>();
+	private manyPanel?: HTMLElement;
+	/** The outlines as they stood before the last change, while "Before" is held. */
+	private ghost?: L.LayerGroup;
+	private joined = false;
 	/** The land or group whose card is up in Select. */
 	private sel?: string;
 
@@ -97,6 +105,9 @@ export class ModeHost {
 		step(-1, "chevron-left", "Previous change (,)");
 		step(1, "chevron-right", "Next change (.)");
 		this.slider = new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
+		const before = el("button", { cls: "universeview-chip uv-strip-before", text: "Before", attr: { "aria-label": "Hold to see the outlines as they were before the last change (or hold O)" } }, row);
+		before.addEventListener("pointerdown", () => this.showBefore(true));
+		for (const end of ["pointerup", "pointerleave", "pointercancel"]) before.addEventListener(end, () => this.showBefore(false));
 		this.eventSlot = el("span", { cls: "uv-strip-event" }, row);
 		// The pen: with a date, outline edits start then. "Every era" (or Alt held) changes them in every era instead.
 		const eras = el("button", { cls: "universeview-chip is-toggle uv-strip-eras", text: "Every era", attr: { "aria-label": "Outline edits change every era, not only from this date (or hold Alt)" } }, row);
@@ -108,6 +119,7 @@ export class ModeHost {
 			setEras(sticky);
 		});
 		const onAlt = (evt: KeyboardEvent) => {
+			if (evt.key.toLowerCase() === "o" && evt.type === "keyup") this.showBefore(false);
 			if (evt.key === "Alt") setEras(evt.type === "keydown" || sticky);
 		};
 		const doc = root.doc;
@@ -241,6 +253,8 @@ export class ModeHost {
 		if (key === "escape") {
 			if (this.mode === "select") return;
 			this.show("select");
+		} else if (key === "o") {
+			if (!evt.repeat) this.showBefore(true);
 		} else if (key === "," || key === ".") {
 			this.stepChange(key === "." ? 1 : -1);
 		} else if (!this.current.onKey?.(key)) {
@@ -250,6 +264,46 @@ export class ModeHost {
 		}
 		evt.preventDefault();
 		evt.stopPropagation();
+	}
+
+	private showBefore(on: boolean) {
+		this.ghost?.remove();
+		this.ghost = undefined;
+		const mr = this.renderer;
+		const day = this.day();
+		if (!on || !mr?.map || day === undefined) return;
+		const changed = nextChange(this.changeDays(), day + 1, -1);
+		if (changed === undefined) return;
+		const layer = (this.ghost = L.layerGroup().addTo(mr.map));
+		for (const e of this.env.plugin.index.all()) {
+			for (const t of e.territories) {
+				if ((t.map !== this.env.options().map && t.map !== "*") || t.points.length < 3 || !areaAt(t, changed - 1) || areaAt(t, day)) continue;
+				const line = L.polygon(t.points.map((p) => mr.pointToLatLng(p)), { className: "uv-before", fill: false, interactive: false }).addTo(layer);
+				(line.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", entityColor(this.env.plugin, e));
+			}
+		}
+		if (!layer.getLayers().length) new Notice("No outline has changed here since the change before.");
+	}
+
+	/** Adds or drops a land from the gathered ones, and lists them with what can be done to all of them. */
+	gather(key: string) {
+		if (!this.many.delete(key)) this.many.add(key);
+		this.manyPanel?.remove();
+		this.manyPanel = undefined;
+		if (!this.many.size) return;
+		const idx = this.env.plugin.index;
+		const panel = (this.manyPanel = toolPanel(this.root, { cls: "uv-many", float: true, label: "Gathered lands" }));
+		L.DomEvent.disableClickPropagation(panel);
+		const clear = () => {
+			this.many.clear();
+			this.manyPanel?.remove();
+			this.manyPanel = undefined;
+		};
+		panelHead(panel, { title: `${this.many.size} gathered`, sub: [...this.many].map((k) => idx.get(k)?.name ?? k).join(", "), onClose: clear, closeTip: "Clear" });
+		panelTile(panelSection(panel, undefined, "rows"), { icon: "land-plot", label: "Change borders", hint: "Hand them all over, on a date", run: () => {
+			new BorderChangeModal(this.env.plugin, { lands: [...this.many] }).open();
+			clear();
+		} });
 	}
 
 	/** A land was clicked on the map in Select: the other modes act on it. */
@@ -302,6 +356,10 @@ export class ModeHost {
 
 	/** The map was redrawn (another date, a saved change, another map). */
 	redrawn() {
+		// A map opened on a saved date hands it to the story clock, so outline edits are dated from what is shown.
+		const at = this.env.options().at;
+		if (!this.joined && at !== undefined && this.env.plugin.clock.get() === undefined) this.env.plugin.clock.set(at);
+		this.joined = true;
 		this.syncDate();
 		this.current.onKey?.("redrawn");
 		this.drawLane();
@@ -309,6 +367,8 @@ export class ModeHost {
 
 	destroy() {
 		this.leave();
+		this.showBefore(false);
+		this.manyPanel?.remove();
 		this.offClock();
 		this.offAlt();
 		this.tall.disconnect();
