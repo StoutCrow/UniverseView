@@ -51,14 +51,14 @@ export function drawFlags(mr: MapRenderer) {
 		let ay = 0;
 		let total = 0;
 		for (const a of parts) {
-			const w = Math.abs(ringArea(a.points as P2[]));
+			const w = Math.abs(ringArea(a.points));
 			const c = a.spot?.p ?? labelSpot(a.points).p;
 			ax += c[0] * w;
 			ay += c[1] * w;
 			total += w;
 		}
 		const mid: P2 = [ax / total, ay / total];
-		const spot = parts.length > 1 && total > 0 && parts.some((a) => inRing(mid, a.points as P2[])) ? mid : best.spot?.p ?? labelSpot(best.points).p;
+		const spot = parts.length > 1 && total > 0 && parts.some((a) => inRing(mid, a.points)) ? mid : best.spot?.p ?? labelSpot(best.points).p;
 		const box = el("div", { cls: "uv-map-flag", attr: { "aria-label": `${e.name}'s ${emblem.kind === "flag" ? "flag" : "arms"}` } });
 		drawArms(box, emblem, emblem.kind === "flag" ? { width: 54, height: 42 } : { width: 30, height: 36 });
 		L.marker(mr.pointToLatLng(spot), { icon: L.divIcon({ html: box, className: "uv-map-flag-wrap", iconSize: [0, 0] }), interactive: false, keyboard: false }).addTo(mr.flagLayer);

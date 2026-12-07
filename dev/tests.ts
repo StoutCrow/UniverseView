@@ -3494,7 +3494,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 		"From colours": "Lands from colours", "From seats": "Lands from seats", "Land cover": "Land cover", Names: "Names", Markers: "Markers", "Cover from colours": "Cover from colours",
 		"Find all like this": "Find all like this", Route: "Route", "Map notes": "Notes", "Find coasts": "Coasts", "Trace roads": "Roads and rivers", "Erase in a box": "Erase in a box", "Check borders": "Check borders",
 		Reshape: "Reshape", Simplify: "Simplify", Expand: "Expand", Brush: "Brush", Occupied: "Occupied area", Grow: "Grow", "New area": "New area", Dates: "Dates", "New borders": "New borders",
-		Split: "Cut", "New land": "New land inside", Import: "Lands from colours", Check: "Check borders", Erase: "Erase in a box", Delete: "Delete this area",
+		Split: "Cut", "New land": "New land inside", Import: "Lands from colours", Check: "Check borders", Erase: "Erase in a box", Delete: "Delete this area", "Rub out": "Rub out", "Cut out": "Cut out",
 	};
 	eq([create.length > 15, editor.length > 15], [true, true], "tool homes: both old toolbars were read");
 	eq([...create, ...editor].filter((label) => !HOME[label] || !panels.includes(HOME[label])), [], "tool homes: nothing is without a place in the mode panels");
