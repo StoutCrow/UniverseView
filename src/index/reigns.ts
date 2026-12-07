@@ -3,7 +3,7 @@
  * own text; only the dates that are changed are rewritten. Pure: no Obsidian.
  */
 import type { ChronDate } from "../types";
-import { ROW_FORMATS } from "./periods";
+import { isShortHolders, ROW_FORMATS } from "./periods";
 
 export interface Reign { holder: string; from: string; to: string }
 export type ReadDate = (text: string) => ChronDate | null | undefined;
@@ -18,8 +18,7 @@ const sorted = (rows: Reign[], read: ReadDate) => [...rows].sort((a, b) => start
 export function readReigns(value: unknown, read: ReadDate): Reign[] {
 	const rows = ROW_FORMATS.holders.read(value) as unknown as Reign[];
 	const out = sorted(rows.filter((r) => r.holder), read);
-	const short = !!value && typeof value === "object" && !Array.isArray(value) && !("holder" in value);
-	return short ? out.map((r, i) => ({ ...r, to: out[i + 1]?.from ?? "" })) : out;
+	return isShortHolders(value) ? out.map((r, i) => ({ ...r, to: out[i + 1]?.from ?? "" })) : out;
 }
 
 /** The property to write; undefined when no one is left. Ends that say no more than "until the next" go back to the short form. */

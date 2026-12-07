@@ -3351,6 +3351,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([reignProblems(short, read), reignProblems([{ holder: "A", from: "1000", to: "1010" }, { holder: "B", from: "1011", to: "" }], read)], [[], []], "reigns: a handover in one year, or the next, is no problem");
 	eq(addReign(short, "Jane Grey", "1553", read).slice(-2), [{ holder: "Edward VI", from: "1547", to: "1553" }, { holder: "Jane Grey", from: "1553", to: "" }], "reigns: a new holder ends the one before");
 	eq(addReign(short, "Richard III", "1483", read)[0], { holder: "Richard III", from: "1483", to: "1485" }, "reigns: one added before the first runs until it");
+	eq(readReigns({ who: "[[Mary I]]", from: "1553", to: "1558" }, read), [{ holder: "Mary I", from: "1553", to: "1558" }], "reigns: one row written with other words keeps its end");
 	eq([writeReigns(removeReign(removeReign(removeReign(short, 0), 0), 0)), removeReign(short, 1).length], [undefined, 2], "reigns: removing the last one removes the property");
 }
 console.log(`${passed} passed, ${failed} failed`);

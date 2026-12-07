@@ -105,7 +105,8 @@ export class ModeHost {
 
 	/** The day changes are written at, or undefined for no date. */
 	day(): number | undefined {
-		const at = this.env.plugin.clock.get();
+		// A map opened from a saved date shows it before the clock has one: paint what the map shows.
+		const at = this.env.plugin.clock.get() ?? this.env.options().at;
 		return at === undefined ? undefined : Math.floor(at);
 	}
 
@@ -226,6 +227,7 @@ export class ModeHost {
 
 	/** The map was redrawn (another date, a saved change, another map). */
 	redrawn() {
+		this.syncDate();
 		this.current.onKey?.("redrawn");
 		this.drawLane();
 	}

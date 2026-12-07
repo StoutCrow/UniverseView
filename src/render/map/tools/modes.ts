@@ -2,7 +2,7 @@
 import { Notice } from "obsidian";
 import { MAPMAKING_MODULE } from "../../../index/mapmaking";
 import { EntityPickerModal } from "../../../ui/suggest";
-import { areaDatesSheet } from "../../../ui/territoryactions";
+import { areaDatesSheet, newLandSheet } from "../../../ui/territoryactions";
 import { panelSection, panelTile } from "../../../ui/toolpanel";
 import type { Entity } from "../../../types";
 import { el } from "../../common";
@@ -61,6 +61,11 @@ export function tileTools(host: ModeHost): MapTool[] {
 			{ icon: "scissors", label: "Cut", hint: "Split a land off along a line", needsLand: true, run: (mr, e) => mr.startSplit(e!.key) },
 			{ icon: "expand", label: "Grow", hint: "Out to its neighbours", needsLand: true, run: (mr, e, n) => mr.startGrow(e!.key, n) },
 			{ icon: "lasso", label: "Expand", hint: "Circle new ground into it", needsLand: true, run: (mr, e, n) => mr.startExpand(e!.key, n) },
+			{ section: "More ground", icon: "brush", label: "Brush", hint: "Add, push or rub out", needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n) },
+			{ section: "More ground", icon: "square-plus", label: "New area", hint: "An island or exclave", needsLand: true, run: (mr, e) => mr.startPaint(e!.key) },
+			{ section: "More ground", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's borders", needsLand: true, image: true, run: (mr, e, n) => void mr.startFill(e!.key, n) },
+			{ section: "More ground", icon: "flag", label: "Occupied area", hint: "Held for a while, with dates", needsLand: true, run: (mr, e) => mr.startPaint(e!.key, true) },
+			{ section: "More ground", icon: "square-plus", label: "New land inside", hint: "Name it, then draw it", needsLand: true, run: (mr, e) => newLandSheet(plugin, e!, (file) => mr.startPaint(file.path)) },
 			{ section: "Over time", icon: "calendar-range", label: "Dates", hint: "When this area applies", needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
 			{ section: "Over time", icon: "history", label: "New borders", hint: "Another outline from a date", needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
 			{ section: "Remove", icon: "trash-2", label: "Delete this area", hint: "Undo puts it back", needsLand: true, run: (mr, e, n) => {

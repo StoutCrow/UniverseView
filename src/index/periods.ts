@@ -42,6 +42,9 @@ export interface RowFormat {
 
 const HOLDER_KEYS = ["holder", "who", "person", "lord", "lady", "ruler", "name"];
 
+/** Whether `holders:` is written in the short form (`1220: "[[A]]"`), each until the next. */
+export const isShortHolders = (value: unknown) => isMap(value, HOLDER_KEYS);
+
 /**
  * Who held a title when (`holders:` on the title). Shortest, each until the next:
  *
