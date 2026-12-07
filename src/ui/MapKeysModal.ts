@@ -34,10 +34,11 @@ export class MapKeysModal extends Modal {
 					if (!value) return;
 					const problem = keyProblem(s.mapKeys, action.id, value);
 					row.setDesc(problem ?? "");
-					if (problem) return;
-					text.inputEl.value = value.toUpperCase();
-					s.mapKeys = { ...s.mapKeys, [action.id]: value.toLowerCase() };
-					save();
+					if (!problem) s.mapKeys = { ...s.mapKeys, [action.id]: value.toLowerCase() };
+					// Show the key in force, selected: the next keypress replaces it.
+					text.inputEl.value = keyFor(s.mapKeys, action.id).toUpperCase();
+					text.inputEl.select();
+					if (!problem) save();
 				});
 			});
 		}

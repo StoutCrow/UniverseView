@@ -249,7 +249,9 @@ export class ModeHost {
 	}
 
 	private syncRail() {
-		for (const b of Array.from(this.rail.children) as HTMLElement[]) setPressed(b, b.dataset.mode === this.mode);
+		for (const b of Array.from(this.rail.querySelectorAll<HTMLElement>("[data-mode]"))) setPressed(b, b.dataset.mode === this.mode);
+		// The keys can be changed from another window: relabel with the pressed state.
+		this.labelRail();
 	}
 
 	private labelRail() {
