@@ -1,5 +1,5 @@
 import { GregorianCalendar } from "../src/dates/calendars";
-import { eclipseOn } from "../src/dates/calendars";
+import { eclipseOn, stepBy } from "../src/dates/calendars";
 import { paintBelief, sharesAt } from "../src/index/belief";
 import { periodAt } from "../src/index/eratheme";
 import { familyTrees } from "../src/index/sitetree";
@@ -3543,6 +3543,14 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(paintBelief(["[[Catholic]]", "[[Reformed]] (1560 –)"], { name: "Anglican", share: "all", day: 1534, on: "1534", ...years }), ["[[Catholic]] (– 1533)", "[[Reformed]] (1560 –)", "[[Anglican]] (1534 – 1559)"], "belief: everyone replaces who was there, up to the next change written");
 	eq(paintBelief(["[[Catholic]] (1000 –)"], { name: "Anglican", share: "all", ...years }), "dated", "belief: no undated stroke over a history");
 	const cal = new GregorianCalendar();
+	{
+		const at = (y: number, m: number, d: number) => cal.toDays(y, m, d);
+		eq(stepBy(at(1500, 1, 31), "month", cal), at(1500, 2, 28), "time step: a month from 31 January keeps to February's last day");
+		eq(stepBy(at(1500, 12, 5), "month", cal), at(1501, 1, 5), "time step: a month past December is next January");
+		eq(stepBy(at(1500, 1, 5), "month", cal, -1), at(1499, 12, 5), "time step: a month back from January");
+		eq(stepBy(at(1500, 3, 1), "decade", cal), at(1510, 3, 1), "time step: a decade");
+		eq(stepBy(at(1500, 3, 1), "week", cal), at(1500, 3, 8), "time step: a week");
+	}
 	const found = (month: number) => { const out: string[] = []; for (let d = 1; d <= 31; d++) { const k = eclipseOn(cal.toDays(2025, month, d), cal.moons[0]); if (k) out.push(k); } return out; };
 	eq([found(3), found(6), found(9)], [["lunar", "solar"], [], ["lunar", "solar"]], "eclipses: 2025 had them in March and September, none in June");
 }

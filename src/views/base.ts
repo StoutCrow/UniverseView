@@ -4,6 +4,7 @@ import { ItemView, Menu, WorkspaceLeaf, debounce } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { EntityType } from "../types";
 import { formatDay } from "../dates/parser";
+import { stepBy, type TimeUnit } from "../dates/calendars";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
 import { realmsWord } from "../index/worldsetting";
@@ -393,12 +394,7 @@ export class TimeSlider {
 
 	/** Marks under the slider where something changes; a click goes there. */
 	ticks(days: number[]) {
-		if (!this.tickBox) {
-			const wrap = createSpan({ cls: "uv-time-wrap" });
-			this.input.replaceWith(wrap);
-			wrap.appendChild(this.input);
-			this.tickBox = wrap.createSpan({ cls: "uv-time-ticks" });
-		}
+		this.tickBox ??= this.input.parentElement!.createSpan({ cls: "uv-time-ticks" });
 		this.tickBox.empty();
 		const [from, to] = this.range;
 		if (!(to > from)) return;
@@ -413,8 +409,21 @@ export class TimeSlider {
 	private playBtn: HTMLElement;
 	private timer = 0;
 	private until?: number;
-	/** How fast it plays, as a multiple of the usual pace (the whole range in about 16 seconds). */
-	private speed = 1;
+	/** How far each beat of play (and each wheel notch over the bar) moves. */
+	private unit: TimeUnit = "year";
+	private heat: HTMLElement;
+
+	/** Where events happen, as a heat strip behind the bar (the whole span, in 120 slices). */
+	private drawHeat(days: number[]) {
+		const [from, to] = this.range;
+		const bins = new Array<number>(120).fill(0);
+		if (to > from) for (const d of days) if (d >= from && d <= to) bins[Math.min(119, Math.floor(((d - from) / (to - from)) * 120))]++;
+		// Spread each slice over its neighbours, so busy stretches read as warmth rather than lines.
+		const soft = bins.map((_, i) => [-3, -2, -1, 0, 1, 2, 3].reduce((s, k) => s + (bins[i + k] ?? 0) * (4 - Math.abs(k)), 0));
+		const top = Math.max(1, ...soft);
+		const stops = soft.map((n, i) => `color-mix(in srgb, var(--uv-heat-color, var(--text-accent)) ${Math.round(Math.sqrt(n / top) * 90)}%, transparent) ${((i + 0.5) / 1.2).toFixed(2)}%`);
+		this.heat.style.setProperty("--uv-heat", `linear-gradient(to right, ${stops.join(", ")})`);
+	}
 
 	constructor(
 		parent: HTMLElement,
@@ -434,16 +443,31 @@ export class TimeSlider {
 		icon(el("span", { cls: "universeview-chip-check" }, this.toggle), "check");
 		this.playBtn = el("div", { cls: "clickable-icon universeview-icon-btn", attr: { "aria-label": "Play through time", role: "button" } }, box);
 		icon(this.playBtn, "play");
-		// Playback speed: click to go round 1×, 2×, 4×, ½×. It takes effect at once, even while playing.
-		const speeds = [1, 2, 4, 0.5];
-		const speedBtn = el("button", { cls: "universeview-chip uv-speed", text: "1×", attr: { "aria-label": "Playback speed: 1 times" } }, box);
-		speedBtn.addEventListener("click", () => {
-			this.speed = speeds[(speeds.indexOf(this.speed) + 1) % speeds.length];
-			const label = this.speed === 0.5 ? "½×" : `${this.speed}×`;
-			speedBtn.setText(label);
-			speedBtn.setAttribute("aria-label", `Playback speed: ${this.speed === 0.5 ? "half" : this.speed} times`);
+		// Step: how far each beat of play and each wheel notch moves. Takes effect at once, even while playing.
+		const units: [TimeUnit, string][] = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"], ["decade", "Decade"]];
+		const speedBtn = el("button", { cls: "universeview-chip uv-speed", text: "Year", attr: { "aria-label": "Step: a year at a time. Click to change" } }, box);
+		speedBtn.addEventListener("click", (evt) => {
+			const menu = new Menu();
+			for (const [u, name] of units)
+				menu.addItem((i) =>
+					i.setTitle(name).setChecked(u === this.unit).onClick(() => {
+						this.unit = u;
+						speedBtn.setText(name);
+						speedBtn.setAttribute("aria-label", `Step: a ${u} at a time. Click to change`);
+					}),
+				);
+			menu.showAtMouseEvent(evt);
 		});
-		this.input = el("input", { cls: "slider universeview-time-range", attr: { type: "range", min: "0", max: "1000", step: "1", "aria-label": "Drag through time; the marks under it are changes" } }, box);
+		const wrap = el("span", { cls: "uv-time-wrap" }, box);
+		this.heat = el("span", { cls: "uv-time-heat" }, wrap);
+		this.input = el("input", { cls: "slider universeview-time-range", attr: { type: "range", min: "0", max: "1000", step: "1", "aria-label": "Drag through time; brighter is busier. Scroll to step" } }, wrap);
+		// Scrolling over the bar steps by the chosen unit.
+		wrap.addEventListener("wheel", (evt) => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			const cal = this.plugin.calendars.get(this.getCalendar());
+			this.set(Math.max(this.range[0], Math.min(this.range[1], stepBy(this.value ?? this.range[1], this.unit, cal, evt.deltaY > 0 ? 1 : -1))));
+		}, { passive: false });
 		this.label = el("span", { cls: "universeview-time-label" }, box);
 		this.toggle.addEventListener("click", () => {
 			this.enabled = !this.enabled;
@@ -507,11 +531,13 @@ export class TimeSlider {
 		let min = Infinity;
 		let max = -Infinity;
 		const folder = this.folder();
+		const events: number[] = [];
 		for (const e of this.plugin.index.all()) {
 			if (!this.types.includes(e.type)) continue;
 			if (folder && !e.path.startsWith(folder + "/")) continue;
 			const r = rangeOf(e);
 			if (!r) continue;
+			if (e.type === "event") events.push(r[0]);
 			min = Math.min(min, r[0]);
 			max = Math.max(max, r[1]);
 		}
@@ -529,6 +555,7 @@ export class TimeSlider {
 		if (today !== undefined && Number.isFinite(min) && today > max) max = today;
 		if (!Number.isFinite(min)) [min, max] = [0, 365];
 		this.range = [min, max];
+		this.drawHeat(events);
 		this.sync();
 	}
 
@@ -568,9 +595,12 @@ export class TimeSlider {
 		} else if (this.value === undefined || this.value >= this.range[1]) this.value = this.range[0];
 		icon(this.playBtn, "pause");
 		const end = this.until ?? this.range[1];
-		const step = (end - (this.value ?? this.range[0])) / 200;
+		// A set stretch (a war) plays in about 16 seconds; otherwise one step of the chosen unit per beat.
+		const step = this.until !== undefined ? (end - (this.value ?? this.range[0])) / 200 : undefined;
+		const cal = this.plugin.calendars.get(this.getCalendar());
 		this.timer = window.setInterval(() => {
-			this.value = Math.min(end, (this.value ?? this.range[0]) + step * this.speed);
+			const at = this.value ?? this.range[0];
+			this.value = Math.min(end, step !== undefined ? at + step : stepBy(at, this.unit, cal));
 			this.sync();
 			this.emit();
 			if (this.value >= end) this.stop();

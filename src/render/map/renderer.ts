@@ -477,6 +477,9 @@ export class MapRenderer {
 		map.on("zoomend", zoomClass);
 		map.on("movestart zoomstart", () => holdCutting(30_000));
 		map.on("moveend zoomend", () => holdCutting(1500));
+		// Painting and drawing hold it too: cutting a piece mid-stroke made the stroke catch.
+		map.getContainer().addEventListener("pointerdown", () => holdCutting(30_000), true);
+		map.getContainer().addEventListener("pointerup", () => holdCutting(1500), true);
 		// While the map moves, its SVG filters (grain, edge shadows, glows) are dropped: each one is
 		// painted again every frame of a pan or zoom, which is most of the lag on a big map.
 		map.on("movestart zoomstart", () => this.root.addClass("uv-moving"));

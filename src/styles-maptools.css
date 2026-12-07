@@ -344,6 +344,9 @@ button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; paddin
 .uv-time-wrap { position: relative; display: flex; flex: 1; min-width: 0; padding-bottom: 8px; }
 .uv-time-wrap > input { flex: 1; min-width: 0; }
 .uv-time-ticks { position: absolute; inset: auto 8px 0; height: 8px; }
+/* Event heat: a soft strip behind the bar, brighter where more happens. */
+.uv-time-heat { position: absolute; inset: 50% 8px auto; height: 12px; margin-top: -10px; border-radius: 6px; background: var(--uv-heat, none); pointer-events: none; }
+.uv-time-wrap > input { position: relative; }
 .uv-time-tick { position: absolute; left: calc(var(--at) * 100%); width: 5px; height: 8px; margin-left: -2px; cursor: pointer; background: linear-gradient(90deg, transparent 2px, var(--interactive-accent) 2px 3px, transparent 3px); }
 .uv-strip-row input.uv-strip-date { width: auto; field-sizing: content; min-width: 7em; max-width: 18em;font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
 button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
@@ -418,7 +421,8 @@ body.uv-tools-hud button.uv-lw-tab { font-family: var(--uv-hud-font); }
 .uv-strip-row .universeview-time { display: flex; align-items: center; gap: 2px; flex: none; }
 .uv-strip.is-open .uv-strip-row .universeview-time { flex: 1 1 100%; order: 5; }
 .uv-strip.is-open .uv-strip-row .universeview-time-range { flex: 1; }
-.uv-strip:not(.is-open) :is(.universeview-time > .is-toggle, .universeview-time-range, .uv-time-wrap, .universeview-time-label, .uv-strip-before, .uv-strip-eras):not(#uv-strong) { display: none; }
+.uv-strip:not(.is-open) :is(.universeview-time > .is-toggle, .universeview-time-label, .uv-strip-before, .uv-strip-eras):not(#uv-strong) { display: none; }
+.uv-strip:not(.is-open) .uv-time-wrap { flex: 0 0 160px; }
 .uv-strip.is-open :is(.uv-strip-before, .uv-strip-eras) { order: 6; }
 .uv-strip-event:empty { display: none; }
 .uv-strip-event select { max-width: 220px; }

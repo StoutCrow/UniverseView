@@ -68,6 +68,27 @@ export function phaseName(p: number): string {
 	return names[Math.round(p * 8) % 8];
 }
 
+export type TimeUnit = "day" | "week" | "month" | "year" | "decade";
+
+/** A day moved `n` days, weeks, months, years or decades in a calendar (keeping the day of the month where it can). */
+export function stepBy(day: number, unit: TimeUnit, cal: Calendar | undefined, n = 1): number {
+	if (unit === "day") return day + n;
+	if (unit === "week") return day + 7 * n;
+	if (!cal) return day + n * (unit === "month" ? 30.44 : unit === "year" ? 365.25 : 3652.5);
+	const { y, m, d } = cal.fromDays(day);
+	let yy = y;
+	let mm = m;
+	if (unit === "month") {
+		mm += n;
+		while (mm > cal.monthCount(yy)) mm -= cal.monthCount(yy++);
+		while (mm < 1) mm += cal.monthCount(--yy);
+	} else {
+		yy += n * (unit === "year" ? 1 : 10);
+		mm = Math.min(mm, cal.monthCount(yy));
+	}
+	return cal.toDays(yy, mm, Math.min(d, cal.monthDays(yy, mm)));
+}
+
 /**
  * A calendar converts between (year, month, day) and universal days.
  * Gregorian years are astronomical internally; display converts to BCE.
