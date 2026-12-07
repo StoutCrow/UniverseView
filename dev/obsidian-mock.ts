@@ -337,6 +337,8 @@ export class MenuItem {
 }
 export class Menu {
 	items: (MenuItem | "sep")[] = [];
+	/** As in Obsidian, the element exists from the start, so a plugin can add classes to it. */
+	dom = Object.assign(document.createElement("div"), { className: "menu" });
 	addItem(cb: (i: MenuItem) => void) {
 		const i = new MenuItem();
 		cb(i);
@@ -352,7 +354,8 @@ export class Menu {
 	}
 	showAtPosition(p: { x: number; y: number }) {
 		document.querySelectorAll(".menu").forEach((m) => m.remove());
-		const menu = document.body.createDiv("menu");
+		const menu = document.body.appendChild(this.dom);
+		menu.empty();
 		menu.style.left = `${p.x}px`;
 		menu.style.top = `${p.y}px`;
 		const fill = (box: HTMLElement, items: (MenuItem | "sep")[]) => {

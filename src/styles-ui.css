@@ -122,12 +122,6 @@ body.theme-light .universeview-scope { --text-faint: #6e6e6e; }
 .universeview-territory-label,
 .universeview-lineage-label,
 .universeview-stat-value,
-.uv-theme-group-name { margin: 14px 0 6px; font-size: var(--font-ui-smaller); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
-.universeview-theme-preview.preview-glass { background: radial-gradient(ellipse at 15% 20%, rgba(124, 196, 255, 0.5), transparent 60%), radial-gradient(ellipse at 85% 80%, rgba(195, 163, 255, 0.45), transparent 60%), var(--pv-bg); }
-.universeview-theme-preview.preview-neumorph { box-shadow: 3px 3px 6px rgba(150, 165, 195, 0.7), -3px -3px 6px #fff; }
-.universeview-theme-preview.preview-brutalist { box-shadow: 3px 3px 0 #111; }
-.universeview-theme-preview.preview-desktop { background: conic-gradient(#000 25%, #fff 0 50%, #000 0 75%, #fff 0) 0 0 / 4px 4px; }
-.universeview-theme-preview.preview-synth { background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px), var(--pv-bg); }
 .universeview-theme-name {
 	font-family: var(--universeview-font-display);
 }

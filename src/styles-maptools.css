@@ -335,6 +335,12 @@ button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, va
 /* The map's own bottom controls move up out of the strip's way. */
 .universeview-map.has-rail .uv-modebar:not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 26px); }
 .universeview-map.has-rail .leaflet-bottom:not(#uv-strong) { bottom: var(--uv-strip-h, 0px); }
+/* Each bottom thing keeps its own ground: the key beside the tool rail, the mode row beside the key
+   (wrapping when the pane is narrow), and both out of the way of an open land editor. */
+.universeview-map.has-rail .leaflet-bottom.leaflet-left { margin-left: 52px; }
+.universeview-map.has-rail .uv-modebar:not(#uv-strong) { max-width: max(220px, calc(100% - 260px)); }
+.universeview-map.has-rail.has-terr-editor .uv-modebar:not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 170px); max-width: calc(100% - 24px); }
+.universeview-map.has-rail.has-terr-editor .universeview-legend:not(#uv-strong) { display: none; }
 .uv-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--font-ui-small); }
 .uv-strip-date { font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
 .uv-strip-row .universeview-time { flex: 1 1 240px; min-width: 0; }
