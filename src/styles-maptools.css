@@ -397,7 +397,7 @@ button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
 .universeview-map.has-rail.has-terr-editor .universeview-map-banner.universeview-map-banner:not(#uv-strong):not(#uv-strong) { bottom: calc(var(--uv-strip-h, 0px) + 150px); }
 /* On a wide screen the land editor is a column at the right with its tools in rows: nothing scrolls
    sideways and the middle of the map stays clear. A phone keeps the bar along the foot. */
-body:not(.is-mobile) .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float:not(#uv-strong) { left: auto; right: 12px; transform: none; width: 306px; max-width: calc(100% - 80px); max-height: calc(100% - var(--uv-strip-h, 0px) - 150px); overflow-y: auto; }
+body:not(.is-mobile) .universeview-map.has-rail .uv-terr-editor.uv-tp.is-float:not(#uv-strong) { left: auto; right: 12px; transform: none; width: 306px; max-width: calc(100% - 80px); max-height: calc(100% - var(--uv-strip-h, 0px) - 108px); overflow-y: auto; }
 body:not(.is-mobile) .uv-terr-editor .uv-tp-across:not(#uv-strong) { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
 body:not(.is-mobile) .uv-terr-editor .uv-tp-across > .uv-tp-section:not(#uv-strong) { padding: 0; border-left: none; }
 body:not(.is-mobile) .uv-terr-editor .uv-tp-across .uv-tp-grid.is-pics:not(#uv-strong) { flex-wrap: wrap; }

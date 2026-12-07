@@ -173,6 +173,7 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 			if (mr.modes && mr.modes.mode !== "select") return;
 			if (realm && own) mr.openTerritoryEditor(realm, own.n);
 			else mr.openTerritoryEditor(e, n);
+			clearOfEditor(mr, evt.originalEvent);
 		}
 	});
 	poly.on("dblclick", (evt: L.LeafletMouseEvent) => {
@@ -509,6 +510,14 @@ export function drillTo(mr: MapRenderer, key: string) {
  * grow to the neighbours, erase, delete). It stays while you work; a tool's own banner shows at
  * the top as it runs. Close it with ✕ or Escape.
  */
+/** If the editor opened over the spot that was clicked, the map slides the land out from under it. */
+function clearOfEditor(mr: MapRenderer, at: MouseEvent) {
+	const box = mr.root.querySelector(".uv-terr-editor")?.getBoundingClientRect();
+	if (!box || !mr.map || at.clientX < box.left - 20 || at.clientY < box.top - 20) return;
+	const column = box.width < mr.root.clientWidth * 0.7;
+	mr.map.panBy(column ? [at.clientX - box.left + 60, 0] : [0, at.clientY - box.top + 60]);
+}
+
 export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number) {
 	const old = mr.editorClose;
 	old?.();
