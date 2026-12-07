@@ -477,6 +477,10 @@ export class MapRenderer {
 		map.on("zoomend", zoomClass);
 		map.on("movestart zoomstart", () => holdCutting(30_000));
 		map.on("moveend zoomend", () => holdCutting(1500));
+		// While the map moves, its SVG filters (grain, edge shadows, glows) are dropped: each one is
+		// painted again every frame of a pan or zoom, which is most of the lag on a big map.
+		map.on("movestart zoomstart", () => this.root.addClass("uv-moving"));
+		map.on("moveend zoomend", () => this.root.removeClass("uv-moving"));
 		map.on("moveend", () => {
 			// Names only need sorting out again after a pan when ones that were off screen came into view
 			// (zooming sorts them out on its own); once the map settles is enough.

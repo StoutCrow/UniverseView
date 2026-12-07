@@ -590,3 +590,7 @@ body.uv-map-compass .universeview-map:not(.is-embedded) .universeview-map-canvas
 /* A place's second colour on its land (color2:): a ring in its colour, or a wide soft edge. */
 .universeview-territory.uv-terr-2-ring:not(.is-draft):not(#uv-strong) { stroke: var(--terr-color-2); }
 .universeview-territory.uv-terr-2-glow:not(.is-draft):not(#uv-strong) { stroke: var(--terr-color-2); stroke-width: 4px; stroke-opacity: 0.55; }
+
+/* While the map moves (renderer.ts "uv-moving"), SVG filters wait: each is painted again every frame. */
+.universeview-map.uv-moving :is(.uv-terr-texture, .uv-realm-edge, .uv-map-flag, .universeview-territory, .universeview-territory-icon):not(#uv-strong) { filter: none; }
+.universeview-map.uv-moving .uv-terr-texture.uv-pat-grain:not(#uv-strong) { visibility: hidden; }
