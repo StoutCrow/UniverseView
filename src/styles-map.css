@@ -149,7 +149,7 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 .uv-terr-texture.uv-pat-flat { display: none; }
 .uv-terr-texture.uv-pat-hatch { mask: url(#uv-mask-hatch); }
 .uv-terr-texture.uv-pat-dots { mask: url(#uv-mask-dots); }
-.uv-terr-texture.uv-pat-grain { filter: url(#uv-grain); fill-opacity: 0.6; }
+.uv-terr-texture.uv-pat-grain { mask: url(#uv-mask-grain); fill-opacity: 0.6; }
 .uv-terr-overlay.is-tier-hidden, .uv-terr-texture.is-tier-hidden { display: none; }
 .uv-terr-overlay.is-tier-merged { stroke: none; }
 .uv-split-line { stroke-dasharray: 8 5; }

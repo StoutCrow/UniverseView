@@ -42,9 +42,11 @@ export function ensureTerritoryDefs(svg: SVGSVGElement | null | undefined) {
 				// The blur's area in drawing units, not the line's own box: a box leaves out the stroke's width,
 				// so a straight stretch of border (a flat box) had its glow cut off in blocks.
 				'<filter id="uv-soft" filterUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000"><feGaussianBlur stdDeviation="5"/></filter>' +
-				// Grain: noise turned into specks of the shape's own colour.
-				// The noise's own alpha, cut to its top two fifths, keeps the shape's colour as specks.
-				'<filter id="uv-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="2" seed="7" result="noise"/><feComponentTransfer in="noise" result="specks"><feFuncA type="discrete" tableValues="0 0 0 1 1"/></feComponentTransfer><feComposite in="SourceGraphic" in2="specks" operator="in"/></filter>',
+				// Grain: noise cut to white specks (its own alpha, top two fifths), made once in a small tile that
+				// repeats (stitched, so no seams). A noise filter over the whole land redrew on every zoom and grew with it.
+				'<filter id="uv-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.45" numOctaves="2" seed="7" stitchTiles="stitch" result="noise"/><feComponentTransfer in="noise" result="specks"><feFuncA type="discrete" tableValues="0 0 0 1 1"/></feComponentTransfer><feFlood flood-color="#fff"/><feComposite in2="specks" operator="in"/></filter>' +
+					'<pattern id="uv-pat-grain" patternUnits="userSpaceOnUse" width="128" height="128"><rect width="128" height="128" filter="url(#uv-grain)"/></pattern>' +
+					'<mask id="uv-mask-grain"><rect x="-100000" y="-100000" width="200000" height="200000" fill="url(#uv-pat-grain)"/></mask>',
 		),
 	);
 	svg.prepend(defs);
