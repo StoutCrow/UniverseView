@@ -143,13 +143,27 @@ export function cutSeveral(mr: MapRenderer, e: Entity, n: number) {
 				mr.endMode();
 				const mapKey = mr.options.map;
 				void mr.plugin.undoGroup(`Cut ${e.name} into ${parts.length}`, async () => {
-					// The parent first, while it is still where the index knows it (it may move into a folder of its own).
-					await mr.plugin.saveTerritory(e.key, mapKey, n, rounded(parts[0]), [], true);
-					for (const [i, f] of fields.entries()) {
-						const parent = mr.plugin.index.findByName(e.name);
-						const file = parent && (await mr.plugin.createChildLand(parent.key, v[f.key].trim(), false));
-						if (file) await mr.plugin.saveTerritory(file.path, mapKey, null, rounded(parts[i + 1]), [], true);
+					// The notes first: making one can move the parent into a folder of its own, and nothing is
+					// reshaped until every piece has somewhere to go.
+					const parentNow = async () => {
+						for (let i = 0; i < 50; i++) {
+							const found = mr.plugin.index.findByName(e.name);
+							if (found && mr.plugin.app.vault.getAbstractFileByPath(found.key)) return found.key;
+							await new Promise((done) => window.setTimeout(done, 100));
+						}
+						return undefined;
+					};
+					const files: string[] = [];
+					for (const f of fields) {
+						const parent = await parentNow();
+						const file = parent ? await mr.plugin.createChildLand(parent, v[f.key].trim(), false) : undefined;
+						if (!file) return void new Notice(`Couldn't make ${v[f.key].trim()}, so ${e.name} keeps its shape. Try the cut again.`);
+						files.push(file.path);
 					}
+					const parent = await parentNow();
+					if (!parent) return;
+					await mr.plugin.saveTerritory(parent, mapKey, n, rounded(parts[0]), [], true);
+					for (const [i, path] of files.entries()) await mr.plugin.saveTerritory(path, mapKey, null, rounded(parts[i + 1]), [], true);
 				});
 			},
 		});
