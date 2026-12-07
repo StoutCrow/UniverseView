@@ -130,6 +130,7 @@ export class MapRenderer {
 	/** Set by the view: options it should remember (legend toggles, viewport). */
 	onOptionsChange?: () => void;
 	/** Set by the view: a tool started or ended, so its button can show it's on. */
+	onModeChange?: (mode: MapMode) => void;
 	/** The mode rail, on a map view that has one. */
 	modes?: { mode: string; picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void; selected: (key: string | undefined) => void };
 	/** The map has just been drawn again. */
@@ -981,6 +982,7 @@ export class MapRenderer {
 		this.root.doc.addEventListener("keydown", key, true);
 		this.modeCleanup.push(() => this.root.doc.removeEventListener("keydown", key, true));
 		this.plugin.hoverCards?.hide(true);
+		this.onModeChange?.(mode);
 	}
 
 	endMode() {
@@ -998,6 +1000,7 @@ export class MapRenderer {
 		this.mode = "none";
 		if (was !== "none") {
 			this.showRough(true);
+			this.onModeChange?.("none");
 		}
 		const next = this.painterNext;
 		this.painterNext = undefined;

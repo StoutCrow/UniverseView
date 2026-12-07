@@ -247,7 +247,7 @@ export async function checkMapBorders(mr: MapRenderer, open = true) {
 	if (i.kind === "crossed") return ["Untangle", "wand-sparkles", () => void mr.untangleArea(i.key, i.n).then(() => window.setTimeout(() => mr.checkPanel && void mr.checkBorders(), 600))];
 		if (i.kind === "sliver") return ["Delete it", "trash-2", () => void mr.plugin.deleteArea(i.key, mr.options.map, i.n).then(() => window.setTimeout(() => mr.checkPanel && void mr.checkBorders(), 600))];
 		if (i.kind === "partial") return ["New land within", "plus-square", () => newLandSheet(mr.plugin, e, (file) => void mr.plugin.drawOnMap(file.path, "paint", 0, mr.options.map))];
-		return ["Reshape", "pencil-ruler", () => (mr.modes ? mr.modes.shape(e.key, i.n) : mr.openTerritoryEditor(e, i.n))];
+		return ["Reshape", "pencil-ruler", () => mr.openTerritoryEditor(e, i.n)];
 	};
 	const draw = () => {
 		chips.empty();

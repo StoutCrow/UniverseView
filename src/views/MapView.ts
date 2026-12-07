@@ -6,8 +6,8 @@ export type DrawHow = "paint" | "split" | "edit" | "grow" | "borders";
 import { STAT_NAMES, type StatKey } from "../index/realmstats";
 import { tierName } from "../index/realms";
 import { Menu, Notice, ViewStateResult } from "obsidian";
-import { DEFAULT_MAP_OPTIONS, MapOptions, MapRenderer, paintModes, WORLD_MAP } from "../render/map";
-import { dropdown, el, icon, iconButton, toggleChip } from "../render/common";
+import { DEFAULT_MAP_OPTIONS, MapMode, MapOptions, MapRenderer, paintModes, WORLD_MAP } from "../render/map";
+import { addSubmenu, dropdown, el, icon, iconButton, setPressed, toggleChip } from "../render/common";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { GROUP_KINDS } from "../render/houses";
@@ -20,9 +20,22 @@ import { coalesce } from "../index/coalesce";
 import { exportTimelapse, type ExportExtras } from "../ui/export";
 import { toolSheet } from "../ui/toolsheet";
 import { ModeHost } from "../render/map/modehost";
+import { panelSection, panelTile, toolPanel } from "../ui/toolpanel";
 import { formatDay } from "../dates/parser";
 
 export const VIEW_MAP = "chronicle-map";
+
+/** A tile of the map's Create panel: the tool it starts, under which heading. */
+interface CreateTile {
+	section: string;
+	mode: MapMode | undefined;
+	icon: string;
+	label: string;
+	hint: string;
+	start: () => void;
+	/** A switch rather than a tool (Move pins): lit while on, and not offered by Again. */
+	toggle?: () => boolean;
+}
 
 export class MapView extends UniverseViewBase {
 	protected exportable = true;
@@ -30,7 +43,12 @@ export class MapView extends UniverseViewBase {
 	private renderer?: MapRenderer;
 	private slider?: TimeSlider;
 	private placing = false;
+	private placeBtn?: HTMLElement;
+	/** The last tool picked from a menu, so one click repeats it. */
+	private lastTool?: { icon: string; text: string; start: () => void };
+	private repeatBtn?: HTMLElement;
 	private banner?: HTMLElement;
+	private toolButtons = new Map<MapMode, HTMLElement>();
 
 	getViewType() {
 		return VIEW_MAP;
@@ -81,6 +99,7 @@ export class MapView extends UniverseViewBase {
 		this.renderer = new MapRenderer(this.body, this.plugin, this.options, false);
 		this.renderer.onPlaceClick = (pos) => this.placeAt(pos);
 		this.renderer.onOptionsChange = () => this.app.workspace.requestSaveLayout();
+		this.renderer.onModeChange = () => this.syncToolButtons();
 		const host = (this.modes = new ModeHost({
 			plugin: this.plugin,
 			renderer: () => this.renderer,
@@ -296,10 +315,41 @@ export class MapView extends UniverseViewBase {
 		this.update();
 	}
 
+	/** Tool buttons stay filled while their tool is running. */
+	private rememberTool(ic: string, text: string, start: () => void) {
+		this.lastTool = { icon: ic, text, start };
+		this.syncRepeat();
+	}
+
+	/** The "Again" chip: shows the last tool by name, hidden until one has been used. */
+	private syncRepeat() {
+		const b = this.repeatBtn;
+		if (!b) return;
+		const t = this.lastTool;
+		b.toggleClass("is-hidden", !t);
+		if (!t) return;
+		const name = t.text.split(/ \(|: /)[0];
+		b.empty();
+		icon(el("span", { cls: "universeview-chip-icon" }, b), t.icon);
+		el("span", { text: `Again: ${name.length > 26 ? `${name.slice(0, 25)}…` : name}` }, b);
+		b.title = `Repeat: ${t.text}`;
+		b.setAttribute("aria-label", b.title);
+	}
+
+	private syncToolButtons() {
+		const mode = this.renderer?.currentMode ?? "none";
+		// Several tools share a menu button: it's lit if any of them is running.
+		const lit = new Set<HTMLElement>();
+		for (const [m, b] of this.toolButtons) if (mode === m || (m === "paint" && mode === "edit")) lit.add(b);
+		for (const b of new Set(this.toolButtons.values())) setPressed(b, lit.has(b));
+		if (this.placeBtn) setPressed(this.placeBtn, this.placing);
+	}
+
 	private setPlacing(on: boolean) {
 		if (on) this.renderer?.endMode();
 		this.placing = on;
 		this.renderer?.setPlacing(on);
+		this.syncToolButtons();
 		this.banner?.remove();
 		if (on) {
 			this.banner = el("div", { cls: "universeview-map-banner", text: "Click the map to place a note there · Esc to cancel" }, this.body);
@@ -418,13 +468,93 @@ export class MapView extends UniverseViewBase {
 				["event", "place", "culture"],
 			);
 			optionsButton(s.options, () => this.lookOptions());
-			// The tools are on the map's mode rail; they change with the map and with Map making.
+			const labelled = (parent: HTMLElement, iconName: string, label: string, title: string, menu: boolean) => {
+				const b = el("button", { cls: "universeview-chip" + (menu ? " universeview-tool-menu" : ""), attr: { title, "aria-label": title } }, parent);
+				icon(el("span", { cls: "universeview-chip-icon" }, b), iconName);
+				el("span", { text: label }, b);
+				if (menu) icon(el("span", { cls: "uv-chip-caret" }, b), "chevron-down");
+				return b;
+			};
+			this.toolButtons.clear();
+			const image = o.map !== WORLD_MAP;
 			this.makingShown = this.plugin.moduleOn(MAPMAKING_MODULE);
+			const making = image && this.makingShown;
+			// Everything that makes or changes the map, in one panel of picture tiles (what used to be the Draw and From image menus).
+			const create: CreateTile[] = [
+				{ section: "Places", mode: undefined, icon: "map-pin-plus", label: "Place a pin", hint: "An existing place: click where it goes", start: () => this.setPlacing(true) },
+				{ section: "Places", mode: undefined, icon: "plus", label: "New place", hint: "A new place note, then its pin", start: () => this.plugin.createEntityPrompt({ type: "place", map: o.map !== WORLD_MAP ? idx.get(o.map)?.name : undefined }) },
+				{
+					section: "Places", mode: undefined, icon: "move", label: "Move pins", hint: "Drag them; positions are saved", toggle: () => !!o.editable,
+					start: () => {
+						o.editable = !o.editable;
+						// Marker drag state is fixed at creation, so rebuild the pins.
+						this.update();
+					},
+				},
+				{ section: "Lands", mode: "lands", icon: "brush", label: "Paint", hint: "Give lands to a holder, at the date", start: () => this.openPaint("brush", "lands") },
+				{ section: "Lands", mode: undefined, icon: "land-plot", label: "Change borders", hint: "Hand lands to a new holder on a date", start: () => void this.plugin.runAction("change-borders") },
+				{ section: "Lands", mode: "paint", icon: "paintbrush", label: "Draw an area", hint: "Click corners or drag round a land", start: () => this.openPaint("lasso", "area") },
+				...(image ? [
+					{ section: "Lands", mode: "fill", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's coasts and borders", start: () => this.openPaint("bucket", "area") },
+					{ section: "Lands", mode: "import", icon: "image-down", label: "From colours", hint: "Borders from a coloured political map", start: () => void this.renderer?.importColours() },
+					{ section: "Lands", mode: "borders", icon: "land-plot", label: "From seats", hint: "Share the land between groups' seats", start: () => void this.renderer?.startBorders() },
+				] as CreateTile[] : []),
+				...(making ? [
+					{ section: "Map making", mode: "cover", icon: "trees", label: "Land cover", hint: "Forest, desert, mountains…", start: () => this.renderer?.startCover() },
+					{ section: "Map making", mode: "lettering", icon: "type", label: "Names", hint: "Seas, ranges, regions", start: () => this.renderer?.startLettering() },
+					{ section: "Map making", mode: "markers", icon: "map-pin-plus", label: "Markers", hint: "Ruins, mines, shrines, ports…", start: () => this.renderer?.startMarkers() },
+					{ section: "Map making", mode: undefined, icon: "swatch-book", label: "Cover from colours", hint: "Read the picture's colours", start: () => void this.renderer?.importCover() },
+					{ section: "Map making", mode: "symbols", icon: "scan-eye", label: "Find all like this", hint: "Box one symbol, find the rest", start: () => void this.renderer?.startSymbols() },
+				] as CreateTile[] : []),
+				{ section: "Lines and notes", mode: "route", icon: "route", label: "Route", hint: "A road, river or sea lane", start: () => new EntityPickerModal(this.plugin, undefined, (e) => this.renderer?.startRoute(e.key), "Whose route? (a realm's road, a trade company, a person's journey…)").open() },
+				{ section: "Lines and notes", mode: "notes", icon: "sticky-note", label: "Map notes", hint: "Sticky notes, arrows, lines", start: () => this.renderer?.startAnnotate() },
+				...(image ? [
+					{ section: "Lines and notes", mode: "coast", icon: "waves", label: "Find coasts", hint: "As areas or lines", start: () => void this.renderer?.startCoast() },
+					{ section: "Lines and notes", mode: "trace", icon: "spline", label: "Trace roads", hint: "Roads and rivers as routes", start: () => void this.renderer?.startTraceLines() },
+				] as CreateTile[] : []),
+				{ section: "Tidy", mode: "erase", icon: "box-select", label: "Erase in a box", hint: "Lines, notes, painted areas", start: () => this.renderer?.startErase() },
+				{ section: "Tidy", mode: "check", icon: "shield-check", label: "Check borders", hint: "Overlaps, gaps, stray pieces", start: () => void this.renderer?.checkBorders(!this.renderer.checkingBorders) },
+			];
+			// One Create button for everything that makes or changes the map; it stays lit while one of its tools
+			// (or a Travel tool from ⋯) runs, and a click then stops that tool.
+			const createBtn = labelled(s.create, "pencil-ruler", "Create", "Create: places, lands, land cover, names, markers, routes, notes", true);
+			createBtn.addEventListener("click", () => {
+				const running = this.renderer?.currentMode;
+				if (running && this.toolButtons.has(running)) return this.renderer?.endMode();
+				this.toggleCreatePanel(createBtn, create);
+			});
+			for (const t of create) if (t.mode) this.toolButtons.set(t.mode, createBtn);
+			for (const [m] of this.travelTools()) this.toolButtons.set(m, createBtn);
+			// One click to use the last tool again (hidden until a tool has been used).
+			this.repeatBtn = labelled(s.create, "rotate-cw", "Again", "Repeat the last tool", false);
+			this.repeatBtn.addEventListener("click", () => {
+				if (this.renderer?.currentMode && this.renderer.currentMode !== "none") return this.renderer.endMode();
+				if (this.placing) this.setPlacing(false);
+				this.lastTool?.start();
+			});
+			this.syncRepeat();
+			// Placing a pin starts from the Create panel; the Create button stays lit while it's on.
+			this.placeBtn = createBtn;
+			this.syncToolButtons();
 			this.undoBtn = iconButton(s.history, "undo-2", "Undo", () => void this.plugin.undo());
 			this.redoBtn = iconButton(s.history, "redo-2", "Redo", () => void this.plugin.redo());
 			this.syncUndo();
 			iconButton(s.zoom, "maximize", "Fit everything", () => this.renderer?.fit());
 		});
+	}
+
+	/** Measure, plan a journey, how far in a day: in ⋯, under Travel. */
+	private travelTools(): [MapMode, string, string, () => void][] {
+		const pickPlace = (title: string, run: (key: string, name: string) => void) => new EntityPickerModal(this.plugin, ["place"], (p) => run(p.key, p.name), title).open();
+		return [
+			["measure", "ruler", "Measure distance and travel time", () => this.renderer?.startMeasure()],
+			["journey", "navigation", "Plan a journey along roads, rivers and sea lanes", () => pickPlace("Journey from which place?", (k) => this.renderer?.journeyFrom(k))],
+			["rings", "radar", "Rings of 1, 3, 7 and 14 days' travel around a place", () => pickPlace("Rings around which place?", (k, name) => {
+				const ll = this.renderer?.latLngOf(k);
+				if (ll) this.renderer?.startRings(ll, name);
+				else new Notice(`${name} isn't on this map.`);
+			})],
+		];
 	}
 
 	/** Through someone's eyes: the journey they made, or the map as only they know it (fog of war). */
@@ -450,8 +580,15 @@ export class MapView extends UniverseViewBase {
 		}));
 	}
 
-	/** The map's own entries at the top of ⋯: the person lens. */
+	/** The map's own entries at the top of ⋯: Travel and the person lens. */
 	protected moreMenu(menu: Menu) {
+		addSubmenu(menu, "Travel", "navigation", (m) => {
+			for (const [, ic, text, start] of this.travelTools()) m.addItem((i) => i.setTitle(text).setIcon(ic).onClick(() => {
+				if (this.placing) this.setPlacing(false);
+				this.rememberTool(ic, text, start);
+				start();
+			}));
+		});
 		this.lensMenu(menu);
 		menu.addSeparator();
 	}
@@ -527,14 +664,70 @@ export class MapView extends UniverseViewBase {
 		];
 	}
 
-	/** Opens Paint mode with a tool picked (the land palette action). */
+	private createPanel?: HTMLElement;
+
+	/**
+	 * The Create panel: every tool that makes or changes the map as a picture tile, in sections, under the
+	 * Create button. A tile starts its tool and the panel closes; Escape or a click elsewhere closes it too.
+	 */
+	private toggleCreatePanel(anchor: HTMLElement, items: CreateTile[]) {
+		if (this.createPanel) return this.closeCreatePanel();
+		const panel = (this.createPanel = toolPanel(this.contentEl, { cls: "uv-create", float: true, label: "Create" }));
+		this.contentEl.addClass("uv-has-create");
+		const a = anchor.getBoundingClientRect();
+		const host = this.contentEl.getBoundingClientRect();
+		panel.style.setProperty("--top", `${a.bottom - host.top + 6}px`);
+		// Under the button, but never past the view's left edge in a narrow window.
+		panel.style.setProperty("--right", `${Math.max(8, Math.min(host.right - a.right, host.width - panel.offsetWidth - 8))}px`);
+		const running = this.renderer?.currentMode;
+		for (const section of [...new Set(items.map((t) => t.section))]) {
+			const grid = panelSection(panel, section);
+			for (const t of items.filter((x) => x.section === section)) {
+				panelTile(grid, {
+					icon: t.icon,
+					label: t.label,
+					hint: t.hint,
+					on: t.toggle ? t.toggle() : !!t.mode && t.mode === running,
+					run: () => {
+						this.closeCreatePanel();
+						if (this.placing) this.setPlacing(false);
+						if (!t.toggle) this.rememberTool(t.icon, t.label, t.start);
+						t.start();
+					},
+				});
+			}
+		}
+		const outside = (evt: MouseEvent) => {
+			if (!panel.contains(evt.target as Node) && !anchor.contains(evt.target as Node)) this.closeCreatePanel();
+		};
+		const esc = (evt: KeyboardEvent) => {
+			if (evt.key === "Escape") this.closeCreatePanel();
+		};
+		window.setTimeout(() => panel.doc.addEventListener("pointerdown", outside, true), 0);
+		panel.doc.addEventListener("keydown", esc, true);
+		this.closeCreate = () => {
+			panel.doc.removeEventListener("pointerdown", outside, true);
+			panel.doc.removeEventListener("keydown", esc, true);
+		};
+		(panel.querySelector("button") as HTMLElement | null)?.focus();
+	}
+
+	private closeCreate?: () => void;
+	private closeCreatePanel() {
+		this.closeCreate?.();
+		this.closeCreate = undefined;
+		this.createPanel?.remove();
+		this.createPanel = undefined;
+		this.contentEl.removeClass("uv-has-create");
+	}
+
+	/** Opens Paint mode with a tool picked (the Create tiles, and the land palette action). */
 	private openPaint(tool: "brush" | "bucket" | "lasso", target: "lands" | "area") {
 		if (!this.modes) return;
 		this.modes.paint.tool = tool;
 		this.modes.paint.target = target;
 		this.modes.show("paint");
 	}
-
 	/** Whether Map making was on when the toolbar was built: switching the module rebuilds it. */
 	private makingShown?: boolean;
 	protected onIndexChanged() {
@@ -556,6 +749,7 @@ export class MapView extends UniverseViewBase {
 	}
 
 	async onClose() {
+		this.closeCreatePanel();
 		this.modes?.destroy();
 		this.slider?.stop();
 		this.toggleCompare(false);

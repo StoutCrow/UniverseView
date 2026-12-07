@@ -66,7 +66,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 
 ## New in 5.1
 
-**The map, overhauled.** Paint land cover, letter seas and rivers along a line, and drop markers on any picture of a map; let the map read a picture for you (fill through texture, *Find all like this*). Every tool sits on one slim **mode rail** (Select, Paint, Shape, Draw, Pins, Travel), realms fly their **flags**, and a **realm ranking** follows the time slider.
+**The map, overhauled.** Paint land cover, letter seas and rivers along a line, and drop markers on any picture of a map; let the map read a picture for you (fill through texture, *Find all like this*). Every tool sits in one **Create** panel, a **mode rail** (Select, Paint, Shape, Draw, Pins, Travel) puts them a key away, realms fly their **flags**, and a **realm ranking** follows the time slider.
 
 ![The Tudor realms painted on Christopher Saxton's map of England and Wales, 1579](docs/media/5.1/map-overhaul.jpg)
 

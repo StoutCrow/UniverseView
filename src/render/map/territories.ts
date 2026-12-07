@@ -163,9 +163,10 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 			// own here), else the area that was clicked.
 			const realm = key !== e.key ? mr.plugin.index.get(key) : undefined;
 			const own = realm ? mr.areasHere(realm).find((a) => mr.shapeNow(a.t)) : undefined;
-			// With the mode rail, the card of what was picked is enough: its tools are in the modes.
-			if (mr.modes) mr.modes.picked(realm && own ? realm.key : e.key, realm && own ? own.n : n);
-			else if (realm && own) mr.openTerritoryEditor(realm, own.n);
+			mr.modes?.picked(realm && own ? realm.key : e.key, realm && own ? own.n : n);
+			// In a mode, its own panel lists the tools; at rest the editor bar does.
+			if (mr.modes && mr.modes.mode !== "select") return;
+			if (realm && own) mr.openTerritoryEditor(realm, own.n);
 			else mr.openTerritoryEditor(e, n);
 		}
 	});
@@ -184,7 +185,7 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 		const above = mr.tiersOn ? chain.slice(0, -1).reverse().filter((k) => mr.plugin.index.get(k) && mr.tierBounds.has(k)) : [];
 		showEntityMenu(mr.plugin, e.key, evt.originalEvent, {
 			// Every territory tool lives in one editor bar, rather than a long menu.
-			top: (menu) => menu.addItem((it) => it.setTitle("Edit territory…").setIcon("pencil-ruler").onClick(() => (mr.modes ? mr.modes.shape(e.key, n) : mr.openTerritoryEditor(e, n)))),
+			top: (menu) => menu.addItem((it) => it.setTitle("Edit territory…").setIcon("pencil-ruler").onClick(() => mr.openTerritoryEditor(e, n))),
 			extra: above.length
 				? (menu) => {
 						for (const k of above) menu.addItem((it) => it.setTitle(`Show ${mr.plugin.index.get(k)!.name} whole`).setIcon("crown").onClick(() => mr.showWhole(k)));
@@ -644,8 +645,7 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	}
 	const e = key ? mr.plugin.index.get(key) : undefined;
 	mr.modes?.selected(e?.key);
-	// In the other modes the mode's own panel is the one place for tools.
-	if (!e || mr.embedded || (mr.modes && mr.modes.mode !== "select")) return;
+	if (!e || mr.embedded) return;
 	// The inspector follows the pick, when it's open.
 	const insp = mr.plugin.app.workspace.getLeavesOfType("chronicle-inspector")[0];
 	(insp?.view as unknown as { show?: (k: string) => void } | undefined)?.show?.(e.key);
@@ -695,12 +695,11 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 		mr.showWhole(node.under!);
 		mr.selectRealm(node.under);
 	});
-	// Its borders on this map: the modes, or the territory editor on a map with no rail.
+	// Its borders on this map.
 	const first = mr.areasHere(e)[0];
 	const modes = mr.modes;
 	if (modes && (e.type === "place" || e.type === "culture")) act("brush", "Paint for it", () => modes.paintFor(e.key));
-	if (modes && first) act("pencil", "Reshape", () => modes.reshape(e.key, first.n));
-	else if (first) act("pencil-ruler", "Edit borders", () => mr.openTerritoryEditor(e, first.n));
+	if (first) act("pencil-ruler", "Edit borders", () => mr.openTerritoryEditor(e, first.n));
 	// A land (or a group's land) changing hands: the Change borders window, with this one chosen.
 	if (e.type === "place" || e.type === "culture") act("land-plot", "Change borders", () => new BorderChangeModal(mr.plugin, { lands: [e.key] }).open());
 	act("panel-right", "Inspect", () => void mr.plugin.inspect(e.key, "edit"));
