@@ -6,6 +6,7 @@ import { EntityInputSuggest } from "./suggest";
 import { linkTarget } from "../index/reader";
 import { relKind, relOne } from "../index/relkinds";
 import { asText } from "../index/text";
+import { askWhoElse } from "./whoelse";
 
 /** Where a relationship is written: a property on one of the two notes. */
 export interface LinkSpec {
@@ -241,6 +242,11 @@ export class AddRelationModal extends Modal {
 				return;
 			}
 			new Notice(`Linked ${name}`);
+			// Someone has learned something: ask who else did.
+			if (this.spec.field === "knows" && other) {
+				const [note, knower] = this.spec.on === "self" ? [other, this.self] : [this.self, other];
+				askWhoElse(this.plugin, note, knower, extra.from?.trim());
+			}
 		};
 		new Setting(this.contentEl).addButton((b) => b.setButtonText("Add").setCta().onClick(() => void submit()));
 		window.setTimeout(() => nameInput.focus(), 30);

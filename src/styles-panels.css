@@ -967,6 +967,12 @@
 .uv-tabs-panel.is-canon-rumour { opacity: 0.8; font-style: italic; }
 .uv-seen-card { padding: 8px 0; border-top: 1px solid var(--background-modifier-border); }
 .uv-seen-by { font-weight: var(--font-semibold); cursor: pointer; }
+.uv-seen-knower { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.uv-seen-knower button { margin-left: auto; }
+.uv-whoelse-list { max-height: 55vh; overflow: auto; margin: 8px 0; }
+.uv-whoelse-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-bottom: 4px; border-bottom: 1px solid var(--background-modifier-border); font-weight: var(--font-semibold); }
+.uv-whoelse-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; cursor: pointer; }
+.uv-whoelse-row span:last-child { margin-left: auto; text-align: right; }
 .uv-seen-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 4px; }
 .uv-seen-field { display: flex; flex-direction: column; gap: 2px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .uv-diff-row { display: flex; gap: 10px; padding: 2px 0; }

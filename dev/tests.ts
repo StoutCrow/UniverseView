@@ -164,6 +164,7 @@ import { guidedEventKinds, guidedPlaceKinds, builtInWords, guessSetting, realmsW
 import { PrefsCache, formatTierNames, parseTabsOff, parseTierNames, parseWords, readPrefs, resolvePrefs, writePrefs } from "../src/index/worldprefs";
 import { CALENDAR_PRESETS, formatLeaps, formatMonths, monthIndex, parseHolidays, parseLeaps, parseMonths, parseMoons, parseSeasons } from "../src/dates/calendar-text";
 import { knownTo } from "../src/index/knowledge";
+import { whoElse } from "../src/index/whoelse";
 import { pageName } from "../src/index/pagename";
 import { detectCoast, detectLines, edgeColor, lineColorAt, traceBetween, waterLines } from "../src/render/trace";
 import { presetKinds, relInverse, relKind, relLabel, relTone, setRankWords } from "../src/index/relkinds";
@@ -3539,6 +3540,29 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const cal = new GregorianCalendar();
 	const found = (month: number) => { const out: string[] = []; for (let d = 1; d <= 31; d++) { const k = eclipseOn(cal.toDays(2025, month, d), cal.moons[0]); if (k) out.push(k); } return out; };
 	eq([found(3), found(6), found(9)], [["lunar", "solar"], [], ["lunar", "solar"]], "eclipses: 2025 had them in March and September, none in June");
+}
+// Who else knows: what is asked once someone learns of a note.
+{
+	const ref = (k: string) => ({ key: k, name: k, resolved: true });
+	const blank = (key: string, type: string, extra: Record<string, unknown> = {}) => ({ key, name: key, type, props: {}, participants: [], places: [], cultures: [], causes: [], effects: [], relations: [], relatedCultures: [], residences: [], territories: [], routes: [], ...extra });
+	const sq = (x: number) => ({ map: "m", points: [[x, 0], [x + 10, 0], [x + 10, 10], [x, 10]] as [number, number][] });
+	const all = [
+		blank("Fire", "event", { places: [ref("York")], participants: [ref("Ann")] }),
+		blank("York", "place", { position: [5, 5], territories: [sq(0)] }),
+		blank("Hull", "place", { position: [200, 5], cultures: [{ ref: ref("Traders") }] }),
+		blank("North", "culture", { territories: [sq(0)] }),
+		blank("East", "culture", { territories: [sq(10)] }),
+		blank("Far", "culture", { territories: [sq(100)] }),
+		blank("Traders", "culture"),
+		blank("Road", "place", { routes: [{ map: "m", points: [[5, 5], [200, 5]] }] }),
+		blank("Ann", "person"),
+		blank("Bo", "person", { residences: [{ ref: ref("York") }] }),
+	];
+	const idx = { all: (t?: string) => all.filter((e) => !t || e.type === t), get: (k: string) => all.find((e) => e.key === k), knowledgeOf: new Map(), scenes: [] };
+	const asks = whoElse(idx as never, "Fire", "North").map((a) => `${a.section}:${a.key}`);
+	eq(asks, ["linked:Ann", "linked:York", "neighbours:East", "routes:Traders", "passing:Bo"], "who else: linked notes, the bordering group, the group down the road, the resident; not the far group");
+	idx.knowledgeOf.set("East", [{ ref: ref("Fire") }]);
+	eq(whoElse(idx as never, "Fire", "North").some((a) => a.key === "East"), false, "who else: someone who knows already is not asked again");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

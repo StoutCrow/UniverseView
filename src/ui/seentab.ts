@@ -1,4 +1,7 @@
-import { TFile } from "obsidian";
+import { Notice, TFile } from "obsidian";
+import { formatDate } from "../dates/parser";
+import { addLink } from "./relations";
+import { askWhoElse } from "./whoelse";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { CANON_LEVELS } from "../index/canon";
@@ -70,5 +73,35 @@ export function seenTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, red
 		if (list.some((x) => x.by.toLowerCase() === g.name.toLowerCase())) return;
 		save(g.name, {});
 		window.setTimeout(redraw, 150);
+		askWhoElse(p, e, g, "", redraw);
 	}, "Which group tells it?").open());
+
+	// Who has heard of it (`knows:` / `known-by:`), which is what fog of war reads.
+	const heard = el("section", { cls: "universeview-insp-section" }, body);
+	const top = el("div", { cls: "universeview-insp-section-head" }, heard);
+	icon(el("span", {}, top), "users");
+	el("span", { text: "Who knows it" }, top);
+	const knowers = [...p.index.knowledgeOf].flatMap(([who, ties]) => {
+		const tie = ties.find((t) => t.ref.key === e.key);
+		const k = tie && p.index.get(who);
+		return k ? [{ k, from: tie.from }] : [];
+	});
+	if (!knowers.length) el("div", { cls: "universeview-dash-muted", text: "No one is marked as knowing this yet." }, heard);
+	for (const { k, from } of knowers) {
+		const row = el("div", { cls: "uv-seen-knower" }, heard);
+		const name = el("a", { text: k.name }, row);
+		name.addEventListener("click", (evt) => openEntity(p, k.key, evt));
+		if (from) el("span", { cls: "universeview-dash-muted", text: `since ${formatDate(from, p.calendars.get(e.calendar))}` }, row);
+		const more = el("button", { text: "Who else?" }, row);
+		more.addEventListener("click", () => {
+			if (!askWhoElse(p, e, k, "", redraw)) new Notice(`Nothing else to ask about ${k.name}.`);
+		});
+	}
+	const tell = el("button", { text: "Add someone" }, heard);
+	tell.addEventListener("click", () => new EntityPickerModal(p, ["person", "culture"], (k) => {
+		void addLink(p, file, { field: "knownBy", objKey: "who" }, k.name).then(() => {
+			window.setTimeout(redraw, 150);
+			askWhoElse(p, e, k, "", redraw);
+		});
+	}, "Who knows it?").open());
 }

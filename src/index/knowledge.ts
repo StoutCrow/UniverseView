@@ -1,13 +1,15 @@
 /**
  * Fog of war: what one person could know about by a given day. No Obsidian here, so it's testable.
  *
- * They know: themselves; what they're told (`knows:` / `known-by:`, from its date); the events they
+ * They know: themselves; what they or their groups are told (`knows:` / `known-by:`, from its date, and
+ * the notes a group of theirs tells in `perspectives:`); the events they
  * took part in, with those events' places, groups and the others there; their family; the people
  * they have relationships with; their groups, the groups' leaders and the places they hold; the places they were born, died
  * or lived in, and the regions those places lie in; the story chapters they appear in, with the
  * places and people there; and, if `famous` is on, every event of importance 5 once it has happened.
  */
 import type { Entity, Scene, TimedRef } from "../types";
+import { perspectivesOf } from "./perspectives";
 import { placeChain } from "./placepath";
 
 export interface KnowledgeIndex {
@@ -76,6 +78,13 @@ export function knownTo(idx: KnowledgeIndex, person: string, opts: KnowledgeOpti
 		add(s.path);
 		for (const p of s.places) add(p.key);
 		for (const c of s.cast) add(c.key);
+	}
+	// What their groups were told, and the notes their groups tell their own way (`perspectives:`).
+	const mine = new Map(me.cultures.filter(since).map((c) => [c.ref.key, c.ref.name.toLowerCase()]));
+	for (const g of mine.keys()) for (const k of idx.knowledgeOf.get(g) ?? []) if (since(k)) add(k.ref.key);
+	const names = new Set([me.name?.toLowerCase(), ...mine.values()]);
+	for (const e of idx.all()) {
+		if (e.props?.perspectives && by(e.start) && perspectivesOf(e.props, []).some((v) => v.stance !== "unaware" && names.has(v.by.toLowerCase()))) add(e.key);
 	}
 	// Famous events everyone hears of.
 	if (opts.famous !== false) for (const e of idx.all("event")) if (e.importance >= 5 && e.start && by(e.start)) add(e.key);
