@@ -172,6 +172,8 @@ export class MapRenderer {
 		this.root = el("div", { cls: "universeview-map" + (embedded ? " is-embedded" : "") }, container);
 		this.mapEl = el("div", { cls: "universeview-map-canvas" }, this.root);
 		this.resizeObs = new ResizeObserver(() => {
+			// A narrow map (a docked inspector beside it, say): the corners close up (styles-maptools.css).
+			this.root.toggleClass("is-narrow", this.root.clientWidth > 0 && this.root.clientWidth < 900);
 			if (!this.map) return;
 			this.map.invalidateSize();
 			// Code blocks render before they're on the page; fit once the map has a real size.
@@ -645,6 +647,7 @@ export class MapRenderer {
 		return Ranking.buildRanking(this);
 	}
 	/** @internal */ rankingObs?: ResizeObserver;
+	/** @internal */ ledgerWatched?: HTMLElement;
 
 	/** @internal */ rankingRow(e: Entity) {
 		return Ranking.rankingRow(this, e);

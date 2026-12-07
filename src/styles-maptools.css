@@ -365,7 +365,7 @@ button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
 	top: 12px;
 	z-index: 1001;
 	width: 272px;
-	max-height: calc(100% - 140px);
+	max-height: calc(100% - 40px - max(var(--uv-ledger-h, 0px), 60px));
 	overflow-y: auto;
 	scrollbar-width: thin;
 }
@@ -385,6 +385,7 @@ button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
 :is(.uv-lw-actions, .uv-lw-borders) .uv-tp-name { display: none; }
 :is(.uv-lw-actions, .uv-lw-borders) .uv-tp-icon svg { width: 18px; height: 18px; }
 .uv-lw-actions { margin: 2px 0 8px; }
+.uv-lw-actions, .uv-lw-borders .uv-tp-grid.is-pics:not(#uv-strong) { width: fit-content; }
 
 /* Tabs: Borders, Holders, History. The open one is underlined in the land's colour. */
 .uv-lw-tabs { display: flex; gap: 2px; margin: 0 -12px 8px; padding: 0 12px; border-bottom: 1px solid var(--uv-tp-line); }
@@ -423,6 +424,15 @@ body.uv-tools-hud button.uv-lw-tab { font-family: var(--uv-hud-font); }
 .uv-strip-event select { max-width: 220px; }
 .uv-strip.is-open button.uv-strip-more { color: var(--uv-hud-text, var(--text-normal)); }
 .uv-modepanel .uv-strip-event { display: block; margin-top: 4px; }
+/* In the fixed ink and parchment tones the plate's own controls take the tone too, whatever the theme. */
+.universeview-map :is(.uv-strip, .uv-issues) { color: var(--uv-hud-text, var(--text-normal)); }
+body.uv-tools-hud.uv-hud-fixed .uv-strip :is(.universeview-chip, .universeview-icon-btn, .clickable-icon, input):not(#uv-strong) { color: var(--uv-hud-text); }
+/* Appearance's button looks read --uvb-fg: inside a fixed-tone panel it is the tone's text. */
+body.uv-tools-hud.uv-hud-fixed :is(.uv-tp, .universeview-map .uv-modebar) { --uvb-fg: var(--uv-hud-text); }
+body.uv-tools-hud.uv-hud-fixed .uv-strip :is(.universeview-chip, input):not(#uv-strong) { background: var(--uv-hud-raise); border-color: var(--uv-hud-line); }
+body.uv-tools-hud .uv-ranking-head:not(#uv-strong) { color: inherit; }
+/* A UV theme colours every .universeview-scope; the fixed tones win over it on the map's own surfaces. */
+body.uv-tools-hud.uv-hud-fixed .universeview-map :is(.uv-strip, .uv-issues, .uv-ranking, .universeview-legend, .uv-modebar):not(#uv-strong) { color: var(--uv-hud-text); }
 
 /* The alert: an icon and a count, top centre. */
 .universeview-map .uv-issues { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 999; display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: var(--uv-r-md); background: var(--uv-hud-bg, var(--background-primary)); border: 1px solid var(--uv-hud-line, var(--background-modifier-border)); box-shadow: var(--shadow-s); }
@@ -431,8 +441,6 @@ body.uv-tools-hud button.uv-lw-tab { font-family: var(--uv-hud-font); }
 
 /* Bottom left: the ranking and the key, clear of the mode rail. */
 .universeview-map.has-rail .leaflet-bottom.leaflet-left { margin-left: 46px; }
-/* The ledger opened on purpose stands over the window above it (the window stops short of the folded heads). */
-.universeview-map .leaflet-bottom.leaflet-left { z-index: 1002; }
 
 /* Bottom right: the map modes, icons only (their names and what they show are the tooltips). */
 .universeview-map .uv-modebar:not(#uv-strong) { right: 10px; bottom: 24px; max-width: calc(100% - 24px); background: var(--uv-hud-bg, var(--background-primary)); border-color: var(--uv-hud-line, var(--background-modifier-border)); box-shadow: var(--shadow-s); }
@@ -451,6 +459,11 @@ body.uv-btn-bracket :is(.uv-lw-actions, .uv-lw-borders .uv-tp-grid.is-pics, .uni
 	background-repeat: no-repeat;
 }
 body.uv-btn-bracket:not(#uv-strong):not(#uv-strong) .uv-strip :is(.universeview-chip, .universeview-icon-btn):not(.uv-pv *):not(#uv-strong) { background-image: none; box-shadow: none; }
+
+/* A narrow map (an inspector docked beside it): the alert sits under the clock, and the opened clock keeps clear of the window. */
+.universeview-map.is-narrow .uv-issues { left: auto; right: 10px; top: 56px; transform: none; }
+.universeview-map.is-narrow .uv-strip.uv-tp.is-float.is-open { width: min(400px, calc(100% - 350px)); max-width: none; }
+.universeview-map.is-narrow .uv-strip.uv-tp.is-float { max-width: calc(100% - 350px); }
 
 /* Narrow panes and phones: the window comes up from the foot, the plate spans the top. */
 @media (max-width: 600px) {

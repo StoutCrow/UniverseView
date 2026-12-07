@@ -145,14 +145,17 @@ export function buildRanking(mr: MapRenderer) {
 	ctl.addTo(map);
 	mr.ranking = ctl;
 	mr.rankingParts = { box, list, measures, rows: new Map() };
-	// The picked realm's card sits under the ranking when the palette holds the top right: tell it where that is.
+	watchLedger(mr);
+}
+
+/** The window at the top left stops above the ranking and the key (bottom left), however far they're opened. */
+export function watchLedger(mr: MapRenderer) {
+	const corner = mr.root.querySelector<HTMLElement>(".leaflet-bottom.leaflet-left");
+	if (!corner || mr.ledgerWatched === corner) return;
 	mr.rankingObs?.disconnect();
-	mr.rankingObs = new ResizeObserver(() => {
-		const shown = box.isConnected && box.offsetHeight > 0;
-		mr.root.toggleClass("has-ranking", shown);
-		if (shown) mr.root.setCssProps({ "--uv-ranking-bottom": `${Math.round(box.getBoundingClientRect().bottom - mr.root.getBoundingClientRect().top)}px` });
-	});
-	mr.rankingObs.observe(box);
+	mr.ledgerWatched = corner;
+	mr.rankingObs = new ResizeObserver(() => mr.root.setCssProps({ "--uv-ledger-h": `${Math.round(corner.offsetHeight)}px` }));
+	mr.rankingObs.observe(corner);
 }
 
 /** One realm's row: place, flag or colour, name (click to go there), share-over-time line, figure, share bar. */

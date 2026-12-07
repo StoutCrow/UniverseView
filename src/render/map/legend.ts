@@ -10,6 +10,7 @@ import { Group, paintModes } from "./shared";
 import { isolate, legendRows } from "../../index/mapmodes";
 import { settingWords } from "../../index/worldsetting";
 import { SIDE_COLORS, STANDING_COLORS } from "../../index/dipmap";
+import { watchLedger } from "./ranking";
 
 // ---- Legend -----------------------------------------------------------------------------------
 
@@ -99,6 +100,7 @@ export function drawLegend(mr: MapRenderer) {
 	};
 	legend.addTo(mr.map);
 	mr.legend = legend;
+	watchLedger(mr);
 }
 
 /** A plain section of the map key: a title, then a swatch, a name and a count per row. */

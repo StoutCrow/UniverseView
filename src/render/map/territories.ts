@@ -718,7 +718,9 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	if (first) openTerritoryEditor(mr, e, first.n, false);
 	else el("p", { cls: "uv-lw-empty", text: isLand ? "No borders on this map yet. Paint for it to draw them." : "No borders on this map." }, card.querySelector<HTMLElement>(".uv-lw-borders")!);
 	// Escape closes the window; Delete removes the area that was clicked, at once (Undo puts it back).
+	// Only the click that opened this window arms Delete (not a later zoom-out or ranking pick).
 	const hit = mr.clickedArea;
+	mr.clickedArea = undefined;
 	const onKey = (evt: KeyboardEvent) => {
 		if (!card.isConnected) {
 			mr.root.doc.removeEventListener("keydown", onKey, true);
