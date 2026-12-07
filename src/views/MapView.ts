@@ -127,6 +127,8 @@ export class MapView extends UniverseViewBase {
 		const e = this.plugin.index.get(key);
 		const span = e && warSpan(this.plugin.index, e);
 		if (span) this.slider?.playBetween(span[0], span[1]);
+		// Paint then works in this war: its occupations go on its note and the strip marks its battles.
+		if (span && this.modes) this.modes.paint.war = key;
 	}
 
 	/** The calendar the slider and captions are in. */

@@ -7,6 +7,10 @@ import { changeEventFor, changeRows, endOccupied, mergeOccupied } from "../../..
 import { nameAt } from "../../../index/renames";
 import { settingWords } from "../../../index/worldsetting";
 import { writeBorderChange } from "../../../ui/borderwrite";
+import { isWar, occupationsByLand, sidesOf, victorOf, warOf, warSpan } from "../../../index/wars";
+import { areaAt } from "../../../index/outlines";
+import { peaceDefault, peacePlan, type PeaceChoice, type Running } from "../../../index/peace";
+import { toolSheet } from "../../../ui/toolsheet";
 import { TextPrompt } from "../../../ui/TextPrompt";
 import { panelSection, panelSlider, panelTile, panelRow } from "../../../ui/toolpanel";
 import type { Entity } from "../../../types";
@@ -36,6 +40,8 @@ export interface PaintState {
 	occupy: boolean;
 	/** The event changes at `day` go in. */
 	event?: { day: number; path: string };
+	/** The war picked: occupations painted go on its note, and the strip marks its battles. */
+	war?: string;
 }
 
 export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
@@ -127,6 +133,14 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 				return done();
 			}
 			const held = lands.filter((l) => l !== to);
+			// A war is picked: the occupation goes on its note, so it lasts until the war ends unless ended sooner.
+			const war = state.war ? plugin.app.vault.getAbstractFileByPath(state.war) : undefined;
+			if (war instanceof TFile) {
+				await plugin.undoGroup(`Occupy: ${held.map(nameOf).join(", ")}`, async () => {
+					await plugin.editFrontmatter(war, (fm) => (fm.occupied = mergeOccupied(fm.occupied, held.map(nameOf), nameOf(to), on)));
+				});
+				return done();
+			}
 			return withEvent(day, `${nameOf(to)} occupies ${listed(held.map(nameOf))}`, async (file, title) => {
 				await plugin.undoGroup(`Occupy: ${held.map(nameOf).join(", ")}`, async () => {
 					const ev = file ?? (await writeBorderChange(plugin, { rows: [], dateText: on, reason: "other", title }));
@@ -350,6 +364,99 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		for (const e of all.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).slice(0, 60)) row(e.key, nameAt(e, host.day()), e);
 	};
 
+	/** Wars going on at a day: the ones a change can belong to. */
+	const warsAt = (day: number) => plugin.index.all("event").filter((e) => {
+		const span = isWar(plugin.index, e) ? warSpan(plugin.index, e) : undefined;
+		return !!span && span[0] <= day && day <= span[1];
+	});
+
+	/** At a date: which war occupations belong to, and making peace in it. */
+	const warRow = (box: HTMLElement) => {
+		const day = host.day();
+		if (day === undefined) return;
+		const wars = warsAt(day);
+		const picked = state.war ? plugin.index.get(state.war) : undefined;
+		if (picked && !wars.includes(picked)) wars.unshift(picked);
+		if (!wars.length) return;
+		const sel = el("select", { cls: "dropdown" }, panelRow(box, "War", "Occupations painted go on the war's note and last until it ends; the strip marks its battles"));
+		el("option", { attr: { value: "" }, text: "None" }, sel);
+		for (const w of wars) el("option", { attr: { value: w.key }, text: w.name }, sel);
+		sel.value = picked?.key ?? "";
+		sel.addEventListener("change", () => {
+			state.war = sel.value || undefined;
+			redraw();
+		});
+		if (picked) panelTile(panelSection(box, undefined, "rows"), { icon: "handshake", label: "Make peace here…", hint: "Each land still occupied is kept or given back", run: () => makePeace(picked, day) });
+	};
+
+	/** The peace: every occupation of this war still running ends; the kept lands change hands, in one undo step. */
+	const makePeace = (war: Entity, day: number) => {
+		const idx = plugin.index;
+		const mr = host.env.renderer();
+		const text = host.dayText(day);
+		const parties = new Set(sidesOf(idx, war).map((s) => s.party.key));
+		const tree = plugin.realms(day);
+		const nameOf = (k: string) => idx.get(k)?.name ?? k;
+		const running: (Running & { id: string })[] = [];
+		for (const list of occupationsByLand(idx).values()) {
+			for (const o of list) {
+				const on = (o.firstDay ?? Infinity) <= day && (o.lastDay === undefined || day <= o.lastDay);
+				const ours = o.event.key === war.key || warOf(idx, o.event)?.key === war.key || parties.has(o.by.key);
+				if (!on || !ours) continue;
+				const under = tree.nodes.get(o.land.key)?.under;
+				running.push({ id: `o${running.length}`, land: o.land.name, by: o.by.name, event: o.event.path, holder: under ? nameOf(under) : undefined });
+			}
+		}
+		// Ground held apart from the borders (`occupied-areas:`) by the war's parties, on this map, still held that day.
+		const here = mr?.isImageMap ? mr.options.map : "world";
+		const ground = [...parties].map((k) => idx.get(k)).filter((e): e is Entity => !!e).map((e) => ({ e, areas: (e.fronts ?? []).map((t, i) => ({ t, i })).filter(({ t }) => (t.map === here || t.map === "*") && areaAt(t, day) && !t.toText) })).filter((g) => g.areas.length);
+		if (!running.length && !ground.length) return void new Notice(`Nothing is occupied in ${war.name} on ${text}.`);
+		const winners = [victorOf(idx, war)?.name].filter((n): n is string => !!n);
+		const pick = (keeps: string, label: string, value: PeaceChoice) => ({ kind: "choice" as const, label, value, options: [["keep", keeps], ["give", "Given back"]] as [string, string][] });
+		toolSheet(plugin, {
+			title: `Peace in ${war.name}, ${text}`,
+			icon: "handshake",
+			intro: "Every occupation still running ends on this date. A land that is kept changes hands to its occupier, written on the peace's event.",
+			fields: [
+				...running.map((o) => ({ key: o.id, ...pick(`${o.by} keeps it`, `${o.land}${o.holder ? ` (of ${o.holder})` : ""}`, peaceDefault(o, winners)) })),
+				...ground.map((g) => ({ key: `g:${g.e.key}`, ...pick(`${g.e.name} keeps it`, `Ground held by ${g.e.name}`, winners.includes(g.e.name) ? "keep" : "give") })),
+			],
+			preview: (v) => {
+				const kept = running.filter((o) => v[o.id] === "keep").map((o) => o.land);
+				return kept.length ? `${listed(kept)} change${kept.length === 1 ? "s" : ""} hands; the rest go back.` : "Everything goes back to who held it.";
+			},
+			submit: "Make peace",
+			run: async (v) => {
+				const plan = peacePlan(running, (o) => (v[(o as Running & { id: string }).id] === "keep" ? "keep" : "give"));
+				await plugin.undoGroup(`Peace in ${war.name}`, async () => {
+					if (plan.rows.length) {
+						const path = changeEventFor(idx.all("event"), state.event?.day === day ? state.event.path : undefined, day);
+						const file = path ? plugin.app.vault.getAbstractFileByPath(path) : undefined;
+						let title = `${war.name}: peace`;
+						for (let n = 2; !(file instanceof TFile) && idx.findByName(title); n++) title = `${war.name}: peace (${n})`;
+						const ev = await writeBorderChange(plugin, { rows: plan.rows, dateText: text, reason: "treaty", file: file instanceof TFile ? file : undefined, title });
+						state.event = { day, path: ev.path };
+					}
+					for (const [path, lands] of plan.ends) {
+						const file = plugin.app.vault.getAbstractFileByPath(path);
+						if (file instanceof TFile) await plugin.editFrontmatter(file, (fm) => {
+							const left = endOccupied(fm.occupied, lands, text);
+							if (left) fm.occupied = left;
+							else delete fm.occupied;
+						});
+					}
+					for (const g of ground) {
+						await plugin.endFronts(g.e.key, g.areas.map((a) => a.i), text);
+						// Kept ground becomes the holder's own, from the peace on.
+						if (v[`g:${g.e.key}`] === "keep" && mr) for (const a of g.areas) await plugin.saveTerritory(g.e.key, mr.options.map, null, a.t.points);
+					}
+				});
+				new Notice(`Peace in ${war.name}: ${plan.rows.length} land${plan.rows.length === 1 ? "" : "s"} changed hands.`);
+				redraw();
+			},
+		});
+	};
+
 	const open = (box: HTMLElement) => {
 		panel = box;
 		const grid = panelSection(box, undefined, "pics");
@@ -376,6 +483,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			state.occupy = occupy.checked;
 			redraw();
 		});
+		warRow(box);
 		if (state.target === "lands" && state.tool === "brush") panelSlider(box, { label: "Size", min: 4, max: 80, step: 2, value: state.size, unit: " px", input: (v) => (state.size = v) });
 		el("div", { cls: "uv-tp-label", text: settingWords(plugin.settingFor()).realms }, box);
 		const find = el("input", { attr: { type: "search", placeholder: "Find…", spellcheck: "false" } }, box);

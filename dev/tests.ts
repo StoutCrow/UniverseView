@@ -2,6 +2,7 @@ import { nextChange } from "../src/index/timesteps";
 import { applyPen, areaAt, penStep, settleHandovers } from "../src/index/outlines";
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
 import { nextHeir } from "../src/index/succession";
+import { peaceDefault, peacePlan, warTicks } from "../src/index/peace";
 import { changeEventFor } from "../src/index/borderchange";
 import { plainName } from "../src/plugin/commandname";
 import { addReign, moveEnd, readReigns, reignProblems, removeReign, writeReigns } from "../src/index/reigns";
@@ -3420,6 +3421,21 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(fixReign(over, reignProblems(over, read)[0]), [{ holder: "A", from: "1000", to: "1020" }, over[1]], "rulers: an overlap hands over when the next begins");
 	const sg = { children: (k: string) => (k === "K" ? ["S", "D"] : []), parents: (k: string) => (k === "S" || k === "D" ? ["K"] : []), born: (k: string) => ({ K: 1, S: 30, D: 20 } as Record<string, number>)[k], died: (k: string) => (k === "K" ? 50 : undefined), gender: () => undefined };
 	eq([nextHeir(sg, "K", 50), nextHeir(sg, "Z", 50)], ["D", undefined], "rulers: the heir at the holder's death, none without family");
+}
+// Wars on the strip and making peace: kept lands change hands, every occupation ends.
+{
+	eq(warTicks([{ start: { start: 30 } }, {}, { start: { start: 10 } }], [{ firstDay: 10, lastDay: 19 }, { firstDay: 25 }]), [10, 20, 25, 30], "peace: ticks for battles and occupations, once each");
+	const running = [
+		{ land: "California", by: "United States", event: "War", holder: "Mexico" },
+		{ land: "Sonora", by: "United States", event: "Battle", holder: "Mexico" },
+		{ land: "Texas", by: "Mexico", event: "War", holder: "United States" },
+		{ land: "California", by: "United States", event: "Battle", holder: "Mexico" },
+	];
+	eq(running.map((o) => peaceDefault(o, ["united states"])), ["keep", "keep", "give", "keep"], "peace: the winner keeps by default");
+	const plan = peacePlan(running, (o) => (o.land === "Sonora" ? "give" : peaceDefault(o, ["United States"])));
+	eq(plan.rows, [{ land: "California", from: "Mexico", to: "United States" }], "peace: only kept lands change hands, once each");
+	eq([...plan.ends], [["War", ["California", "Texas"]], ["Battle", ["Sonora", "California"]]], "peace: every running occupation ends, on its own note");
+	eq(peacePlan([{ land: "A", by: "B", event: "E", holder: "B" }], () => "keep").rows, [], "peace: nothing moves to whoever already holds it");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

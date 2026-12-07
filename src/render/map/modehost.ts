@@ -1,6 +1,8 @@
 import * as L from "leaflet";
 import { Notice } from "obsidian";
 import { mapChangeDays, nextChange } from "../../index/timesteps";
+import { warTicks } from "../../index/peace";
+import { battlesOf, occupationsByLand, warOf } from "../../index/wars";
 import { TimeSlider } from "../../views/base";
 import { formatDay } from "../../dates/parser";
 import type UniverseViewPlugin from "../../main";
@@ -208,6 +210,12 @@ export class ModeHost {
 	private changeDays(): number[] {
 		const idx = this.env.plugin.index;
 		const key = this.mode === "select" ? this.sel : undefined;
+		const war = this.mode === "paint" && this.paint.war ? idx.get(this.paint.war) : undefined;
+		if (war) {
+			// The war's battles and the start and end of each of its occupations, beside the map's own changes.
+			const occ = [...occupationsByLand(idx).values()].flat().filter((o) => o.event.key === war.key || warOf(idx, o.event)?.key === war.key);
+			return [...new Set([...mapChangeDays(idx.all()), ...warTicks(battlesOf(idx, war), occ)])].sort((a, b) => a - b);
+		}
 		if (!key) return mapChangeDays(idx.all());
 		const touching = idx.all("event").filter((e) => e.transfers?.some((t) => t.land.key === key) || e.occupied?.some((o) => o.land.key === key));
 		const own = idx.get(key);

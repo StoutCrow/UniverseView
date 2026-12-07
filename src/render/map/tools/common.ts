@@ -13,6 +13,7 @@ import { levelFor } from "../../bigimage";
 import { chainOf } from "../../../index/realms";
 import { nearestOnRing } from "../../../index/geometry";
 import { splitSpan } from "../../../index/text";
+import { penOf } from "../../../plugin/mapedit";
 import { blurRaster } from "../../imageread";
 import type { MapRenderer } from "../renderer";
 import { WaterMask, SnapAt, TiledImageLayer, round, simplify, readBytes } from "../shared";
@@ -515,6 +516,12 @@ export function followSwitch(mr: MapRenderer, b: HTMLElement) {
 /** Asks when ground was held, and keeps it. */
 export function askFrontDates(mr: MapRenderer, owner: Entity, points: Pt[]) {
 	const cal = mr.plugin.calendars.get(owner.calendar);
+	// With the clock set, the ground is held from then on, with no question: the peace (or its lane) ends it.
+	const pen = penOf(mr.plugin, owner.calendar);
+	if (pen) {
+		void mr.plugin.saveFront(owner.key, mr.options.map, points.map(([x, y]) => [round(x, 1), round(y, 1)]), pen.text, "").then(() => new Notice(`${owner.name} holds this ground from ${pen.text}. Making peace (Paint, with a war picked) ends it.`));
+		return;
+	}
 	const start = mr.options.at !== undefined ? formatDay(mr.options.at, cal, "year") : "";
 	new TextPrompt(mr.plugin, `When did ${owner.name} hold this? (from – to)`, start, (v) => {
 		const [from, to] = splitSpan(v);

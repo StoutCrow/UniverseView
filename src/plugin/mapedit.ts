@@ -358,6 +358,16 @@ export async function splitLand(plugin: UniverseViewPlugin, parentKey: string, m
 		new Notice(`Split ${name} off ${parent.name}. Zoomed out it shows as part of ${parent.name}; zoom in or click it to see it apart.`);
 	}
 
+/** Ends ground a realm held for a while (`occupied-areas:`, by position) at a date: the peace, or the day it was given up. */
+export async function endFronts(plugin: UniverseViewPlugin, key: string, indexes: number[], to: string) {
+	const file = plugin.app.vault.getAbstractFileByPath(key);
+	if (!(file instanceof TFile) || !indexes.length) return;
+	await plugin.editFrontmatter(file, (front) => {
+		const list = Array.isArray(front["occupied-areas"]) ? (front["occupied-areas"] as unknown[]) : [];
+		front["occupied-areas"] = list.map((a, i) => (indexes.includes(i) && a && typeof a === "object" ? { ...(a as Record<string, unknown>), to } : a));
+	}, "End occupied ground");
+}
+
 /** Keeps ground a realm holds for a while, drawn apart from its borders. */
 export async function saveFront(plugin: UniverseViewPlugin, key: string, mapKey: string, points: [number, number][], from: string, to: string) {
 		const file = plugin.app.vault.getAbstractFileByPath(key);
