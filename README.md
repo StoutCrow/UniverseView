@@ -5,7 +5,7 @@
 <img src="docs/media/hero.jpg" alt="UniverseView: timelines, family trees and maps, drawn from your Obsidian notes">
 </picture>
 
-**[▶ Watch the 45-second trailer](https://www.youtube.com/watch?v=tZlRwxArkrU)** · **[▶ Watch the full tour (15 min)](https://www.youtube.com/watch?v=I_OdCQ6nje0)** · [Take the tour](docs/SHOWCASE.md) · [What's new in 5.0](docs/whats-new/5.0.0.md)
+**[▶ Watch the 45-second trailer](https://www.youtube.com/watch?v=tZlRwxArkrU)** · **[▶ Watch the full tour (15 min)](https://www.youtube.com/watch?v=I_OdCQ6nje0)** · [Take the tour](docs/SHOWCASE.md) · [What's new in 5.2](docs/whats-new/5.2.0.md)
 
 
 > Full disclosure, **this was completely made with AI**. I 'dictated' it, but know jack about coding. It was coded completely by Claude, using different models: Opus 5.5, and Sonnet 5.5 advised by Opus.
@@ -63,6 +63,16 @@ Or with **BRAT** (*Add beta plugin*, then `StoutCrow/UniverseView`), or by hand:
 [![Where UniverseView is going: Built, Next, Then, Later](docs/media/roadmap.svg)](ROADMAP.md)
 
 Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
+
+## New in 5.2
+
+**A calmer map.** The map's controls sit in its corners, like a strategy game: the land you picked top left with its Borders, Holders and History, the story clock top right, problems top centre, the key and ranking folded bottom left and the map modes bottom right. Everything else is map. It all follows your theme.
+
+![England in 1540 on the 1579 map: the land window top left, the story clock with its event heat top right](docs/media/5.2/map-corners.jpg)
+
+**A time bar that moves at your pace.** Step through history by day, week, month, year or decade: Play moves one step at a time, scrolling over the bar steps forward or back, and a heat strip shows where your events cluster. **Era themes** give a period its own look as the clock passes through it, and **painting at a date** keeps borders, cultures and faiths in each land's history.
+
+**Faster.** Big maps zoom and pan smoothly: textures are drawn once instead of on every frame, huge map pictures are prepared in the background without freezing the screen, and slow checks wait until you stop moving. The full list is in the [changelog](CHANGELOG.md) and [what's new in 5.2](docs/whats-new/5.2.0.md).
 
 ## New in 5.1
 

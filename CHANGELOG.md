@@ -6,13 +6,21 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## 5.2.0 — not released yet
+## 5.2.0 — 2026-12-07
+
+### A calmer map, a better time bar, and speed
+- **The map's controls sit in its corners**, like a strategy game: the land window top left (tabs for Borders, Holders and History), the story clock top right, the border-problem count top centre, the ranking and key folded bottom left, and the map modes as icons bottom right. They follow your theme and the map's tone (ink or parchment).
+- **The time bar steps by Day, Week, Month, Year or Decade.** Play moves one step at a time (a year by default) instead of crossing all of history in sixteen seconds, scrolling over the bar steps forward or back, and a heat strip behind it shows where events cluster. On the map it shows even with the clock folded, and the date box grows to fit long dates.
+- **One Erase tool** in the land window, with two modes: a brush, or a lasso round the land to take out. The box eraser is now *Erase in a box*.
+- **Realm flags** sit over the middle of the whole realm, not over its biggest land.
+- **Faster maps.** The grain texture is drawn once in a small tile instead of a noise filter over every land (zooming in no longer gets slower the closer you go); big map images are cut into pieces in a background worker, so the map no longer freezes for a moment after you stop moving it; textures and shadows are dropped while the map moves; and the border check and image cutting wait while you pan, zoom or paint.
+- **Tidier pages.** One tooltip per button (no second system tooltip), the Societies switch reads *List* and *Chart*, and each Tools page sets its sections side by side.
+- **Fixes.** The map's time bar spans your whole history again when the map opens before your notes have loaded (it had fallen back to a single year).
 
 ### Era themes and finished requests
 - **Border change lines are readable in Properties.** They are now written as "Land (from A to B)"; the old form still reads. *Tidy border change lines in properties* (Actions…) rewrites the old ones.
 - **Painting has sounds** and **occupation has three looks** (stripes, tint, heavy edge), both set in the Paint panel.
 - **Houses, Cultures and Faiths by smallest areas** also take the ruler of the realm above where a land says nothing of its own.
-- **Land editor** sits at the right of a wide screen with its tools in rows, instead of a bar that scrolled sideways.
 - **Moving a huge map** no longer stutters while its picture is still being prepared.
 - **Story clock:** playing and Next event work before a date is set; the date box shows an example. **New note:** Guided shows only for kinds that have it.
 - **Calendar joins the timeline's switch** (Events, Lineage, Houses, Calendar), in one Time tab. Today opens from the sunrise button on the calendar.
