@@ -6,6 +6,11 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 5.2.1 — 2026-12-08
+
+### Fixes
+- **Plugin review fixes.** The place style window sets its colours through Obsidian's own style helper instead of writing styles directly, an unused import is gone, and one piece of text follows sentence case. Nothing changes in how the plugin looks or works.
+
 ## 5.2.0 — 2026-12-07
 
 ### A calmer map, a better time bar, and speed
@@ -653,7 +658,8 @@ Fixes from the Obsidian plugin review.
 Redo, the map's one Options panel, and a batch of small quality-of-life fixes.
 
 ### Small things
-- **Remove empty properties**: the blank ones a template leaves behind (liases:, eign:, llies: []). A command (*Remove empty properties*) for this note, its folder or every UniverseView note, with a count first, and a *Remove N blank* button in the inspector. One undo step.
+- **Remove empty properties**: the blank ones a template leaves behind (liases:, 
+eign:, llies: []). A command (*Remove empty properties*) for this note, its folder or every UniverseView note, with a count first, and a *Remove N blank* button in the inspector. One undo step.
 - **Forget a relative**: right-click a *Not created yet* card to take them out of the family lines and links (asks first; Undo brings them back).
 - **Shortcuts**: one window (command *Shortcuts*, or ⋯ → Shortcuts…) listing every key and click.
 - **Again**: the map toolbar remembers the last tool you chose from Draw, Travel or From image and offers it as one click.

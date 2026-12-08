@@ -14,7 +14,7 @@ export class ReadPictureModal extends Modal {
 		this.containerEl.addClass("universeview-scope-host");
 		this.modalEl.addClass("universeview-scope", "uv-read-modal");
 		this.titleEl.setText("Read the picture");
-		this.contentEl.createEl("p", { text: "Pick what to read off this map. You see what was found before anything is saved, and Undo takes it back." });
+		this.contentEl.createEl("p", { text: "Pick what to read off this map. You see what was found before anything is saved, and undo takes it back." });
 		const mr = this.mr;
 		const making = this.plugin.moduleOn(MAPMAKING_MODULE);
 		const group = (label: string, rows: { icon: string; label: string; hint: string; making?: boolean; run: () => void }[]) => {
