@@ -196,15 +196,12 @@ export function placeColourFields(container: HTMLElement, plugin: UniverseViewPl
 		const second = parseColour(e.second, cssVar);
 		const sc = second ? forTheme(second, isDarkTheme()) : undefined;
 		for (const c of Array.from(pinHost.classList)) if (c.startsWith("pin-2-")) pinHost.removeClass(c);
-		pinHost.style.setProperty("--pin-color", e.fill);
-		pinHost.style.setProperty("--pin-icon-color", e.icon);
-		pinHost.style.setProperty("--dot", "30px");
+		pinHost.setCssProps({ "--pin-color": e.fill, "--pin-icon-color": e.icon, "--dot": "30px" });
 		if (sc && e.style !== "none") {
 			pinHost.addClass(`pin-2-${e.style}`);
-			pinHost.style.setProperty("--pin-color-2", sc);
+			pinHost.setCssProps({ "--pin-color-2": sc });
 		}
-		land.style.setProperty("--c1", e.fill);
-		land.style.setProperty("--c2", sc ?? e.fill);
+		land.setCssProps({ "--c1": e.fill, "--c2": sc ?? e.fill });
 		land.dataset.style = sc ? e.style : "none";
 		const k = iconContrast(e.icon, e.fill, cssVar);
 		note.setText(!k ? "" : k.ok ? `Icon on fill: ${k.ratio.toFixed(1)} to 1.${e.autoIcon ? " Black or white is picked for you." : ""}` : `Low contrast, ${k.ratio.toFixed(1)} to 1: the icon is hard to see. Pick a lighter or darker icon colour.`);
@@ -259,7 +256,7 @@ export function placeColourFields(container: HTMLElement, plugin: UniverseViewPl
 			const hex = asHex(c, "");
 			if (!hex) continue;
 			const b = swatches?.createEl("button", { cls: "uv-swatch", attr: { "aria-label": hex } });
-			b?.style.setProperty("--c", hex);
+			b?.setCssProps({ "--c": hex });
 			b?.addEventListener("click", () => set(target, hex));
 		}
 	};

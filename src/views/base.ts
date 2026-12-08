@@ -7,7 +7,6 @@ import { formatDay } from "../dates/parser";
 import { stepBy, type TimeUnit } from "../dates/calendars";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
-import { realmsWord } from "../index/worldsetting";
 import { renameInState } from "../index/mapmaking";
 import { addSubmenu, dropdown, el, icon, setPressed, uvMenu } from "../render/common";
 import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
