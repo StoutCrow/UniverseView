@@ -2,7 +2,7 @@
 
 ![Where UniverseView is going: Built, Next, Then, Later](docs/media/roadmap.svg)
 
-This is the direction, not a schedule. There are no version numbers or dates here on purpose: UniverseView is written entirely by Claude (AI), directed by [Oli_G](https://github.com/StoutCrow), and each step depends on what the one before it makes possible. What is finished is in the [changelog](CHANGELOG.md) and the [releases](https://github.com/StoutCrow/UniverseView/releases) (every one titled **UV x.y.z**); what is described below has not been built yet.
+This is the direction, not a schedule. There are no version numbers or dates here on purpose: UniverseView is written entirely by Claude (AI), directed by [Oli_G](https://github.com/StoutCrow), and each step depends on what the one before it makes possible. What is finished is in the [changelog](CHANGELOG.md) and the [releases](https://github.com/StoutCrow/UniverseView/releases) (every one titled **UV x.y.z**); what is described below is not finished: some of it is new, and some already exists in a first form and is waiting for polish or an overhaul.
 
 ## How it got here
 
@@ -18,15 +18,15 @@ UniverseView began as a timeline and grew in layers, each one standing on the la
 
 ## Next: worldbuilding
 
-The calm corner layout of the map carried to the timeline, family tree, org chart and connections. Who inherits what, by the rules of each realm, at any date. A rethought "what is known": pick a person, a realm or the players, and every view shows only what they would know. How any two people are related, and real history as a quick way to start a world.
+The calm corner layout of the map carried to the timeline, family tree, org chart and connections. Who inherits what, by the rules of each realm, at any date. A rethought "what is known" (fog of war exists today as *Seen by*; this overhauls it): pick a person, a realm or the players, and every view shows only what they would know. *How related?* polished, with the same answer from every view that shows people. Real history as a quick way to start a world.
 
 ## Then: maps and stories
 
-Import from map makers, hex grids with travel, maps inside maps (the floors of a castle, a city inside a region). A story layer: chapters, scenes and plotlines on the timeline, a plot grid, a life told as a story from its events, and a label on any fact saying whether it is canon, a draft or a rumour. Sharing a world with players while the secrets stay hidden.
+Import from map makers, hex grids, and better travel on top of the journeys, rings and roads that exist today, maps inside maps (the floors of a castle, a city inside a region). A story layer: chapters, scenes and plotlines on the timeline, a plot grid, a life told as a story from its events, and a label on any fact saying whether it is canon, a draft or a rumour. Sharing a world with players while the secrets stay hidden.
 
 ## Later: further out
 
-A world from nothing, history that writes itself as suggested notes, sci-fi star maps, sky, seasons and weather on the calendar, worlds shared between vaults, a 3D globe. These are the least certain; they may change shape or never happen.
+A world from nothing, history that writes itself as suggested notes, sci-fi star maps, weather on the calendar and a richer sky (seasons, moons and eclipses are already there), worlds shared between vaults, a 3D globe. These are the least certain; they may change shape or never happen.
 
 ## How things are chosen
 

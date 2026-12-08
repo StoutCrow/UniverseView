@@ -48,8 +48,8 @@
     <g class="item">
       <circle class="dot-next" cx="26" cy="104" r="5"/><text x="42" y="109">Calm layout in every view</text>
       <circle class="dot-next" cx="26" cy="142" r="5"/><text x="42" y="147">Who inherits what</text>
-      <circle class="dot-next" cx="26" cy="180" r="5"/><text x="42" y="185">What each person knows</text>
-      <circle class="dot-next" cx="26" cy="218" r="5"/><text x="42" y="223">How two people are related</text>
+      <circle class="dot-next" cx="26" cy="180" r="5"/><text x="42" y="185">Fog of war, overhauled</text>
+      <circle class="dot-next" cx="26" cy="218" r="5"/><text x="42" y="223">How related?, polished</text>
       <circle class="dot-next" cx="26" cy="256" r="5"/><text x="42" y="261">Real history as a start</text>
     
     </g>
@@ -62,7 +62,7 @@
     <text class="sub" x="20" y="66">maps and stories</text>
     <g class="item">
       <circle class="dot-then" cx="26" cy="104" r="5"/><text x="42" y="109">Import from map makers</text>
-      <circle class="dot-then" cx="26" cy="142" r="5"/><text x="42" y="147">Hex grids and travel</text>
+      <circle class="dot-then" cx="26" cy="142" r="5"/><text x="42" y="147">Hex grids, better travel</text>
       <circle class="dot-then" cx="26" cy="180" r="5"/><text x="42" y="185">Maps inside maps</text>
       <circle class="dot-then" cx="26" cy="218" r="5"/><text x="42" y="223">Chapters, scenes, plots</text>
       <circle class="dot-then" cx="26" cy="256" r="5"/><text x="42" y="261">A life told as a story</text>
@@ -80,7 +80,7 @@
       <circle class="dot-later" cx="26" cy="104" r="5"/><text x="42" y="109">A world from nothing</text>
       <circle class="dot-later" cx="26" cy="142" r="5"/><text x="42" y="147">History that writes itself</text>
       <circle class="dot-later" cx="26" cy="180" r="5"/><text x="42" y="185">Sci-fi star maps</text>
-      <circle class="dot-later" cx="26" cy="218" r="5"/><text x="42" y="223">Sky, seasons and weather</text>
+      <circle class="dot-later" cx="26" cy="218" r="5"/><text x="42" y="223">Weather, a richer sky</text>
       <circle class="dot-later" cx="26" cy="256" r="5"/><text x="42" y="261">Worlds shared between vaults</text>
       <circle class="dot-later" cx="26" cy="294" r="5"/><text x="42" y="299">A 3D globe</text>
     </g>
