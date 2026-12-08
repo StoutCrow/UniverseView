@@ -14,10 +14,11 @@ UniverseView began as a timeline and grew in layers, each one standing on the la
 4. **Your look.** Themes, looks you assemble yourself, coats of arms and flags in each theme's colours.
 5. **Making maps.** Land cover, lettering, markers, and tools that read a picture of a map for you.
 6. **One workspace.** Every kind of thing in one tab with its tools, the same toolbar on every view, and one creator for every note.
+7. **Worlds that change over time.** Borders, rulers, cultures and faiths painted at a date and kept in each land's history; alliances, rivalries and opinions between realms; map modes for culture, faith, diplomacy and war; a calm map with its controls in the corners and a time bar that steps by day, week, month, year or decade.
 
 ## Next: worldbuilding
 
-Who inherits what, by the rules of each realm, at any date. Alliances, rivalries and vassalage as lines between realms over time, and what each person or realm thinks of the others. A rethought "what is known": pick a person, a realm or the players, and every view shows only what they would know. Map views for culture, faith and diplomacy, traits on people, and real history as a quick way to start a world.
+The calm corner layout of the map carried to the timeline, family tree, org chart and connections. Who inherits what, by the rules of each realm, at any date. A rethought "what is known": pick a person, a realm or the players, and every view shows only what they would know. How any two people are related, and real history as a quick way to start a world.
 
 ## Then: maps and stories
 
