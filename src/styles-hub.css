@@ -270,8 +270,10 @@ button.uv-hub-tab.is-active {
 }
 
 /* ---- A type tab's Tools page (ui/toolspage.ts): tool-panel tiles, wider on a page ---- */
-.uv-tools-page { display: flex; flex-direction: column; gap: 14px; max-width: 960px; }
-.uv-tools-page .uv-tp-grid.is-rows { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+/* Sections sit side by side as compact columns (Make, Check, Settings), not stretched rows across the page. */
+.uv-tools-page { display: flex; flex-flow: row wrap; align-items: flex-start; gap: 14px 28px; max-width: 960px; }
+.uv-tools-page > .uv-tp-section { flex: 0 1 220px; min-width: 180px; }
+.uv-tools-page .uv-tp-grid.is-rows { grid-template-columns: 1fr; }
 /* In a fixed map tone (ink, parchment) its tiles take that tone's colours: the page gets its surface too, like the tool windows. */
 body.uv-tools-hud.uv-hud-fixed .uv-tools-page.uv-tp { padding: 12px; border-radius: var(--uv-r-lg); background: var(--uv-hud-bg); border: 1px solid var(--uv-hud-line); }
 

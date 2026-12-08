@@ -287,7 +287,8 @@ export abstract class UniverseViewBase extends ItemView {
 		const SETS: [string, string, string][][] = [
 			[["chronicle-timeline", "Events", "calendar-range"], ["chronicle-lineage", "Lineage", "git-branch"], ["chronicle-houses", "Houses", "castle"], ["chronicle-calendar", "Calendar", "calendar-days"]],
 			[["chronicle-network", "Connections", "waypoints"], ["chronicle-family", "Family tree", "git-fork"]],
-			[["chronicle-realms", realmsWord() ?? "Realms", "crown"], ["chronicle-orgchart", "Chart", "network"]],
+			// "List", not the realms word: the tab and the list's own picker already say it (three times over).
+			[["chronicle-realms", "List", "list-tree"], ["chronicle-orgchart", "Chart", "network"]],
 			[["chronicle-explorer", "Browse", "panels-top-left"], ["chronicle-table", "Table", "table"]],
 		];
 		// Today shows Calendar as picked; a click there goes back to the month.
