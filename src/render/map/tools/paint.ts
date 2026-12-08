@@ -427,11 +427,21 @@ export function startExpand(mr: MapRenderer, ownerKey: string, n: number, cut = 
 	mr.root.addClass("is-painting");
 	map.dragging.disable();
 	map.doubleClickZoom.disable();
-	mr.showBanner(cut ? `Cutting out of ${owner.name}: circle the land to take out (click corners, or drag round it) · Enter or double-click to finish · Backspace undoes` : `Expanding ${owner.name}: circle the new land (click corners, or drag round it) and it joins this same area · corners snap to neighbouring borders, coasts and rivers (hold Alt to stop), and the line between two follows them · Enter or double-click to finish · Backspace undoes`, [
+	mr.showBanner(cut ? `Erasing from ${owner.name} with a lasso: circle the land to take out (click corners, or drag round it) · Enter or double-click to finish · Backspace undoes` : `Expanding ${owner.name}: circle the new land (click corners, or drag round it) and it joins this same area · corners snap to neighbouring borders, coasts and rivers (hold Alt to stop), and the line between two follows them · Enter or double-click to finish · Backspace undoes`, [
 		{ label: "Undo", run: lasso.undo },
 		{ label: "Cancel", run: () => mr.endMode() },
 		{ label: "Finish", cta: true, run: lasso.finish },
 	], (b) => {
+		if (cut) {
+			const controls = el("div", { cls: "universeview-fill-controls" }, b);
+			b.addClass("has-fill-controls");
+			const brush = el("button", { cls: "universeview-banner-toggle", text: "Erase with a brush", attr: { "aria-label": "Brush land out instead of circling it" } }, controls);
+			brush.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				startBrush(mr, owner.key, n, true);
+			});
+			return;
+		}
 		mr.keepOffSwitch(b);
 		mr.followSwitch(b);
 		mr.waterSwitch(b);
@@ -563,19 +573,31 @@ export function startBrush(mr: MapRenderer, ownerKey: string, n: number, eraseFi
 	mr.root.addClass("is-painting", "is-brushing");
 	map.dragging.disable();
 	map.doubleClickZoom.disable();
-	mr.showBanner(`Brushing ${owner.name}: paint over land to add it to this same area, or switch to Rub out to take land away · hold Space and drag to move the map · [ and ] change the size · Backspace undoes a stroke`, [
+	mr.showBanner(`${erase ? `Erasing from ${owner.name}: brush over land to take it out of this area` : `Brushing ${owner.name}: paint over land to add it to this same area, or switch to Erase to take land away`} · hold Space and drag to move the map · [ and ] change the size · Backspace undoes a stroke`, [
 		{ label: "Undo", run: undo },
 		{ label: "Cancel", run: () => mr.endMode() },
 		{ label: "Done", cta: true, run: () => void done() },
 	], (b) => {
 		const controls = el("div", { cls: "universeview-fill-controls" }, b);
 		b.addClass("has-fill-controls");
-		const mode = el("button", { cls: "universeview-banner-toggle", text: "Rub out", attr: { title: "Take land out of the area instead of adding it" } }, controls);
+		const mode = el("button", { cls: "universeview-banner-toggle", text: "Erase", attr: { "aria-label": "Take land out of the area instead of adding it" } }, controls);
+		// Erasing has two modes: this brush, or a lasso round the land to take out.
+		const lasso = el("button", { cls: "universeview-banner-toggle", text: "Erase with a lasso", attr: { "aria-label": "Circle land to take out instead of brushing" } }, controls);
+		const sync = () => {
+			mode.toggleClass("is-active", erase);
+			lasso.toggle(erase);
+		};
+		sync();
 		mode.addEventListener("click", (evt) => {
 			evt.stopPropagation();
 			erase = !erase;
-			mode.toggleClass("is-active", erase);
+			sync();
 			style();
+		});
+		lasso.addEventListener("click", (evt) => {
+			evt.stopPropagation();
+			if (history.length) return void new Notice("Finish or cancel the brush strokes first.");
+			startExpand(mr, owner.key, n, true);
 		});
 		mr.slider(controls, "Size", "How wide the brush is, on screen", 4, 120, size, (v) => {
 			size = v;
