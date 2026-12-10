@@ -1,4 +1,4 @@
-# Runs on every pull request and every push to main: the same test and build the release makes,
+# Runs on every pull request and every push to main: the same test and build the release makes, plus the lint,
 # so a contributor sees a problem before the change is merged.
 name: CI
 
@@ -23,4 +23,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Obsidian's own review rules, so a review finding shows up before a release, not after.
+      - run: npm run lint
       - run: npm run build
