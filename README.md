@@ -504,6 +504,54 @@ territories: true
 
 Embedded views scroll with the note; hold Ctrl/Cmd to zoom with the wheel. Use the command **Insert embedded view** to add one.
 
+### Blocks inside a note
+
+A few more code blocks shape the text of a note itself. The command **Insert story block…** writes one for you. Each starts with a few `key: value` lines, then ordinary Markdown, links and all.
+
+````markdown
+```uv-tabs
+=== Neutral
+What the records say.
+=== The Welsh | rumour
+How the Welsh tell it.
+```
+
+```uv-when
+from: 1509
+to: 1547
+
+Shown only while the story clock is between these dates.
+```
+
+```uv-know
+for: House of Tudor, House of York
+
+Shown only to these groups when you read notes as one (**Read notes as…**).
+```
+
+```uv-dated
+1485: Henry wins at Bosworth.
+1509: Henry VIII is crowned.
+```
+
+```uv-quote
+by: Thomas More
+date: 1516
+
+A quotation, signed underneath.
+```
+
+```uv-folder
+depth: 3
+```
+````
+
+- **`uv-tabs`**: one telling per tab. `| draft`, `| rumour`, `| questionable` or `| legend` after a tab's name dims it like any unsure note; text before the first `===` is a tab called Neutral.
+- **`uv-when`** and **`uv-know`**: text hidden at other dates on the story clock, or from other readers. With no date or reader chosen, everything shows.
+- **`uv-dated`**: one line per date; lines dated after the story clock are hidden.
+- **`uv-doc`** and **`uv-quote`**: a document or a quotation in a frame, headed or signed with `kind:`, `by:`, `date:` and `canon:`.
+- **`uv-folder`**: what's inside the note's folder, sorted the way a world reads (`folder:`, `depth:`, `show:` and `title:` change it). Folder notes made by UniverseView start with one; **Insert folder overview** adds one anywhere.
+
 ## Relationships
 
 People and groups are joined by properties that list links. Write one side and the other note shows the inverse (vassals ↔ liege, mentors ↔ students); add dates with `- { name: "[[House of Tudor]]", from: 1485, to: 1603 }`.

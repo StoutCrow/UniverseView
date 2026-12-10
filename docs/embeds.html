@@ -100,6 +100,16 @@ person: Henry VIII    # a life on one strip: roles, partners, children, places, 
 folder: Tudors        # people alive over time, balance of groups, lifespans, names
 ```</code></pre>
 
+<h2>Blocks inside a note</h2>
+<p>A few more blocks shape the text of a note itself; the command <i>Insert story block…</i> writes one for you. Each starts with a few <code>key: value</code> lines, then ordinary Markdown.</p>
+<ul>
+	<li><code>uv-tabs</code>: one telling per tab, each started with <code>=== Name</code>. Add <code>| rumour</code>, <code>| draft</code>, <code>| questionable</code> or <code>| legend</code> after a name to dim that telling.</li>
+	<li><code>uv-when</code> (<code>from:</code>, <code>to:</code>) and <code>uv-know</code> (<code>for:</code>): text hidden at other dates on the story clock, or from readers outside those groups (<i>Read notes as…</i>).</li>
+	<li><code>uv-dated</code>: lines like <code>1509: Henry VIII is crowned.</code>; lines dated after the story clock are hidden.</li>
+	<li><code>uv-doc</code> and <code>uv-quote</code>: a document or a quotation in a frame, with <code>kind:</code>, <code>by:</code>, <code>date:</code> and <code>canon:</code>.</li>
+	<li><code>uv-folder</code>: what's inside the note's folder (<code>depth:</code>, <code>show:</code>, <code>title:</code>).</li>
+</ul>
+
 <h2>Inline helpers</h2>
 <p>In reading view, short inline code works out a fact from your notes: <code>`age: Henry VIII @ 1520`</code>, <code>`born: Elizabeth I`</code>, <code>`span: Battle of Bosworth Field`</code>.</p>
 
