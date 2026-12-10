@@ -31,6 +31,7 @@ import type UniverseViewPlugin from "../main";
  * Every view, with its ribbon icon and suggested hotkey (Ctrl/Cmd + Alt + key; changeable in Settings → Hotkeys).
  * The names are the dashboard's own tab names, so a command, a ribbon button and a tab call a view the same thing.
  * Keys taken by commands (C the menu, N, J, Q, I, D, Z and Y for undo and redo) are not used here.
+ * View types start "chronicle-", the plugin's old name. They stay so saved workspaces and hotkeys keep working.
  */
 export const VIEWS: { type: string; name: string; icon: string; key: string }[] = [
 	{ type: VIEW_HUB, name: "Dashboard", icon: LOGO_ICON, key: "U" },

@@ -13,7 +13,7 @@ type Kind = "timeline" | "map" | "family";
  * A UniverseView view inside a base: the base's rows (notes, filtered and sorted by the base) are drawn by
  * the same renderer as the full view, narrowed to those notes. Rows UniverseView doesn't read drop out.
  */
-class UniverseViewBase extends BasesView {
+class UniverseBasesView extends BasesView {
 	type: string;
 	private host: HTMLElement;
 	private renderer?: Renderer;
@@ -84,7 +84,7 @@ class UniverseViewBase extends BasesView {
 
 /** Registers UniverseView's views with Obsidian's Bases. Nothing happens when Bases is turned off. */
 export function registerBasesViews(plugin: UniverseViewPlugin) {
-	const make = (kind: Kind) => (controller: QueryController, containerEl: HTMLElement) => new UniverseViewBase(controller, containerEl, plugin, kind);
+	const make = (kind: Kind) => (controller: QueryController, containerEl: HTMLElement) => new UniverseBasesView(controller, containerEl, plugin, kind);
 	try {
 		plugin.registerBasesView("universeview-timeline", {
 			name: "UniverseView timeline",

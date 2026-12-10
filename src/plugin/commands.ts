@@ -271,7 +271,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		plugin.addCommand({ id: "check-data", name: "Check data for problems", icon: "shield-check", callback: () => new ValidateModal(plugin).open() });
 		plugin.addCommand({
 			id: "detect-types",
-			name: "Detect note types and relationships",
+			name: "Detect types and relationships",
 			icon: "wand-2",
 			...plugin.keys(["Mod", "Alt"], "D"),
 			callback: () => new DetectModal(plugin).open(),
@@ -611,7 +611,7 @@ export function addNoteItems(plugin: UniverseViewPlugin, menu: Menu, file: TFile
 		if (!e) {
 			item("Inspect", "panel-right", () => void plugin.inspect(file.path, "about"));
 			addSubmenu(menu, "More", "ellipsis", (m) => {
-				m.addItem((i) => i.setTitle("Detect what this note is…").setIcon("wand-2").onClick(() => new DetectModal(plugin).open()));
+				m.addItem((i) => i.setTitle("Suggest a type…").setIcon("wand-2").onClick(() => new DetectModal(plugin, file.path).open()));
 				m.addItem((i) => i.setTitle("Change icon…").setIcon("smile-plus").onClick(() => changeNoteIcon(plugin, file)));
 			}, "UniverseView", section);
 			return;

@@ -41,15 +41,18 @@ export class DetectModal extends Modal {
 	private bodies = new Map<string, string>();
 	private showSkipped = false;
 
-	constructor(private plugin: UniverseViewPlugin) {
+	/** @param only One note's path: suggest a type for that note alone (the note menu's "Suggest a type"). */
+	constructor(private plugin: UniverseViewPlugin, private only?: string) {
 		super(plugin.app);
+		// One note: show its row even when it looks like a concept, so the window is never blank.
+		this.showSkipped = !!only;
 	}
 
 	async onOpen() {
 		this.containerEl.addClass("universeview-scope-host");
 		this.modalEl.addClass("universeview-detect-modal", "universeview-scope", "uv-tp");
 		this.titleEl.addClass("uv-tp-title");
-		this.titleEl.setText("Detect note types & relationships");
+		this.titleEl.setText(this.only ? "Suggest a type" : "Detect types & relationships");
 		this.contentEl.createDiv({ cls: "universeview-detect-loading", text: "Reading notes…" });
 		await this.scan();
 		this.render();
@@ -77,12 +80,14 @@ export class DetectModal extends Modal {
 		const incoming = incomingLinks(infos);
 		for (const n of infos) {
 			// Notes Charted Roots already typed (universes, timelines, sources…) are deliberate, not missing.
-			if (idx.get(n.path) || n.props.cr_type) continue;
+			if (idx.get(n.path) || n.props.cr_type || (this.only && n.path !== this.only)) continue;
 			const guess = guessType(n, incoming.get(n.name.toLowerCase()));
 			this.typeRows.push({ file: n.file, guess, chosen: guess.type ?? "", checked: !!guess.type });
 		}
 		this.typeRows.sort((a, b) => Number(!!b.guess.type) - Number(!!a.guess.type) || a.file.path.localeCompare(b.file.path));
 
+		// Kinship is read from people's notes; asked about one note that isn't typed yet, there are none.
+		if (this.only) return;
 		for (const person of idx.all("person")) {
 			const body = this.bodies.get(person.path) ?? "";
 			const known = new Set(
@@ -196,11 +201,13 @@ export class DetectModal extends Modal {
 			if (this.showSkipped) for (const row of skipped) this.typeRow(list, row);
 		}
 
-		// ---- Relationships ----
-		el("h3", { cls: "universeview-detect-h", text: `Relationships written in the text (${this.kinRows.length})` }, contentEl);
-		const kin = el("div", { cls: "universeview-detect-list" }, contentEl);
-		if (!this.kinRows.length) el("div", { cls: "universeview-detect-empty", text: "No new family relationships found in people’s notes." }, kin);
-		for (const row of this.kinRows) this.kinRow(kin, row);
+		// ---- Relationships ---- (read from people's notes, so not asked about one untyped note)
+		if (!this.only) {
+			el("h3", { cls: "universeview-detect-h", text: `Relationships written in the text (${this.kinRows.length})` }, contentEl);
+			const kin = el("div", { cls: "universeview-detect-list" }, contentEl);
+			if (!this.kinRows.length) el("div", { cls: "universeview-detect-empty", text: "No new family relationships found in people’s notes." }, kin);
+			for (const row of this.kinRows) this.kinRow(kin, row);
+		}
 
 		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
 		const count = this.typeRows.filter((r) => r.checked && r.chosen).length + this.kinRows.filter((r) => r.checked).length;

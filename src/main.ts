@@ -527,16 +527,15 @@ export default class UniverseViewPlugin extends Plugin {
 		setting?.openTabById?.(this.manifest.id);
 	}
 
-	/** Shows a note in the inspector panel (opening it in the right sidebar if needed). */
 	/**
 	 * The one creator: the New note window, with its sentence box on top (what the Quick creator was). The command id
-	 * `quick-add` stays, so hotkeys keep working. The inspector's own creator (`InspectorView.startCreating`) is no
-	 * longer reached from here.
+	 * `quick-add` stays, so hotkeys keep working.
 	 */
 	quickCreate(world?: string) {
 		this.createEntityPrompt({ scope: world });
 	}
 
+	/** Shows a note in the inspector panel (opening it in the right sidebar if needed). */
 	inspect(key?: string, tab?: "about" | "realm" | "edit") { return Views.inspect(this, key, tab); }
 
 	openKinship(a?: string, b?: string) {
