@@ -1,7 +1,7 @@
 import { Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
-import { cultureColor, el, emptyState, resourceUrl, svg, uvMenu } from "../render/common";
+import { MOD_KEY, cultureColor, el, emptyState, resourceUrl, svg, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
 import type { Charge, Coa, Ordinary } from "../armoria/types";
@@ -499,7 +499,7 @@ export class ArmsModal extends Modal {
 			this.coa = { ...made, shield: this.coa.shield };
 			this.layer = { kind: "field" };
 		}));
-		iconTool(tools, "undo-2", "Undo (Ctrl+Z)", () => this.undo());
+		iconTool(tools, "undo-2", `Undo (${MOD_KEY}+Z)`, () => this.undo());
 		iconTool(tools, "download", "Export as a picture", (evt) => this.exportMenu(evt));
 		if (target.pickFile) iconTool(tools, "image", "Use a picture from your files", () => target.pickFile?.());
 		const right = el("div", { cls: "uv-forge-right" }, wrap);

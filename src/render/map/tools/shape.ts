@@ -1,7 +1,7 @@
 import * as L from "leaflet";
 import { Notice, debounce } from "obsidian";
 import { simplifyShared } from "../../../index/simplify";
-import { el, entityColor } from "../../common";
+import { MOD_KEY, el, entityColor } from "../../common";
 import { Pt } from "../../fill";
 import type { MapRenderer } from "../renderer";
 import { SnapAt, round } from "../shared";
@@ -534,8 +534,8 @@ export function startEdit(mr: MapRenderer, ownerKey: string, n: number, what: "t
 		});
 	};
 	mr.showBanner(isRoute
-		? `Editing ${line ? name : `${name}'s route`}: drag a point · click a + to add one · right-click removes · Ctrl+Z undoes`
-			: `Editing ${name}: drag a corner · click a + to add one · right-click removes · Shift-click picks several · Ctrl+Z undoes`, buttons, (b) => {
+		? `Editing ${line ? name : `${name}'s route`}: drag a point · click a + to add one · right-click removes · ${MOD_KEY}+Z undoes`
+			: `Editing ${name}: drag a corner · click a + to add one · right-click removes · Shift-click picks several · ${MOD_KEY}+Z undoes`, buttons, (b) => {
 		sharedSwitch(b);
 		if (!isRoute) mr.waterSwitch(b);
 	});

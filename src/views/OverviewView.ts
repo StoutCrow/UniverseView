@@ -1,8 +1,8 @@
-import { Keymap, Platform, ViewStateResult } from "obsidian";
+import { Keymap, ViewStateResult } from "obsidian";
 import type { Entity, EntityType } from "../types";
 import { rangeOf } from "../index/EntityIndex";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, icon, iconButton, setPressed, uvMenu } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, icon, iconButton, keyFor, setPressed, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { kinCount } from "../render/panels";
 import { DashboardView } from "./DashboardView";
@@ -120,10 +120,6 @@ export class OverviewView extends UniverseViewBase {
 		return !this.world || e.path.startsWith(this.world + "/");
 	}
 
-	private hotkey(key: string): string {
-		return Platform.isMacOS ? `⌘⌥${key}` : `Ctrl+Alt+${key}`;
-	}
-
 	/** A vault with nothing in it for UniverseView yet: the ways to begin, instead of a page of zeroes. */
 	private firstRun(page: HTMLElement) {
 		const p = this.plugin;
@@ -200,7 +196,8 @@ export class OverviewView extends UniverseViewBase {
 			el("div", { cls: "universeview-ov-tile-desc", text: desc }, t);
 			const foot = el("div", { cls: "universeview-ov-tile-foot" }, t);
 			el("span", { text: stat }, foot);
-			el("kbd", { text: this.hotkey(key) }, foot);
+			const k = keyFor(p, `open-${type.replace("chronicle-", "")}`);
+			if (k) el("kbd", { text: k }, foot);
 			t.addEventListener("click", (evt) => void p.activateView(type, state, Keymap.isModEvent(evt) ? "tab" : false));
 			t.addEventListener("contextmenu", (evt) => {
 				evt.preventDefault();

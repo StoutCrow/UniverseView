@@ -12,7 +12,7 @@ import { placeCategories } from "../../settings";
 import { styleKeyOf } from "../../index/placekinds";
 import { motionMs } from "../../appearance";
 import { BorderChangeModal } from "../../ui/BorderChangeModal";
-import { bindHover, el, entityColor, glyph, openEntity, placeColours, resourceUrl, showEntityMenu, warningItem } from "../common";
+import { bindHover, el, entityColor, glyph, keyNote, openEntity, placeColours, resourceUrl, showEntityMenu, warningItem } from "../common";
 import { shownAs, visibleTiers } from "../tiers";
 import { chainOf, tierLabel } from "../../index/realms";
 import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/territorystyle";
@@ -610,7 +610,7 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 			title: `Delete ${e.name}'s ${all > 1 ? "areas" : "area"}`,
 			icon: "trash-2",
 			danger: true,
-			intro: "Takes borders off this map. The note stays, and Undo (Ctrl+Alt+Z) puts them back.",
+			intro: `Takes borders off this map. The note stays, and Undo${keyNote(mr.plugin, "undo")} puts them back.`,
 			fields: all > 1 ? [{ key: "which", kind: "choice", label: "Delete", value: "one", options: [["one", `This area (${n + 1})`], ["all", `All ${all} on this map`]] }] : [],
 			submit: "Delete",
 			run: (v) => {

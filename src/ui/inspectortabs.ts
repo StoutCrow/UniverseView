@@ -7,7 +7,7 @@ import { chainOf, descendantsOf, tierLabel } from "../index/realms";
 import { validate } from "../index/validate";
 import { kindLabel } from "../index/reader";
 import { formatSpan } from "../dates/parser";
-import { TYPE_LABELS, el, entityColor, helpTip, icon } from "../render/common";
+import { TYPE_LABELS, el, entityColor, helpTip, icon, keyNote } from "../render/common";
 import { GROUP_KINDS, groupKind, realmWord, realmsWord } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
 import { groupsByRow } from "./groupsplit";
@@ -201,7 +201,7 @@ function bordersCard(p: UniverseViewPlugin, body: HTMLElement, e: Entity) {
 					title: `Remove an area of ${e.name}`,
 					icon: "trash-2",
 					danger: true,
-					intro: `Takes this area (${when.toLowerCase()}, ${t.points.length} corners, on ${mapName}) off the map. The note stays; Undo (Ctrl+Alt+Z) puts the area back.`,
+					intro: `Takes this area (${when.toLowerCase()}, ${t.points.length} corners, on ${mapName}) off the map. The note stays; Undo${keyNote(p, "undo")} puts the area back.`,
 					fields: [],
 					submit: "Remove it",
 					run: () => void p.saveTerritory(e.key, onAMap ? m : (e.map?.key ?? "world"), n, null).then(() => new Notice(`Removed an area of ${e.name}.`)),

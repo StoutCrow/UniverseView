@@ -2,7 +2,7 @@ import { tierName } from "../index/realms";
 import { ItemView, Notice, TFile, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
-import { el, entityColor, helpTip, icon, tuckDescriptions, TYPE_ICONS, uvMenu } from "../render/common";
+import { el, entityColor, helpTip, icon, keyNote, tuckDescriptions, TYPE_ICONS, uvMenu } from "../render/common";
 import type { Entity, EntityType } from "../types";
 import { UNDER_SOURCE_WORDS, chainOf, holdingsOf } from "../index/realms";
 import { GROUP_KINDS, groupKind } from "../render/houses";
@@ -204,7 +204,7 @@ export class InspectorView extends ItemView {
 			this.app.workspace.requestSaveLayout();
 			this.render();
 		});
-		const add = el("button", { cls: "clickable-icon", attr: { "aria-label": "New note (Ctrl+Alt+Q)" } }, find);
+		const add = el("button", { cls: "clickable-icon", attr: { "aria-label": `New note${keyNote(this.plugin, "quick-add")}` } }, find);
 		icon(add, "plus");
 		add.addEventListener("click", () => this.plugin.createEntityPrompt({ scope: this.plugin.index.defaultScope(this.key) }));
 		if (!e) {
@@ -345,7 +345,7 @@ export class InspectorView extends ItemView {
 		const h = el("div", { cls: "universeview-insp-section-head" }, s);
 		icon(el("span", {}, h), "trash-2");
 		el("span", { text: "Remove" }, h);
-		helpTip(h, "Remove from the map takes away its pin or painted areas but keeps the note and everything in it; Undo (Ctrl+Alt+Z) brings them back.\n\nDelete note moves the note itself to Obsidian's trash (as set in Settings → Files and links). Links to it from other notes stay, as unresolved links.");
+		helpTip(h, "Remove from the map takes away its pin or painted areas but keeps the note and everything in it; Undo" + keyNote(this.plugin, "undo") + " brings them back.\n\nDelete note moves the note itself to Obsidian's trash (as set in Settings → Files and links). Links to it from other notes stay, as unresolved links.");
 		const row = el("div", { cls: "universeview-insp-actions" }, s);
 		const pinKeys = ["position", "map-position", "pos", "xy", "coordinates", "coords", "latlng", "lat-lng", "custom_coordinates", "custom_coordinates_x", "custom_coordinates_y", "custom_coordinates_map", "coordinates_lat", "coordinates_long"];
 		const hasPin = !!(e.position || e.coords);

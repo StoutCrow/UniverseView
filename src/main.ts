@@ -34,7 +34,7 @@ import { styleTerritories } from "./ui/territorystyle";
 import { statusBar } from "./ui/statusbar";
 import { CauseChainModal } from "./ui/causes";
 import { WorldSettingsModal } from "./ui/WorldSettings";
-import { HOVER_SOURCE } from "./render/common";
+import { HOVER_SOURCE, MOD_CLICK } from "./render/common";
 import { WORLD_MAP } from "./render/map";
 import { TimelineView, VIEW_TIMELINE } from "./views/TimelineView";
 import { FamilyTreeView, VIEW_FAMILY } from "./views/FamilyTreeView";
@@ -175,7 +175,7 @@ export default class UniverseViewPlugin extends Plugin {
 		// (any of them can be hidden by right-clicking the ribbon).
 		for (const v of VIEWS) {
 			if (v.type !== VIEW_HUB && !this.settings.ribbonViews) continue;
-			const label = v.type === VIEW_HUB ? "UniverseView (Ctrl+click: another dashboard)" : `UniverseView: ${v.name.toLowerCase()}`;
+			const label = v.type === VIEW_HUB ? `UniverseView (${MOD_CLICK}: another dashboard)` : `UniverseView: ${v.name.toLowerCase()}`;
 			const button = this.addRibbonIcon(v.icon, label, (evt) => void (v.type === VIEW_HUB ? this.dashboardClick(evt) : this.activateView(v.type)));
 			this.ribbonButtons.set(v.type, button);
 			button.toggle(this.moduleOn(v.type));
@@ -708,7 +708,8 @@ export default class UniverseViewPlugin extends Plugin {
 
 	addCommand(command: Command): Command {
 		this.actions.set(command.id, command);
-		if (!PALETTE_COMMANDS.has(command.id) && !command.editorCallback && !command.editorCheckCallback) return command;
+		// A command with a suggested shortcut (Settings: Suggested shortcuts) goes to Obsidian too: only its commands take hotkeys.
+		if (!PALETTE_COMMANDS.has(command.id) && !command.hotkeys?.length && !command.editorCallback && !command.editorCheckCallback) return command;
 		plainName(command);
 		return super.addCommand(command);
 	}

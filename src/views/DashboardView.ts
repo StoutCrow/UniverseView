@@ -2,7 +2,7 @@ import { MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, debou
 import type UniverseViewPlugin from "../main";
 import type { Board, BoardModule, ModuleKind } from "../settings";
 import { buildBlock, Renderer } from "../codeblocks";
-import { el, icon, iconButton, toggleChip, uvMenu } from "../render/common";
+import { MOD_CLICK, el, icon, iconButton, toggleChip, uvMenu } from "../render/common";
 import { ListKind, kinCount, listRows, renderList, renderStats } from "../render/panels";
 import { EntityInputSuggest } from "../ui/suggest";
 import { UniverseViewBase } from "./base";
@@ -255,7 +255,7 @@ export class DashboardView extends UniverseViewBase {
 				board.linked = v;
 				this.save();
 				this.boardEl.toggleClass("is-linked", v);
-				if (v) new Notice("Linked: click a person, place, group or event in any module to focus the whole board on it. Ctrl-click still opens it.");
+				if (v) new Notice(`Linked: click a person, place, group or event in any module to focus the whole board on it. ${MOD_CLICK} still opens it.`);
 			}).setAttribute("title", "Picking something in one module focuses every module on it");
 			if (!this.embedded) toggleChip(slots.options, "Lock layout", "lock", this.locked, (v) => {
 				this.locked = v;

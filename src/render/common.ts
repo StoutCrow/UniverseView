@@ -314,6 +314,30 @@ export const DOUBLE_CLICK_MS = 450;
 
 /** The click that opens anything with a hover card in the inspector (see HoverCards), named for this computer. */
 export const INSPECT_CLICK = Platform.isMacOS ? "Option-click" : "Alt+click";
+/** Ctrl+click, or Cmd-click on a Mac: the click that opens a note or another dashboard. */
+export const MOD_CLICK = Platform.isMacOS ? "Cmd-click" : "Ctrl+click";
+/** Ctrl, or Cmd on a Mac: the key held with Z to undo inside a tool. */
+export const MOD_KEY = Platform.isMacOS ? "Cmd" : "Ctrl";
+
+/**
+ * The shortcut that runs one of UniverseView's commands on this computer ("Ctrl + Alt + Z"), or "" when it has none:
+ * the suggested shortcuts are off by default, and anyone can set their own in Settings → Hotkeys.
+ */
+export function keyFor(plugin: UniverseViewPlugin, id: string): string {
+	const hotkeys = (plugin.app as unknown as { hotkeyManager?: { printHotkeyForCommand?(id: string): string } }).hotkeyManager;
+	const shown = hotkeys?.printHotkeyForCommand?.(`${plugin.manifest.id}:${id}`);
+	if (typeof shown === "string") return shown;
+	const hk = plugin.actions.get(id)?.hotkeys?.[0];
+	if (!hk) return "";
+	const word = (m: string) => (m === "Mod" ? (Platform.isMacOS ? "⌘" : "Ctrl") : m === "Alt" ? (Platform.isMacOS ? "⌥" : "Alt") : m === "Shift" ? (Platform.isMacOS ? "⇧" : "Shift") : m === "Ctrl" ? (Platform.isMacOS ? "⌃" : "Ctrl") : m);
+	return [...hk.modifiers.map(word), hk.key.toUpperCase()].join(Platform.isMacOS ? "" : "+");
+}
+
+/** " (Ctrl+Alt+Z)" after a label, or nothing when the command has no shortcut here. */
+export function keyNote(plugin: UniverseViewPlugin, id: string): string {
+	const k = keyFor(plugin, id);
+	return k ? ` (${k})` : "";
+}
 
 /**
  * Separates single from double clicks so a double-click does only the double action. `pressed` runs at once on the

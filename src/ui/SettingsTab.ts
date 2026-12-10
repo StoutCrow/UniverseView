@@ -10,7 +10,7 @@ import { DEFAULT_FIELD_ALIASES, DEFAULT_SETTINGS, parseMapCategories, parseMappi
 import { CustomCalendar } from "../dates/calendars";
 import { formatDay } from "../dates/parser";
 import { tileSet } from "./tileset";
-import { TYPE_LABELS, el, glyph, helpTip, icon, tuckDescriptions } from "../render/common";
+import { TYPE_LABELS, el, glyph, helpTip, icon, keyNote, tuckDescriptions } from "../render/common";
 import { GROUP_KINDS } from "../render/houses";
 import { WORD_OVERRIDES, builtInWords } from "../index/worldsetting";
 import { PLACE_GROUPS, defaultRoles, defaultStatuses, groupOfKind, normaliseKind } from "../index/placekinds";
@@ -1862,7 +1862,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		seen.observe(historyHead);
 		// ---- Inspector, and what hover cards show ----------------------------------------------
 		const inspHead = new Setting(containerEl).setName("Inspector").setHeading();
-		helpTip(inspHead.nameEl, "The side panel for the note you're on (Ctrl/Cmd+Alt+I). Click any section's heading there to fold it; folded sections stay folded for every note until you open them again.");
+		helpTip(inspHead.nameEl, `The side panel for the note you're on${keyNote(this.plugin, "inspector")}. Click any section's heading there to fold it; folded sections stay folded for every note until you open them again.`);
 		const redrawInspector = () => {
 			for (const leaf of this.app.workspace.getLeavesOfType("chronicle-inspector")) {
 				const v = leaf.view as unknown as { show?: (k: string) => void; getState: () => { key?: string } };

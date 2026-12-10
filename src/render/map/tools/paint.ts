@@ -3,7 +3,7 @@ import { Notice, TFile, debounce } from "obsidian";
 import { brushShape, cutFrom, mergeInto, tidyRing } from "../../../index/merge";
 import { landFill } from "../../landfill";
 import type { Entity } from "../../../types";
-import { el, entityColor } from "../../common";
+import { el, entityColor, keyNote } from "../../common";
 import { fillFrom, Pt, rasterize, simplifyRing, snapRing, traceOutlines } from "../../fill";
 import { edgeColor, wetMask } from "../../trace";
 import { diceButton, placeNameDice } from "../../../ui/languages";
@@ -1081,5 +1081,5 @@ export function eraseIn(mr: MapRenderer, b: L.LatLngBounds) {
 	if (lines) jobs.push(mr.saveMapNotes(keep, `Erase ${lines} map line${lines === 1 ? "" : "s"}`));
 	for (const [k, ns] of byOwner) jobs.push(mr.deleteAreas(k, ns));
 	const said = [lines ? `${lines} line${lines === 1 ? "" : "s"} and notes` : "", areas ? `${areas} area${areas === 1 ? "" : "s"}` : "", made ? `${made} piece${made === 1 ? "" : "s"} of map making` : ""].filter(Boolean).join(" and ");
-	void Promise.all(jobs).then(() => new Notice(`Erased ${said}. Undo (Ctrl+Alt+Z) puts them back.`));
+	void Promise.all(jobs).then(() => new Notice(`Erased ${said}. Undo${keyNote(mr.plugin, "undo")} puts them back.`));
 }

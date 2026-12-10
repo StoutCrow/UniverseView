@@ -1,10 +1,10 @@
 import { Modal, Platform } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { el } from "../render/common";
+import { el, keyFor } from "../render/common";
 
 /** Every key and click UniverseView knows, in one place. Hotkeys that can be changed say so. */
 export class ShortcutsModal extends Modal {
-	constructor(plugin: UniverseViewPlugin) {
+	constructor(private plugin: UniverseViewPlugin) {
 		super(plugin.app);
 	}
 
@@ -14,12 +14,14 @@ export class ShortcutsModal extends Modal {
 		this.titleEl.setText("Shortcuts");
 		const mod = Platform.isMacOS ? "Cmd" : "Ctrl";
 		const alt = Platform.isMacOS ? "Option" : "Alt";
+		// Command shortcuts are whatever is set here: the suggested ones are off by default.
+		const key = (id: string) => keyFor(this.plugin, id) || "No shortcut set";
 		const sections: [string, [string, string][]][] = [
 			["Open and inspect", [
 				[`${alt}+click`, "Open anything with a hover card (a card, a pin, a bar, a row) in the inspector"],
 				[`${mod}+click`, "Open the note itself (with Shift, beside this view)"],
-				[`${mod}+${alt}+I`, "Open the inspector for the open note"],
-				[`${mod}+${alt}+Q`, "Quick creator: a line or a form, into a linked note"],
+				[key("inspector"), "Open the inspector for the open note"],
+				[key("quick-add"), "Quick creator: a line or a form, into a linked note"],
 				["Right-click", "The same menu everywhere: Inspect, Open, Show in, Find out, then this view's tools"],
 			]],
 			["In a view (not while typing)", [
@@ -30,9 +32,9 @@ export class ShortcutsModal extends Modal {
 				["F", "Fit everything in view"],
 			]],
 			["Undo", [
-				[`${mod}+${alt}+Z`, "Undo the last change UniverseView made"],
-				[`${mod}+${alt}+Y`, "Redo it (kept across restarts)"],
-				[`${mod}+${alt}+Shift+Z`, "Undo history: go back to any point, or redo"],
+				[key("undo"), "Undo the last change UniverseView made"],
+				[key("redo"), "Redo it (kept across restarts)"],
+				[key("undo-history"), "Undo history: go back to any point, or redo"],
 			]],
 			["Hover cards", [
 				["Rest the pointer", "A card opens after the delay in Settings; the ring shows it coming"],
@@ -56,7 +58,7 @@ export class ShortcutsModal extends Modal {
 				el("span", { text: what }, list);
 			}
 		}
-		el("p", { cls: "setting-item-description", text: "Hotkeys can be changed in Settings → Hotkeys, under UniverseView." }, this.contentEl);
+		el("p", { cls: "setting-item-description", text: "Set or change these in Settings → Hotkeys, under UniverseView, or turn on Suggested shortcuts in UniverseView's settings." }, this.contentEl);
 	}
 
 	onClose() {

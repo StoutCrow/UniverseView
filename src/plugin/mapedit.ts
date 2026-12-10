@@ -5,6 +5,7 @@ import { isFolderNote, makeFolderNote } from "../ui/foldernotes";
 import { choiceTags } from "../ui/tagstandard";
 import { syncAfterMapEdit } from "../ui/mapsync";
 import { WORLD_MAP } from "../render/map";
+import { keyNote } from "../render/common";
 import { readPoints, writePoints } from "../index/reader";
 import { asText } from "../index/text";
 import { applyPen, areaAt, penStep, type Pen, type PenStep } from "../index/outlines";
@@ -318,7 +319,7 @@ export async function removePin(plugin: UniverseViewPlugin, key: string) {
 		await plugin.editFrontmatter(file, (fm) => {
 			for (const k of [...pinKeys, ...aliases.position, ...aliases.coordinates]) delete fm[k];
 		}, `Removed ${e.name}'s pin`);
-		new Notice(`Removed ${e.name}'s pin. Undo (Ctrl+Alt+Z) puts it back.`);
+		new Notice(`Removed ${e.name}'s pin. Undo${keyNote(plugin, "undo")} puts it back.`);
 	}
 
 /** Deletes one area of a note on a map, at once; Undo puts it back. */
@@ -327,7 +328,7 @@ export async function deleteArea(plugin: UniverseViewPlugin, key: string, mapKey
 		const dated = !!penOf(plugin, plugin.index.get(key)?.calendar);
 		await plugin.saveTerritory(key, mapKey, n, null);
 		// At a date the area is ended there instead, and saveShapes says so.
-		if (!dated) new Notice(`Deleted an area of ${name}. Undo (Ctrl+Alt+Z) puts it back.`);
+		if (!dated) new Notice(`Deleted an area of ${name}. Undo${keyNote(plugin, "undo")} puts it back.`);
 	}
 
 /**

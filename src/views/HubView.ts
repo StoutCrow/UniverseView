@@ -4,7 +4,7 @@ import { hubText, t } from "../i18n";
 import { orderSections, toolsFor } from "../ui/tools";
 import { drawToolsPage } from "../ui/toolspage";
 import type UniverseViewPlugin from "../main";
-import { el, icon, uvMenu } from "../render/common";
+import { MOD_CLICK, el, icon, uvMenu } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { HUB_SETTINGS_EVENT } from "../render/optionsmenu";
 import { dragToReorder } from "../ui/cardlayout";
@@ -418,7 +418,7 @@ export class HubView extends ItemView {
 		this.railEl.empty();
 		const brand = el("div", { cls: "uv-hub-brand" }, this.railEl);
 		// The logo is a button: Home; Ctrl/Cmd+click another dashboard (Ctrl+Alt beside this one); right-click the dashboard menu.
-		const logo = el("button", { cls: "uv-hub-logo clickable-icon", attr: { "aria-label": "Home. Ctrl+click for another dashboard, right-click for the menu", title: "Home. Ctrl+click for another dashboard, right-click for the menu" } }, brand);
+		const logo = el("button", { cls: "uv-hub-logo clickable-icon", attr: { "aria-label": `Home. ${MOD_CLICK} for another dashboard, right-click for the menu`, title: `Home. ${MOD_CLICK} for another dashboard, right-click for the menu` } }, brand);
 		setIcon(logo, LOGO_ICON);
 		logo.addEventListener("click", (evt) => {
 			const mod = Keymap.isModEvent(evt);

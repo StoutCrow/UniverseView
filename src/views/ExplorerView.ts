@@ -9,7 +9,7 @@ import { buildFieldAliases, findMapping, setMapping, type FieldName } from "../s
 import { settingWords } from "../index/worldsetting";
 import { formatDate, formatSpan } from "../dates/parser";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, pickerColor, iconButton, importanceControl, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, keyNote, pickerColor, iconButton, importanceControl, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
 import { subOrgs } from "../render/orgchart";
 import { placeStyleFields, placeKinds, LAYER_NAMES, kindDefaults } from "../ui/PlaceStyleModal";
 import { TextPrompt } from "../ui/TextPrompt";
@@ -248,10 +248,10 @@ export class ExplorerView extends UniverseViewBase {
 		if (!this.undoBtn) return;
 		this.undoBtn.toggleClass("is-disabled", !label);
 		this.undoBtn.setAttribute("aria-label", label ? `Undo: ${label}` : "Nothing to undo");
-		this.undoBtn.title = label ? `Undo: ${label} (Ctrl+Alt+Z)` : "Nothing to undo";
+		this.undoBtn.title = label ? `Undo: ${label}${keyNote(this.plugin, "undo")}` : "Nothing to undo";
 		const redo = this.plugin.redoLabel;
 		this.redoBtn?.toggleClass("is-disabled", !redo);
-		if (this.redoBtn) this.redoBtn.title = redo ? `Redo: ${redo} (Ctrl+Alt+Y)` : "Nothing to redo";
+		if (this.redoBtn) this.redoBtn.title = redo ? `Redo: ${redo}${keyNote(this.plugin, "redo")}` : "Nothing to redo";
 		this.redoBtn?.setAttribute("aria-label", this.redoBtn.title);
 	}
 

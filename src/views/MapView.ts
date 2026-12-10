@@ -7,7 +7,7 @@ import { STAT_NAMES, type StatKey } from "../index/realmstats";
 import { tierName } from "../index/realms";
 import { Menu, Notice, ViewStateResult } from "obsidian";
 import { DEFAULT_MAP_OPTIONS, MapMode, MapOptions, MapRenderer, paintModes, WORLD_MAP } from "../render/map";
-import { addSubmenu, dropdown, el, icon, iconButton, setPressed, toggleChip, uvMenu } from "../render/common";
+import { addSubmenu, dropdown, el, icon, iconButton, keyNote, setPressed, toggleChip, uvMenu } from "../render/common";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { GROUP_KINDS } from "../render/houses";
@@ -392,11 +392,11 @@ export class MapView extends UniverseViewBase {
 		if (!this.undoBtn) return;
 		const label = this.plugin.undoLabel;
 		this.undoBtn.toggleClass("is-disabled", !label);
-		this.undoBtn.title = label ? `Undo: ${label} (Ctrl+Alt+Z)` : "Nothing to undo";
+		this.undoBtn.title = label ? `Undo: ${label}${keyNote(this.plugin, "undo")}` : "Nothing to undo";
 		this.undoBtn.setAttribute("aria-label", this.undoBtn.title);
 		const redo = this.plugin.redoLabel;
 		this.redoBtn?.toggleClass("is-disabled", !redo);
-		if (this.redoBtn) this.redoBtn.title = redo ? `Redo: ${redo} (Ctrl+Alt+Y)` : "Nothing to redo";
+		if (this.redoBtn) this.redoBtn.title = redo ? `Redo: ${redo}${keyNote(this.plugin, "redo")}` : "Nothing to redo";
 		this.redoBtn?.setAttribute("aria-label", this.redoBtn.title);
 	}
 

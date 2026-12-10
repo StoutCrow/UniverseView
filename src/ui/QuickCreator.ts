@@ -12,7 +12,7 @@ import { societySpec } from "../index/societies";
 import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms";
 import { factsFromPath, standardTag, standardTagsFor, type TagSample } from "../index/tagrules";
 import { factTag, kindTag, parseTag, tidyKinds } from "../index/tagscheme";
-import { TYPE_ICONS, TYPE_LABELS, el, icon } from "../render/common";
+import { MOD_KEY, TYPE_ICONS, TYPE_LABELS, el, icon } from "../render/common";
 import { GROUP_KINDS } from "../render/houses";
 import { LinkList, choiceRow, type CreatePrefill } from "./CreateEntityModal";
 import { makeFolderNote, placementFor } from "./foldernotes";
@@ -283,8 +283,8 @@ export class QuickCreator {
 		};
 		const showKeys = () => {
 			const c = completion();
-			keys.setText(c ? `Tab: ${c.name}` : "Enter creates · Ctrl+Enter stays · Shift+Enter: another note");
-			keys.setAttribute("title", "Enter creates · Ctrl/Cmd+Enter creates and stays here · Shift+Enter for another line (one note each; “all: …” applies to every line) · ↑ for earlier lines");
+			keys.setText(c ? `Tab: ${c.name}` : `Enter creates · ${MOD_KEY}+Enter stays · Shift+Enter: another note`);
+			keys.setAttribute("title", `Enter creates · ${MOD_KEY}+Enter creates and stays here · Shift+Enter for another line (one note each; “all: …” applies to every line) · ↑ for earlier lines`);
 			keys.toggleClass("has-completion", !!c);
 		};
 		const typed = () => {
