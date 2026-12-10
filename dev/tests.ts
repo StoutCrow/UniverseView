@@ -2745,7 +2745,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(worse, [], "words: no file has more hard-coded medieval words than its baseline");
 }
 {
-	// Wording guide (docs/superpowers/specs/2026-12-05-wording-guide.md): phrases retired for one term per concept must not come back.
+	// Wording rule: one term per concept, so these retired phrases must not come back.
 	const RETIRED = ["That date was not understood", "the set date", "a set date", "Add a perspective", "Forget a saved moment", "Save this date"];
 	const files: string[] = [];
 	const walkSrc = (d: string) => { for (const x of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${x.name}`; if (x.isDirectory()) walkSrc(p); else if (p.endsWith(".ts")) files.push(p); } };
