@@ -93,7 +93,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Words of your own**: rename any word of the world setting for this vault (house to clan, say); an empty box keeps the setting's word.
 - **Each setting has its own Realms word and size names** (Companies, Kingdoms; what your world calls each size).
 - **Dim unsure notes** is a switch: rumours, drafts, legends and questionable notes fade on the timeline and the map.
-- **A wording guide** (`docs/superpowers/specs/2026-12-05-wording-guide.md`) says which word to use where, so help, notices and labels agree.
+- **A wording guide** says which word to use where, so help, notices and labels agree.
 - Action names that use the Realms word (such as "Open realms and groups") follow the setting at once, without a reload.
 
 ### Faster

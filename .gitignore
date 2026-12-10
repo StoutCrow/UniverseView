@@ -28,3 +28,6 @@ dev/showcase/raw/
 dev/showcase/out/
 # CC0 instrument samples for the trailer's music (fetched by dev/showcase/samples.mjs)
 dev/showcase/samples/
+
+# Design notes and plans written while working on UniverseView: kept with the private notes, not published
+docs/superpowers/
