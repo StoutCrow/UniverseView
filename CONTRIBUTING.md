@@ -6,7 +6,7 @@ UniverseView is written with AI (see the note at the top of the [README](README.
 
 ## Ways to help
 
-- **Report a bug or ask for a feature**: [open an issue](https://github.com/StoutCrow/universe-view/issues/new/choose) and pick the form that fits. A short example note (or a few lines of properties) that shows the problem is the most useful thing you can add.
+- **Report a bug or ask for a feature**: [open an issue](https://github.com/StoutCrow/UniverseView/issues/new/choose) and pick the form that fits. A short example note (or a few lines of properties) that shows the problem is the most useful thing you can add.
 - **Translate the interface**: no code needed. See [TRANSLATING.md](TRANSLATING.md). Native speakers who check a translation are as welcome as those who write one.
 - **Improve the writing**: unclear wording in the settings, tooltips or README is a good first issue.
 - **Fix something**: pull requests are welcome. For anything big, open an issue first so we can agree on the approach.

@@ -155,7 +155,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 - **Library, Board and Overview**: browse, check and arrange everything; boards hold any mix of views.
 
 **Work on it**
-- **Realms and cultures** (Ctrl+Alt+K): every realm as a tree of its titles, every house with its cadet branches, and every other group (faiths, peoples, guilds), with each one's full panel beside the list.
+- **Realms** (Ctrl+Alt+K): every realm as a tree of its titles, every house with its cadet branches, and every other group (faiths, peoples, guilds), with each one's full panel beside the list.
 - **Inspector** (Ctrl+Alt+I): one side panel for the note you're on, in any view, built from parts rather than text: its picture and chips, its place in its realm, its span against today with its events, numbers at a glance, every linked person, place, group and title as a clickable chip, relationships coloured by kind; who it's under, who holds it and its vassals (or, for a person or house, everything they hold), with its kind, pin size and map layer; and a layered edit form. Tabs for its timeline, its place on the map, what links to it, and how UniverseView reads it.
 - **Hover cards** on everything: pin them, drag them by their handle and stack them to compare. How long before one opens, and how long it stays, are in Settings (hold Alt to open one at once); keys while one is open: P pin, I inspect, E edit, O open.
 - **Quick creator** (Ctrl+Alt+Q, the + in the inspector, or any + button in a view): one line, or one per line with `all:` for what they share, fills in a form of what matters for that kind of note. Everything can be set by hand, tags follow your vault's own standard as you go (`#Event_War` where your events use that pattern), and you land on the new note in the inspector. Tab finishes names (any alias too), and Up brings back earlier lines. *More about it* folds away the rest (also called, died at, lives at, partners, children, caused by, led to, population, terrain, picture, colour); the fields flow into columns as the pane widens, and the full creator window drags bigger from its corner.
@@ -171,7 +171,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 - **Events that lead and travel**: `lead:` names who led an event, and an event at a place lists its members, who count as being there on those dates (`participants: [[Anna]] (1066-1068)` for part of it). A journey, march or voyage takes `start-place:` and `end-place:`, and the map draws its path along your roads, rivers and sea lanes with a dot that moves as the time slider plays.
 - **Where people are**: `residences:` (with dates) gives a person's default location. A person's panel lists the *Places been* (rolled up to county, state or country on a button) and answers *Where were they?* for any date. The map's *People at this date* shows everyone where they were at the slider's date, and *Check data* reports someone in two places at once, or between events too close for the distance.
 - **Aliases**: Obsidian's `aliases:` are read everywhere, so `[[USA]]` finds the United States, search and the creator know every name, and *Check data* offers to turn a link with no note that looks like another note (USA, a slip of the keys) into that note's alias.
-- **Undo history** (Ctrl+Alt+Shift+Z, or the clock button on any view): every change UniverseView made, newest first, with the notes it touched; undo one or go back to any point.
+- **Undo history** (Ctrl+Alt+Shift+Z, or the history button on any view): every change UniverseView made, newest first, with the notes it touched; undo one or go back to any point.
 - **Settings search**: every setting shows up in Obsidian's own settings search.
 - **Strategy map look** (the default; Look → Map style switches to Atlas): realms in solid colour from afar that thin out as you zoom in, one bold border round each realm with thinner ones for the lands inside, and realm names in spaced capitals curved across their land, with their arms when they have a logo. **Map modes**: colour the lands by realm, title, ruling house, culture or faith, or show the bare terrain.
 - **Border check** (Draw → Check borders): overlaps, thin gaps, lands sticking out of their realm, partly covered lands, crossed borders and slivers, each with *Show* and a fix (close the gap, reshape, delete), or *Fix all* at once.
@@ -289,21 +289,30 @@ Only write each relationship once — UniverseView infers children, siblings, th
 
   | Ctrl+Alt (⌘⌥ on Mac) + | Opens |
   |---|---|
+  | U | Dashboard (every view behind its tabs) |
   | O | Overview |
-  | H | Dashboard (files, relationships, settings) |
-  | B | Board (your own arrangement of views) |
+  | H | Library (files, relationships, settings) |
+  | B | Board (your own arrangement of views, on Home) |
   | T | Timeline |
   | F | Family tree |
-  | G | Connections graph |
-  | L | Culture lineage |
-  | K | Realms and cultures |
-  | R | Realm and dynasty chart |
+  | G | Relationships graph |
+  | L | Lineage |
+  | K | Realms (or your world's word for them) |
+  | R | Organisation chart |
+  | S | Houses (or your world's word for them) |
   | M | Map |
+  | A | Calendar |
+  | W | Today |
+  | E | Table |
   | C | Menu of all views and actions |
   | N | New note |
+  | Q | Quick creator |
+  | I | Inspector |
   | J | Jump to a note in the view that suits it |
+  | D | Detect types and relationships |
   | Z | Undo the last change UniverseView made |
-  | D | Detect types & relationships |
+  | Y | Redo it |
+  | Shift+Z | Undo history |
 
 - **Right-click** a note, a link, a tab or inside the editor: *Show on timeline*, *Show family tree*, *Show on map*, *Show connections*, *Add child…*, *Add event here…*. Right-click a **folder** for its overview, timeline, map or graph.
 - **Command palette:** type “UniverseView”. A few commands live in the palette itself (the dashboard, the quick menu, New note, Quick creator, the inspector, Undo and Jump to). **Actions...** opens a searchable list of everything else: every view, export, check and tool. The dashboard's Tools tab offers the same actions as cards. Right-clicking a tile on the overview offers *Open in new tab*, *Open to the right* and *Add to board*.
@@ -327,13 +336,13 @@ Every view opens notes on click (Ctrl/Cmd-click for a new tab), shows Page Previ
 
 **Export:** the ⋯ menu on the timeline, family tree, connections, lineage, org chart and map saves a PNG or SVG into `UniverseView exports/`, copies the picture, or opens it for printing (where you can save a PDF). Charts come out whole, not just the part on screen. A map comes out as it shows (tiers, shading, labels, battles and legend, without the zoom buttons or pop-ups), with the time slider's date under it. *Save a time-lapse* draws the map at a series of dates and saves a captioned picture of each, plus one page with every frame.
 
-**Undo:** every change UniverseView makes to your notes (moving pins, painting, editing in the Dashboard, linking, bulk edits) can be undone with the undo button or Ctrl+Alt+Z, up to 50 steps.
+**Undo:** every change UniverseView makes to your notes (moving pins, painting, editing in the Dashboard, linking, bulk edits) can be undone with the undo button or Ctrl+Alt+Z (Ctrl+Alt+Y redoes it), up to 50 steps; the undo history goes back to any of them.
 
 On/off buttons show their state: a toggle that's on has a soft fill and a coloured icon, and a map tool's button stays filled with the accent colour while the tool is running (click it again to stop).
 
 ## Boards: several views at once
 
-The **Board** (Ctrl+Alt+B) is a dashboard of modules you arrange yourself: timelines, family trees, connection graphs, lineages, maps, “at a glance” numbers, lists of key events/people/places/groups, recent edits, or any note rendered in place.
+The **Board** (Ctrl+Alt+B, on Home) is a dashboard of modules you arrange yourself: timelines, family trees, connection graphs, lineages, maps, “at a glance” numbers, lists of key events/people/places/groups, recent edits, or any note rendered in place.
 
 - **Move** a module by dragging its header; the others flow out of the way. **Resize** it from its bottom-right corner.
 - A module's **options** (slider icon) take the same `key: value` lines as embedded code blocks (`group: culture`, `root: Henry VIII`, `map: Tudor Map`, `trace: Henry VIII`…), plus a picker for its main subject.
@@ -553,7 +562,7 @@ Settings → UniverseView → Calendars lets you define calendars for your world
 
 A note uses its `calendar:`, then its world's calendar, then the per-folder mapping (`Tudors = julian`), then the default. The real-world calendar has proper weekdays, the real moon and the solstices and equinoxes.
 
-**The Calendar view** (Ctrl+Alt+C) shows a month as weeks (festival days on their own), a whole year at a glance, or what's *coming up*. Every day shows its moons' phases. Days also show events, events that repeat (give an event `repeat: yearly`, or monthly or weekly), holidays, the start of each season, birthdays (with ages) and story chapters. Click a day for everything on it, double-click to add an event there, and drag an event to another day to move it. **Today** in the world is kept on the world note (or in the settings); the ⏭ and ⏩ buttons move it on by a day or a week, as a campaign goes on. The **converter** shows any date in every calendar, with weekday, season and moons. Embed a calendar with ```` ```universeview-calendar ```` (`folder:`, `mode: month | year | agenda`, `date:`).
+**The Calendar view** (Ctrl+Alt+A) shows a month as weeks (festival days on their own), a whole year at a glance, or what's *coming up*. Every day shows its moons' phases. Days also show events, events that repeat (give an event `repeat: yearly`, or monthly or weekly), holidays, the start of each season, birthdays (with ages) and story chapters. Click a day for everything on it, double-click to add an event there, and drag an event to another day to move it. **Today** in the world is kept on the world note (or in the settings); the ⏭ and ⏩ buttons move it on by a day or a week, as a campaign goes on. The **converter** shows any date in every calendar, with weekday, season and moons. Embed a calendar with ```` ```universeview-calendar ```` (`folder:`, `mode: month | year | agenda`, `date:`).
 
 ## World notes
 

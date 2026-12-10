@@ -96,13 +96,11 @@ const PAGE_DESC: Record<string, string> = {
 	common: "The settings changed most: theme, colours, motion, sounds, calendar",
 	appearance: "World setting, theme cards, colours, fonts",
 	surface: "The selected theme's buttons, tabs, edges, icons, headings, surface, motion and density",
-	views: "Timeline and family tree sizes, tints",
-	inspector: "The inspector, icons, hover cards and tips",
-	notes: "How notes are recognised, created and filed",
-	families: "How people and relationships are written",
+	views: "Timeline and family tree sizes, the inspector, icons and hover cards",
+	notes: "How notes are recognised, created and filed, and how people and relationships are written",
 	time: "Timeline and calendars",
 	maps: "Maps and how they look",
-	realms: "Realm tiers and territory styles",
+	realms: "Realm tiers, territory styles, coats of arms and flags",
 	tools: "Drawing, snapping, fill and border tools",
 	about: "Version and what's new",
 };
@@ -1847,7 +1845,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			.setName(tr("settings.name.guide"))
 			.setDesc(tr("settings.desc.guide"))
 			.addButton((b) => b.setButtonText(tr("settings.btn.open-the-guide")).onClick(() => window.open("https://stoutcrow.github.io/UniverseView/")))
-			.addButton((b) => b.setButtonText(tr("settings.btn.report-a-problem")).onClick(() => window.open("https://github.com/StoutCrow/universe-view/issues/new/choose")));
+			.addButton((b) => b.setButtonText(tr("settings.btn.report-a-problem")).onClick(() => window.open("https://github.com/StoutCrow/UniverseView/issues/new/choose")));
 		// Every version, newest first, right here (there is nothing else on this page to click through to).
 		const historyHead = el("h4", { cls: "uv-history-head", text: `Version ${buildLabel(this.plugin.manifest.version).long}: what changed in every version` }, containerEl);
 		const history = el("div", { cls: "uv-whatsnew-list" }, containerEl);

@@ -10,7 +10,7 @@ interface Video {
 	youtube?: string;
 }
 
-const RELEASE = "https://github.com/StoutCrow/universe-view/releases";
+const RELEASE = "https://github.com/StoutCrow/UniverseView/releases";
 
 /** The trailer, pinned to the release it was uploaded to so the link outlives later releases. */
 export const TRAILER: Video = {

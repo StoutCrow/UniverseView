@@ -1,7 +1,7 @@
 {
   "name": "universe-view",
   "version": "5.2.1",
-  "description": "Timelines, family trees, organisation charts, relationship graphs and maps for your worlds, built from your notes.",
+  "description": "Timelines, family trees, maps with borders and fantasy calendars, drawn from your notes. For worldbuilding, history and genealogy.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",

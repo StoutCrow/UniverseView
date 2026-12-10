@@ -12,7 +12,7 @@ Only the latest release gets fixes. Please update before reporting.
 
 Please do **not** open a public issue for a security problem.
 
-1. Go to the [Security tab](https://github.com/StoutCrow/universe-view/security) and choose **Report a vulnerability** (a private report only the maintainer can see).
+1. Go to the [Security tab](https://github.com/StoutCrow/UniverseView/security) and choose **Report a vulnerability** (a private report only the maintainer can see).
 2. Say what you found, how to reproduce it (a small vault or note that shows it is ideal), and which version you used.
 
 You can expect a first reply within about a week. This is a hobby project, so fixes take as long as they take, but a real security problem is looked at before anything else.
