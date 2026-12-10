@@ -6,6 +6,36 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 5.3.0 — development build, not released yet
+
+A version of fixes: a full check of the plugin's code, views and words, and everything it found put right.
+
+### Shortcuts and names
+- **Suggested shortcuts work for every view.** With *Suggested shortcuts* on, Ctrl+Alt (⌘⌥ on a Mac) and a letter opens each view, and Ctrl+Alt+Shift+Z opens the undo history. Since 2.4 the view shortcuts were promised but never set. Calendar is now **A** and Today **W**, so no view clashes with a command.
+- **Hints name the shortcut you really have**, or none: buttons and tips no longer say Ctrl+Alt+Z when no shortcut is set, and say Cmd on a Mac.
+- **Views are called the same thing everywhere**: a command, a ribbon button, a tab and a menu all say Library, Relationships, Lineage, Organisation, Today. The right-click *Show in* menu said Dashboard but opened the Library; it says Library now, and so does a folder's menu.
+- **One word for the same button**: every fit button reads *Fit everything*; *Show on the map*, *Show on the timeline* and *Open beside* read the same in every menu and card.
+- **A person's initials** are the same letters in the hover card and the family tree.
+
+### Fixes
+- **Undo covers more**: bulk tools, moving notes and merging can be undone, and merging relinks every note that pointed at the old one.
+- **Drags work in popout windows**, and fewer changes rebuild a whole view.
+- **The map** stops drawing itself once it is closed, and Leaflet's styles only touch UniverseView's maps.
+- **Organisation cards**: a ruler from the realm above shows as *Answers to*, not as each sub-realm's own ruler.
+- **Lineage** lists the realms that stand alone; lands under another realm get rows only when you ask (*Rows for lands under another*).
+- **Suggest a type** works on the one note you asked from.
+- **Dialogs** put Cancel first and the main button last, and the family tree import and *What changed* windows take UniverseView's colours like the rest.
+- **Typing in Japanese, Chinese or Korean**: Enter no longer submits a box while you are still choosing a word.
+- **A switch for "Offer to move people who die"**, a setting that had none.
+- **A note named by a link to a heading** (`[[Name#Section]]`) is found like any other link.
+- **From the 5.1 trailer**: the time switch has its own icon (it shared undo history's), the realm ranking shows whole names, heraldry groups get room and forge layer names wrap.
+- **Theme cards animate again**, and the website export escapes text in its search.
+
+### Under the hood
+- Dead code and about 40 unused styles removed; helpers that were written two to seven times now have one copy.
+- The README and the site describe the note blocks (`uv-tabs`, `uv-when`, `uv-know`, `uv-dated`, `uv-doc`, `uv-quote`, `uv-folder`), the right-click menu as it is, and the install from Community plugins.
+- Releases: `npm version` makes bare tags and *UV x.y.z* titles; CI runs the lint too; third-party notices name the bundled versions. Design notes no longer live in the public repository.
+
 ## 5.2.1 — 2026-12-08
 
 ### Fixes
