@@ -2,7 +2,7 @@ import type UniverseViewPlugin from "../main";
 import { DEFAULT_TIER_NAMES, TIER_NAME_PRESETS, tierPresetOf } from "../index/realms";
 import { WORLD_SETTINGS, builtInWords, guessSetting, settingWords, type WorldSetting } from "../index/worldsetting";
 import { BUILT_IN_PRESETS, applyLook, matchingPreset } from "./mappresets";
-import { CALENDAR_PRESETS } from "../dates/calendar-text";
+import { CALENDAR_PRESETS } from "../dates/calendar-presets";
 import { clickNotice, el, icon } from "../render/common";
 
 /** The realm-only tabs Plain story hides: Realms and Organisation. */

@@ -590,104 +590,16 @@ button.universeview-ov-tile {
 	text-align: center;
 	white-space: normal;
 }
-.uv-arms-card-hint {
-	font-size: var(--font-ui-smaller);
-	color: var(--text-faint);
-}
 
 /* The arms editor: the design on the left, its parts on the right; one column on a phone. */
 .modal.uv-arms-modal {
 	width: min(880px, 94vw);
 }
-.uv-arms-editor {
-	display: grid;
-	grid-template-columns: 220px minmax(0, 1fr);
-	gap: var(--size-4-4);
-	align-items: start;
-}
 @media (max-width: 640px) {
-	.uv-arms-editor {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-.uv-arms-stage {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: var(--size-4-2);
 }
 .uv-arms-big {
 	width: 200px;
 	height: 200px;
-}
-.uv-arms-parts {
-	display: flex;
-	flex-direction: column;
-	gap: var(--size-4-3);
-	max-height: 60vh;
-	overflow-y: auto;
-	min-width: 0;
-}
-.uv-arms-section + .uv-arms-section {
-	border-top: 1px solid var(--background-modifier-border);
-	padding-top: var(--size-4-2);
-}
-.uv-arms-section-head {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	margin-bottom: var(--size-4-2);
-	font-size: var(--font-ui-small);
-	font-weight: var(--font-semibold);
-	color: var(--text-normal);
-}
-.uv-arms-item {
-	margin-bottom: var(--size-4-2);
-	padding: var(--size-4-2);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--uv-r-md);
-}
-.uv-arms-row {
-	display: flex;
-	align-items: center;
-	gap: var(--size-4-2);
-	min-width: 0;
-	margin-bottom: var(--size-4-1);
-}
-.uv-arms-label {
-	flex: 0 0 72px;
-	font-size: var(--font-ui-small);
-	color: var(--text-muted);
-}
-.uv-arms-controls,
-.uv-arms-tincture {
-	display: flex;
-	flex: 1;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: var(--size-4-1);
-	min-width: 0;
-}
-.uv-arms-controls select {
-	max-width: 100%;
-}
-.uv-arms-charge {
-	display: flex;
-	align-items: center;
-	gap: var(--size-4-2);
-	height: auto;
-	padding: 2px var(--size-4-2);
-	box-shadow: none;
-}
-.uv-arms-charge img {
-	width: 28px;
-	height: 28px;
-}
-.uv-arms-check {
-	display: flex;
-	align-items: center;
-	gap: var(--size-4-1);
-	font-size: var(--font-ui-small);
 }
 .uv-arms-credits {
 	margin-top: var(--size-4-2);
@@ -1916,10 +1828,6 @@ button.universeview-theme-card.is-active {
 .universeview-color-pick.is-set .universeview-color-clear {
 	display: flex;
 }
-textarea.universeview-mono {
-	font-family: var(--font-monospace);
-	font-size: var(--font-ui-smaller);
-}
 
 /* Hover cards that stay: pinned, draggable, stacked. */
 .universeview-hc-tools {
@@ -2237,10 +2145,6 @@ body.uv-t-panels .uv-options {
 }
 .universeview-linkchip-note {
 	color: var(--text-muted);
-}
-.universeview-linkchip-edit {
-	width: 12em;
-	height: 22px;
 }
 .universeview-qe-more .setting-item.is-removed {
 	opacity: 0.4;

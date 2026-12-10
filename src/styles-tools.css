@@ -612,23 +612,6 @@
 	margin: 10px 0;
 	resize: vertical;
 }
-.universeview-quickadd-preview {
-	padding: 8px 10px;
-	border-radius: var(--uv-r-md);
-	background: var(--background-secondary);
-}
-.universeview-quickadd-preview:empty {
-	display: none;
-}
-.universeview-quickadd-head {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin-bottom: 6px;
-}
-.universeview-quickadd-head select {
-	margin-left: auto;
-}
 .universeview-prompt-card {
 	padding: 10px 12px;
 	margin: 8px 0;
@@ -722,30 +705,6 @@
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 	cursor: pointer;
-}
-button.universeview-dash-tool {
-	display: flex;
-	align-items: flex-start;
-	gap: 10px;
-	width: 100%;
-	height: auto;
-	padding: 6px 8px;
-	margin: 2px 0;
-	text-align: left;
-	background: transparent;
-	box-shadow: none;
-	border-radius: var(--uv-r-md);
-}
-button.universeview-dash-tool:hover {
-	background: var(--background-modifier-hover);
-}
-.universeview-dash-tool .universeview-dash-rel-icon {
-	color: var(--interactive-accent);
-	margin-top: 2px;
-}
-.universeview-dash-tool strong {
-	display: block;
-	font-size: var(--font-ui-small);
 }
 
 /* ==== Writing helpers ================================================================================ */
@@ -1261,12 +1220,6 @@ button.universeview-dash-tool:hover {
 	stroke: var(--item-color);
 	stroke-width: 1.5;
 }
-.universeview-lineage-badge-text {
-	font-family: var(--universeview-font-display);
-	font-weight: 700;
-	font-size: 11px;
-	fill: color-mix(in srgb, var(--item-color) 80%, var(--text-normal));
-}
 .universeview-lineage-label {
 	font-size: 12.5px;
 	fill: var(--text-normal);
@@ -1361,10 +1314,6 @@ img.universeview-territory-icon {
 	letter-spacing: 0;
 }
 /* Quick edit: plain sections, the finer settings folded away. */
-.universeview-quickedit .modal-content {
-	max-height: 70vh;
-	overflow-y: auto;
-}
 .universeview-qe-section {
 	margin: 14px 0 2px;
 	font-size: var(--font-ui-smaller);
@@ -1413,16 +1362,6 @@ img.universeview-territory-icon {
 .universeview-insp-lock.is-active {
 	color: var(--text-accent);
 }
-.universeview-insp-pending {
-	margin-top: 8px;
-	padding: 6px 8px;
-	border-radius: var(--uv-r-md);
-	font-size: var(--font-ui-smaller);
-	background: color-mix(in srgb, var(--color-yellow, #d9a33a) 18%, transparent);
-}
-.universeview-insp-pending.is-hidden {
-	display: none;
-}
 .universeview-insp-tabs {
 	display: flex;
 	gap: 2px;
@@ -1466,23 +1405,7 @@ img.universeview-territory-icon {
 	overflow-y: auto;
 	padding: 12px;
 }
-/* The hover card, laid flat in the panel. */
-.universeview-hovercard.universeview-insp-card {
-	position: static;
-	width: auto;
-	max-width: none;
-	opacity: 1;
-	transform: none;
-	box-shadow: none;
-	backdrop-filter: none;
-	-webkit-backdrop-filter: none;
-	background: transparent;
-	border: none;
-	padding: 0;
-}
-.universeview-insp-card .universeview-hc-tools {
-	display: none;
-}
+/* The inspector form's settings wrap on narrow panels. */
 .universeview-insp-form .setting-item {
 	flex-wrap: wrap;
 	gap: 6px;

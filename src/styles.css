@@ -88,20 +88,12 @@ body {
 	gap: 6px;
 	flex-wrap: wrap;
 }
-.universeview-toolbar-group + .universeview-toolbar-group:not(.universeview-labelled) {
-	padding-left: 10px;
-	border-left: 1px solid var(--background-modifier-border);
-}
 .universeview-toolbar-spacer {
 	flex: 1;
 }
 /* Every view's toolbar has the same slots; one with nothing in it takes no room. */
 .universeview-toolbar-group.is-empty {
 	display: none;
-}
-.universeview-toolbar-label {
-	font-size: var(--font-ui-smaller);
-	color: var(--text-muted);
 }
 .universeview-toolbar .dropdown {
 	font-size: var(--font-ui-small);
@@ -869,11 +861,6 @@ g.is-dimmed .universeview-net-link.is-lit {
 }
 .universeview-lineage-bar.is-approx {
 	stroke-dasharray: 4 3;
-}
-.universeview-lineage-arrow {
-	fill: none;
-	stroke: var(--item-color);
-	stroke-width: 1.5;
 }
 .universeview-lineage-item:hover .universeview-lineage-bar {
 	fill: color-mix(in srgb, var(--item-color) 40%, var(--background-primary));
@@ -1680,14 +1667,6 @@ button.universeview-ov-tile:focus-visible .universeview-ov-tile-title {
 	font-weight: 600;
 	color: var(--text-normal);
 }
-.universeview-ov-more {
-	font-size: var(--font-ui-smaller);
-	cursor: pointer;
-	color: var(--text-muted);
-}
-.universeview-ov-more:hover {
-	color: var(--text-accent);
-}
 .universeview-ov-list {
 	list-style: none;
 	margin: 0;
@@ -1868,17 +1847,6 @@ button.universeview-ov-tile:focus-visible .universeview-ov-tile-title {
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 	margin-top: 2px;
-}
-.universeview-badge {
-	font-size: var(--font-ui-smaller);
-	padding: 2px 8px;
-	border-radius: var(--uv-r-lg);
-	background: var(--background-modifier-hover);
-	color: var(--text-muted);
-}
-.universeview-badge.is-ok {
-	background: rgba(var(--color-green-rgb), 0.15);
-	color: var(--color-green);
 }
 
 /* ---- Phones and tablets ---- */

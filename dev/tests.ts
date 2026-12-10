@@ -162,7 +162,7 @@ import { findMapping, parseMapCategories, placeCategories, setMapping } from "..
 import { build, preview, problem, startAnswers, stepsFor, type Answers, type WizardEnv, type WizardId } from "../src/index/wizards";
 import { guidedEventKinds, guidedPlaceKinds, builtInWords, guessSetting, realmsWord, setWordOverrides, setWorldSettingNow, settingWords } from "../src/index/worldsetting";
 import { PrefsCache, formatTierNames, parseTabsOff, parseTierNames, parseWords, readPrefs, resolvePrefs, writePrefs } from "../src/index/worldprefs";
-import { CALENDAR_PRESETS, formatLeaps, formatMonths, monthIndex, parseHolidays, parseLeaps, parseMonths, parseMoons, parseSeasons } from "../src/dates/calendar-text";
+import { CALENDAR_PRESETS } from "../src/dates/calendar-presets";
 import { knownTo } from "../src/index/knowledge";
 import { whoElse } from "../src/index/whoelse";
 import { pageName } from "../src/index/pagename";
@@ -826,18 +826,8 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 	eq(seasonOf(g, daysFromCivil(2026, 1, 5))?.name, "Winter", "gregorian: January is winter");
 }
 
-// ---- Calendar parts written as lines ----
+// ---- Calendar presets ----
 {
-	const months = parseMonths("Thaw = 30\nMidfeast = 1, festival\nHighsun = 31");
-	eq(months, [{ name: "Thaw", days: 30 }, { name: "Midfeast", days: 1, intercalary: true }, { name: "Highsun", days: 31 }], "calendar text: months and festival days");
-	eq(formatMonths(months), "Thaw = 30\nMidfeast = 1, festival\nHighsun = 31", "calendar text: months round trip");
-	const leaps = parseLeaps("Midfeast = every 4, except 100, unless 400", months);
-	eq(leaps, [{ month: 2, every: 4, except: 100, unless: 400 }], "calendar text: leap rule");
-	eq(parseLeaps(formatLeaps(leaps, months), months), leaps, "calendar text: leap round trip");
-	eq(parseMoons("Selune = 30.4 days, offset 3, #cfd8ff\nBroken = soon"), [{ name: "Selune", cycle: 30.4, offset: 3, color: "#cfd8ff" }], "calendar text: moons, bad lines skipped");
-	eq(parseSeasons("Spring = Thaw 1, #6abf69\nSummer = 5 Highsun", months), [{ name: "Spring", month: 1, day: 1, color: "#6abf69" }, { name: "Summer", month: 3, day: 5 }], "calendar text: seasons either way round");
-	eq(parseHolidays("Lantern Night = high 15, every 2", months), [{ name: "Lantern Night", month: 3, day: 15, every: 2 }], "calendar text: holidays, month by its start");
-	eq(monthIndex(months, "2"), 2, "calendar text: month by number");
 	for (const p of CALENDAR_PRESETS) {
 		const c = new CustomCalendar({ id: p.id, name: p.name, ...p.make() });
 		const d = c.toDays(5, 2, 3);

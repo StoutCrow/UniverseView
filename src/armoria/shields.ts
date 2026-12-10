@@ -1,5 +1,4 @@
 /*! Based on Armoria by Azgaar (https://github.com/Azgaar/Armoria), MIT License: Copyright (c) Azgaar. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction (see the MIT License). */
-export const DEFAULT_SHIELD_BOX = "0 0 200 200";
 
 import type { ShieldData } from "./types";
 
@@ -10,7 +9,8 @@ export const shields = {
   historical: {boeotian: 1, roman: 2, kite: 1, oldFrench: 5, renaissance: 2, baroque: 2},
   specific: {targe: 1, targe2: 0, pavise: 5, wedged: 10, embowed: 1},
   banner: {flag: 1, pennon: 0, guidon: 0, banner: 0, dovetail: 1, gonfalon: 5, pennant: 0},
-  simple: {round: 12, oval: 6, vesicaPiscis: 1, square: 1, diamond: 2, hexagon: 1, no: 0},
+  simple: {round: 12, oval: 6, vesicaPiscis: 1, square: 1, diamond: 2, hexagon: 1, no: 0},
+
   fantasy: {fantasy1: 2, fantasy2: 2, fantasy3: 1, fantasy4: 1, fantasy5: 3},
   data: {
     // positions: [x, y] (relative to center)
@@ -201,7 +201,8 @@ export const shields = {
         H: [-25, 64],
         L: [25, 64]
       }
-    },
+    },
+
     embowed: {
       path: "m 25,25 a 170,170,0,0,1,150,0 v 50 a 150,150,0,0,1,-75,125 a 150,150,0,0,1,-75,-125 v -50 z",
       segments: [1, 2, 2],
@@ -237,7 +238,8 @@ export const shields = {
         G: [33, 62],
         H: [0, 89.5]
       }
-    },
+    },
+
     fantasy1: {
       path: "M 100,5 C 85,30 40,35 15,40 c 40,35 20,90 40,115 15,25 40,30 45,45 5,-15 30,-20 45,-45 20,-25 0,-80 40,-115 C 160,35 115,30 100,5 Z",
       segments: [1, 2, 2, 1],
@@ -497,7 +499,8 @@ export const shields = {
         G: [65.4, 70],
         H: [0, 89]
       }
-    },
+    },
+
     gonfalon: {
       box: "0 10 200 200",
       path: "m 25,25 v 125 l 75,50 75,-50 V 25 H 25 Z",
@@ -751,7 +754,8 @@ export const shields = {
         G: [35, 67],
         H: [0, 85]
       }
-    },
+    },
+
     kite: {
       path: "m 100,200 c 0,0 38.6,-85.6 45.7,-141.2 0,0 1,-8.1 1,-12.3 C 146.7,20.9 125.8,0.1 100,0.1 74.2,0.1 53.3,20.9 53.3,46.4 c 0,4.1 1,12.3 1,12.3 7.1,55.7 45.7,141.3 45.7,141.3 Z",
       segments: [6, 0],
@@ -778,7 +782,8 @@ export const shields = {
         H: [0, 73],
         L: [0, -91]
       }
-    },
+    },
+
     no: {
       path: "m0,0 h200 v200 h-200 v-200 z",
       size: 1.2,
@@ -815,7 +820,8 @@ export const shields = {
         H: [-30.5, 91.5],
         L: [30.5, 91.5]
       }
-    },
+    },
+
     oldFrench: {
       box: "0 10 200 200",
       path: "m25,25 h150 v75 a100,100,0,0,1,-75,100 a100,100,0,0,1,-75,-100 v-75 z",
@@ -1311,7 +1317,8 @@ export const shields = {
         G: [48, 67],
         H: [0, 83]
       }
-    },
+    },
+
     vesicaPiscis: {
       path: "M 100,0 C 63.9,20.4 41,58.5 41,100 c 0,41.5 22.9,79.6 59,100 36.1,-20.4 59,-58.5 59,-100 C 159,58.5 136.1,20.4 100,0 Z",
       segments: [2, 2],
@@ -1389,8 +1396,3 @@ export const shields = {
     }
   } as Record<string, ShieldData>
 };
-
-export const shieldTypes = Object.keys(shields.types);
-
-const {data: shieldData, types: shieldWeights, ...sets} = shields;
-export const shieldSets: Record<string, Record<string, number>> = sets;

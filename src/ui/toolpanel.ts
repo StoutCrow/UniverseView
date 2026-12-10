@@ -114,15 +114,3 @@ export function panelRow(parent: HTMLElement, label: string, hint?: string): HTM
 	return row;
 }
 
-/** The footer: buttons on the right, the main one last. */
-export function panelFooter(panel: HTMLElement, buttons: { label: string; cta?: boolean; warning?: boolean; run: () => void }[]): HTMLElement {
-	const foot = el("div", { cls: "uv-tp-foot" }, panel);
-	for (const btn of buttons) {
-		const b = el("button", { cls: btn.cta ? "mod-cta" : btn.warning ? "mod-warning" : "", text: btn.label }, foot);
-		b.addEventListener("click", (evt) => {
-			evt.stopPropagation();
-			btn.run();
-		});
-	}
-	return foot;
-}

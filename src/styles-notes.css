@@ -107,22 +107,13 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 .uv-quickadd-chip svg { width: 14px; height: 14px; }
 .uv-quickadd-chip.is-active { background: color-mix(in srgb, var(--interactive-accent) 18%, transparent); border-color: var(--interactive-accent); color: var(--text-normal); }
 .uv-quickadd .universeview-quickadd-input { width: 100%; font-size: 1.05em; }
-.uv-quickadd-examples { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 10px; font-size: var(--font-ui-smaller); }
-.uv-quickadd-examples a { color: var(--text-faint); cursor: pointer; --link-decoration: none; --link-decoration-hover: none; --link-external-decoration: none; --link-external-decoration-hover: none; }
-.uv-quickadd-examples a:hover { color: var(--text-accent); }
 .uv-quickadd-card { border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-lg); padding: 10px 12px; background: var(--background-secondary); min-height: 3em; }
 .uv-quickadd-card.is-empty { display: none; }
 .uv-quickadd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
 .uv-quickadd-icon svg { width: 18px; height: 18px; color: var(--interactive-accent); }
 .uv-quickadd-type { font-size: var(--font-ui-smaller); color: var(--text-muted); padding: 1px 8px; border-radius: var(--uv-r-md); background: var(--background-modifier-hover); }
 .uv-quickadd-warn { font-size: var(--font-ui-smaller); color: var(--color-orange); }
-.uv-quickadd-rows { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: var(--font-ui-small); }
-.uv-quickadd-key { color: var(--text-muted); }
-.uv-quickadd-val { display: flex; flex-wrap: wrap; gap: 4px; }
-.uv-quickadd-ok { color: var(--color-green); }
-.uv-quickadd-bad { color: var(--color-orange); }
 .uv-quickadd-where { margin-top: 10px; }
-.uv-quickadd-footer { align-items: center; }
 .uv-quickadd-open { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: var(--font-ui-small); color: var(--text-muted); }
 .uv-quickadd-made { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: var(--font-ui-smaller); }
 .uv-quickadd-made-item { cursor: pointer; }

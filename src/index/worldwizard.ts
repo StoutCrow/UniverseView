@@ -3,7 +3,7 @@
  * testable; `ui/worldcreator.ts` shows it and writes it with the code worlds already use (the world note,
  * `chooseWorldSetting`, `setModule`, `createEntityNote`). Nothing new is stored: a world is still its world note.
  */
-import { CALENDAR_PRESETS } from "../dates/calendar-text";
+import { CALENDAR_PRESETS } from "../dates/calendar-presets";
 import type { FieldName } from "../settings";
 import type { EntityType } from "../types";
 import { DEFAULT_TIER_NAMES, TIER_NAME_PRESETS, type TierName } from "./realms";

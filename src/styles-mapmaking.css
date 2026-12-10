@@ -42,7 +42,6 @@
 .uv-making-kinds { order: 4; flex: 1 1 100%; padding: 6px 0 2px; border-top: 1px solid var(--uv-tp-line, var(--background-modifier-border)); }
 .uv-making-kinds .uv-marker-badge { width: 18px; height: 18px; }
 .uv-making-kinds .uv-marker-badge svg { width: 11px; height: 11px; }
-.uv-making-swatch { width: 12px; height: 12px; border-radius: 3px; background: var(--cover-color); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
 
 /* The map key's extra sections: land colours by culture or faith, and land cover. */
 .uv-key-section { padding: 4px 0 2px; border-top: 1px solid var(--background-modifier-border); margin-top: 4px; }

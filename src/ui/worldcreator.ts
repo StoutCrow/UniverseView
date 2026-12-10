@@ -2,7 +2,7 @@ import { Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { applyAppearance } from "../appearance";
 import { CustomCalendar, GREGORIAN_ID } from "../dates/calendars";
-import { CALENDAR_PRESETS } from "../dates/calendar-text";
+import { CALENDAR_PRESETS } from "../dates/calendar-presets";
 import { formatDate, parseDate } from "../dates/parser";
 import type { CalendarDef, EntityType } from "../types";
 import type { Answers } from "../index/wizards";

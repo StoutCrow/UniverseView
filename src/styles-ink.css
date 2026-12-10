@@ -140,7 +140,7 @@ body.uv-ink .uv-seen:not(#uv-strong):not(#uv-strong):not(#uv-strong) { animation
 
 /* ---- The timeline redraws on every pan and zoom: nothing in it enters again after the first draw ---- */
 body.uv-ink .uv-lin.is-settled .universeview-lineage-item:not(#uv-strong):not(#uv-strong) { animation: none; }
-body.uv-ink .universeview-timeline.is-settled :is(.universeview-tl-lane-label, .universeview-tl-bar, .universeview-tl-item, .universeview-tl-dot, .universeview-tl-tick, .universeview-tl-gridline, .uv-draw, svg *):not(#uv-strong):not(#uv-strong) { animation: none; border-right: 0; }
+body.uv-ink .universeview-timeline.is-settled :is(.universeview-tl-lane-label, .universeview-tl-bar, .universeview-tl-item, .universeview-tl-dot, .universeview-tl-tick, .universeview-tl-gridline, svg *):not(#uv-strong):not(#uv-strong) { animation: none; border-right: 0; }
 .universeview-timeline.is-settled :is(.universeview-tl-lane-label, .universeview-tl-bar, .universeview-tl-item, .universeview-tl-dot, svg *):not(#uv-strong) { animation: none; }
 
 /* ---- A button is outlined while pointed at and coloured while pressed, never both at once ---- */
@@ -188,10 +188,6 @@ body.uv-ink .universeview-card:not(.uv-pv *):nth-child(4n + 4) { animation-delay
 @keyframes uv-line {
 	from { stroke-dashoffset: 1; }
 	to { stroke-dashoffset: 0; }
-}
-body.uv-ink .uv-draw:not(.uv-pv *) {
-	stroke-dasharray: 1;
-	animation: uv-line 1.1s ease-out backwards;
 }
 
 /* ---- Maps are drawn in: borders and routes bloom in, pins drop ---- */
@@ -246,15 +242,15 @@ body.uv-ink :is(.universeview-ov-panel, .universeview-ov-tile, .universeview-das
 body.uv-ink :is(.universeview-ov-panel, .universeview-ov-tile, .universeview-dash-card, .universeview-lineage-item, .universeview-tl-bar, .universeview-net-node, .universeview-org-card):not(.uv-pv *):nth-child(4n + 3) { animation-delay: 0.1s; }
 body.uv-ink :is(.universeview-ov-panel, .universeview-ov-tile, .universeview-dash-card, .universeview-lineage-item, .universeview-tl-bar, .universeview-net-node, .universeview-org-card):not(.uv-pv *):nth-child(4n + 4) { animation-delay: 0.15s; }
 /* Hover cards, menus, notices and suggestion lists pop open. */
-body.uv-ink :is(.universeview-hovercard.is-visible, .menu, .notice, .suggestion-container, .universeview-popover):not(.uv-pv *) {
+body.uv-ink :is(.universeview-hovercard.is-visible, .menu, .notice, .suggestion-container):not(.uv-pv *) {
 	animation: uv-pop 0.16s ease-out backwards;
 }
 /* Settings pages and the dashboard's tab pages fade in when switched to. */
 body.uv-ink :is(.uv-hub-page, .uv-subtab-body):not(.uv-pv *) { animation: uv-appear 0.35s ease-out backwards; }
 /* The theme cards are laid out one after another. */
-body.uv-ink .uv-tc:not(.uv-pv *) { animation: uv-pop 0.3s ease-out backwards; }
-body.uv-ink .uv-tc:not(.uv-pv *):nth-child(3n + 2) { animation-delay: 0.04s; }
-body.uv-ink .uv-tc:not(.uv-pv *):nth-child(3n + 3) { animation-delay: 0.08s; }
+body.uv-ink .universeview-theme-card:not(.uv-pv *) { animation: uv-pop 0.3s ease-out backwards; }
+body.uv-ink .universeview-theme-card:not(.uv-pv *):nth-child(3n + 2) { animation-delay: 0.04s; }
+body.uv-ink .universeview-theme-card:not(.uv-pv *):nth-child(3n + 3) { animation-delay: 0.08s; }
 
 /* Every other theme's tabs fade in at the same speed as the written ones, so no theme's tabs lag behind. */
 body.uv-ink :is(.uv-hub-tab.is-active, .universeview-insp-tab.is-active, .uv-subtab.is-on):not(.uv-pv *) { animation: uv-tab-fade 0.22s ease-out backwards; }

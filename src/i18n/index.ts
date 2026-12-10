@@ -30,8 +30,6 @@ export function chooseLanguage(preferred: string | undefined, obsidian: string |
 	setLocale(preferred || obsidian);
 }
 
-export const currentLanguage = () => current;
-
 /** The text for a key, with {names} filled in from `vars`. */
 export function t(key: TextKey, vars?: Record<string, string | number>): string {
 	const text = pack[key] ?? en[key];

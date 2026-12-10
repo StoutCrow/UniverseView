@@ -262,12 +262,6 @@ button.uv-hub-tab.is-active {
 	padding: 32px;
 	text-align: center;
 }
-.uv-hub-group {
-	margin: 22px 0 8px;
-	font-size: var(--font-ui-small);
-	font-weight: 600;
-	color: var(--text-muted);
-}
 
 /* ---- A type tab's Tools page (ui/toolspage.ts): tool-panel tiles, wider on a page ---- */
 /* Sections sit side by side as compact columns (Make, Check, Settings), not stretched rows across the page. */
@@ -276,18 +270,6 @@ button.uv-hub-tab.is-active {
 .uv-tools-page .uv-tp-grid.is-rows { grid-template-columns: 1fr; }
 /* In a fixed map tone (ink, parchment) its tiles take that tone's colours: the page gets its surface too, like the tool windows. */
 body.uv-tools-hud.uv-hud-fixed .uv-tools-page.uv-tp { padding: 12px; border-radius: var(--uv-r-lg); background: var(--uv-hud-bg); border: 1px solid var(--uv-hud-line); }
-
-/* ---- Module switches ---- */
-.uv-hub-modules {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-	gap: 10px;
-}
-.setting-item.uv-hub-module {
-	padding: 10px 12px;
-	border: 1px solid var(--uv-hub-line);
-	border-radius: var(--radius-s);
-}
 
 /* The dashboard's own tabs do what Overview's tiles do. */
 .uv-hub .universeview-ov-tiles {
@@ -427,9 +409,6 @@ button.universeview-ov-tile .universeview-ov-tile-icon {
 }
 .is-arranging > .universeview-ov-actions {
 	padding-right: 76px;
-}
-.is-arranging .universeview-ov-more {
-	display: none;
 }
 .uv-cards-bar {
 	display: flex;

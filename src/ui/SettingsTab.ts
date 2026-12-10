@@ -34,7 +34,7 @@ import type { TierStyle } from "./territorystyle";
 import { tierStyleEditor } from "./tierstyleeditor";
 import { TagStandardModal } from "./tagstandard";
 import { NormaliseTagsModal } from "./NormaliseTags";
-import { CALENDAR_PRESETS } from "../dates/calendar-text";
+import { CALENDAR_PRESETS } from "../dates/calendar-presets";
 import { ConfirmPrompt } from "./TextPrompt";
 import { LANGUAGES, allForms, t as tr, tIf } from "../i18n";
 import { matchesSetting } from "./settingsearch";

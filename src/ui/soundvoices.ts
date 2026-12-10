@@ -189,7 +189,7 @@ export function padBar(b: Bus, out: AudioNode, at: number, root: number, bar: nu
 	});
 }
 
-/** A whole pad from `at` for `dur` seconds, for a video: it fades in and out over 1.5 s at the edges. `prog` swaps the chords (a video varies them by section). */
+/** A whole pad from `at` for `dur` seconds, for a video (the showcase render, dev/showcase/video.html, plays it): it fades in and out over 1.5 s at the edges. `prog` swaps the chords (a video varies them by section). */
 export function schedulePad(b: Bus, at: number, dur: number, set: string, level: number, prog = PROGRESSION) {
 	const root = PAD_ROOT[set] ?? PAD_ROOT.keyboard;
 	const master = b.ctx.createGain();
