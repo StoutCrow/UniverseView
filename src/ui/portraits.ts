@@ -106,7 +106,10 @@ function watch(p: UniverseViewPlugin, host: HTMLElement) {
 		window.clearTimeout(timer);
 		timer = window.setTimeout(() => (host.isConnected ? renderPortraits(p, host) : unwatch(host)), 400);
 	};
-	watching.set(host, { p, refs: [p.index.on("changed", again), p.app.vault.on("create", again), p.app.vault.on("delete", again), p.app.vault.on("rename", again)] });
+	const refs = [p.index.on("changed", again), p.app.vault.on("create", again), p.app.vault.on("delete", again), p.app.vault.on("rename", again)];
+	// Registered with the plugin too, so they go when it unloads even if the page is never drawn again.
+	for (const r of refs.slice(1)) p.registerEvent(r);
+	watching.set(host, { p, refs });
 }
 
 /** The module's page. */

@@ -145,6 +145,8 @@ export class NetworkView extends UniverseViewBase {
 					this.fillToolbar();
 					this.update();
 				});
+				// A toolbar drawn again makes a new slider: the old one stops and leaves the clock.
+				this.slider?.destroy();
 				this.slider = new TimeSlider(
 					s.time,
 					this.plugin,
@@ -168,7 +170,7 @@ export class NetworkView extends UniverseViewBase {
 	protected onIndexChanged() {
 		// The "Seen by" chip names a note, which may only now be in the index (or renamed).
 		if (this.options.pov) {
-			this.slider?.stop();
+			this.slider?.destroy();
 			this.fillToolbar();
 		}
 		this.slider?.updateRange();
@@ -176,7 +178,7 @@ export class NetworkView extends UniverseViewBase {
 	}
 
 	async onClose() {
-		this.slider?.stop();
+		this.slider?.destroy();
 		this.renderer?.destroy();
 	}
 }

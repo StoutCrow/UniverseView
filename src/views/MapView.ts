@@ -460,6 +460,8 @@ export class MapView extends UniverseViewBase {
 					this.update();
 				});
 			}
+			// A toolbar drawn again makes a new slider: the old one stops and leaves the clock.
+			this.slider?.destroy();
 			this.slider = new TimeSlider(
 				s.time,
 				this.plugin,
@@ -773,7 +775,7 @@ export class MapView extends UniverseViewBase {
 	async onClose() {
 		this.closeCreatePanel();
 		this.modes?.destroy();
-		this.slider?.stop();
+		this.slider?.destroy();
 		this.toggleCompare(false);
 		this.renderer?.destroy();
 	}

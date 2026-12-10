@@ -54,6 +54,14 @@ function encoder(): Worker | null {
 	return worker;
 }
 
+/** Stops the compressing worker (when the plugin unloads); the next piece starts a new one. */
+export function stopEncoder() {
+	worker?.terminate();
+	worker = undefined;
+	for (const job of waiting.values()) job.fail("stopped");
+	waiting.clear();
+}
+
 async function encodePiece(bmp: ImageBitmap, x: number, y: number, w: number, h: number): Promise<Blob> {
 	const wk = encoder();
 	if (wk) {

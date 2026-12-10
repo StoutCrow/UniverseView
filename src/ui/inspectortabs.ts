@@ -367,7 +367,7 @@ export function noteTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, ctx
 			act("folder-tree", `Move into ${pl.under}`, () => {
 				void (async () => {
 					if (!(p.app.vault.getAbstractFileByPath(pl.folder) instanceof TFolder)) await p.app.vault.createFolder(pl.folder);
-					await p.app.fileManager.renameFile(file, `${pl.folder}/${file.name}`);
+					await p.renameFile(file, `${pl.folder}/${file.name}`, `Move ${e.name} into ${pl.under}`);
 					new Notice(`Moved ${e.name} into ${pl.under}.`);
 				})();
 			});

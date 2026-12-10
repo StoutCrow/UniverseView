@@ -5,7 +5,7 @@ import { Sounds } from "./ui/sounds";
 import { metadataEvents } from "./internals";
 import type { DrawHow } from "./views/MapView";
 import { TodayView, VIEW_TODAY } from "./views/TodayView";
-import { addIcon, getLanguage, ItemView, Keymap, Notice, Platform, Plugin, TFile, WorkspaceLeaf, debounce, type Command, type Hotkey, type Modifier } from "obsidian";
+import { addIcon, getLanguage, ItemView, Keymap, Notice, Platform, Plugin, TAbstractFile, TFile, WorkspaceLeaf, debounce, type Command, type Hotkey, type Modifier } from "obsidian";
 
 // iPhones and iPads before iOS 15.4 have no structuredClone; everything UniverseView copies with it is plain data.
 if (typeof window.structuredClone !== "function") {
@@ -58,6 +58,8 @@ import { KinshipModal, SuccessionModal } from "./ui/people";
 import { LiveSuggestions, inlineHelpers } from "./ui/writing";
 import { HoverCards } from "./ui/HoverCard";
 import { applyAppearance, clearAppearance, currentThemeId, setEraTheme } from "./appearance";
+import { stopLapse } from "./ui/clockchip";
+import { stopEncoder } from "./render/bigimage";
 import { periodAt } from "./index/eratheme";
 import { suggestWorldSetting } from "./ui/worldsettingui";
 import { CreateEntityModal, CreatePrefill } from "./ui/CreateEntityModal";
@@ -273,6 +275,9 @@ export default class UniverseViewPlugin extends Plugin {
 
 	onunload() {
 		this.saveHistorySoon.run();
+		// Timers and workers that belong to no view.
+		stopLapse();
+		stopEncoder();
 		// Views are detached by Obsidian; only the body classes and variables need removing.
 		clearAppearance();
 		mainBody().removeClass("uv-tools-hud", "uv-hud-fixed", "uv-hud-ink", "uv-hud-parchment");
@@ -638,6 +643,10 @@ export default class UniverseViewPlugin extends Plugin {
 	editBody(file: TFile, fn: (body: string) => string, label = "Edit") { return Undo.editBody(this, file, fn, label); }
 
 	undoGroup(label: string, run: () => Promise<void>) { return Undo.undoGroup(this, label, run); }
+
+	renameFile(file: TAbstractFile, newPath: string, label = "Move") { return Undo.renameFile(this, file, newPath, label); }
+
+	trashNote(file: TFile, label = "Delete") { return Undo.trashNote(this, file, label); }
 
 	undoSteps(): { label: string; at: number; paths: string[] }[] { return Undo.undoSteps(this); }
 

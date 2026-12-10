@@ -103,10 +103,22 @@ export function mergeFrontmatter(keep: Record<string, unknown>, drop: Record<str
 	return out;
 }
 
-/** Replaces links to `from` with links to `to`, keeping display text and headings: [[From|x]] → [[To|x]]. */
-export function relink(text: string, from: string, to: string): string {
-	const esc = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-	return text.replace(new RegExp(`\\[\\[((?:[^\\]|#]*/)?)${esc}((?:#[^\\]|]*)?)(\\|[^\\]]*)?\\]\\]`, "gi"), (_m, _folder: string, heading: string, alias: string | undefined) => `[[${to}${heading ?? ""}${alias ?? ""}]]`);
+/**
+ * Points links at another note, keeping display text and headings: [[From|x]] → [[To|x]]. `isTarget` decides,
+ * for each link's path as written, whether it means the note being replaced: resolve it the way Obsidian does, so a
+ * link to a different note that only shares the name is left alone. A string matches that name in any folder.
+ */
+export function relink(text: string, isTarget: string | ((linkpath: string) => boolean), to: string): string {
+	const test = typeof isTarget === "string" ? ((name: string) => (lp: string) => (lp.split("/").pop() ?? lp).replace(/\.md$/i, "").toLowerCase() === name.toLowerCase())(isTarget) : isTarget;
+	return text.replace(/\[\[([^\]|#]+)((?:#[^\]|]*)?)(\|[^\]]*)?\]\]/g, (m, linkpath: string, heading: string, alias: string | undefined) => (test(linkpath.trim()) ? `[[${to}${heading ?? ""}${alias ?? ""}]]` : m));
+}
+
+/** The same for a property's value: text, or lists of text, at any depth. */
+export function relinkValue(value: unknown, isTarget: string | ((linkpath: string) => boolean), to: string): unknown {
+	if (typeof value === "string") return relink(value, isTarget, to);
+	if (Array.isArray(value)) return value.map((v) => relinkValue(v, isTarget, to));
+	if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, relinkValue(v, isTarget, to)]));
+	return value;
 }
 
 // ---- Orphans and completeness -------------------------------------------------------------------

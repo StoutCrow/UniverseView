@@ -55,7 +55,7 @@ async function moveTo(plugin: UniverseViewPlugin, file: TFile, folder: string): 
 	const target = normalizePath(`${folder}/${file.name}`);
 	if (plugin.app.vault.getAbstractFileByPath(target)) return false;
 	if (!(plugin.app.vault.getAbstractFileByPath(folder) instanceof TFolder)) await plugin.app.vault.createFolder(folder);
-	await plugin.app.fileManager.renameFile(file, target);
+	await plugin.renameFile(file, target, `Move ${file.basename}`);
 	return true;
 }
 
@@ -103,7 +103,9 @@ export class TidyModal extends Modal {
 			go.disabled = true;
 			let done = 0;
 			let skipped = 0;
-			for (const m of picked) (await moveTo(this.plugin, m.file, m.to).catch(() => false)) ? done++ : skipped++;
+			await this.plugin.undoGroup(`Tidy ${picked.size} note${picked.size === 1 ? "" : "s"} into folders`, async () => {
+				for (const m of picked) (await moveTo(this.plugin, m.file, m.to).catch(() => false)) ? done++ : skipped++;
+			});
 			new Notice(`Moved ${done} note${done === 1 ? "" : "s"}${skipped ? `; ${skipped} left where they were (a note of that name is already there)` : ""}.`);
 			this.close();
 		})());
@@ -180,13 +182,15 @@ async function retag(plugin: UniverseViewPlugin, files: TFile[], oldTag: string,
 	const esc = oldTag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	const body = new RegExp(`#((?:[\\w-]+_)?)${esc}(?![\\w/-])`, "gi");
 	const bare = new RegExp(`^((?:[\\w-]+_)?)${esc}$`, "i");
-	for (const f of files) {
-		await plugin.app.vault.process(f, (text) => text.replace(body, (_, pre: string) => `#${pre}${newTag}`));
-		await plugin.app.fileManager.processFrontMatter(f, (fm: Record<string, unknown>) => {
-			const fix = (t: unknown) => String(t).replace(/^#/, "").replace(bare, (_, pre: string) => `${pre}${newTag}`);
-			if (Array.isArray(fm.tags)) fm.tags = fm.tags.map(fix);
-			else if (typeof fm.tags === "string") fm.tags = fix(fm.tags);
-		});
-	}
+	await plugin.undoGroup(`Update tags to ${newTag}`, async () => {
+		for (const f of files) {
+			await plugin.editBody(f, (text) => text.replace(body, (_, pre: string) => `#${pre}${newTag}`));
+			await plugin.editFrontmatter(f, (fm) => {
+				const fix = (t: unknown) => String(t).replace(/^#/, "").replace(bare, (_, pre: string) => `${pre}${newTag}`);
+				if (Array.isArray(fm.tags)) fm.tags = fm.tags.map(fix);
+				else if (typeof fm.tags === "string") fm.tags = fix(fm.tags);
+			});
+		}
+	});
 	new Notice(`Updated the tags in ${files.length} note${files.length === 1 ? "" : "s"}.`);
 }

@@ -440,19 +440,21 @@ export class TagStandardModal extends Modal {
 		go.addEventListener("click", () => void (async () => {
 			go.disabled = true;
 			let n = 0;
+			await p.undoGroup("Standardise land tags", async () => {
 			for (const r of rows) {
 				const before = r.e.tags.map((t) => t.replace(/^#/, ""));
 				const next = r.next();
 				if (same(next, before)) continue;
 				const file = p.app.vault.getAbstractFileByPath(r.e.path);
 				if (!(file instanceof TFile)) continue;
-				await p.app.fileManager.processFrontMatter(file, (fm: Record<string, unknown>) => {
+				await p.editFrontmatter(file, (fm) => {
 					// Tags written in the body stay there; the land tags go in the properties.
 					const own = ([] as unknown[]).concat(fm.tags ?? []).map((t) => String(t).replace(/^#/, ""));
 					fm.tags = restandardise(p, own, r.c, r.e.type);
 				});
 				n++;
 			}
+			});
 			new Notice(`Standardised the tags of ${n} note${n === 1 ? "" : "s"}.`);
 			this.close();
 		})());

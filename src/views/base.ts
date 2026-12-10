@@ -484,18 +484,27 @@ export class TimeSlider {
 		this.playBtn.addEventListener("click", () => (this.timer ? this.stop() : this.play()));
 		this.updateRange();
 		// One clock for every view: follow it when another slider moves it, and join it if it is already set.
-		const off = this.plugin.clock.on((day, source) => {
+		const off = (this.offClock = this.plugin.clock.on((day, source) => {
 			if (!this.input.isConnected) return off();
 			if (source === this || day === (this.enabled ? this.value : undefined)) return;
 			this.applying = true;
 			try { this.set(day); } finally { this.applying = false; }
-		});
+		}));
 		const now = this.plugin.clock.get();
 		if (now !== undefined && now !== value) queueMicrotask(() => { this.applying = true; try { this.set(now); } finally { this.applying = false; } });
 	}
 
 	/** True while the clock is moving this slider, so it doesn't send the day straight back. */
 	private applying = false;
+
+	private offClock?: () => void;
+
+	/** Stops playing and leaves the story clock; for views that remove the slider before closing. */
+	destroy() {
+		this.stop();
+		this.offClock?.();
+		this.offClock = undefined;
+	}
 
 	private emitDebounced = debounce(() => this.emit(), 60, false);
 
@@ -599,6 +608,7 @@ export class TimeSlider {
 		const step = this.until !== undefined ? (end - (this.value ?? this.range[0])) / 200 : undefined;
 		const cal = this.plugin.calendars.get(this.getCalendar());
 		this.timer = window.setInterval(() => {
+			if (!this.input.isConnected) return this.stop();
 			const at = this.value ?? this.range[0];
 			this.value = Math.min(end, step !== undefined ? at + step : stepBy(at, this.unit, cal));
 			this.sync();

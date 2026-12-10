@@ -146,7 +146,7 @@ export class FileTree {
 
 	/** Moves a note or folder, links and all. A folder note's row is its folder, so they go together. */
 	async moveTo(path: string, dest: string, undoable = true) {
-		const { vault, fileManager } = this.plugin.app;
+		const { vault } = this.plugin.app;
 		const item = vault.getAbstractFileByPath(path);
 		const target = item && moveTarget(path, item instanceof TFolder, dest);
 		if (!item || !target) return;
@@ -158,7 +158,7 @@ export class FileTree {
 		const s = this.state();
 		if (dest) s.expanded = [...new Set([...s.expanded, dest])];
 		try {
-			await fileManager.renameFile(item, target);
+			await this.plugin.renameFile(item, target, `Move ${item.name}`);
 		} catch (err) {
 			new Notice(`Couldn't move ${item.name}: ${(err as Error).message}`);
 			return;
@@ -489,7 +489,7 @@ export class FileTree {
 			const name = value.trim().replace(/[\\/:*?"<>|#^[\]]/g, "-");
 			if (!name || name === base) return;
 			const dir = target.parent && !target.parent.isRoot() ? `${target.parent.path}/` : "";
-			void this.plugin.app.fileManager.renameFile(target, `${dir}${name}${target instanceof TFile ? `.${target.extension}` : ""}`);
+			void this.plugin.renameFile(target, `${dir}${name}${target instanceof TFile ? `.${target.extension}` : ""}`, `Rename ${base}`);
 		}).open();
 	}
 
@@ -507,7 +507,7 @@ export class FileTree {
 		const target = this.plugin.app.vault.getAbstractFileByPath(path);
 		if (!target) return;
 		const what = target instanceof TFile ? target.basename : target.name;
-		new ConfirmPrompt(this.plugin, `Delete ${what}?`, target instanceof TFolder ? "The folder and everything in it goes to the trash." : "It goes to the trash.", "Delete", () => void this.plugin.app.fileManager.trashFile(target)).open();
+		new ConfirmPrompt(this.plugin, `Delete ${what}?`, target instanceof TFolder ? "The folder and everything in it goes to the trash." : "It goes to the trash.", "Delete", () => void (target instanceof TFile ? this.plugin.trashNote(target, `Delete ${what}`) : this.plugin.app.fileManager.trashFile(target))).open();
 	}
 
 	private folderMenu(path: string, evt: MouseEvent) {

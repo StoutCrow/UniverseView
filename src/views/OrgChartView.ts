@@ -85,6 +85,8 @@ export class OrgChartView extends UniverseViewBase {
 				o.root = k;
 				this.update();
 			});
+			// A toolbar drawn again makes a new slider: the old one stops and leaves the clock.
+			this.slider?.destroy();
 			this.slider = new TimeSlider(
 				s.time,
 				this.plugin,
@@ -132,7 +134,7 @@ export class OrgChartView extends UniverseViewBase {
 	}
 
 	async onClose() {
-		this.slider?.stop();
+		this.slider?.destroy();
 		this.renderer?.destroy();
 	}
 }

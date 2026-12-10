@@ -12,8 +12,10 @@ export interface UndoStep {
 	notes: UndoNote[];
 	/** Notes the step made: Undo removes them whole (to the trash), so nothing half-made is left. */
 	created?: string[];
-	/** Notes Undo removed, with their text, so Redo can make them again. */
+	/** Notes the step removed (to the trash), with their text, so Undo can make them again. */
 	removed?: { path: string; text: string }[];
+	/** Notes and folders the step renamed or moved, in order: Undo moves them back, newest first. */
+	moved?: { from: string; to: string }[];
 }
 
 export const MAX_UNDO = 50;
@@ -61,6 +63,11 @@ export function restoreFront(front: Record<string, unknown>, before: Record<stri
 	return was;
 }
 
+/** Whether a step changed anything worth keeping. */
+export function stepHasChanges(step: UndoStep): boolean {
+	return !!(step.notes.length || step.created?.length || step.removed?.length || step.moved?.length);
+}
+
 export function remember(history: UndoStep[], step: UndoStep) {
 	history.push(step);
 	while (history.length > MAX_UNDO) history.shift();
@@ -102,9 +109,11 @@ export function readHistory(text: string): UndoStep[] {
 		});
 		const made = (s as { created?: unknown }).created;
 		const gone = (s as { removed?: unknown }).removed;
+		const went = (s as { moved?: unknown }).moved;
 		const created = Array.isArray(made) ? made.filter((p): p is string => typeof p === "string") : [];
 		const removed = Array.isArray(gone) ? (gone as { path?: unknown; text?: unknown }[]).flatMap((r) => (typeof r?.path === "string" && typeof r.text === "string" ? [{ path: r.path, text: r.text }] : [])) : [];
-		if (notes.length || created.length || removed.length) out.push({ label: s.label, at: s.at, notes, ...(created.length ? { created } : {}), ...(removed.length ? { removed } : {}) });
+		const moved = Array.isArray(went) ? (went as { from?: unknown; to?: unknown }[]).flatMap((m) => (typeof m?.from === "string" && typeof m.to === "string" ? [{ from: m.from, to: m.to }] : [])) : [];
+		if (notes.length || created.length || removed.length || moved.length) out.push({ label: s.label, at: s.at, notes, ...(created.length ? { created } : {}), ...(removed.length ? { removed } : {}), ...(moved.length ? { moved } : {}) });
 	}
 	return out.slice(-MAX_UNDO);
 }
@@ -116,5 +125,6 @@ export function renameInSteps(steps: UndoStep[], from: string, to: string) {
 		for (const n of s.notes) n.path = move(n.path);
 		if (s.created) s.created = s.created.map(move);
 		for (const r of s.removed ?? []) r.path = move(r.path);
+		for (const m of s.moved ?? []) m.to = move(m.to);
 	}
 }

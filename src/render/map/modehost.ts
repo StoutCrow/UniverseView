@@ -115,7 +115,7 @@ export class ModeHost {
 			this.strip.toggleClass("is-open", open);
 			more.setAttribute("aria-expanded", String(open));
 		});
-		this.slider =new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
+		this.slider = new TimeSlider(row, env.plugin, env.calendar, () => env.options().folder || undefined, env.options().at, () => undefined, ["event", "place", "culture"]);
 		const before = el("button", { cls: "universeview-chip uv-strip-before", text: "Before", attr: { "aria-label": "Hold to see the outlines as they were before the last change (or hold O)" } }, row);
 		before.addEventListener("pointerdown", () => this.showBefore(true));
 		for (const end of ["pointerup", "pointerleave", "pointercancel"]) before.addEventListener(end, () => this.showBefore(false));
@@ -467,6 +467,7 @@ export class ModeHost {
 		this.manyPanel?.remove();
 		this.offClock();
 		this.offAlt();
+		this.slider.destroy();
 		this.rail.remove();
 		this.strip.remove();
 		this.env.view.removeClass("uv-has-strip");

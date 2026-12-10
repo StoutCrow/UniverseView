@@ -40,6 +40,10 @@ function pointOf(e: Entity, map: string): P2 | undefined {
 
 /** Links the note to the land and moves its file (or folder) inside that land's folder note. */
 export async function moveInto(plugin: UniverseViewPlugin, e: Entity, land: Entity) {
+	await plugin.undoGroup(`${e.name} now in ${land.name}`, () => moveIntoNow(plugin, e, land));
+}
+
+async function moveIntoNow(plugin: UniverseViewPlugin, e: Entity, land: Entity) {
 	const tree = plugin.realms();
 	const node = tree.nodes.get(e.key);
 	const landNode = tree.nodes.get(land.key);
@@ -63,7 +67,7 @@ export async function moveInto(plugin: UniverseViewPlugin, e: Entity, land: Enti
 		new Notice(`Linked ${e.name} to ${land.name}, but didn't move it: ${dest} already exists.`);
 		return;
 	}
-	await plugin.app.fileManager.renameFile(moving, dest);
+	await plugin.renameFile(moving, dest);
 	new Notice(`Moved ${e.name} into ${land.name}.`);
 }
 

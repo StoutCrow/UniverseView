@@ -153,7 +153,7 @@ import { kinTerm, partnerWord, relationship, shortKin } from "../src/index/kinsh
 import { parseQuickAdd, quickAddFrontmatter } from "../src/import/quickadd";
 import { lineOfSuccession } from "../src/index/succession";
 import { generateNames, givenNames, seeded, tooClose, trainNames } from "../src/index/names";
-import { findContradictions, findDuplicates, mergeFrontmatter, normName, relink } from "../src/index/tidy";
+import { findContradictions, findDuplicates, mergeFrontmatter, normName, relink, relinkValue } from "../src/index/tidy";
 import { labelOutlines, partitionLand } from "../src/render/fill";
 import { storyPrompts } from "../src/index/prompts";
 import type { EntityType } from "../src/types";
@@ -658,6 +658,8 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 	eq(normName("The King Henry, Tudor"), "henry tudor", "normalised names");
 	eq(mergeFrontmatter({ type: "person", parents: ["[[A]]"], born: 1 }, { parents: ["[[A]]", "[[B]]"], born: 2, summary: "x" }), { type: "person", parents: ["[[A]]", "[[B]]"], born: 1, summary: "x" }, "merge keeps the keeper's values and joins lists");
 	eq(relink("See [[Henry]] and [[People/Henry|him]] and [[Henry#Youth]] but not [[Henry VIII]]", "Henry", "Henry Tudor"), "See [[Henry Tudor]] and [[Henry Tudor|him]] and [[Henry Tudor#Youth]] but not [[Henry VIII]]", "relink keeps aliases and headings");
+	eq(relink("[[People/Henry]] and [[Kings/Henry|the king]]", (lp) => lp === "People/Henry", "Henry Tudor"), "[[Henry Tudor]] and [[Kings/Henry|the king]]", "relink leaves a different note with the same name alone");
+	eq(relinkValue({ father: "[[Henry]]", kin: ["[[Henry|H]]", 3] }, "Henry", "Henry Tudor"), { father: "[[Henry Tudor]]", kin: ["[[Henry Tudor|H]]", 3] }, "relink inside properties");
 	const dd = (s: string) => parseDate(s, g)!;
 	const person = { path: "Henry.md", name: "Henry VIII", type: "person" as const, start: dd("1491-06-28"), end: dd("1547-01-28") };
 	const c1 = findContradictions(person, "Henry was born in 1495 at Greenwich. His father was born in 1457.", (s) => parseDate(s, g), () => undefined, (x) => formatDate(x, g));

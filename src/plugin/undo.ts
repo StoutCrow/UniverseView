@@ -1,6 +1,6 @@
-import { Notice, TFile } from "obsidian";
+import { Notice, TAbstractFile, TFile } from "obsidian";
 import { clickNotice } from "../render/common";
-import { addBodyToStep, addToStep, changesBetween, readHistory, splitBody, remember, restoreFront, type UndoNote, type UndoStep } from "../index/undo";
+import { addBodyToStep, addToStep, changesBetween, readHistory, splitBody, remember, restoreFront, stepHasChanges, type UndoNote, type UndoStep } from "../index/undo";
 import type UniverseViewPlugin from "../main";
 
 /** The history is kept beside the plugin, on this device only: it isn't a setting, and Sync leaves it alone. */
@@ -54,15 +54,43 @@ export async function editBody(plugin: UniverseViewPlugin, file: TFile, fn: (bod
 		if (changed) historyChanged(plugin);
 	}
 
-/** Runs several edits as one undo step. */
+/** Renames or moves a note or folder (links follow, as Obsidian's own rename does), undoably. */
+export async function renameFile(plugin: UniverseViewPlugin, file: TAbstractFile, newPath: string, label = "Move") {
+		const from = file.path;
+		await plugin.app.fileManager.renameFile(file, newPath);
+		if (file.path === from) return;
+		const entry = { from, to: file.path };
+		if (plugin.openStep) (plugin.openStep.moved ??= []).push(entry);
+		else remember(plugin.history, { label, at: Date.now(), notes: [], moved: [entry] });
+		historyChanged(plugin);
+	}
+
+/** Moves a note to the trash the user chose, keeping its text so Undo can bring it back. */
+export async function trashNote(plugin: UniverseViewPlugin, file: TFile, label = "Delete") {
+		// Only text can be kept for Undo; a picture or other file just goes to the trash.
+		if (!["md", "canvas", "txt", "base"].includes(file.extension)) return plugin.app.fileManager.trashFile(file);
+		const text = await plugin.app.vault.read(file);
+		const path = file.path;
+		await plugin.app.fileManager.trashFile(file);
+		const entry = { path, text };
+		if (plugin.openStep) (plugin.openStep.removed ??= []).push(entry);
+		else remember(plugin.history, { label, at: Date.now(), notes: [], removed: [entry] });
+		historyChanged(plugin);
+	}
+
+/**
+ * Runs several edits as one undo step. Groups that overlap (two bulk tools at once) each keep their own step:
+ * the outer one is put back when the inner one ends, instead of being dropped.
+ */
 export async function undoGroup(plugin: UniverseViewPlugin, label: string, run: () => Promise<void>) {
 		const step: UndoStep = { label, at: Date.now(), notes: [] };
+		const outer = plugin.openStep;
 		plugin.openStep = step;
 		try {
 			await run();
 		} finally {
-			plugin.openStep = undefined;
-			if (step.notes.length || step.created?.length) remember(plugin.history, step);
+			plugin.openStep = plugin.openStep === step ? outer : plugin.openStep;
+			if (stepHasChanges(step)) remember(plugin.history, step);
 			historyChanged(plugin);
 		}
 	}
@@ -160,6 +188,21 @@ export async function applyStep(plugin: UniverseViewPlugin, step: UndoStep): Pro
 				missed.push(n.path.split("/").pop() ?? n.path);
 			}
 		}
+		// Renames and moves go back last, newest first, so each note's path above was still the current one.
+		for (const m of [...(step.moved ?? [])].reverse()) {
+			const f = plugin.app.vault.getAbstractFileByPath(m.to);
+			try {
+				if (!f) throw new Error("not found");
+				if (plugin.app.vault.getAbstractFileByPath(m.from)) throw new Error("something is already there");
+				const dir = m.from.includes("/") ? m.from.slice(0, m.from.lastIndexOf("/")) : "";
+				if (dir && !plugin.app.vault.getAbstractFileByPath(dir)) await plugin.app.vault.createFolder(dir);
+				await plugin.app.fileManager.renameFile(f, m.from);
+				(inverse.moved ??= []).unshift({ from: m.to, to: m.from });
+			} catch (err) {
+				console.error("UniverseView: couldn't move back", m.to, err);
+				missed.push(m.to.split("/").pop() ?? m.to);
+			}
+		}
 		return { inverse, missed };
 	}
 
@@ -171,7 +214,7 @@ export async function undo(plugin: UniverseViewPlugin, quiet = false) {
 			return;
 		}
 		const { inverse, missed } = await applyStep(plugin, step);
-		if (inverse.notes.length || inverse.removed?.length) plugin.redoSteps.push(inverse);
+		if (stepHasChanges(inverse)) plugin.redoSteps.push(inverse);
 		if (missed.length) new Notice(`Undid: ${step.label}, except in ${missed.join(", ")}. Those notes couldn't be changed.`);
 		else if (!quiet) clickNotice(`Undid: ${step.label}. Click here to redo it.`, 8000, () => void plugin.redo());
 		historyChanged(plugin, true);
@@ -185,7 +228,7 @@ export async function redo(plugin: UniverseViewPlugin, quiet = false) {
 			return;
 		}
 		const { inverse, missed } = await applyStep(plugin, step);
-		if (inverse.notes.length || inverse.created?.length) remember(plugin.history, inverse);
+		if (stepHasChanges(inverse)) remember(plugin.history, inverse);
 		if (missed.length) new Notice(`Redid: ${step.label}, except in ${missed.join(", ")}. Those notes couldn't be changed.`);
 		else if (!quiet) new Notice(`Redid: ${step.label}`);
 		historyChanged(plugin, true);

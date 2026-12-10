@@ -3,7 +3,7 @@ import { Modal, Notice, Setting, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { formatDate, formatSpan } from "../dates/parser";
-import { completeness, findContradictions, findDuplicates, findOrphans, mergeFrontmatter, relink, type Orphan } from "../index/tidy";
+import { completeness, findContradictions, findDuplicates, findOrphans, mergeFrontmatter, relink, relinkValue, type Orphan } from "../index/tidy";
 import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, openEntity } from "../render/common";
 import { TextPrompt } from "./TextPrompt";
 
@@ -30,26 +30,38 @@ function backlinks(plugin: UniverseViewPlugin): Map<string, string[]> {
 
 /**
  * Merges `drop` into `keep`: properties combined (keep's win), drop's text appended under a heading,
- * every link to drop pointed at keep, and drop moved to the trash.
+ * every link to drop pointed at keep, and drop moved to the trash. One undo step puts it all back.
  */
 export async function mergeNotes(plugin: UniverseViewPlugin, keep: Entity, drop: Entity) {
-	const { vault, metadataCache, fileManager } = plugin.app;
+	const { vault, metadataCache } = plugin.app;
 	const dropFm = { ...((metadataCache.getFileCache(drop.file)?.frontmatter ?? {}) as Record<string, unknown>) };
 	delete dropFm.position;
 	const dropBody = (await vault.read(drop.file)).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "").trim();
-	await plugin.editFrontmatter(keep.file, (f) => {
-		const merged = mergeFrontmatter(f, dropFm);
-		for (const k of Object.keys(f)) delete f[k];
-		Object.assign(f, merged);
-	}, `Merge ${drop.name} into ${keep.name}`);
-	if (dropBody) await vault.process(keep.file, (t) => `${t.replace(/\s*$/, "")}\n\n## From ${drop.name}\n\n${dropBody}\n`);
-	const linking = backlinks(plugin).get(drop.path) ?? [];
-	for (const path of linking) {
-		const f = vault.getAbstractFileByPath(path);
-		if (f instanceof TFile && f.path !== drop.path) await vault.process(f, (t) => relink(t, drop.file.basename, keep.file.basename));
-	}
-	// Into the trash the user chose (Obsidian's, the system's, or deleted), as Obsidian itself would.
-	await fileManager.trashFile(drop.file);
+	const linking = (backlinks(plugin).get(drop.path) ?? []).filter((p) => p !== drop.path);
+	await plugin.undoGroup(`Merge ${drop.name} into ${keep.name}`, async () => {
+		await plugin.editFrontmatter(keep.file, (f) => {
+			const merged = mergeFrontmatter(f, dropFm);
+			for (const k of Object.keys(f)) delete f[k];
+			Object.assign(f, merged);
+		});
+		if (dropBody) await plugin.editBody(keep.file, (t) => `${t.replace(/\s*$/, "")}\n\n## From ${drop.name}\n\n${dropBody}\n`);
+		for (const path of linking) {
+			const f = vault.getAbstractFileByPath(path);
+			if (!(f instanceof TFile)) continue;
+			// Only links that Obsidian resolves to the dropped note: another note with the same name stays linked.
+			const isDrop = (lp: string) => metadataCache.getFirstLinkpathDest(lp, f.path)?.path === drop.path;
+			const to = metadataCache.fileToLinktext(keep.file, f.path, true);
+			await plugin.editFrontmatter(f, (fm) => {
+				for (const [k, v] of Object.entries(fm)) {
+					const next = relinkValue(v, isDrop, to);
+					if (JSON.stringify(next) !== JSON.stringify(v)) fm[k] = next;
+				}
+			});
+			await plugin.editBody(f, (t) => relink(t, isDrop, to));
+		}
+		// Into the trash the user chose (Obsidian's, the system's, or deleted), as Obsidian itself would; Undo brings it back.
+		await plugin.trashNote(drop.file);
+	});
 	return linking.length;
 }
 
@@ -72,7 +84,7 @@ export class DuplicatesModal extends Modal {
 			el("div", { cls: "universeview-kin-answer", text: "No likely duplicates found." }, this.contentEl);
 			return;
 		}
-		el("div", { cls: "universeview-dash-muted", text: "Merging keeps one note, adds the other's properties and text to it, points every link at it, and moves the other to the trash. Text changes can't be undone from UniverseView, so check first." }, this.contentEl);
+		el("div", { cls: "universeview-dash-muted", text: "Merging keeps one note, adds the other's properties and text to it, points every link at it, and moves the other to the trash. Undo puts it all back, including the note in the trash." }, this.contentEl);
 		for (const p of pairs) {
 			const box = el("div", { cls: "universeview-dupe" }, this.contentEl);
 			el("div", { cls: "universeview-dupe-reason", text: `${p.reason} · ${Math.round(p.score * 100)}% likely` }, box);
@@ -135,7 +147,7 @@ export class OrphansModal extends Modal {
 			btn.addEventListener("click", () => {
 				const confirm = new Modal(this.app);
 				confirm.titleEl.setText(`Merge ${drop.name} into ${keep.name}?`);
-				el("p", { text: `${drop.name}'s properties and text are added to ${keep.name}, every link to ${drop.name} is pointed at ${keep.name}, and ${drop.path} goes to the trash. Text changes can't be undone from UniverseView, so check first.` }, confirm.contentEl);
+				el("p", { text: `${drop.name}'s properties and text are added to ${keep.name}, every link to ${drop.name} is pointed at ${keep.name}, and ${drop.path} goes to the trash. Undo puts it all back, including the note in the trash.` }, confirm.contentEl);
 				new Setting(confirm.contentEl)
 					.addButton((x) => x.setButtonText("Cancel").onClick(() => confirm.close()))
 					.addButton((x) => x.setButtonText("Merge").setClass("mod-warning").onClick(async () => {
@@ -248,7 +260,7 @@ export class CleanupModal extends Modal {
 	}
 
 	private tags(c: HTMLElement) {
-		el("div", { cls: "universeview-dash-muted", text: "Renames the tag in properties and in the text of every note (including nested tags like #old/child). Changes to the text itself can't be undone from UniverseView." }, c);
+		el("div", { cls: "universeview-dash-muted", text: "Renames the tag in properties and in the text of every note (including nested tags like #old/child). Undo puts it all back." }, c);
 		const tags = (this.app.metadataCache as unknown as { getTags?: () => Record<string, number> }).getTags?.() ?? {};
 		const rows = Object.entries(tags).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 300);
 		if (!rows.length) el("div", { cls: "universeview-dash-muted", text: "No tags in this vault." }, c);
@@ -286,11 +298,7 @@ export class CleanupModal extends Modal {
 					});
 				}
 				if (inText) {
-					await this.app.vault.process(file, (text) => {
-						const m = text.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/);
-						const head = m ? m[0] : "";
-						return head + text.slice(head.length).replace(inline, (_x, pre: string) => `${pre}#${to}`);
-					});
+					await this.plugin.editBody(file, (body) => body.replace(inline, (_x, pre: string) => `${pre}#${to}`));
 				}
 			}
 		});

@@ -40,14 +40,14 @@ export function folderNotesActive(plugin: UniverseViewPlugin): boolean {
 /** Moves Note.md into a folder of its own (Note/Note.md) and returns it there. */
 export async function makeFolderNote(plugin: UniverseViewPlugin, file: TFile): Promise<TFile> {
 	if (isFolderNote(file)) return file;
-	const { vault, fileManager } = plugin.app;
+	const { vault } = plugin.app;
 	const parent = file.parent?.path && file.parent.path !== "/" ? file.parent.path + "/" : "";
 	const dir = normalizePath(`${parent}${file.basename}`);
 	const existing = vault.getAbstractFileByPath(dir);
 	if (existing && !(existing instanceof TFolder)) throw new Error(`${dir} exists and isn't a folder`);
 	if (existing instanceof TFolder && folderNoteOf(plugin, existing)) throw new Error(`${dir} already has a folder note`);
 	if (!existing) await vault.createFolder(dir);
-	await fileManager.renameFile(file, normalizePath(`${dir}/${file.name}`));
+	await plugin.renameFile(file, normalizePath(`${dir}/${file.name}`), `Make ${file.basename} a folder note`);
 	return file;
 }
 
@@ -58,7 +58,8 @@ export async function unmakeFolderNote(plugin: UniverseViewPlugin, file: TFile) 
 	const up = folder.parent?.path && folder.parent.path !== "/" ? folder.parent.path + "/" : "";
 	const target = normalizePath(`${up}${file.name}`);
 	if (plugin.app.vault.getAbstractFileByPath(target)) throw new Error(`${target} already exists`);
-	await plugin.app.fileManager.renameFile(file, target);
+	// The empty folder goes too; Undo makes it again when it moves the note back.
+	await plugin.renameFile(file, target, `Detach ${file.basename} from its folder`);
 	if (!folder.children.length) await plugin.app.fileManager.trashFile(folder);
 }
 
@@ -369,7 +370,7 @@ export function folderNotes(plugin: UniverseViewPlugin) {
 				menu.addItem((i) => i.setTitle("Detach folder note").setIcon("file-output").setSection("action").onClick(() => void unmakeFolderNote(plugin, note).catch((e: Error) => new Notice(e.message))));
 				// With Obsidian's own Delete, at the bottom in red, not beside Detach.
 				menu.addItem((i) => {
-					i.setTitle("Delete folder note").setIcon("file-x").setSection("danger").onClick(() => void app.fileManager.trashFile(note));
+					i.setTitle("Delete folder note").setIcon("file-x").setSection("danger").onClick(() => void plugin.trashNote(note, `Delete ${note.basename}`));
 					(i as unknown as { setWarning?: (w: boolean) => void }).setWarning?.(true);
 				});
 			} else {
