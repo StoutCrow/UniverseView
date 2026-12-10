@@ -104,9 +104,8 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			},
 		});
 		for (const v of VIEWS) {
-			plugin.addCommand({
+			plugin.addCommand(liveName(() => `Open ${v.name.toLowerCase()}`, {
 				id: `open-${v.type.replace("chronicle-", "")}`,
-				get name() { return `Open ${v.name.toLowerCase()}`; },
 				icon: v.icon,
 				...plugin.keys(["Mod", "Alt"], v.key),
 				checkCallback: (checking) => {
@@ -114,7 +113,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 					if (!checking) void (v.type === VIEW_HUB ? plugin.dashboardClick() : plugin.activateView(v.type));
 					return true;
 				},
-			});
+			}));
 		}
 		plugin.addCommand({ id: "open-files-panel", name: "Open files panel", icon: "folder-tree", callback: () => void plugin.openFilesPanel() });
 		plugin.addCommand({
@@ -261,12 +260,11 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		});
 		for (const v of VIEWS) {
 			if (v.type === VIEW_OVERVIEW) continue;
-			plugin.addCommand({
+			plugin.addCommand(liveName(() => `Open ${v.name.toLowerCase()} to the right`, {
 				id: `open-${v.type.replace("chronicle-", "")}-right`,
-				get name() { return `Open ${v.name.toLowerCase()} to the right`; },
 				icon: v.icon,
 				callback: () => void plugin.activateView(v.type, {}, "split"),
-			});
+			}));
 		}
 		plugin.addCommand({ id: "check-data", name: "Check data for problems", icon: "shield-check", callback: () => new ValidateModal(plugin).open() });
 		plugin.addCommand({
@@ -640,3 +638,21 @@ export function addFolderItems(plugin: UniverseViewPlugin, menu: Menu, folder: T
 			item("Connections", "waypoints", () => void plugin.activateView(VIEW_NETWORK, { options: { filter: { folder: scope } } }));
 		}, "UniverseView", section);
 	}
+
+/**
+ * A command whose name follows a setting (a view's name can change with the world's words). Obsidian
+ * writes the plugin's name in front of every command's name, so the name needs a setter as well as a
+ * getter: with only a getter, that write fails and the rest of the commands never get added.
+ */
+function liveName<T extends Omit<Command, "name">>(base: () => string, cmd: T): T & Command {
+	let prefix = "";
+	return Object.defineProperty(cmd, "name", {
+		get: () => prefix + base(),
+		set: (v: string) => {
+			const b = base();
+			prefix = v.endsWith(b) ? v.slice(0, v.length - b.length) : "";
+		},
+		enumerable: true,
+		configurable: true,
+	}) as T & Command;
+}
