@@ -27,6 +27,8 @@ export interface LineageOptions {
 	leaders?: boolean;
 	/** The group shown in the side panel. */
 	selected?: string;
+	/** Realms under another realm that's shown (a state under its nation) get rows of their own; off by default, so the lane lists the realms that stand alone. */
+	subrealms?: boolean;
 }
 
 const ROW = 40;
@@ -314,6 +316,19 @@ export class LineageRenderer {
 			// Only the focused group's ancestors and descendants.
 			const keep = this.kin(this.options.focus);
 			cultures = cultures.filter((c) => keep.has(c.key));
+		}
+		if (!this.options.subrealms) {
+			// A realm under another realm that's here (a state under its nation, a duchy under its kingdom) is part of that one's story, not a line of its own.
+			const tree = this.plugin.realms();
+			const here = new Set(cultures.map((c) => c.key));
+			const under = (k: string) => {
+				for (let u = tree.nodes.get(k)?.under, i = 0; u && i < 20; u = tree.nodes.get(u)?.under, i++) {
+					const n = tree.nodes.get(u);
+					if (n && n.nature !== "region" && here.has(u)) return true;
+				}
+				return false;
+			};
+			cultures = cultures.filter((c) => c.key === this.options.focus || c.key === this.options.selected || !under(c.key));
 		}
 		return cultures;
 	}

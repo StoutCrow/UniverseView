@@ -83,6 +83,7 @@ export class LineageView extends UniverseViewBase {
 				{ type: "toggle", label: "Rows by kind", get: () => o.group !== "none", set: (v) => { o.group = v ? "kind" : "none"; this.update(); } },
 				{ type: "toggle", label: "Events", get: () => o.events !== false, set: (v) => { o.events = v; this.update(); } },
 				{ type: "toggle", label: "Leaders", get: () => o.leaders !== false, set: (v) => { o.leaders = v; this.update(); } },
+				{ type: "toggle", label: "Rows for lands under another", get: () => !!o.subrealms, set: (v) => { o.subrealms = v; this.update(); } },
 			] satisfies OptionEntry[]);
 			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
 			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
