@@ -381,8 +381,9 @@ export class OrgChartRenderer {
 			// A title's holder (and the ruler above, when someone else) heads its card.
 			const node = tree?.nodes.get(org.key);
 			if (mode === "realms" && node) {
-				// Ruler first, so the holder ends up on top; one row when they're the same person.
-				const ruler = node.ruler?.key !== node.holder?.key ? node.ruler : undefined;
+				// Its own ruler first, so the holder ends up on top; one row when they're the same person.
+				// A ruler from the realm above already heads that realm's card, so it isn't repeated on every realm under it.
+				const ruler = node.ownRuler?.key !== node.holder?.key ? node.ownRuler : undefined;
 				for (const [r, role] of [[ruler, "Ruler"], [node.holder, undefined]] as const) {
 					const p = r?.resolved ? idx.get(r.key) : undefined;
 					if (!p || p.type !== "person") continue;

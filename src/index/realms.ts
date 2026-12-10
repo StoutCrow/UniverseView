@@ -44,6 +44,8 @@ export interface RealmNode {
 	house?: Ref;
 	/** Whoever it answers to at the top: its own `ruler:`, else the top title's holder. */
 	ruler?: Ref;
+	/** Its own `ruler:`, when it names one. Without it, `ruler` comes from the realm above and is not this realm's ruler. */
+	ownRuler?: Ref;
 	/**
 	 * What it is: a realm (something ruled: a kingdom, a duchy, a county, a city with lands) or a
 	 * region (geography: a continent, a sub-continent, an island, a forest), which nobody holds and
@@ -539,6 +541,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		const n = nodes.get(k)!;
 		n.depth = depth;
 		const own = src.get(k)!.relations.find((x) => x.kind === "ruler" && now(x))?.ref;
+		n.ownRuler = own;
 		n.ruler = own ?? ruler ?? n.holder;
 		for (const c of n.children) walk(c, depth + 1, n.ruler);
 	};

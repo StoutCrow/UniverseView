@@ -283,10 +283,10 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 
 	// Who holds it.
 	if (node && (node.holder || node.house || node.ruler)) {
-		const s = section("Held by", "crown", opts.tab ? ["Change…", () => opts.tab!("realm")] : undefined, "The person holding this title (from `lord:`, `holder:`, `owner:` or `ruler:`), their house, and the ruler it answers to in the end when that's someone else.\n\nA name with a dashed border has no note yet.");
+		const s = section("Held by", "crown", opts.tab ? ["Change…", () => opts.tab!("realm")] : undefined, "The person holding this title (from `lord:`, `holder:`, `owner:` or `ruler:`), their house, and who it answers to in the end when that's someone else: its own `ruler:`, or the holder of the title above.\n\nA name with a dashed border has no note yet.");
 		if (node.holder) person(s, node.holder, "Holder");
 		if (node.house) person(s, node.house, "House");
-		if (node.ruler && node.ruler.key !== node.holder?.key) person(s, node.ruler, "Ruler");
+		if (node.ruler && node.ruler.key !== node.holder?.key) person(s, node.ruler, node.ownRuler ? "Ruler" : "Answers to");
 	}
 	leadershipCard(p, root, e, opts);
 	historyCard(p, root, e, opts);

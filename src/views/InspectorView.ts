@@ -768,9 +768,9 @@ export class InspectorView extends ItemView {
 			// Who it answers to in the end, when that's someone other than its holder.
 			if (node.ruler && node.ruler.key !== node.holder?.key) {
 				const row = el("div", { cls: "universeview-insp-pick" }, s);
-				el("span", { cls: "universeview-insp-pick-label", text: "Ruler" }, row);
+				el("span", { cls: "universeview-insp-pick-label", text: node.ownRuler ? "Ruler" : "Answers to" }, row);
 				const c = chips(row);
-				noteChip(p, c, node.ruler, { pick: (k) => this.show(k), host: this.contentEl }, "from the realm above");
+				noteChip(p, c, node.ruler, { pick: (k) => this.show(k), host: this.contentEl }, node.ownRuler ? undefined : "from the realm above");
 			}
 			if (node.children.length) {
 				const v = section(`Vassals (${node.children.length})`, "git-fork", "Titles directly under this one, with who holds each. A title goes under this one when it names it in `under:` (or a group's `liege:`), lies in it, carries its tag, sits in this note's folder, or names it in `location:`.");

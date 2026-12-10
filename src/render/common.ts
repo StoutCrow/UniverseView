@@ -282,7 +282,7 @@ export function ownershipLines(plugin: UniverseViewPlugin, parent: HTMLElement, 
 		if (node.holder && node.house) el("span", { cls: "universeview-owner-sep", text: " · " }, row);
 		if (node.house) link(row, node.house);
 		if (node.ruler && node.ruler.key !== node.holder?.key) {
-			el("span", { cls: "universeview-owner-sep", text: " · ruled by " }, row);
+			el("span", { cls: "universeview-owner-sep", text: node.ownRuler ? " · ruled by " : " · answers to " }, row);
 			link(row, node.ruler);
 		}
 		added = true;

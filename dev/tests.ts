@@ -911,6 +911,7 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	eq(name(tree.nodes.get("W/United States/California/Orange County/Orange County.md")?.under), "California", "realms: an explicit location that fits wins");
 	const nelian = tree.nodes.get("W/United States/California/Orange County/Orange County.md")!;
 	eq([nelian.holder?.name, nelian.house?.name, nelian.ruler?.name], ["lena ortiz", "house ortiz", "James"], "realms: holder and house without notes yet, ruler from the top");
+	eq([nelian.ownRuler?.name, tree.nodes.get("W/United States/United States.md")!.ownRuler?.name], [undefined, "James"], "realms: a ruler from the realm above isn't the realm's own (so it isn't shown as its Ruler)");
 	eq([tree.nodes.get("W/United States/California/California.md")!.house?.name, tree.nodes.has("W/House Whitmore.md")], ["House Whitmore", false], "realms: house from the holder; houses aren't titles");
 	eq(holdingsOf(tree, "W/James.md").map(name), ["United States", "California"], "realms: what a person holds, largest first");
 	eq([rankOf(ents[0] as never), rankOf(ents[1] as never), rankOf(ents[2] as never)], [1.6, 3, 9], "realms: tiers from tags, sized by Region_Huge/Small, not by Nation_X (a bare Region_Small is geography)");
