@@ -283,21 +283,21 @@ function showEmbeds(notePath: string) {
 
 function boot() {
 	plugin.onload().then(() => {
-		navButton("UniverseView", "universe-view", () => void showView("chronicle-hub"));
+		navButton("Dashboard", "universe-view", () => void showView("chronicle-hub"));
 		navButton("Files panel", "folder-tree", () => void showView("chronicle-files"));
 		navButton("Overview", "library", () => void showView("chronicle-overview"));
 		navButton("Board", "layout-dashboard", () => void showView("chronicle-dashboard"));
 		navButton("Timeline", "calendar-range", () => void showView("chronicle-timeline"));
 		navButton("Family tree", "git-fork", () => void showView("chronicle-family", { options: { root: plugin.index.findByName("Henry VIII")?.key ?? plugin.index.all("person")[0]?.key, up: 2, down: 2, siblings: true } }));
-		navButton("Connections", "waypoints", () => void showView("chronicle-network"));
-		navButton("Culture lineage", "git-branch", () => void showView("chronicle-lineage"));
-		navButton("Org chart", "network", () => void showView("chronicle-orgchart"));
-		navButton("Dashboard", "panels-top-left", () => void showView("chronicle-explorer"));
+		navButton("Relationships", "waypoints", () => void showView("chronicle-network"));
+		navButton("Lineage", "git-branch", () => void showView("chronicle-lineage"));
+		navButton("Organisation", "network", () => void showView("chronicle-orgchart"));
+		navButton("Library", "panels-top-left", () => void showView("chronicle-explorer"));
 		navButton("Map", "map", () => void showView("chronicle-map"));
 		navButton("Embeds: Tudors", "file-text", () => showEmbeds("Tudors/Tudors overview.md"));
 		navButton("New note…", "plus", () => plugin.createEntityPrompt({ type: "event" }));
-		navButton("Check data", "shield-check", () => app._commands.find((c: any) => c.id === "check-data").callback());
-		navButton("Detect types…", "wand-2", () => app._commands.find((c: any) => c.id === "detect-types").callback());
+		navButton("Check data", "shield-check", () => plugin.runAction("check-data"));
+		navButton("Detect types…", "wand-2", () => plugin.runAction("detect-types"));
 		const showSettings = () => {
 			leaf.view?.unload();
 			leaf.view = null;
