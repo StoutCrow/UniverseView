@@ -552,6 +552,9 @@ button.universeview-ov-tile {
 .uv-emblem-group-head {
 	margin: var(--size-4-4) 0 var(--size-4-2);
 }
+/* Themes restyle every module title; a group's heading keeps clear of the names of the group above it. */
+.uv-emblem-group + .uv-emblem-group { margin-top: var(--size-4-2); }
+.uv-emblem-group .uv-emblem-group-head:not(#uv-strong) { margin-top: var(--size-4-4); margin-bottom: var(--size-4-3); }
 .uv-arms-gallery {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));

@@ -438,7 +438,7 @@ export class TimeSlider {
 		const box = el("div", { cls: "universeview-time" }, parent);
 		this.toggle = el("button", { cls: "universeview-chip is-toggle", title: "Show a moment in time" }, box);
 		const ic = el("span", { cls: "universeview-chip-icon" }, this.toggle);
-		icon(ic, "history");
+		icon(ic, "clock");
 		el("span", { text: "Time" }, this.toggle);
 		icon(el("span", { cls: "universeview-chip-check" }, this.toggle), "check");
 		this.playBtn = el("div", { cls: "clickable-icon universeview-icon-btn", attr: { "aria-label": "Play through time", role: "button" } }, box);
