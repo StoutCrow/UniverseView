@@ -14,6 +14,7 @@ import { VIEW_ORG } from "../views/OrgChartView";
 import { VIEW_CALENDAR } from "../views/CalendarView";
 import { VIEW_TABLE } from "../views/TableView";
 import { VIEW_HOUSES } from "../views/HousesView";
+import { GROUP_KINDS } from "../render/houses";
 import { VIEW_REALMS } from "../views/RealmsView";
 import { VIEW_INSPECTOR } from "../views/InspectorView";
 import { HubView, LOGO_ICON, VIEW_HUB, hostedInHub } from "../views/HubView";
@@ -26,7 +27,11 @@ import { ValidateModal } from "../ui/ValidateModal";
 import { DetectModal } from "../ui/DetectModal";
 import type UniverseViewPlugin from "../main";
 
-/** Every view, with its ribbon icon and default hotkey (Ctrl/Cmd + Alt + key; changeable in Settings → Hotkeys). */
+/**
+ * Every view, with its ribbon icon and suggested hotkey (Ctrl/Cmd + Alt + key; changeable in Settings → Hotkeys).
+ * The names are the dashboard's own tab names, so a command, a ribbon button and a tab call a view the same thing.
+ * Keys taken by commands (C the menu, N, J, Q, I, D, Z and Y for undo and redo) are not used here.
+ */
 export const VIEWS: { type: string; name: string; icon: string; key: string }[] = [
 	{ type: VIEW_HUB, name: "Dashboard", icon: LOGO_ICON, key: "U" },
 	{ type: VIEW_OVERVIEW, name: "Overview", icon: "library", key: "O" },
@@ -34,19 +39,22 @@ export const VIEWS: { type: string; name: string; icon: string; key: string }[] 
 	{ type: VIEW_DASHBOARD, name: "Board", icon: "layout-dashboard", key: "B" },
 	{ type: VIEW_TIMELINE, name: "Timeline", icon: "calendar-range", key: "T" },
 	{ type: VIEW_FAMILY, name: "Family tree", icon: "git-fork", key: "F" },
-	{ type: VIEW_NETWORK, name: "Connections graph", icon: "waypoints", key: "G" },
-	{ type: VIEW_LINEAGE, name: "Lineage of groups", icon: "git-branch", key: "L" },
-	{ type: VIEW_REALMS, get name() { return `${realmsWord() ?? "Realms"} and groups`; }, icon: "crown", key: "K" },
-	{ type: VIEW_ORG, name: "Realm and dynasty chart", icon: "network", key: "R" },
+	{ type: VIEW_NETWORK, name: "Relationships", icon: "waypoints", key: "G" },
+	{ type: VIEW_LINEAGE, name: "Lineage", icon: "git-branch", key: "L" },
+	{ type: VIEW_REALMS, get name() { return realmsWord() ?? "Realms"; }, icon: "crown", key: "K" },
+	{ type: VIEW_ORG, name: "Organisation", icon: "network", key: "R" },
+	{ type: VIEW_HOUSES, get name() { return GROUP_KINDS.house.plural; }, get icon() { return GROUP_KINDS.house.icon; }, key: "S" },
 	{ type: VIEW_MAP, name: "Map", icon: "map", key: "M" },
-	{ type: VIEW_CALENDAR, name: "Calendar", icon: "calendar-days", key: "C" },
-	{ type: VIEW_TODAY, name: "Today in the world", icon: "sunrise", key: "Y" },
+	{ type: VIEW_CALENDAR, name: "Calendar", icon: "calendar-days", key: "A" },
+	{ type: VIEW_TODAY, name: "Today", icon: "sunrise", key: "W" },
 	{ type: VIEW_TABLE, name: "Table", icon: "table", key: "E" },
 ];
 
 /** Opens a view: reusing an open one, or in a new tab / split beside the current one. */
 export async function activateView(plugin: UniverseViewPlugin, type: string, state: Record<string, unknown> = {}, where: false | "tab" | "split" = false): Promise<WorkspaceLeaf> {
 		const { workspace } = plugin.app;
+		// The Board is Home's own board: it opens there, on the Overview, unless it is asked for in a tab of its own.
+		if (!where && type === VIEW_DASHBOARD && hostedInHub(plugin, VIEW_OVERVIEW)) type = VIEW_OVERVIEW;
 		// Views live in the dashboard: links, menus and commands open them on their tab there.
 		// (Heraldry is a page of the dashboard, not a view: it opens there too.)
 		if (!where && (hostedInHub(plugin, type) || type === "heraldry")) {

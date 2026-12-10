@@ -9,7 +9,7 @@ import { buildFieldAliases, findMapping, setMapping, type FieldName } from "../s
 import { settingWords } from "../index/worldsetting";
 import { formatDate, formatSpan } from "../dates/parser";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, importanceControl, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, pickerColor, iconButton, importanceControl, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
 import { subOrgs } from "../render/orgchart";
 import { placeStyleFields, placeKinds, LAYER_NAMES, kindDefaults } from "../ui/PlaceStyleModal";
 import { TextPrompt } from "../ui/TextPrompt";
@@ -663,10 +663,11 @@ export class ExplorerView extends UniverseViewBase {
 		imp.settingEl.addClass("universeview-importance-setting");
 		importanceControl(imp.controlEl, e.importance, (v) => void write(keyFor("importance"), v));
 		// A place's colours (primary, secondary, icon) are in its style fields above.
-		if (e.type !== "place") new Setting(body).setName("Color").addColorPicker((c) => {
-			c.setValue(toHex(e.color) ?? "#888888");
-			c.onChange((v) => void write(keyFor("color"), v));
-		}).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Automatic color").onClick(() => void write(keyFor("color"), null)));
+		// Worded and started as in the inspector, so the two editors agree.
+		if (e.type !== "place") new Setting(body).setName("Colour").setDesc(e.color ? "Its own colour" : "From its type or group; pick one to give it its own").addColorPicker((c) => {
+			c.setValue(pickerColor(this.plugin, e));
+			c.onChange((v) => void write(keyFor("color"), v, "Change colour"));
+		}).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Use the default colour").onClick(() => void write(keyFor("color"), null, "Use the default colour")));
 		new Setting(body).setName("Icon").setDesc("A lucide icon name or an emoji, for map pins and cards.").addText((t) => {
 			t.setValue(typeof fm.icon === "string" ? fm.icon : "");
 			t.inputEl.addEventListener("change", () => void write("icon", t.getValue().trim() || null));
@@ -1180,7 +1181,4 @@ function kindHint(t: EntityType, setting: string | undefined): string {
 	return t === "place" ? "" : settingWords(setting).hints[t];
 }
 
-function toHex(c?: string): string | undefined {
-	return c && /^#[0-9a-f]{6}$/i.test(c) ? c : c && /^#[0-9a-f]{3}$/i.test(c) ? "#" + [...c.slice(1)].map((x) => x + x).join("") : undefined;
-}
 

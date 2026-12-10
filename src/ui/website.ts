@@ -58,7 +58,7 @@ const PAGES=${index};
 const box=document.getElementById("q"),out=document.getElementById("hits");
 function show(q){q=q.trim().toLowerCase();if(!out)return;out.innerHTML="";if(!q){out.classList.add("hidden");return;}
 const hits=PAGES.filter(p=>p.n.toLowerCase().includes(q)||(p.s||"").toLowerCase().includes(q)).slice(0,40);
-out.classList.remove("hidden");out.innerHTML=hits.length?hits.map(p=>'<li><a href="'+p.u+'"><span class="dot" style="background:'+p.c+'"></span>'+p.n.replace(/[&<>]/g,"")+'</a><span class="when">'+(p.k||"")+'</span></li>').join(""):"<li>Nothing found.</li>";}
+out.classList.remove("hidden");const h=s=>String(s||"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");out.innerHTML=hits.length?hits.map(p=>'<li><a href="'+h(p.u)+'"><span class="dot" style="background:'+h(p.c)+'"></span>'+h(p.n)+'</a><span class="when">'+h(p.k)+'</span></li>').join(""):"<li>Nothing found.</li>";}
 if(box){box.addEventListener("input",()=>show(box.value));box.addEventListener("keydown",e=>{if(e.key==="Enter"&&!out){location.href="index.html?q="+encodeURIComponent(box.value)}});
 const q=new URLSearchParams(location.search).get("q");if(q){box.value=q;show(q)}}
 </script>`;
@@ -99,7 +99,8 @@ export async function buildWebsite(plugin: UniverseViewPlugin, world: string | u
 		return p ? `<a href="${p}">${esc(e.name)}</a>` : esc(name ?? key.replace(/^\?/, ""));
 	};
 	const when = (e: Entity) => formatSpan(e.start, e.end, plugin.calendars.get(e.calendar));
-	const searchIndex = JSON.stringify(entries.map((e) => ({ n: e.name, u: pages.get(e.key), c: entityColor(plugin, e), k: [e.category ?? e.type, when(e)].filter(Boolean).join(" · "), s: e.summary ?? "" })));
+	// Inside a <script>: "<" is written escaped, so a summary holding "</script>" can't end it early.
+	const searchIndex = JSON.stringify(entries.map((e) => ({ n: e.name, u: pages.get(e.key), c: entityColor(plugin, e), k: [e.category ?? e.type, when(e)].filter(Boolean).join(" · "), s: e.summary ?? "" }))).replace(/</g, "\\u003c");
 	const shell = (name: string, body: string, home = false) =>
 		`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(name)} · ${esc(title)}</title><link rel="stylesheet" href="style.css"></head><body>` +
 		`<header class="site"><div class="in"><a class="brand" href="index.html">${esc(title)}</a><a href="index.html">Home</a><a href="timeline.html">Timeline</a><a href="maps.html">Maps</a><a href="trees.html">Family trees</a><input id="q" type="search" placeholder="Search…" aria-label="Search"></div></header>` +

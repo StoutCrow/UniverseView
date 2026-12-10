@@ -174,6 +174,16 @@ export function placeColours(plugin: UniverseViewPlugin, e: Entity): ReturnType<
 }
 
 /** Color for an entity: explicit color → first culture's color → type color. */
+/** A colour as #rrggbb (what a colour picker takes), or undefined for anything else (a CSS variable, a name). */
+export function toHex(c?: string): string | undefined {
+	return c && /^#[0-9a-f]{6}$/i.test(c) ? c : c && /^#[0-9a-f]{3}$/i.test(c) ? "#" + [...c.slice(1)].map((x) => x + x).join("") : undefined;
+}
+
+/** What a colour picker for a note starts on: its own colour, else the one it is drawn in now. */
+export function pickerColor(plugin: UniverseViewPlugin, e: Entity): string {
+	return toHex(e.color) ?? toHex(entityColor(plugin, e)) ?? "#7c5cff";
+}
+
 export function entityColor(plugin: UniverseViewPlugin, e: Entity): string {
 	if (e.color) return e.color;
 	if (e.type === "place") {

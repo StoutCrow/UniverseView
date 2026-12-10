@@ -164,7 +164,7 @@ export class MapRenderer {
 	}
 
 	constructor(
-		private container: HTMLElement,
+		container: HTMLElement,
 		/** @internal */ public plugin: UniverseViewPlugin,
 		public options: MapOptions,
 		/** @internal */ public embedded = false,
