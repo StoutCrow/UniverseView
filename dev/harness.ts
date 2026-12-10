@@ -155,6 +155,7 @@ const app: any = {
 	metadataCache,
 	workspace,
 	fileManager: {
+		generateMarkdownLink: (f: TFile) => `[[${f.basename}]]`,
 		getAvailablePathForAttachment: async (name: string, source = "") => (source.includes("/") ? source.slice(0, source.lastIndexOf("/") + 1) : "") + name,
 		renameFile: async (item: any, target: string) => {
 			const from = item.path;
@@ -204,6 +205,8 @@ workspace.setActiveLeaf = () => {};
 workspace.onLayoutReady = (cb: () => void) => cb();
 workspace.getActiveFile = () => workspace._active ?? null;
 workspace.requestSaveLayout = () => {};
+// The quick menu centres itself on the workspace.
+workspace.containerEl = main;
 
 // ?lang=fr stands in for Obsidian's language, which the plugin reads from moment.locale().
 const lang = new URLSearchParams(location.search).get("lang");

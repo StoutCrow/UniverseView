@@ -24,6 +24,7 @@ export class TextPrompt extends Modal {
 			if (evt.key === "Enter") submit();
 		});
 		const buttons = el("div", { cls: "modal-button-container" }, this.contentEl);
+		el("button", { text: "Cancel" }, buttons).addEventListener("click", () => this.close());
 		const ok = el("button", { cls: "mod-cta", text: "OK" }, buttons);
 		ok.addEventListener("click", submit);
 		window.setTimeout(() => input.focus(), 30);
@@ -44,12 +45,12 @@ export class ConfirmPrompt extends Modal {
 		this.titleEl.setText(this.heading);
 		for (const para of this.message.split("\n\n")) el("p", { text: para }, this.contentEl);
 		const buttons = el("div", { cls: "modal-button-container" }, this.contentEl);
+		el("button", { text: "Cancel" }, buttons).addEventListener("click", () => this.close());
 		const ok = el("button", { cls: "mod-warning", text: this.action }, buttons);
 		ok.addEventListener("click", () => {
 			this.close();
 			this.onConfirm();
 		});
-		el("button", { text: "Cancel" }, buttons).addEventListener("click", () => this.close());
 		window.setTimeout(() => ok.focus(), 30);
 	}
 	onClose() {

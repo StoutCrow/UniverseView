@@ -107,9 +107,9 @@ export class AddRelativesModal extends Modal {
 		el("summary", { text: "Add detail" }, more);
 		el("p", { cls: "setting-item-description", text: "Put brackets after a name for more: a gender (f or m), dates, and a note of your own in quotes. For example Carol (f, 1230 – 1290, \"the clever one\"). These are kept in a family line on the note, and the card shows them." }, more);
 		const buttons = el("div", { cls: "modal-button-container uv-tp-foot" }, this.contentEl);
-		const ok = el("button", { cls: "mod-cta", text: "Add" }, buttons);
-		const again = el("button", { text: "Add and add more" }, buttons);
 		el("button", { text: "Cancel" }, buttons).addEventListener("click", () => this.close());
+		const again = el("button", { text: "Add and add more" }, buttons);
+		const ok = el("button", { cls: "mod-cta", text: "Add" }, buttons);
 		const chips: Record<string, HTMLElement> = {};
 		const modeTabs: Record<string, HTMLElement> = {};
 		for (const [id, label] of [["ghost", "Ghost"], ["noted", "Noted"]] as const) {

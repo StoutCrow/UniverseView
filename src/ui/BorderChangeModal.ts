@@ -137,9 +137,9 @@ export class BorderChangeModal extends Modal {
 		this.previewEl = box.createDiv({ cls: "universeview-dash-muted uv-border-preview" });
 		this.errorEl = box.createDiv({ cls: "uv-quickadd-warn" });
 		const buttons = box.createDiv({ cls: "modal-button-container" });
+		buttons.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
 		this.saveBtn = buttons.createEl("button", { cls: "mod-cta", text: "Save" });
 		this.saveBtn.addEventListener("click", () => void this.save().catch((err: Error) => new Notice(`Couldn't change the borders: ${err.message}`)));
-		buttons.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
 		this.paint();
 	}
 

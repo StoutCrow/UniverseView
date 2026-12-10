@@ -36,8 +36,8 @@ export class TidyEmptyModal extends Modal {
 		const chips = el("div", { cls: "uv-rel-kinds" }, this.contentEl);
 		const status = el("p", { cls: "uv-tidy-status" }, this.contentEl);
 		const buttons = el("div", { cls: "modal-button-container" }, this.contentEl);
-		const ok = el("button", { cls: "mod-cta", text: "Remove" }, buttons);
 		el("button", { text: "Cancel" }, buttons).addEventListener("click", () => this.close());
+		const ok = el("button", { cls: "mod-cta", text: "Remove" }, buttons);
 		const names: [Where, string][] = [["note", "This note"], ["folder", "Notes in this folder"], ["vault", "Every UniverseView note"]];
 		const btns: Record<string, HTMLElement> = {};
 		const paint = () => {

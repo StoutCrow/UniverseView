@@ -83,6 +83,8 @@ export class MapRenderer {
 	/** @internal */ shownImage?: string;
 	/** @internal */ imageLayer?: L.Layer;
 	private currentBase = "";
+	/** Set when the view closes: late redraws (a timer, an edit to a note) then do nothing. */
+	private destroyed = false;
 	private resizeObs: ResizeObserver;
 	/** @internal */ pins: Pin[] = [];
 	private hasFitted = false;
@@ -259,6 +261,9 @@ export class MapRenderer {
 	}
 
 	destroy() {
+		// A build still waiting on its picture stops when it next checks the token, so it can't make a map in a closed view.
+		this.token++;
+		this.destroyed = true;
 		window.clearTimeout(this.watchdog);
 		window.clearTimeout(this.rankingTimer);
 		this.endMode();
@@ -308,6 +313,7 @@ export class MapRenderer {
 
 	/** Never rejects: failures are shown inside the map area instead of disappearing silently. */
 	async refresh() {
+		if (this.destroyed) return;
 		if (TIMED) mark("map.refresh");
 		try {
 			await this.render();
@@ -354,6 +360,7 @@ export class MapRenderer {
 	}
 
 	/** @internal */ draw() {
+		if (this.destroyed) return;
 		if (TIMED) span("map.draw", () => this.drawLayers());
 		else this.drawLayers();
 	}

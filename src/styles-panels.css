@@ -541,11 +541,11 @@
 	outline-offset: 1px;
 }
 /* "Where were they?": a date box with the answer beside it (under it when narrow). The answer's row keeps its height. */
-.universeview-ep .uv-when {
+.universeview-ep .uv-whereat {
 	align-items: center;
 	gap: 6px 8px;
 }
-.universeview-ep .uv-when-input {
+.universeview-ep .uv-whereat-input {
 	flex: 0 1 9.5em;
 	min-width: 0;
 	height: 26px;
@@ -559,30 +559,30 @@
 	color: var(--text-normal);
 	transition: border-color var(--universeview-fast) var(--universeview-ease);
 }
-.universeview-ep .uv-when-input:hover {
+.universeview-ep .uv-whereat-input:hover {
 	border-color: var(--background-modifier-border-hover);
 }
-.universeview-ep .uv-when-input:focus,
-.universeview-ep .uv-when-input:focus-visible {
+.universeview-ep .uv-whereat-input:focus,
+.universeview-ep .uv-whereat-input:focus-visible {
 	border-color: var(--interactive-accent);
 	box-shadow: none;
 	outline: none;
 }
-.universeview-ep .uv-when-input::placeholder {
+.universeview-ep .uv-whereat-input::placeholder {
 	color: var(--text-faint);
 }
-.universeview-ep .uv-when-out {
+.universeview-ep .uv-whereat-out {
 	flex: 1 1 10em;
 	display: flex;
 	align-items: center;
 	min-height: 28px;
 	min-width: 0;
 }
-.universeview-ep .uv-when-note {
+.universeview-ep .uv-whereat-note {
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 }
-.universeview-ep .uv-when-note.is-bad {
+.universeview-ep .uv-whereat-note.is-bad {
 	color: var(--color-orange);
 }
 

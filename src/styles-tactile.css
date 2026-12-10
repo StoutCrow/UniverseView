@@ -77,7 +77,7 @@ body.uv-t-toolbar:not(#uv-strong):not(#uv-strong) .universeview-toolbar {
 /* ---- Fields: recessed ---- */
 body.uv-t-fields:not(#uv-strong):not(#uv-strong) .universeview-toolbar .dropdown,
 body.uv-t-fields:not(#uv-strong):not(#uv-strong) .universeview-picker input,
-body.uv-t-fields:not(#uv-strong):not(#uv-strong) .universeview-ep .uv-when-input,
+body.uv-t-fields:not(#uv-strong):not(#uv-strong) .universeview-ep .uv-whereat-input,
 body.uv-t-fields:not(#uv-strong):not(#uv-strong) .universeview-toolbar .universeview-search input,
 body.uv-t-fields:not(#uv-strong):not(#uv-strong) .universeview-dash-tree-head .universeview-search input {
 	background: var(--uv-t-sunk);

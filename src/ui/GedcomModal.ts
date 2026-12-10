@@ -20,6 +20,7 @@ export class GedcomModal extends Modal {
 	}
 
 	onOpen() {
+		this.modalEl.addClass("universeview-scope");
 		this.titleEl.setText("Import a gedcom family tree");
 		const { contentEl } = this;
 		el("p", { cls: "setting-item-description", text: "Creates one note per person with birth, death, parents and partners. Existing notes with the same name are left untouched." }, contentEl);

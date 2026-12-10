@@ -109,12 +109,12 @@ export class TieModal extends Modal {
 		showFields();
 		window.setTimeout(() => (tieKindInfo(role, this.value.kind).info.when ? when.input : text.input).focus(), 30);
 		const buttons = box.createDiv({ cls: "modal-button-container" });
-		buttons.createEl("button", { cls: "mod-cta", text: "Save" }).addEventListener("click", () => this.save());
+		buttons.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
 		buttons.createEl("button", { text: "Clear details" }).addEventListener("click", () => {
 			this.value = { words: [] };
 			this.save();
 		});
-		buttons.createEl("button", { text: "Cancel" }).addEventListener("click", () => this.close());
+		buttons.createEl("button", { cls: "mod-cta", text: "Save" }).addEventListener("click", () => this.save());
 	}
 
 	private save() {

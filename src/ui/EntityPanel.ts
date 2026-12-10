@@ -340,14 +340,14 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		if (been.length) {
 			// Type a date to see where they were then, and why. The answer's row is always there, so nothing jumps.
 			const s = section("Where were they?", "calendar-search");
-			s.addClass("uv-when");
-			const input = el("input", { cls: "uv-when-input", attr: { type: "text", placeholder: "A date, such as 1066", "aria-label": "Date" } }, s);
-			const out = el("div", { cls: "uv-when-out", attr: { "aria-live": "polite" } }, s);
+			s.addClass("uv-whereat");
+			const input = el("input", { cls: "uv-whereat-input", attr: { type: "text", placeholder: "A date, such as 1066", "aria-label": "Date" } }, s);
+			const out = el("div", { cls: "uv-whereat-out", attr: { "aria-live": "polite" } }, s);
 			input.addEventListener("input", () => {
 				out.empty();
 				const v = input.value.trim();
 				if (!v) return;
-				const note = (text: string, bad = false) => el("span", { cls: "uv-when-note" + (bad ? " is-bad" : ""), text }, out);
+				const note = (text: string, bad = false) => el("span", { cls: "uv-whereat-note" + (bad ? " is-bad" : ""), text }, out);
 				const d = p.parseDate(v, e.calendar);
 				if (!d) return void note("Not a date yet", true);
 				const w = locate(e, idx.events(e.key), d.start);

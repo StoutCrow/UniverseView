@@ -21,6 +21,7 @@ class DateDiffModal extends Modal {
 		super(plugin.app);
 	}
 	onOpen() {
+		this.modalEl.addClass("universeview-scope");
 		const { plugin } = this;
 		const cal = plugin.calendars.get();
 		const lines = diffBetween(plugin.index.all(), this.a, this.b, (k) => plugin.index.get(k)?.name ?? k);
