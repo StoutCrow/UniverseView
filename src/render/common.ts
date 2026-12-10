@@ -674,3 +674,11 @@ export function resourceUrl(plugin: UniverseViewPlugin, pathOrUrl: string | unde
 	const f = plugin.app.vault.getAbstractFileByPath(pathOrUrl);
 	return f instanceof TFile ? plugin.app.vault.getResourcePath(f) : undefined;
 }
+
+/** Two letters for a name with no picture: its first and last capitalised words ("Henry VII Tudor" → HT), leaving out anything in brackets. */
+export function initials(name: string): string {
+	const parts = name.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter((p) => /^[A-Za-zÀ-ɏ]/.test(p));
+	const sig = parts.filter((p) => p[0] === p[0].toUpperCase());
+	const use = sig.length ? sig : parts;
+	return ((use[0]?.[0] ?? "?") + (use.length > 1 ? use[use.length - 1][0] : "")).toUpperCase();
+}

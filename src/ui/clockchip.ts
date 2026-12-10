@@ -1,17 +1,15 @@
 import { Notice } from "obsidian";
-import { formatDate, parseDate } from "../dates/parser";
-import type { ChronDate } from "../types";
+import { dayDate, formatDate, parseDate } from "../dates/parser";
 import type UniverseViewPlugin from "../main";
 import { el, icon, uvMenu } from "../render/common";
 import { TextPrompt } from "./TextPrompt";
 import { forgetMoment, momentOn, saveMoment, type Moment } from "../index/moments";
 
 const YEAR = 365.25;
-const stamp = (day: number): ChronDate => ({ start: day, end: day, precision: "day", approx: false, calendar: "", raw: "" });
 
 /** The story clock's date as text: "Now" when none is set. */
 export function clockText(plugin: UniverseViewPlugin, day: number | undefined): string {
-	return day === undefined ? "Now" : formatDate(stamp(day), plugin.calendars.get());
+	return day === undefined ? "Now" : formatDate(dayDate(day), plugin.calendars.get());
 }
 
 /** The days events start on, oldest first (for stepping from event to event). */

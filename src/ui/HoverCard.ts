@@ -10,13 +10,13 @@ import { ancestry, landStanding, standingMap } from "../index/dipmap";
 import { settingWords } from "../index/worldsetting";
 import { storyOf } from "../index/polities";
 import { placeChain } from "../index/placepath";
-import { formatDate, formatSpan, yearsBetween } from "../dates/parser";
+import { dayDate, formatDate, formatSpan, yearsBetween } from "../dates/parser";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
 import { addCrest, drawArms, emblemOf } from "./arms";
-import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, openEntity, ownershipLines, resourceUrl, svg } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, openEntity, ownershipLines, resourceUrl, svg, initials } from "../render/common";
 import { excerptOf } from "../index/text";
 import { totalPopulation } from "../index/tidy";
 import { miniMap } from "./minimap";
@@ -630,7 +630,7 @@ export class HoverCards {
 			}
 		}
 		// Why it is as it is at the story clock's date: its last change, linked to the event it was read from.
-		const why = whyHeld(storyOf.get(e.key), p.clock.get(), (k) => idx.get(k)?.name ?? k, (d) => formatDate({ start: d, end: d, precision: "day", approx: false, calendar: e.calendar, raw: "" }, p.calendars.get(e.calendar)));
+		const why = whyHeld(storyOf.get(e.key), p.clock.get(), (k) => idx.get(k)?.name ?? k, (d) => formatDate(dayDate(d, e.calendar), p.calendars.get(e.calendar)));
 		if (why) add("Since", why.event && idx.get(why.event) ? [{ key: why.event, name: why.text, resolved: true }] : why.text);
 		// In the map's Diplomacy mode: how this stands with the picked group at that date, its opinion phrase, and the note that says so.
 		const focus = p.diplomacyFocus;
@@ -702,15 +702,6 @@ export class HoverCards {
 
 function cap(s: string): string {
 	return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function initials(name: string): string {
-	return name
-		.split(/\s+/)
-		.filter((w) => /^[A-Za-zÀ-ÿ]/.test(w))
-		.slice(0, 2)
-		.map((w) => w[0].toUpperCase())
-		.join("");
 }
 
 /** "3 days", "5 months", "312 years". */

@@ -1,6 +1,6 @@
 import type UniverseViewPlugin from "../main";
-import type { ChronDate, Entity, Ref } from "../types";
-import { formatDate, formatSpan } from "../dates/parser";
+import type { Entity, Ref } from "../types";
+import { dayDate, formatDate, formatSpan } from "../dates/parser";
 import { capitalHistory, capitalMove, type CapitalIn } from "../index/capitals";
 import { timelineOf } from "../index/histories";
 import { holderPlaces } from "../index/journey";
@@ -75,7 +75,7 @@ export function historyCard(p: UniverseViewPlugin, root: HTMLElement, e: Entity,
 
 	const { chain, land } = ledChain(p, e);
 	const name = (k: string) => p.index.get(k)?.name ?? k;
-	const stamp = (day: number) => ({ start: day, end: day, precision: "day", approx: false, calendar: e.calendar, raw: "" }) as ChronDate;
+	const stamp = (day: number) => dayDate(day, e.calendar);
 	const items = timelineOf(
 		{ capitals: caps, chain, changes: storyOf.get(land.key) ?? [], fallback: "Leader", self: land.key },
 		{ capital: "Capital", title: (t) => termTitle(p, land, t.ref!), name },

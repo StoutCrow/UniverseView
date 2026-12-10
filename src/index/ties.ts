@@ -118,7 +118,13 @@ export const TIE_GROUPS: Record<"parent" | "partner", TieGroup[]> = {
 	],
 };
 
-const kindLabel = (k: string) => k.charAt(0).toUpperCase() + k.slice(1).replace(/-/g, " ");
+
+/** A kind as people read it: "space station" → "Space station". */
+export function kindLabel(kind: string | undefined): string {
+	if (!kind) return "";
+	const k = kind.replace(/[_-]+/g, " ").trim();
+	return k.charAt(0).toUpperCase() + k.slice(1);
+}
 
 /**
  * Where a kind sits among the choices, and what it asks. A kind of the note's own ("annulled") is kept: it goes in the

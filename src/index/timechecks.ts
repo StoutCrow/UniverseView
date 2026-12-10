@@ -7,6 +7,7 @@ import type { ChronDate, Entity } from "../types";
 import type { EntityIndex } from "./EntityIndex";
 import type { Issue, Severity } from "./validate";
 import { aliveAt, atText, LIFE, YEAR_DAYS } from "../dates/at";
+import { dayDate } from "../dates/parser";
 
 export interface TimeCtx {
 	fmt: (c: ChronDate) => string;
@@ -17,7 +18,6 @@ export interface TimeCtx {
 
 type Idx = Pick<EntityIndex, "entities" | "get">;
 
-const stamp = (day: number): ChronDate => ({ start: day, end: day, precision: "day", approx: false, calendar: "", raw: "" });
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export function timeChecks(index: Idx, ctx: TimeCtx): Issue[] {
@@ -76,12 +76,12 @@ export function couldHaveMet(index: Pick<EntityIndex, "get" | "events">, a: Enti
 	const la = lifeOf(a), lb = lifeOf(b);
 	if (!la || !lb) return `Can't tell: ${!la ? a.name : b.name} has no birth date.`;
 	const from = Math.max(la.from, lb.from), to = Math.min(la.to, lb.to);
-	if (to < from) return `Never alive at the same time: ${la.to < lb.from ? `${a.name} was gone by ${fmt(stamp(la.to))}` : `${b.name} was gone by ${fmt(stamp(lb.to))}`}, before the other was born.`;
+	if (to < from) return `Never alive at the same time: ${la.to < lb.from ? `${a.name} was gone by ${fmt(dayDate(la.to))}` : `${b.name} was gone by ${fmt(dayDate(lb.to))}`}, before the other was born.`;
 	const places = (e: Entity) => new Map([...e.residences.map((r) => r.ref), ...(e.birthPlace ? [e.birthPlace] : []), ...(e.deathPlace ? [e.deathPlace] : []), ...index.events(e.key).flatMap((ev) => ev.places)].filter((r) => r.resolved).map((r) => [r.key, r.name]));
 	const pb = places(b);
 	const shared = [...places(a)].filter(([k]) => pb.has(k)).map(([, n]) => n);
 	const evB = new Set(index.events(b.key).map((x) => x.key));
 	const both = index.events(a.key).filter((x) => evB.has(x.key)).map((x) => x.name);
 	const guess = la.open || lb.open ? "about " : "";
-	return `Both alive ${guess}${fmt(stamp(from))} to ${fmt(stamp(to))}. ${shared.length ? `Shared places: ${shared.join(", ")}.` : "No shared place written."}${both.length ? ` Both at: ${both.join(", ")}.` : ""}`;
+	return `Both alive ${guess}${fmt(dayDate(from))} to ${fmt(dayDate(to))}. ${shared.length ? `Shared places: ${shared.join(", ")}.` : "No shared place written."}${both.length ? ` Both at: ${both.join(", ")}.` : ""}`;
 }

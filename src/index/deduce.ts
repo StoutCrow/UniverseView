@@ -11,6 +11,7 @@ import type { ChronDate, Entity, Ref, TimedRef } from "../types";
 import type { RealmTree } from "./realms";
 import { relInverse } from "./relkinds";
 import { SOLE_ROLE } from "./validate";
+import { dayDate } from "../dates/parser";
 
 /** What the rules need from the index (EntityIndex has all of it). */
 export interface DeduceIndex {
@@ -207,7 +208,7 @@ export function deduceTies(idx: DeduceIndex, opts: DeduceOptions) {
 		const guardian = pick(grandparents) ?? pick(siblingsOfParents);
 		if (!guardian) continue;
 		const stop = Math.min(grown, guardian.end?.end ?? grown);
-		const stamp = (n: number): ChronDate => ({ start: n, end: n, precision: "day", approx: false, calendar: kid.calendar, raw: "" });
+		const stamp = (n: number) => dayDate(n, kid.calendar);
 		add(kid, guardian, "guardians", `${names(parents as Entity[])} having died before ${kid.name} was sixteen`, { from: stamp(lastDeath), to: stamp(stop), maybe: true });
 	}
 

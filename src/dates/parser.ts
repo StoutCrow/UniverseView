@@ -201,6 +201,11 @@ export function formatDay(days: number, cal: Calendar, precision: Precision = "d
 	return `${d} ${month} ${year}`;
 }
 
+/** One day, as a date that formatDate can write out. */
+export function dayDate(day: number, calendar = ""): ChronDate {
+	return { start: day, end: day, precision: "day", approx: false, calendar, raw: "" };
+}
+
 export function formatDate(date: ChronDate | undefined, cal: Calendar): string {
 	if (!date) return "";
 	let text: string;

@@ -5,7 +5,7 @@ import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { formatDate, yearsBetween } from "../dates/parser";
 import { PanZoom } from "./panzoom";
-import { INSPECT_CLICK, bindHover, clickOrDouble, icon, cssNumber, cultureColor, el, emptyState, iconButton, openEntity, resourceUrl, showEntityMenu, svg, warningItem, uvMenu } from "./common";
+import { INSPECT_CLICK, initials, bindHover, clickOrDouble, icon, cssNumber, cultureColor, el, emptyState, iconButton, openEntity, resourceUrl, showEntityMenu, svg, warningItem, uvMenu } from "./common";
 import { personTitle } from "./rulertitle";
 import { groupLine, type CardGroups } from "../ui/groupsplit";
 import { everyoneLayout, generationName, type FamilyGraph } from "../index/kinlayout";
@@ -866,13 +866,6 @@ export function lifeText(plugin: UniverseViewPlugin, e: Entity): string {
 		if (age >= 0) text += ` · ${e.start.approx || e.end.approx ? "~" : ""}${age}`;
 	}
 	return text;
-}
-
-function initials(name: string): string {
-	const parts = name.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter((p) => /^[A-Za-zÀ-ɏ]/.test(p));
-	const sig = parts.filter((p) => p[0] === p[0].toUpperCase());
-	const use = sig.length ? sig : parts;
-	return ((use[0]?.[0] ?? "?") + (use.length > 1 ? use[use.length - 1][0] : "")).toUpperCase();
 }
 
 /** Capitals for a name typed in lower case: the small words in a name (of, the, de, von) stay as they are, except first. */

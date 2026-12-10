@@ -121,12 +121,7 @@ export function isKindTag(kind: string, type: EntityType): boolean {
 	return TAG_TYPES[low] === type && !GENERIC_TAGS.has(low);
 }
 
-/** A kind as people read it: "space station" → "Space station". */
-export function kindLabel(kind: string | undefined): string {
-	if (!kind) return "";
-	const k = kind.replace(/[_-]+/g, " ").trim();
-	return k.charAt(0).toUpperCase() + k.slice(1);
-}
+export { kindLabel } from "./ties";
 
 /** Values that mean "unknown" rather than naming a note. */
 export function isPlaceholder(s: string): boolean {

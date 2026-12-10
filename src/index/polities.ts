@@ -3,10 +3,11 @@
  * once per index pass, and puts the heirs in as deduced "successors" ties (role "Became", so they stay apart from a title's next holder).
  * Nothing here is written to a note; the inspector's Keep button does that.
  */
-import type { ChronDate, Entity, Ref, TimedRef } from "../types";
+import type { Entity, Ref, TimedRef } from "../types";
 import { CHANGE_DEFAULTS, changesOf, successorTies, type Change, type ChangeOpts } from "./changes";
 import type { RealmTree } from "./realms";
 import { relInverse } from "./relkinds";
+import { dayDate } from "../dates/parser";
 
 export interface PolityIndex {
 	all(type?: Entity["type"]): Entity[];
@@ -51,7 +52,7 @@ export function deducePolities(idx: PolityIndex, opts: { isHouse: (e: Entity) =>
 	for (const t of successorTies(result)) {
 		const a = idx.get(t.from);
 		if (!a) continue;
-		const stamp = t.day === undefined ? undefined : ({ start: t.day, end: t.day, precision: "day", approx: false, calendar: a.calendar, raw: "" } as ChronDate);
+		const stamp = t.day === undefined ? undefined : dayDate(t.day, a.calendar);
 		for (const to of t.to) {
 			const b = idx.get(to);
 			if (!b || written(a.key).some((r) => r.ref.key === b.key) || written(b.key).some((r) => r.ref.key === a.key)) continue;

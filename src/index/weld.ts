@@ -1,5 +1,6 @@
 import { alongRing } from "../render/follow";
 import { snapPoint, type Pt } from "../render/fill";
+import { ringArea } from "./geometry";
 
 /**
  * Welds the borders of neighbouring lands into one: where a land's border runs within `tol` of a neighbour's, it is
@@ -16,14 +17,6 @@ export interface WeldArea {
 
 const dist = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function ringArea(r: Pt[]): number {
-	let s = 0;
-	for (let i = 0; i < r.length; i++) {
-		const q = r[(i + 1) % r.length];
-		s += r[i][0] * q[1] - q[0] * r[i][1];
-	}
-	return Math.abs(s) / 2;
-}
 
 const cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
 

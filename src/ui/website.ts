@@ -1,7 +1,7 @@
 import { whyNote } from "../index/deduce";
 import { Component, MarkdownRenderer, Notice, TFile, normalizePath } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import type { Entity, EntityType } from "../types";
+import type { Entity } from "../types";
 import { formatDate, formatSpan } from "../dates/parser";
 import { renderFacts } from "../render/arc";
 import { clickNotice, entityColor } from "../render/common";
@@ -9,6 +9,7 @@ import { relOne } from "../index/relkinds";
 import { pageName } from "../index/pagename";
 import { familyTrees, type TreeNode } from "../index/sitetree";
 import { fileOfResource } from "./export";
+import { SECTIONS, esc } from "./worldbook";
 
 /**
  * A world as a small website: a home page with search, a timeline, the maps with clickable places,
@@ -16,8 +17,6 @@ import { fileOfResource } from "./export";
  * that mention it. Plain HTML and CSS in one folder, so it opens from disk or can be put online.
  */
 
-const SECTIONS: [EntityType, string][] = [["culture", "Peoples and powers"], ["person", "People"], ["place", "Places"], ["event", "Events"]];
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 const CSS = `
 :root{--ink:#2b2118;--paper:#fbf7ee;--card:#fffdf8;--muted:#7a6a58;--rule:#e2d7c3;--accent:#8a3324}

@@ -6,9 +6,9 @@ import { renderFacts } from "../render/arc";
 import { clickNotice, entityColor } from "../render/common";
 import { fileOfResource } from "./export";
 
-const SECTIONS: [EntityType, string][] = [["culture", "Peoples and powers"], ["person", "People"], ["place", "Places"], ["event", "Events"]];
+export const SECTIONS: [EntityType, string][] = [["culture", "Peoples and powers"], ["person", "People"], ["place", "Places"], ["event", "Events"]];
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const slug = (e: Entity) => "n-" + e.path.replace(/[^\w]+/g, "-").toLowerCase();
 
 async function fileToDataUrl(plugin: UniverseViewPlugin, path: string, maxBytes = 3_000_000): Promise<string | null> {

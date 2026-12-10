@@ -1,7 +1,7 @@
 import { Modal, Notice, Setting, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
-import { formatDate, formatSpan } from "../dates/parser";
+import { dayDate, formatDate, formatSpan } from "../dates/parser";
 import { activeAt } from "../index/EntityIndex";
 import { type KinGraph, relationship } from "../index/kinship";
 import { lineOfSuccession, RULE_NAMES, type SuccessionRule } from "../index/succession";
@@ -254,7 +254,7 @@ export class SuccessionModal extends Modal {
 			gender: (k) => graph.gender(k),
 		}, holder.key, day, this.rule);
 		const cal = this.plugin.calendars.get(holder.calendar);
-		el("div", { cls: "universeview-kin-answer", text: `After ${holder.name}, on ${formatDate({ start: day, end: day, precision: "day", approx: false, calendar: cal.id, raw: "" }, cal)}:` }, out);
+		el("div", { cls: "universeview-kin-answer", text: `After ${holder.name}, on ${formatDate(dayDate(day, cal.id), cal)}:` }, out);
 		if (!heirs.length) el("div", { cls: "universeview-dash-muted", text: "No living relatives found in the family tree." }, out);
 		const list = el("ol", { cls: "universeview-succession" }, out);
 		for (const h of heirs) {
