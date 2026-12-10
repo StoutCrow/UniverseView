@@ -114,7 +114,7 @@ export interface PlacementLinks {
 export function placementFor(plugin: UniverseViewPlugin, type: EntityType, links: PlacementLinks): Placement | undefined {
 	const mode = plugin.settings.placeNewNotes ?? "parent";
 	if (mode === "off") return undefined;
-	const find = (names: string[] = []) => names.map((n) => plugin.index.findByName(n.replace(/^\[\[|\]\]$/g, "").split("|")[0])).filter((e): e is Entity => !!e);
+	const find = (names: string[] = []) => names.map((n) => plugin.index.findByName(n)).filter((e): e is Entity => !!e);
 	let order: Entity[] = [];
 	switch (type) {
 		case "person": {

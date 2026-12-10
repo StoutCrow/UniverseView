@@ -900,7 +900,8 @@ export class EntityIndex extends Events {
 	}
 
 	findByName(name: string): Entity | undefined {
-		const n = name.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
+		// A link as written works too: "[[Name]]", "[[Folder/Name|shown]]", "[[Name#Heading]]".
+		const n = name.trim().replace(/^\[\[|\]\]$/g, "").split("|")[0].split("#")[0].trim();
 		const direct = this.entities.get(n) ?? this.entities.get(n + ".md");
 		if (direct) return direct;
 		const low = n.split("/").pop()!.toLowerCase();

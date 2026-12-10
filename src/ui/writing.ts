@@ -626,12 +626,12 @@ export function inlineHelpers(plugin: UniverseViewPlugin) {
 }
 
 function evaluate(plugin: UniverseViewPlugin, op: string, name: string, atText?: string): { text: string; key?: string; error?: string } | null {
-	const e = plugin.index.findByName(name.replace(/^\[\[|\]\]$/g, ""));
+	const e = plugin.index.findByName(name);
 	if (!e) return { text: `? ${name}`, error: `No note called “${name}”` };
 	const cal = plugin.calendars.get(e.calendar);
 	let at: ChronDate | null | undefined;
 	if (atText) {
-		const other = plugin.index.findByName(atText.replace(/^\[\[|\]\]$/g, ""));
+		const other = plugin.index.findByName(atText);
 		at = other?.start ?? plugin.parseDate(atText, cal.id);
 		if (!at) return { text: `? ${atText}`, error: `Couldn't read the date “${atText}”` };
 	}
