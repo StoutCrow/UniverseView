@@ -754,6 +754,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		toggle("Realm colours in the note's path", "The folders above a note (a continent › a kingdom › a duchy › a county) in their colours, as in the file explorer.", () => s.pathColors !== false, (v) => (s.pathColors = v));
 		toggle("Order the file explorer by tier", "Inside each folder: plain folders, then titles from great to small, houses, groups, places, people, events, then other notes. Off: Obsidian's own order.", () => s.explorerTierSort === true, (v) => (s.explorerTierSort = v));
 		toggle("Offer to update tags on rename", "Renaming House Whitmore offers to change #House_Whitmore (and #Nation_…, #Family_…) in the notes that use it.", () => s.renameTags !== false, (v) => (s.renameTags = v));
+		toggle("Offer to move people who die", "Someone in a Living folder who is given a death date is offered a move to the Dead folder beside it. Off: no question; Living and dead folders still choose where new people go.", () => s.livingDeadPrompt !== false, (v) => (s.livingDeadPrompt = v));
 		new Setting(containerEl)
 			.setName(tr("settings.name.move-notes-into-their-folder"))
 			.setDesc(tr("settings.desc.finds-notes-outside-the-folder"))

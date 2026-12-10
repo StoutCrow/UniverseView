@@ -70,7 +70,7 @@ export class ArcRenderer {
 				save.disabled = !Object.values(values).some((v) => v && plugin.parseDate(v, cal.id));
 			});
 			input.addEventListener("keydown", (evt) => {
-				if (evt.key === "Enter" && !save.disabled) save.click();
+				if (evt.key === "Enter" && !evt.isComposing && !save.disabled) save.click();
 			});
 		};
 		field("born", "Born");

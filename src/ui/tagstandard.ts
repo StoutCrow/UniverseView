@@ -95,7 +95,7 @@ class OwnTraitModal extends Modal {
 		};
 		add.addEventListener("click", submit);
 		name.addEventListener("keydown", (evt) => {
-			if (evt.key === "Enter") submit();
+			if (evt.key === "Enter" && !evt.isComposing) submit();
 		});
 		window.setTimeout(() => name.focus(), 30);
 	}

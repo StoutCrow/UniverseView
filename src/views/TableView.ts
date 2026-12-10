@@ -320,7 +320,7 @@ export class TableView extends UniverseViewBase {
 				if (save && next !== value) void this.write(e, c, next);
 			};
 			input.addEventListener("keydown", (evt) => {
-				if (evt.key === "Enter") finish(true);
+				if (evt.key === "Enter" && !evt.isComposing) finish(true);
 				else if (evt.key === "Escape") finish(false);
 				else if (evt.key === "Tab") {
 					evt.preventDefault();

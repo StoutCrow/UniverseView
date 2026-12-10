@@ -21,7 +21,7 @@ export class TextPrompt extends Modal {
 			this.onSubmit(v);
 		};
 		input.addEventListener("keydown", (evt) => {
-			if (evt.key === "Enter") submit();
+			if (evt.key === "Enter" && !evt.isComposing) submit();
 		});
 		const buttons = el("div", { cls: "modal-button-container" }, this.contentEl);
 		el("button", { text: "Cancel" }, buttons).addEventListener("click", () => this.close());

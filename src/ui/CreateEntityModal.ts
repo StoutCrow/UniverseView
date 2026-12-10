@@ -197,7 +197,7 @@ export class LinkList {
 			this.input.value = "";
 		}, filter);
 		this.input.addEventListener("keydown", (evt) => {
-			if ((evt.key === "Enter" || evt.key === ",") && this.input.value.trim()) {
+			if ((evt.key === "Enter" || evt.key === ",") && !evt.isComposing && this.input.value.trim()) {
 				// Unknown names are fine: they become unresolved links you can create later.
 				evt.preventDefault();
 				evt.stopPropagation();
@@ -748,7 +748,7 @@ export class CreateEntityModal extends Modal {
 				this.renderForms();
 			};
 			input.addEventListener("keydown", (evt) => {
-				if (evt.key === "Enter") {
+				if (evt.key === "Enter" && !evt.isComposing) {
 					evt.preventDefault();
 					evt.stopPropagation();
 					save();
@@ -810,7 +810,7 @@ export class CreateEntityModal extends Modal {
 			this.setType(this.type);
 		};
 		input.addEventListener("keydown", (evt) => {
-			if (evt.key === "Enter") {
+			if (evt.key === "Enter" && !evt.isComposing) {
 				evt.preventDefault();
 				evt.stopPropagation();
 				done();

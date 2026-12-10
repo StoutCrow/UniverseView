@@ -319,7 +319,7 @@ export class QuickCreator {
 				typed();
 				return;
 			}
-			if (evt.key !== "Enter" || evt.shiftKey) return;
+			if (evt.key !== "Enter" || evt.shiftKey || evt.isComposing) return;
 			evt.preventDefault();
 			back = -1;
 			void this.make(evt.ctrlKey || evt.metaKey);
@@ -615,7 +615,7 @@ export class QuickCreator {
 			this.tagsEl.querySelector<HTMLInputElement>("input")?.focus();
 		};
 		add.addEventListener("keydown", (evt) => {
-			if (evt.key !== "Enter" && evt.key !== ",") return;
+			if ((evt.key !== "Enter" && evt.key !== ",") || evt.isComposing) return;
 			evt.preventDefault();
 			evt.stopPropagation();
 			commit();

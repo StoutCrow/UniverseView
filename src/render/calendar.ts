@@ -469,7 +469,7 @@ export class CalendarRenderer {
 		const cal = this.cal();
 		const box = el("input", { cls: "universeview-cal-goto", attr: { type: "text", placeholder: "Go to a date…", "aria-label": "Go to a date (Enter)" } }, this.head);
 		box.addEventListener("keydown", (evt) => {
-			if (evt.key !== "Enter") return;
+			if (evt.key !== "Enter" || evt.isComposing) return;
 			evt.stopPropagation();
 			const d = this.plugin.parseDate(box.value.trim(), cal.id);
 			if (!d) {
