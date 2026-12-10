@@ -319,12 +319,12 @@ export class OrgChartRenderer {
 				this.root.style.setProperty("--org-timeline", `${Math.round(this.timelineHeight * 100)}%`);
 			};
 			const up = () => {
-				window.removeEventListener("pointermove", move);
-				window.removeEventListener("pointerup", up);
+				activeWindow.removeEventListener("pointermove", move);
+				activeWindow.removeEventListener("pointerup", up);
 				this.drawTimeline();
 			};
-			window.addEventListener("pointermove", move);
-			window.addEventListener("pointerup", up);
+			activeWindow.addEventListener("pointermove", move);
+			activeWindow.addEventListener("pointerup", up);
 		});
 	}
 

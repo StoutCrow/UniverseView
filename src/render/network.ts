@@ -417,16 +417,16 @@ export class NetworkRenderer {
 			line.setAttribute("x2", String(x));
 			line.setAttribute("y2", String(y));
 			this.layer.querySelectorAll(".is-link-target").forEach((x) => x.classList.remove("is-link-target"));
-			const over = (document.elementFromPoint(m.clientX, m.clientY))?.closest<SVGGElement>(".universeview-net-node");
+			const over = (this.root.doc.elementFromPoint(m.clientX, m.clientY))?.closest<SVGGElement>(".universeview-net-node");
 			if (over && over !== n.g) over.classList.add("is-link-target");
 		};
 		const up = (u: PointerEvent) => {
-			window.removeEventListener("pointermove", move);
-			window.removeEventListener("pointerup", up);
+			activeWindow.removeEventListener("pointermove", move);
+			activeWindow.removeEventListener("pointerup", up);
 			line.remove();
 			this.root.removeClass("is-linking");
 			this.layer.querySelectorAll(".is-link-target").forEach((x) => x.classList.remove("is-link-target"));
-			const over = (document.elementFromPoint(u.clientX, u.clientY))?.closest<SVGGElement>(".universeview-net-node");
+			const over = (this.root.doc.elementFromPoint(u.clientX, u.clientY))?.closest<SVGGElement>(".universeview-net-node");
 			const other = over && this.nodes.find((x) => x.key === over.getAttribute("data-key"));
 			if (!other || other.key === n.key) return;
 			const choices = linkChoices(this.plugin, n.entity, other.entity);
@@ -442,8 +442,8 @@ export class NetworkRenderer {
 			);
 			menu.showAtMouseEvent(u);
 		};
-		window.addEventListener("pointermove", move);
-		window.addEventListener("pointerup", up);
+		activeWindow.addEventListener("pointermove", move);
+		activeWindow.addEventListener("pointerup", up);
 		void evt;
 	}
 

@@ -30,8 +30,31 @@ function looks() {
 	const onScope = (src.match(/^body\.uv-(?:btn|edge)-\w+ \{[\s\S]*?\}[ \t]*$/gm) ?? []).map((b) => b.replace(/^(body\.uv-(?:btn|edge)-\w+) \{/, "$1 .universeview-scope {")).join("\n");
 	return `\n\n${forBody}\n\n${onScope}\n\n${forPreview}`;
 }
+/**
+ * Leaflet's own stylesheet, kept to UniverseView's maps: each rule's first part must be the map box (class
+ * uv-leaflet) or inside it, so another plugin's maps, with their own Leaflet, are left alone. `:where()` adds no
+ * weight, so the rules win and lose exactly as before.
+ */
+export function scopeLeaflet(css) {
+	const scope = ":where(.uv-leaflet, .uv-leaflet *)";
+	return css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[{}])([^{}@]+)\{/g, (m, before, selectors) => {
+		const scoped = selectors.split(",").map((sel) => {
+			const lead = sel.match(/^\s*/)[0];
+			const rest = sel.slice(lead.length);
+			// The first simple part ends at a space or combinator; the scope goes before any pseudo-class in it.
+			const first = rest.match(/^[^\s>+~]+/);
+			if (!first) return sel;
+			const head = first[0];
+			const colon = head.indexOf(":");
+			const withScope = colon < 0 ? head + scope : head.slice(0, colon) + scope + head.slice(colon);
+			return lead + withScope + rest.slice(head.length);
+		});
+		return `${before}${scoped.join(",")}{`;
+	});
+}
+
 function buildStyles() {
-	const leaflet = fs.readFileSync("node_modules/leaflet/dist/leaflet.css", "utf8");
+	const leaflet = scopeLeaflet(fs.readFileSync("node_modules/leaflet/dist/leaflet.css", "utf8"));
 	// Base styles, then the modern layer (motion, boards, hover cards, map tools) and the themes.
 	const own = ["src/styles.css", "src/styles-ui.css", "src/styles-views.css", "src/styles-tools.css", "src/styles-calendar.css", "src/styles-calendar-extra.css", "src/styles-panels.css", "src/styles-map.css", "src/styles-mapmaking.css", "src/styles-maptools.css", "src/styles-forge.css", "src/styles-realms.css", "src/styles-explorer.css", "src/styles-notes.css", "src/styles-settings.css", "src/styles-hub.css", "src/styles-tactile.css", "src/themes.css", "src/themes-paper.css", "src/themes-more.css", "src/themes-modern.css", "src/themes-frames.css", "src/styles-ink.css"].map((f) => fs.readFileSync(f, "utf8").replace(/^\uFEFF/, "")).join("\n\n") + looks();
 	// Style Settings requires its @settings block to be the first comment it finds, so it stays on top.

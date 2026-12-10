@@ -1270,8 +1270,8 @@ export class TimelineRenderer {
 				show(t.start, t.end);
 			};
 			const up = () => {
-				window.removeEventListener("pointermove", move);
-				window.removeEventListener("pointerup", up);
+				activeWindow.removeEventListener("pointermove", move);
+				activeWindow.removeEventListener("pointerup", up);
 				this.root.querySelector(".universeview-tl-drag-date")?.remove();
 				node.removeClass("is-dragging");
 				if (!moved || !delta) {
@@ -1282,8 +1282,8 @@ export class TimelineRenderer {
 				window.setTimeout(() => (this.itemMoved = false), 50);
 				void this.saveDates(e, target(), resizing);
 			};
-			window.addEventListener("pointermove", move);
-			window.addEventListener("pointerup", up);
+			activeWindow.addEventListener("pointermove", move);
+			activeWindow.addEventListener("pointerup", up);
 		});
 	}
 

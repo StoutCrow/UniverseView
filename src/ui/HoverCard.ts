@@ -154,11 +154,11 @@ export class HoverCards {
 			};
 			const up = () => {
 				card.removeClass("is-dragging");
-				window.removeEventListener("pointermove", move);
-				window.removeEventListener("pointerup", up);
+				activeWindow.removeEventListener("pointermove", move);
+				activeWindow.removeEventListener("pointerup", up);
 			};
-			window.addEventListener("pointermove", move);
-			window.addEventListener("pointerup", up);
+			activeWindow.addEventListener("pointermove", move);
+			activeWindow.addEventListener("pointerup", up);
 		});
 	}
 

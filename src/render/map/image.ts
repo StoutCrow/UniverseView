@@ -13,6 +13,8 @@ import { WORLD_MAP, TiledImageLayer } from "./shared";
 /** Starts Leaflet on a box. Leaflet makes an unpositioned box (a detached one counts) relative with an inline style, which beats the
  *  stylesheet's absolute; dropping it afterwards lets the class position the box. */
 function leafletMap(el: HTMLElement, options: L.MapOptions): L.Map {
+	// Leaflet's stylesheet is scoped to this class, so other plugins' maps keep their own.
+	el.addClass("uv-leaflet");
 	const map = L.map(el, options);
 	el.style.removeProperty("position");
 	return map;

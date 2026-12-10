@@ -118,13 +118,15 @@ export class EntityIndex extends Events {
 		const paths = [...this.dirty];
 		this.dirty.clear();
 		if (!paths.length) return;
+		this.skipFolders = undefined;
 		const worldsBefore = new Set([...this.worlds.values()].map((w) => w.path));
 		const worldsNow = this.readWorlds();
 		if (paths.some((p) => worldsBefore.has(p) || [...worldsNow.values()].some((w) => w.path === p))) return this.rebuild();
+		const gone = new Set(paths);
+		for (const [name, at] of this.byAlias) if (gone.has(at)) this.byAlias.delete(name);
 		for (const path of paths) {
 			const file = this.app.vault.getAbstractFileByPath(path);
 			this.entities.delete(path);
-			for (const [name, at] of this.byAlias) if (at === path) this.byAlias.delete(name);
 			if (!(file instanceof TFile) || file.extension !== "md" || this.isTemplate(path)) continue;
 			this.noteAliases(file);
 			try {
@@ -155,16 +157,20 @@ export class EntityIndex extends Events {
 		this.calendars.load(s.calendars, s.defaultCalendar);
 	}
 
+	/** The template and ignored folders, worked out once per pass over the notes (not once per note). */
+	private skipFolders?: string[];
+
 	/** Template notes carry type tags and empty properties; they aren't people or places. */
 	isTemplate(path: string): boolean {
-		const folders = [...templateFolders(this.app), ...this.getSettings().ignoreFolders.split(/[\n,]/)]
+		const folders = (this.skipFolders ??= [...templateFolders(this.app), ...this.getSettings().ignoreFolders.split(/[\n,]/)]
 			.filter((f: unknown): f is string => typeof f === "string" && !!f.trim())
-			.map((f) => f.trim().replace(/^\/|\/$/g, ""));
+			.map((f) => f.trim().replace(/^\/|\/$/g, "")));
 		if (folders.some((f) => path.startsWith(f + "/"))) return true;
 		return /(^|\/)[!_.]*templates?\//i.test(path);
 	}
 
 	rebuild() {
+		this.skipFolders = undefined;
 		this.applySettings();
 		this.worlds = this.readWorlds();
 		const entities = new Map<string, Entity>();

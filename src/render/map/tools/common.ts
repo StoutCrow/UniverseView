@@ -355,13 +355,13 @@ export function onPointer(mr: MapRenderer, h: {
 	};
 	box.addEventListener("pointerdown", onDown);
 	box.addEventListener("pointermove", onMove);
-	window.addEventListener("pointerup", onUp);
-	window.addEventListener("pointercancel", onCancel);
+	box.win.addEventListener("pointerup", onUp);
+	box.win.addEventListener("pointercancel", onCancel);
 	mr.modeCleanup.push(() => {
 		box.removeEventListener("pointerdown", onDown);
 		box.removeEventListener("pointermove", onMove);
-		window.removeEventListener("pointerup", onUp);
-		window.removeEventListener("pointercancel", onCancel);
+		box.win.removeEventListener("pointerup", onUp);
+		box.win.removeEventListener("pointercancel", onCancel);
 	});
 }
 

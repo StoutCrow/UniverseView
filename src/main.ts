@@ -215,13 +215,16 @@ export default class UniverseViewPlugin extends Plugin {
 			if (firstPass || !this.index.ready) this.index.requestRebuild();
 			firstPass = false;
 		}));
-		this.registerEvent(this.app.vault.on("create", () => this.index.ready && this.index.requestRebuild()));
+		// Only notes, folders and pictures change what the index reads (a picture can be a portrait or a map);
+		// a PDF or a sound file added to the vault needs no rebuild.
+		const matters = (f: TAbstractFile) => !(f instanceof TFile) || f.extension === "md" || /^(png|jpe?g|gif|webp|svg|avif|bmp)$/i.test(f.extension);
+		this.registerEvent(this.app.vault.on("create", (f) => this.index.ready && matters(f) && this.index.requestRebuild()));
 		this.registerEvent(this.app.vault.on("rename", (file, oldPath) => {
 			renameInSteps([...this.history, ...(this.openStep ? [this.openStep] : [])], oldPath, file.path);
 			this.saveHistorySoon();
-			this.index.requestRebuild();
+			if (matters(file)) this.index.requestRebuild();
 		}));
-		this.registerEvent(this.app.vault.on("delete", () => this.index.requestRebuild()));
+		this.registerEvent(this.app.vault.on("delete", (f) => matters(f) && this.index.requestRebuild()));
 		// Dataview fires these on the metadata cache once its own index is ready or changes.
 		const mc = metadataEvents(this.app);
 		this.registerEvent(mc.on("dataview:index-ready", () => this.index.requestRebuild()));
