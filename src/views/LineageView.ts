@@ -87,7 +87,7 @@ export class LineageView extends UniverseViewBase {
 			] satisfies OptionEntry[]);
 			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
 			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-			iconButton(s.zoom, "maximize", "Fit", () => this.renderer?.fit());
+			iconButton(s.zoom, "maximize", "Fit everything", () => this.renderer?.fit());
 			iconButton(s.create, "plus", "New group", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: o.kind === "realm" || o.kind === "house" ? o.kind : undefined, scope: o.folder || undefined }), "mod-cta-icon");
 		});
 	}

@@ -632,7 +632,7 @@ export function addFolderItems(plugin: UniverseViewPlugin, menu: Menu, folder: T
 		addSubmenu(menu, `${folder.isRoot() ? "Vault" : "Folder"} in UniverseView`, "panels-top-left", (m) => {
 			const item = (title: string, icon: string, run: () => void) => m.addItem((i) => i.setTitle(title).setIcon(icon).onClick(run));
 			item(`Overview of ${name}`, "library", () => void plugin.activateView(VIEW_OVERVIEW, { scope }));
-			if (!folder.isRoot()) item("Folder in the dashboard", "panels-top-left", () => void plugin.activateView(VIEW_EXPLORER, { explorer: { selected: folder.path, isFolder: true } }));
+			if (!folder.isRoot()) item("Folder in the Library", "panels-top-left", () => void plugin.activateView(VIEW_EXPLORER, { explorer: { selected: folder.path, isFolder: true } }));
 			item("Timeline", "calendar-range", () => void plugin.activateView(VIEW_TIMELINE, { options: { filter: { folder: scope } } }));
 			item("Map", "map", () => void plugin.activateView(VIEW_MAP, { options: { folder: scope } }));
 			item("Connections", "waypoints", () => void plugin.activateView(VIEW_NETWORK, { options: { filter: { folder: scope } } }));

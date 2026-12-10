@@ -497,14 +497,14 @@ export class HoverCards {
 				run();
 			});
 		act("file-text", "Open note", () => openEntity(p, e.key));
-		act("separator-vertical", "Open to the right", () => {
+		act("columns-2", "Open beside", () => {
 			const f = p.app.vault.getAbstractFileByPath(e.key);
 			if (f instanceof TFile) void p.app.workspace.getLeaf("split").openFile(f);
 		});
-		if (e.start || e.end) act("calendar-range", "Show on timeline", () => void p.openTimeline({ focus: e.key }));
+		if (e.start || e.end) act("calendar-range", "Show on the timeline", () => void p.openTimeline({ focus: e.key }));
 		if (e.type === "person") act("git-fork", "Family tree", () => void p.openFamilyTree(e.key));
 		if (e.type === "culture") act("git-branch", "Lineage", () => void p.openLineage(e.key));
-		if (e.type === "place" || e.type === "map" || e.places.length || e.territories.length) act("map", "Show on map", () => void p.openMap(e.key));
+		if (e.type === "place" || e.type === "map" || e.places.length || e.territories.length) act("map", "Show on the map", () => void p.openMap(e.key));
 		act("waypoints", "Connections", () => void p.openNetwork(e.key));
 		// Fix a date, the kind, the size or the names without opening the note.
 		act("panel-right", "Inspect", () => void p.inspect(e.key));

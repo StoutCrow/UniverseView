@@ -314,7 +314,7 @@ Only write each relationship once — UniverseView infers children, siblings, th
   | Y | Redo it |
   | Shift+Z | Undo history |
 
-- **Right-click** a note, a link, a tab or inside the editor: *Show on timeline*, *Show family tree*, *Show on map*, *Show connections*, *Add child…*, *Add event here…*. Right-click a **folder** for its overview, timeline, map or graph.
+- **Right-click** a note, a link, a tab or inside the editor: *Inspect*, *Show in* (Timeline, Family tree, Map, Connections, Library…), *Find out* (how two people are related, the line of succession, why an event happened) and *More* (add a relative, *Add event here…*). Right-click a **folder** for its overview, timeline, map or graph.
 - **Command palette:** type “UniverseView”. A few commands live in the palette itself (the dashboard, the quick menu, New note, Quick creator, the inspector, Undo and Jump to). **Actions...** opens a searchable list of everything else: every view, export, check and tool. The dashboard's Tools tab offers the same actions as cards. Right-clicking a tile on the overview offers *Open in new tab*, *Open to the right* and *Add to board*.
 
 ## Views

@@ -204,7 +204,7 @@ export class OverviewView extends UniverseViewBase {
 				const menu = uvMenu();
 				menu.addItem((i) => i.setTitle("Open").setIcon(iconName).onClick(() => void p.activateView(type, state)));
 				menu.addItem((i) => i.setTitle("Open in new tab").setIcon("plus-square").onClick(() => void p.activateView(type, state, "tab")));
-				menu.addItem((i) => i.setTitle("Open to the right").setIcon("separator-vertical").onClick(() => void p.activateView(type, state, "split")));
+				menu.addItem((i) => i.setTitle("Open beside").setIcon("columns-2").onClick(() => void p.activateView(type, state, "split")));
 				menu.addItem((i) => i.setTitle("Add to this page").setIcon("layout-dashboard").onClick(() => void p.addToBoard(type, this.world)));
 				menu.showAtMouseEvent(evt);
 			});

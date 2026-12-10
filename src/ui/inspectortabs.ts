@@ -221,7 +221,7 @@ function bordersCard(p: UniverseViewPlugin, body: HTMLElement, e: Entity) {
 	if (e.territories.length) big("scissors", "Split a land off", () => void p.drawOnMap(e.key, "split"));
 	big("plus-square", "New land inside", () => newLandSheet(p, e, (file) => void p.drawOnMap(file.path, "paint")));
 	big("paint-bucket", "Paint lands to it", () => void p.drawOnMap(e.key, "paint-for"));
-	big("map", "Show on map", () => void p.openMap(e.key));
+	big("map", "Show on the map", () => void p.openMap(e.key));
 }
 
 // ---- Links ----------------------------------------------------------------------------------------

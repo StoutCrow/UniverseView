@@ -187,7 +187,7 @@ export class FamilyTreeView extends UniverseViewBase {
 
 			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
 			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-			iconButton(s.zoom, "maximize", "Fit tree", () => this.renderer?.fit());
+			iconButton(s.zoom, "maximize", "Fit everything", () => this.renderer?.fit());
 			iconButton(s.create, "users-round", "Add relatives by name to the centre person (no notes made)", () => {
 					const root = this.plugin.index.get(this.options.root);
 					if (root) new AddRelativesModal(this.plugin, root).open();

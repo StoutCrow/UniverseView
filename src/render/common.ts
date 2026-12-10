@@ -490,11 +490,11 @@ export function entityShortcuts(plugin: UniverseViewPlugin, e: Entity): { views:
 	const views: Shortcut[] = [];
 	if (e.start || e.end || e.type === "person" || e.type === "culture") views.push(["Timeline", "calendar-range", () => void plugin.openTimeline({ focus: key })]);
 	if (e.type === "person") views.push(["Family tree", "git-fork", () => void plugin.openFamilyTree(key)]);
-	if (e.type === "culture") views.push(["Lineage of groups", "git-branch", () => void plugin.openLineage(key)]);
-	if (e.type === "culture") views.push(["Organisation chart", "network", () => void plugin.openOrgChart(key)]);
+	if (e.type === "culture") views.push(["Lineage", "git-branch", () => void plugin.openLineage(key)]);
+	if (e.type === "culture") views.push(["Organisation", "network", () => void plugin.openOrgChart(key)]);
 	if (e.type === "place" || e.type === "map" || e.places.length || e.birthPlace) views.push(["Map", "map", () => void plugin.openMap(key)]);
 	views.push(["Connections", "waypoints", () => void plugin.openNetwork(key)]);
-	views.push(["Dashboard", "panels-top-left", () => void plugin.openDashboard(key)]);
+	views.push(["Library", "panels-top-left", () => void plugin.openDashboard(key)]);
 	const asks: Shortcut[] = [];
 	if (e.type === "person") asks.push([`How is ${e.name.split(" ")[0]} related to…`, "git-compare", () => plugin.openKinship(key)]);
 	if (e.type === "person" || e.type === "culture") asks.push(["Line of succession", "crown", () => plugin.openSuccession(key)]);

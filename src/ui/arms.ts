@@ -500,7 +500,7 @@ export class ArmsModal extends Modal {
 			this.layer = { kind: "field" };
 		}));
 		iconTool(tools, "undo-2", `Undo (${MOD_KEY}+Z)`, () => this.undo());
-		iconTool(tools, "download", "Export as a picture", (evt) => this.exportMenu(evt));
+		iconTool(tools, "image-down", "Export as an image…", (evt) => this.exportMenu(evt));
 		if (target.pickFile) iconTool(tools, "image", "Use a picture from your files", () => target.pickFile?.());
 		const right = el("div", { cls: "uv-forge-right" }, wrap);
 		this.strip = el("div", { cls: "uv-forge-strip uv-tp-grid is-pics", attr: { role: "tablist", "aria-label": "Layers" } }, right);

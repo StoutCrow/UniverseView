@@ -798,7 +798,7 @@ export class InspectorView extends ItemView {
 			el("span", { text: label }, b);
 			b.addEventListener("click", run);
 		};
-		if (e.type === "place" || e.territories.length || node?.children.length) action("map", "Show on map", () => void p.openMap(e.key));
+		if (e.type === "place" || e.territories.length || node?.children.length) action("map", "Show on the map", () => void p.openMap(e.key));
 		if (node) action("crown", "Realm tree", () => void p.openOrgChart(chainOf(tree, e.key)[0]));
 		if (e.type === "culture" && !node) action("castle", "Dynasty tree", () => void p.openOrgChart(e.key));
 	}

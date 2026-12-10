@@ -123,7 +123,7 @@ export class OrgChartView extends UniverseViewBase {
 			if (mode === "dynasties") iconButton(s.more, "gantt-chart", "Houses over time: each house's members by generation", () => void this.plugin.activateView(VIEW_HOUSES, { options: { folder: o.folder } }));
 			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
 			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-			iconButton(s.zoom, "maximize", "Fit", () => this.renderer?.fit());
+			iconButton(s.zoom, "maximize", "Fit everything", () => this.renderer?.fit());
 			iconButton(s.create, "plus", mode === "realms" ? "New realm or title" : mode === "dynasties" ? "New house" : "New organisation", () => this.plugin.createEntityPrompt({ type: "culture", groupKind: mode === "realms" ? "realm" : mode === "dynasties" ? "house" : undefined, scope: o.folder || undefined }), "mod-cta-icon");
 		});
 	}

@@ -163,7 +163,7 @@ export class NetworkView extends UniverseViewBase {
 				);
 				iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomBy(1 / 1.25));
 				iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomBy(1.25));
-				iconButton(s.zoom, "maximize", "Fit graph", () => this.renderer?.fit());
+				iconButton(s.zoom, "maximize", "Fit everything", () => this.renderer?.fit());
 		});
 	}
 
