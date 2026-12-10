@@ -109,7 +109,7 @@ function make(s) {
 	centre("end1.txt", "UniverseView", 96, INK, 940, BLACK);
 	centre("end2.txt", "Free plugin for Obsidian", 52, INK, 1080, REGULAR);
 	centre("end3.txt", "Coded by Claude, Anthropic's AI", 44, MUTED, 1170, REGULAR);
-	centre("end4.txt", "github.com/StoutCrow/universe-view", 44, ACCENT, 1290, REGULAR);
+	centre("end4.txt", "github.com/StoutCrow/UniverseView", 44, ACCENT, 1290, REGULAR);
 	f.push(`[${v}]format=yuv420p[out]`);
 
 	const graph = join(dir, "graph.txt");
