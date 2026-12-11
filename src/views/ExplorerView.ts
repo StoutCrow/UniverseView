@@ -26,7 +26,7 @@ import { AddRelationModal, addLink, keepEndedTie, removeLink, type LinkSpec, typ
 import { relInverse } from "../index/relkinds";
 import { CONNECTION_ICONS, connectionHeading, groupConnections, type ConnectionKind } from "../index/connections";
 import { CardLayout } from "../ui/cardlayout";
-import { UniverseViewBase } from "./base";
+import { TimeSlider, UniverseViewBase } from "./base";
 import { asText } from "../index/text";
 import { kindLabel } from "../index/reader";
 import { KindSuggest, kindsFor } from "../ui/kindpicker";
@@ -133,6 +133,9 @@ export class ExplorerView extends UniverseViewBase {
 			this.tree.render();
 			this.save();
 		});
+		// The story clock at the top of the tree: it moves the date every other view looks at, and the rows follow it.
+		const slider = new TimeSlider(el("div", { cls: "uv-tree-time" }, this.treeEl), this.plugin, () => this.plugin.index.dominantCalendar(), () => undefined, this.plugin.clock.get(), () => undefined);
+		this.register(() => slider.destroy());
 		const list = el("div", { cls: "universeview-dash-list" }, this.treeEl);
 		this.tree = new FileTree(this.plugin, list, () => this.state, {
 			foldOnClick: this.panel,
@@ -179,7 +182,7 @@ export class ExplorerView extends UniverseViewBase {
 		this.registerEvent(this.app.workspace.on("universeview:history-changed" as "quit", () => this.syncUndo()));
 		this.registerEvent(this.app.workspace.on(TREE_OPTIONS_CHANGED as "quit", () => this.tree.render()));
 		// The Library follows the story clock: what does not exist at the story clock's date is dimmed.
-		this.register(this.plugin.clock.on(() => this.tree.render()));
+		this.register(this.plugin.clock.on(() => this.tree.clockMoved()));
 		// The other tree view (Library or Files panel) changed folders, search or filters.
 		this.registerEvent(this.app.workspace.on(TREE_SHARED_CHANGED as "quit", () => {
 			const key = sharedKey(treeStateOf(this.plugin));

@@ -341,13 +341,15 @@ button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; paddin
 .uv-reign-now { position: absolute; top: 0; bottom: 0; left: var(--at); width: 1px; background: var(--text-normal); pointer-events: none; }
 @media (pointer: coarse) { .uv-reign-grip { width: 18px; } button.uv-reign-x { display: flex; } }
 /* Change marks along the date strip's slider. */
-.uv-time-wrap { position: relative; display: flex; flex: 1; min-width: 0; padding-bottom: 8px; }
-.uv-time-wrap > input { flex: 1; min-width: 0; }
-.uv-time-ticks { position: absolute; inset: auto 8px 0; height: 8px; }
-/* Event heat: a soft strip behind the bar, brighter where more happens. */
-.uv-time-heat { position: absolute; inset: 50% 8px auto; height: 12px; margin-top: -10px; border-radius: 6px; background: var(--uv-heat, none); pointer-events: none; }
-.uv-time-wrap > input { position: relative; }
-.uv-time-tick { position: absolute; left: calc(var(--at) * 100%); width: 5px; height: 8px; margin-left: -2px; cursor: pointer; background: linear-gradient(90deg, transparent 2px, var(--interactive-accent) 2px 3px, transparent 3px); }
+.uv-time-wrap { position: relative; display: flex; align-items: flex-end; flex: 1 1 220px; min-width: 160px; height: 44px; }
+.uv-time-wrap > input { position: relative; flex: 1; min-width: 0; width: auto; margin: 0 0 14px; height: 18px; }
+/* The time bar: a bar for each stretch, as tall as how much starts in it, the slider across their feet, round years under. */
+.uv-time-heat { position: absolute; inset: 0 8px 22px; display: flex; align-items: flex-end; gap: 1px; pointer-events: none; }
+.uv-time-bar { flex: 1; min-width: 1px; height: calc(var(--h) * 100%); border-radius: 1px 1px 0 0; background: color-mix(in srgb, var(--text-muted) 60%, transparent); }
+.uv-time-scale { position: absolute; inset: auto 8px 0; height: 12px; pointer-events: none; color: var(--text-faint); font-size: var(--font-ui-smaller); font-variant-numeric: tabular-nums; line-height: 12px; }
+.uv-time-mark { position: absolute; left: calc(var(--at) * 100%); transform: translateX(-50%); white-space: nowrap; }
+.uv-time-ticks { position: absolute; inset: auto 8px 12px; height: 6px; }
+.uv-time-tick { position: absolute; left: calc(var(--at) * 100%); width: 5px; height: 6px; margin-left: -2px; cursor: pointer; background: linear-gradient(90deg, transparent 2px, var(--interactive-accent) 2px 3px, transparent 3px); }
 .uv-strip-row input.uv-strip-date { width: auto; field-sizing: content; min-width: 7em; max-width: 18em;font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
 button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
 .leaflet-container path.uv-move-area { cursor: move; }
@@ -422,7 +424,9 @@ body.uv-tools-hud button.uv-lw-tab { font-family: var(--uv-hud-font); }
 .uv-strip.is-open .uv-strip-row .universeview-time { flex: 1 1 100%; order: 5; }
 .uv-strip.is-open .uv-strip-row .universeview-time-range { flex: 1; }
 .uv-strip:not(.is-open) :is(.universeview-time > .is-toggle, .universeview-time-label, .uv-strip-before, .uv-strip-eras):not(#uv-strong) { display: none; }
-.uv-strip:not(.is-open) .uv-time-wrap { flex: 0 0 160px; }
+.uv-strip:not(.is-open) .uv-time-wrap { flex: 0 0 240px; }
+/* The plate has its own arrows beside the date. */
+.uv-strip-row .uv-time-jump:not(#uv-strong) { display: none; }
 .uv-strip.is-open :is(.uv-strip-before, .uv-strip-eras) { order: 6; }
 .uv-strip-event:empty { display: none; }
 .uv-strip-event select { max-width: 220px; }

@@ -4,6 +4,8 @@ import { ItemView, Menu, WorkspaceLeaf, debounce } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { EntityType } from "../types";
 import { formatDay } from "../dates/parser";
+import { barHeights, heatBins, scaleTicks } from "../index/timebar";
+import { nextChange } from "../index/timesteps";
 import { stepBy, type TimeUnit } from "../dates/calendars";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
@@ -121,7 +123,7 @@ export abstract class UniverseViewBase extends ItemView {
 		this.watchKeys();
 		if (this.toolbarExtras) {
 			// The shared date sits in the time slot, after a view's own time controls; views with their own time slider already follow and set it.
-			if (!["chronicle-map", "chronicle-network", "chronicle-orgchart"].includes(this.getViewType())) clockChip(slots.time, this.plugin);
+			if (!["chronicle-map", "chronicle-network", "chronicle-orgchart", "chronicle-explorer", "chronicle-files"].includes(this.getViewType())) clockChip(slots.time, this.plugin);
 			// One place for every tool: this view's, this kind of note's, the other areas', history and help.
 			this.toolsButton(slots.tools);
 		}
@@ -388,6 +390,7 @@ export class TimeSlider {
 
 	/** Marks under the slider where something changes; a click goes there. */
 	ticks(days: number[]) {
+		this.changeDays = days;
 		this.tickBox ??= this.input.parentElement!.createSpan({ cls: "uv-time-ticks" });
 		this.tickBox.empty();
 		const [from, to] = this.range;
@@ -406,17 +409,29 @@ export class TimeSlider {
 	/** How far each beat of play (and each wheel notch over the bar) moves. */
 	private unit: TimeUnit = "year";
 	private heat: HTMLElement;
+	private scale: HTMLElement;
+	private watchSize: ResizeObserver;
+	/** Days where something changes (what a view passes to `ticks`), else where events start: what the arrows jump between. */
+	private changeDays: number[] = [];
+	private eventDays: number[] = [];
 
-	/** Where events happen, as a heat strip behind the bar (the whole span, in 120 slices). */
+	/** Where events happen: a bar per stretch of the span, as tall as how much starts in it. */
 	private drawHeat(days: number[]) {
+		this.eventDays = [...new Set(days)].sort((a, b) => a - b);
 		const [from, to] = this.range;
-		const bins = new Array<number>(120).fill(0);
-		if (to > from) for (const d of days) if (d >= from && d <= to) bins[Math.min(119, Math.floor(((d - from) / (to - from)) * 120))]++;
-		// Spread each slice over its neighbours, so busy stretches read as warmth rather than lines.
-		const soft = bins.map((_, i) => [-3, -2, -1, 0, 1, 2, 3].reduce((s, k) => s + (bins[i + k] ?? 0) * (4 - Math.abs(k)), 0));
-		const top = Math.max(1, ...soft);
-		const stops = soft.map((n, i) => `color-mix(in srgb, var(--uv-heat-color, var(--text-accent)) ${Math.round(Math.sqrt(n / top) * 90)}%, transparent) ${((i + 0.5) / 1.2).toFixed(2)}%`);
-		this.heat.style.setProperty("--uv-heat", `linear-gradient(to right, ${stops.join(", ")})`);
+		this.heat.empty();
+		for (const h of barHeights(heatBins(days, from, to, 72))) this.heat.createSpan({ cls: "uv-time-bar" }).style.setProperty("--h", String(h));
+	}
+
+	/** Round years along the bar, so it can be read at a glance. */
+	private drawScale() {
+		this.scale.empty();
+		const [from, to] = this.range;
+		const cal = this.plugin.calendars.get(this.getCalendar());
+		if (!cal || !(to > from)) return;
+		// As many labels as the bar's width has room for (about 50 px each).
+		const room = Math.max(2, Math.min(8, Math.floor((this.scale.clientWidth || 160) / 50)));
+		for (const m of scaleTicks(from, to, (d) => cal.fromDays(d).y, (y) => cal.toDays(y, 1, 1), room)) this.scale.createSpan({ cls: "uv-time-mark", text: formatDay(m.day, cal, "year") }).style.setProperty("--at", String((m.day - from) / (to - from)));
 	}
 
 	constructor(
@@ -433,8 +448,25 @@ export class TimeSlider {
 		this.toggle = el("button", { cls: "universeview-chip is-toggle", title: "Show a moment in time" }, box);
 		const ic = el("span", { cls: "universeview-chip-icon" }, this.toggle);
 		icon(ic, "clock");
-		el("span", { text: "Time" }, this.toggle);
+		// The chip is the switch and the date in one: "All time", or the day the bar is on.
+		this.label = el("span", { cls: "universeview-time-label", text: "All time" }, this.toggle);
 		icon(el("span", { cls: "universeview-chip-check" }, this.toggle), "check");
+		// The arrows jump from one change to the next (a view with its own arrows hides these).
+		for (const dir of [-1, 1] as const) {
+			const b = el("div", { cls: "clickable-icon universeview-icon-btn uv-time-jump", attr: { "aria-label": dir > 0 ? "Next change" : "Previous change", role: "button" } }, box);
+			icon(b, dir > 0 ? "chevron-right" : "chevron-left");
+			b.addEventListener("click", () => {
+				const day = nextChange(this.changeDays.length ? this.changeDays : this.eventDays, this.enabled ? this.value : undefined, dir);
+				if (day !== undefined) this.set(day);
+			});
+		}
+		const wrap = el("span", { cls: "uv-time-wrap" }, box);
+		this.heat = el("span", { cls: "uv-time-heat" }, wrap);
+		this.input = el("input", { cls: "slider universeview-time-range", attr: { type: "range", min: "0", max: "1000", step: "1", "aria-label": "Drag through time; taller bars are busier years. Scroll to step" } }, wrap);
+		this.scale = el("span", { cls: "uv-time-scale" }, wrap);
+		// The labels thin out or fill in as the bar is resized.
+		this.watchSize = new ResizeObserver(() => this.drawScale());
+		this.watchSize.observe(wrap);
 		this.playBtn = el("div", { cls: "clickable-icon universeview-icon-btn", attr: { "aria-label": "Play through time", role: "button" } }, box);
 		icon(this.playBtn, "play");
 		// Step: how far each beat of play and each wheel notch moves. Takes effect at once, even while playing.
@@ -452,9 +484,6 @@ export class TimeSlider {
 				);
 			menu.showAtMouseEvent(evt);
 		});
-		const wrap = el("span", { cls: "uv-time-wrap" }, box);
-		this.heat = el("span", { cls: "uv-time-heat" }, wrap);
-		this.input = el("input", { cls: "slider universeview-time-range", attr: { type: "range", min: "0", max: "1000", step: "1", "aria-label": "Drag through time; brighter is busier. Scroll to step" } }, wrap);
 		// Scrolling over the bar steps by the chosen unit.
 		wrap.addEventListener("wheel", (evt) => {
 			evt.preventDefault();
@@ -462,7 +491,6 @@ export class TimeSlider {
 			const cal = this.plugin.calendars.get(this.getCalendar());
 			this.set(Math.max(this.range[0], Math.min(this.range[1], stepBy(this.value ?? this.range[1], this.unit, cal, evt.deltaY > 0 ? 1 : -1))));
 		}, { passive: false });
-		this.label = el("span", { cls: "universeview-time-label" }, box);
 		this.toggle.addEventListener("click", () => {
 			this.enabled = !this.enabled;
 			if (this.enabled && this.value === undefined) this.value = this.range[1];
@@ -496,6 +524,7 @@ export class TimeSlider {
 	/** Stops playing and leaves the story clock; for views that remove the slider before closing. */
 	destroy() {
 		this.stop();
+		this.watchSize.disconnect();
 		this.offClock?.();
 		this.offClock = undefined;
 	}
@@ -540,7 +569,7 @@ export class TimeSlider {
 			if (folder && !e.path.startsWith(folder + "/")) continue;
 			const r = rangeOf(e);
 			if (!r) continue;
-			if (e.type === "event") events.push(r[0]);
+			events.push(r[0]);
 			min = Math.min(min, r[0]);
 			max = Math.max(max, r[1]);
 		}
@@ -559,6 +588,7 @@ export class TimeSlider {
 		if (!Number.isFinite(min)) [min, max] = [0, 365];
 		this.range = [min, max];
 		this.drawHeat(events);
+		this.drawScale();
 		this.sync();
 	}
 

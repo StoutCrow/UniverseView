@@ -3,6 +3,7 @@ import { FuzzySuggestModal, Keymap, Menu, Notice, TFile, TFolder, type App } fro
 import type UniverseViewPlugin from "../main";
 import { ENTITY_TYPES, type EntityType } from "../types";
 import { aliveAt, spanAt } from "../dates/at";
+import { phaseOf } from "../index/timebar";
 import type { UniverseViewSettings } from "../settings";
 import { followPath, moveTarget } from "../index/moves";
 import { kindLabel } from "../index/reader";
@@ -82,7 +83,7 @@ export function treeOptionEntries(plugin: UniverseViewPlugin, state: TreeState, 
 		flag("counts", "Show counts on folders"),
 		flag("compact", "Compact rows"),
 		{ type: "choice", label: "Colours", options: [["both", "Names and bars"], ["text", "Names only"], ["bar", "Bars only"], ["none", "None"]], get: () => o().colors, set: (v) => set({ colors: v as TreeOptions["colors"] }) },
-		{ type: "choice", label: "At the story clock's date", options: [["dim", "Dim what does not exist yet"], ["hide", "Hide it"], ["off", "Show everything"]], get: () => o().atDate, set: (v) => set({ atDate: v as TreeOptions["atDate"] }) },
+		{ type: "choice", label: "At the story clock's date", options: [["dim", "Dim the past, white out the future"], ["hide", "Hide what is not there"], ["off", "Show everything"]], get: () => o().atDate, set: (v) => set({ atDate: v as TreeOptions["atDate"] }) },
 		{ type: "action", label: "Colour strength by tier…", icon: "palette", run: () => plugin.openSettings("appearance") },
 	];
 }
@@ -324,6 +325,28 @@ export class FileTree {
 		if (focused) Array.from(list.querySelectorAll<HTMLElement>(".universeview-dash-row")).find((r) => r.dataset.path === focused)?.focus();
 	}
 
+	private phaseFor(e: ReturnType<UniverseViewPlugin["index"]["get"]>, day: number | undefined) {
+		const when = day === undefined || !e ? "yes" : e.type === "person" ? aliveAt(e, day) : spanAt(e.start, e.end, day);
+		return { when, phase: day === undefined ? "now" : phaseOf(when, e?.start?.start, day) };
+	}
+
+	private unsureMark(row: HTMLElement) {
+		el("span", { cls: "universeview-dash-row-meta uv-at-mark", text: "~", attr: { title: "May not exist yet or any more at the story clock's date" } }, row);
+	}
+
+	/** The story clock moved: only the rows' styling changes (a rebuild on every beat of play would stutter), unless hidden rows must come or go. */
+	clockMoved() {
+		if (this.options.atDate === "hide") return this.render();
+		const day = this.options.atDate === "off" ? undefined : this.plugin.clock.get();
+		for (const row of Array.from(this.list.querySelectorAll<HTMLElement>(".universeview-dash-row.is-file[data-path]"))) {
+			const { when, phase } = this.phaseFor(this.plugin.index.get(row.dataset.path ?? ""), day);
+			row.classList.remove("uv-at-past", "uv-at-future", "uv-at-unsure");
+			if (phase !== "now") row.classList.add(`uv-at-${phase}`);
+			row.querySelector(".uv-at-mark")?.remove();
+			if (when === "maybe") this.unsureMark(row);
+		}
+	}
+
 	private row(path: string, cls: string, depth: number, selected: boolean, open?: boolean) {
 		const attr: Record<string, string> = { role: "treeitem", tabindex: "-1", "aria-selected": String(selected) };
 		if (open !== undefined) attr["aria-expanded"] = String(open);
@@ -415,13 +438,12 @@ export class FileTree {
 		const e = this.plugin.index.get(f.path);
 		const row = this.row(f.path, "is-file" + (e ? "" : " is-plain"), depth, !s.isFolder && s.selected === f.path);
 		this.dress(row, f.path, e ? TYPE_ICONS[e.type] : "file-text");
-		// With a date on the story clock, what does not exist then is dimmed, and what may not has a "~".
-		const day = this.options.atDate === "off" ? undefined : this.plugin.clock.get();
-		const when = day === undefined || !e ? "yes" : e.type === "person" ? aliveAt(e, day) : spanAt(e.start, e.end, day);
+		// With a date on the story clock, the past is dimmed, the future whited out, and what may not exist has a "~".
+		const { when, phase } = this.phaseFor(e, this.options.atDate === "off" ? undefined : this.plugin.clock.get());
 		if (when === "no" && this.options.atDate === "hide") { row.remove(); return; }
-		if (when !== "yes") row.classList.add(when === "no" ? "uv-at-no" : "uv-at-maybe");
+		if (phase !== "now") row.classList.add(`uv-at-${phase}`);
 		el("span", { cls: "universeview-dash-row-name", text: f.basename }, row);
-		if (when === "maybe") el("span", { cls: "universeview-dash-row-meta", text: "~", attr: { title: "May not exist yet or any more at the story clock's date" } }, row);
+		if (when === "maybe") this.unsureMark(row);
 		if (this.options.kinds && e?.category) el("span", { cls: "universeview-dash-row-meta", text: kindLabel(e.category) }, row);
 		if (e?.issues.length) el("span", { cls: "universeview-dash-issue", text: "!", attr: { title: e.issues.join("\n") } }, row);
 		row.addEventListener("click", (evt) => {

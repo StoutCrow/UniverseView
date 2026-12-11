@@ -10,6 +10,11 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 A version of fixes: a full check of the plugin's code, views and words, and everything it found put right.
 
+### Tools and the time bar
+- **One Tools tab.** The six Tools pages (one per type tab) are now a single **Tools** tab on the dashboard: every tool in Make, Ask, Check, Tidy and Share, each naming its area, with a search box. A view's Tools menu keeps that view's own tools and ends with **All tools…**.
+- **A new time bar.** One bar everywhere (map, Relationships, Organisation and the file tree): the date is the switch, arrows jump to the previous or next change, and behind the slider a bar for each stretch shows how much starts then, with round years underneath that thin out on a narrow bar.
+- **The time bar in the file tree.** The Library and the Files panel have the bar at the top. It moves the same story clock as the other views: what is over is dimmed, what has not begun is whited out, and the rows change without rebuilding the tree.
+
 ### Shortcuts and names
 - **Suggested shortcuts work for every view.** With *Suggested shortcuts* on, Ctrl+Alt (⌘⌥ on a Mac) and a letter opens each view, and Ctrl+Alt+Shift+Z opens the undo history. Since 2.4 the view shortcuts were promised but never set. Calendar is now **A** and Today **W**, so no view clashes with a command.
 - **Hints name the shortcut you really have**, or none: buttons and tips no longer say Ctrl+Alt+Z when no shortcut is set, and say Cmd on a Mac.
