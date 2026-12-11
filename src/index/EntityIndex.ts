@@ -519,6 +519,8 @@ export class EntityIndex extends Events {
 		e.holders = readHolders(holdersProperty(fm), resolve, cal);
 		e.transfers = readTransfers(fm.transfers ?? fm["lands-changed"] ?? fm.cedes ?? fm.annexes, resolve);
 		e.names = readNames(fm.names ?? fm["former-names"] ?? fm.renamed ?? fm["names-over-time"], cal);
+		e.ranks = readNames(fm.ranks, cal);
+		e.flags = readNames(fm.flags, cal);
 		e.sides = readSides(fm.sides ?? fm.belligerents ?? fm.combatants, fm.victor ?? fm.victors ?? fm.winner, fm.defeated ?? fm.loser, resolve, fm.outcome ?? fm.result);
 		e.occupied = readOccupied(fm.occupied ?? fm.occupations, resolve, cal);
 		if (fm["occupied-areas"]) e.fronts = this.readTerritories(fm["occupied-areas"], file.path, 3, cal);

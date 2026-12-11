@@ -91,11 +91,20 @@ export function readNames(value: unknown, cal: Calendar): NameSpan[] | undefined
 	return out.length ? out.sort((a, b) => (a.from?.start ?? -Infinity) - (b.from?.start ?? -Infinity)) : undefined;
 }
 
+/**
+ * The value of a dated list (`names:`, `ranks:`, `flags:`) on a day: the span whose dates include it. With no day
+ * it is the latest span (the one still open, else the last).
+ */
+export function valueAt(spans: NameSpan[] | undefined, day: number | undefined): string | undefined {
+	if (!spans?.length) return undefined;
+	if (day === undefined) return (spans.filter((n) => !n.to).pop() ?? spans[spans.length - 1]).name;
+	return spans.find((n) => (!n.from || n.from.start <= day) && (!n.to || n.to.end >= day))?.name;
+}
+
 /** What it was called on a day: the name whose dates include it, else its note's name. */
 export function nameAt(e: Entity, day: number | undefined): string {
-	if (day === undefined || !e.names?.length) return e.name;
-	const hit = e.names.find((n) => (!n.from || n.from.start <= day) && (!n.to || n.to.end >= day));
-	return hit?.name ?? e.name;
+	if (day === undefined) return e.name;
+	return valueAt(e.names, day) ?? e.name;
 }
 
 /** The days a note changed its name: each named span's start, with the name it took. */

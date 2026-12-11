@@ -180,6 +180,10 @@ export interface Entity {
 	territories: Territory[];
 	/** What it was called when (`names:`): a kingdom renamed, a city that took a new name. */
 	names?: NameSpan[];
+	/** `ranks:` over time: the tier word (Kingdom, Duchy…) each span applied, in `name`. */
+	ranks?: NameSpan[];
+	/** `flags:` over time: the flag note or image each span used, in `name`. */
+	flags?: NameSpan[];
 	/** Who held this title when (`holders:`). */
 	holders?: HolderSpan[];
 	/** On an event: lands that changed hands in it (`transfers:`). */

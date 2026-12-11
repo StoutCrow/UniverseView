@@ -125,7 +125,7 @@ import { eventsOfGroup, groupChain, membersWithin } from "../src/index/grouppath
 import { addKinChildren, addKinPartner, addLinks, forgetKin, kinLines, parseKin, parseNames } from "../src/index/relatives";
 import { dropEmpty, emptyKeys } from "../src/index/emptyprops";
 import { cleanBody, readNote, sentencesOf, type ReadField } from "../src/detect/reader";
-import { nameAt, nameRows, readNames, renamings, writeNames } from "../src/index/renames";
+import { nameAt, nameRows, readNames, renamings, valueAt, writeNames } from "../src/index/renames";
 import { findOrphans } from "../src/index/tidy";
 import { inRing, ringArea, splitRing } from "../src/index/geometry";
 /* Unit tests for the pure parts (dates, calendars, GEDCOM). Run with `npm test`. */
@@ -996,6 +996,16 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const src = { all: () => ents as never[], get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
 	const tree = realmTree(src, () => false);
 	eq(["Kingdom.md", "Realm.md", "Duchy.md"].map((k) => [tree.nodes.get(k)!.under?.replace(".md", ""), tree.nodes.get(k)!.rank]), [[undefined, 2], ["Kingdom", 3], ["Kingdom", 3]], "ranks: a realm under a kingdom is a duchy; a province already is one");
+}
+// ---- Ranks over time ----
+{
+	const d = (n: number) => ({ start: n, end: n, precision: "year" }) as never;
+	const spans = [{ name: "Duchy", to: d(1065) }, { name: "Kingdom", from: d(1066) }] as never;
+	eq([valueAt(spans, 1000), valueAt(spans, 1100), valueAt(spans, undefined), valueAt(undefined, 5)], ["Duchy", "Kingdom", "Kingdom", undefined], "dated values: the span on the day; the open one with no day");
+	const mk = (path: string, type: string, extra: Record<string, unknown> = {}) => ({ key: path, path, name: path.replace(/\.md$/, ""), type, folder: "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [], ...extra }) as never;
+	const ents = [mk("Wessex.md", "culture", { tags: ["Duchy"], ranks: spans })];
+	const src = { all: () => ents as never[], get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
+	eq([1000, 1100].map((day) => realmTree(src, () => false, day).nodes.get("Wessex.md")?.rank), [3, 2], "ranks: a realm is a duchy, then a kingdom, by the day");
 }
 // ---- Succession, merger and offshoot ----
 {

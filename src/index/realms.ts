@@ -2,6 +2,7 @@ import type { Entity, Ref, TimedRef } from "../types";
 import { parseTag } from "./tagscheme";
 import { rankColumn } from "./ranks";
 import { relKind } from "./relkinds";
+import { valueAt } from "./renames";
 import { asNames, passes, successions, tookOver } from "./lineage";
 
 /**
@@ -321,7 +322,12 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 	const nature = new Map<string, Nature>(titles.map((t) => [t.key, natureOf(t, words, regionWords) ?? (rankOf(t, words) === 9 && regionRankOf(t, regionWords) < 9 ? "region" : "realm")]));
 	const isRegion = (x: Entity) => nature.get(x.key) === "region";
 	// Regions are ranked on their own scale (continent … spot), realms on theirs (empire … settlement).
-	const rank = new Map(titles.map((t) => [t.key, isRegion(t) ? regionRankOf(t, regionWords) : rankOf(t, words)]));
+	// A realm's `ranks:` over time (Duchy until 1066, Kingdom from then) beats the one its tags and kind say.
+	const rankNow = (t: Entity) => {
+		const word = valueAt(t.ranks, at)?.toLowerCase();
+		return (word !== undefined && words[word]) || rankOf(t, words);
+	};
+	const rank = new Map(titles.map((t) => [t.key, isRegion(t) ? regionRankOf(t, regionWords) : rankNow(t)]));
 
 	// What each source says, in the order they are tried (see `UnderSource`); written ones aren't here.
 	// `all` is every candidate in the order they were met, `under:` first: what the region it lies in is picked from.
