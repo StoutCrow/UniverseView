@@ -1338,12 +1338,12 @@ export class CreateEntityModal extends Modal {
 		}
 	}
 
-	/** Filled relationships always; empty ones too when new notes get them ready to fill in. */
+	/** Only filled relationships: an empty one would just clutter the note's properties. */
 	private writeRelations(fm: Record<string, unknown>, links: (k: string) => string[]) {
 		for (const key of Object.keys(this.lists)) {
 			if (!key.startsWith("rel:")) continue;
 			const v = links(key);
-			if (v.length || this.plugin.settings.presetRelations) fm[key.slice(4)] = v;
+			if (v.length) fm[key.slice(4)] = v;
 		}
 	}
 

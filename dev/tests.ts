@@ -784,6 +784,8 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 	eq([relTone("at war with"), relTone("pact"), relTone("trade")], ["hostile", "ally", "trade"], "relations: tone guessed from words");
 	eq(presetKinds("culture").includes("trade-partners") && !presetKinds("culture").includes("students"), true, "relations: group presets");
 	eq(presetKinds("person", "allies, rivals"), ["allies", "rivals"], "relations: presets from the setting");
+eq(presetKinds("person").some((k) => ["siblings", "heirs", "successors", "relatives"].includes(k)), false, "relations: worked-out kinds are not offered");
+eq(presetKinds("person").length < 20, true, "relations: a person's default list stays short");
 	eq(DEFAULT_FIELD_ALIASES.relations.includes("enemies") && !DEFAULT_FIELD_ALIASES.relations.includes("founded"), true, "relations: read as relations, but founded stays a date");
 }
 

@@ -836,13 +836,6 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			el("td", { text: relLabel(k.key, true) }, tr);
 			el("td", { cls: "universeview-dash-muted", text: k.aliases.join(", ") }, tr);
 		}
-		new Setting(containerEl)
-			.setName(tr("settings.name.ready-to-fill-relationships-on"))
-			.setDesc(tr("settings.desc.new-people-and-groups-start"))
-			.addToggle((t) => t.setValue(s.presetRelations).onChange(async (v) => {
-				s.presetRelations = v;
-				await this.save(false);
-			}));
 		for (const type of ["person", "culture"] as const) {
 			new Setting(containerEl)
 				.setName(type === "person" ? "For people" : "For groups")
