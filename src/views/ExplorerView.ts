@@ -9,7 +9,7 @@ import { buildFieldAliases, findMapping, setMapping, type FieldName } from "../s
 import { settingWords } from "../index/worldsetting";
 import { formatDate, formatSpan } from "../dates/parser";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, entityColor, helpTip, icon, keyNote, pickerColor, iconButton, importanceControl, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, entityColor, helpTip, icon, keyNote, pickerColor, iconButton, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
 import { subOrgs } from "../render/orgchart";
 import { placeStyleFields, placeKinds, LAYER_NAMES, kindDefaults } from "../ui/PlaceStyleModal";
 import { TextPrompt } from "../ui/TextPrompt";
@@ -30,6 +30,8 @@ import { TimeSlider, UniverseViewBase } from "./base";
 import { asText } from "../index/text";
 import { kindLabel } from "../index/reader";
 import { KindSuggest, kindsFor } from "../ui/kindpicker";
+import { FIELD_HELP, writeValue } from "../import/fieldschema";
+import { COLOUR_FIELD, IMPORTANCE_FIELD, fieldWidget } from "../ui/fieldwidget";
 import { FileTree, TREE_OPTIONS_CHANGED, folderViews, plural, treeOptionEntries, type TreeState } from "../ui/filetree";
 import { TREE_SHARED_CHANGED, fillShared, linkTreeState, ownPart, seedShared, sharedKey, treeStateOf } from "../ui/treestate";
 import { optionsButton } from "../render/optionsmenu";
@@ -630,23 +632,17 @@ export class ExplorerView extends UniverseViewBase {
 				const key = keyFor(field);
 				const raw = fm[key];
 				const s = new Setting(body).setName(label);
+				if (FIELD_HELP[label]) helpTip(s.nameEl, FIELD_HELP[label]);
 				const preview = s.descEl;
-				const show = (v: string) => {
-					if (!v.trim()) {
-						preview.setText(e.props.lifespan && !raw ? `From lifespan: ${asText(e.props.lifespan)}` : "");
-						preview.removeClass("mod-warning");
-						return;
-					}
-					const d = this.plugin.parseDate(v, cal.id);
-					preview.setText(d ? `= ${formatSpan(d, undefined, cal)}` : "Couldn't read this date");
-					preview.toggleClass("mod-warning", !d);
-				};
-				s.addText((t) => {
-					t.setPlaceholder(cal.id === "gregorian" ? "1485-08-22, May 1485, c. 1480" : `A date in the ${cal.name} calendar`);
-					t.setValue(raw === undefined || raw === null ? "" : asText(raw));
-					show(t.getValue());
-					t.onChange((v) => show(v));
-					t.inputEl.addEventListener("change", () => void write(key, t.getValue().trim() || null));
+				// The same date box as the inspector and the New note window, written when it is left.
+				fieldWidget(this.plugin, s.controlEl, { input: "date", label, hint: cal.id === "gregorian" ? "1485-08-22, May 1485, c. 1480" : `A date in the ${cal.name} calendar` }, raw === undefined || raw === null ? "" : asText(raw), (v) => void write(key, String(v).trim() || null), {
+					id: `uv-lib-${field}`,
+					calendar: cal.id,
+					onCommit: true,
+					dateNote: (text, bad) => {
+						preview.setText(text ? (bad ? "Couldn't read this date" : `= ${text}`) : e.props.lifespan && !raw ? `From lifespan: ${asText(e.props.lifespan)}` : "");
+						preview.toggleClass("mod-warning", bad);
+					},
 				});
 			};
 			dateRow(dates[0], dates[1]);
@@ -668,13 +664,16 @@ export class ExplorerView extends UniverseViewBase {
 		}
 		const imp = new Setting(body).setName("Importance").setDesc("Higher stays visible when zoomed out or filtered, and is bigger in lists.");
 		imp.settingEl.addClass("universeview-importance-setting");
-		importanceControl(imp.controlEl, e.importance, (v) => void write(keyFor("importance"), v));
+		helpTip(imp.nameEl, FIELD_HELP.Importance);
+		fieldWidget(this.plugin, imp.controlEl, IMPORTANCE_FIELD, String(e.importance), (v) => void write(keyFor("importance"), writeValue(e.type, IMPORTANCE_FIELD, v) ?? null, "Change importance"), { id: "uv-lib-imp" });
 		// A place's colours (primary, secondary, icon) are in its style fields above.
-		// Worded and started as in the inspector, so the two editors agree.
-		if (e.type !== "place") new Setting(body).setName("Colour").setDesc(e.color ? "Its own colour" : "From its type or group; pick one to give it its own").addColorPicker((c) => {
-			c.setValue(pickerColor(this.plugin, e));
-			c.onChange((v) => void write(keyFor("color"), v, "Change colour"));
-		}).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Use the default colour").onClick(() => void write(keyFor("color"), null, "Use the default colour")));
+		// The same colour box as the inspector, written when the pick is done.
+		if (e.type !== "place") {
+			const col = new Setting(body).setName("Colour").setDesc(e.color ? "Its own colour" : "From its type or group; pick one to give it its own");
+			helpTip(col.nameEl, FIELD_HELP.Colour);
+			const own = fm[keyFor("color")];
+			fieldWidget(this.plugin, col.controlEl, COLOUR_FIELD, typeof own === "string" ? own : "", (v) => void write(keyFor("color"), writeValue(e.type, COLOUR_FIELD, v) ?? null, v ? "Change colour" : "Use the default colour"), { id: "uv-lib-col", defaultColour: pickerColor(this.plugin, e), onCommit: true });
+		}
 		new Setting(body).setName("Icon").setDesc("A lucide icon name or an emoji, for map pins and cards.").addText((t) => {
 			t.setValue(typeof fm.icon === "string" ? fm.icon : "");
 			t.inputEl.addEventListener("change", () => void write("icon", t.getValue().trim() || null));

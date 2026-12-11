@@ -25,6 +25,8 @@ import { PALETTES, contrast, forTheme, iconContrast, parseColour, readStyle as r
 import { connectionHeading, connectionKind, groupConnections } from "../src/index/connections";
 import { outline, splitChildren, treeMove } from "../src/index/realmoutline";
 import { cardPhase, orderCards } from "../src/ui/cardorder";
+import { emblemOrder } from "../src/index/emblems";
+import { dateReading } from "../src/ui/fieldwidget";
 import type { RealmTree } from "../src/index/realms";
 import { WORLD_PRESETS, afterAnswer, planWorld, settingCalendar, startWorldAnswers, starterNotes, worldProblem, worldSteps, type WorldEnv } from "../src/index/worldwizard";
 import { societySpec } from "../src/index/societies";
@@ -136,7 +138,7 @@ import { findOrphans } from "../src/index/tidy";
 import { inRing, ringArea, splitRing } from "../src/index/geometry";
 /* Unit tests for the pure parts (dates, calendars, GEDCOM). Run with `npm test`. */
 import { CalendarRegistry, CustomCalendar, civilFromDays, daysFromCivil, holidaysOn, moonPhase, phaseName, seasonOf, yearTicks } from "../src/dates/calendars";
-import { formatDate, parseDate, parseSpan } from "../src/dates/parser";
+import { dateReading, formatDate, parseDate, parseSpan } from "../src/dates/parser";
 import { PACKS, allForms, checkPack, chooseLanguage, coverage, hubText, setLocale, t } from "../src/i18n";
 import { en } from "../src/i18n/en";
 import { findKinship, guessType } from "../src/detect/classify";
@@ -2428,7 +2430,10 @@ eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", fait
 		loadCustomFields(line);
 		eq([line, propName(" Coat colour! "), fieldsFor("person").at(-1)?.label, windowKey("person", "date"), windowKey("place", "places")], ["person: title = Rank (words)", "coat-colour", "Rank", "born", "locatedIn"], "fields: a field of your own added, replaced and read back");
 		loadCustomFields("");
-		const kindLines = "culture/house: motto = Motto (text)\nperson: badge = Badge (image)";
+		eq([emblemOrder(undefined, "person", false), emblemOrder("", "culture", true), emblemOrder(undefined, "place", false), emblemOrder("Logo", "culture", true), emblemOrder("arms", "place", false), emblemOrder("banner", "event", false)], [["arms", "flag"], ["flag", "arms"], ["flag"], ["logo", "flag", "arms"], ["arms", "flag"], ["arms", "flag"]], "emblems: shown-emblem picks the one shown in small, else by kind of note");
+		const greg = new GregorianCalendar();
+		eq([dateReading(parseDate("1520-06-07..1520-06-24", greg)!, greg), dateReading(parseDate("1500..1510", greg)!, greg), dateReading(parseDate("1520-06-07", greg)!, greg)], ["7 June 1520 – 24 June 1520", "1500–1510", "7 June 1520"], "dates: a box reads out the whole of a span");
+		const kindLines ="culture/house: motto = Motto (text)\nperson: badge = Badge (image)";
 		eq(customFieldText(customFieldRows(kindLines)), kindLines, "fields: a field for one kind keeps its kind through the settings rows");
 		const vaultNotes = [{ motto: "x", born: "1", house: "[[A]]" }, { motto: "y", titles: ["[[B]]"] }, { motto: "z", titles: ["[[C]]"], weight: 3 }, { titles: ["[[D]]"], weight: 4 }, { weight: 5, territory: { a: 1 } }];
 		eq(suggestFields(vaultNotes, (k) => k === "born" || k === "house").map((s) => [s.prop, s.input, s.count]), [["motto", "text", 3], ["titles", "links", 3], ["weight", "number", 3]], "fields: properties several notes use are offered, with a box guessed from them");

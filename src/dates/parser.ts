@@ -220,6 +220,16 @@ export function formatDate(date: ChronDate | undefined, cal: Calendar): string {
 	return date.approx ? `c. ${text}` : text;
 }
 
+/** How a date reads, the whole of a span: "7 June 1520 – 24 June 1520"; whole years stay "1520–1525". */
+export function dateReading(d: ChronDate, cal: Calendar): string {
+	if (d.precision !== "range") return formatDate(d, cal);
+	const a = cal.fromDays(d.start);
+	const b = cal.fromDays(d.end + 1);
+	if (a.m === 1 && a.d === 1 && b.m === 1 && b.d === 1) return formatDate(d, cal);
+	const text = `${formatDay(d.start, cal, "day")} – ${formatDay(d.end, cal, "day")}`;
+	return d.qualifier ? `${d.qualifier} ${text}` : d.approx ? `c. ${text}` : text;
+}
+
 export function formatSpan(start: ChronDate | undefined, end: ChronDate | undefined, cal: Calendar): string {
 	if (start && end) return `${formatDate(start, cal)} – ${formatDate(end, cal)}`;
 	if (start) return formatDate(start, cal);

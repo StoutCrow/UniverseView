@@ -92,3 +92,8 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 .menu.uv-menu .menu-item.is-label { color: var(--text-muted); }
 .menu.uv-menu .menu-separator { border-color: var(--background-modifier-border); }
 @media (max-width: 480px) { .uv-wizard-foot button { flex: 1 1 auto; } }
+
+/* A note's emblems: a tab per kind (arms, flag, logo), in the inspector and the New note window. */
+.uv-emblem-tabbar { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
+button.uv-emblem-tab { height: 26px; padding: 0 10px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-md); background: transparent; box-shadow: none; font-size: var(--font-ui-smaller); color: var(--text-muted); cursor: pointer; }
+button.uv-emblem-tab.is-active { background: var(--background-modifier-hover); color: var(--text-normal); }

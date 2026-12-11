@@ -9,8 +9,9 @@ import { storyPrompts } from "../index/prompts";
 import { CATEGORY_KEYS, kindLabel, linkTarget } from "../index/reader";
 import { settingWords } from "../index/worldsetting";
 import { KindSuggest, kindsFor } from "./kindpicker";
-import { el, helpTip, icon, importanceControl, openEntity, pickerColor } from "../render/common";
-import { ARMS_MODULE, FLAGS_MODULE, armsOf, drawArms, editArms, flagOf, flies } from "./arms";
+import { el, helpTip, icon, openEntity, pickerColor } from "../render/common";
+import { EMBLEM_CHOICE_KEY, FLAG_KEY, LOGO_KEYS, armsOf, editArms, flagOf } from "./arms";
+import { emblemTabs } from "./emblemtabs";
 import { LinkList, inheritBoxes } from "./CreateEntityModal";
 import { REL_KINDS, presetKinds, relKind, REL_GROUP_ORDER, relGroup } from "../index/relkinds";
 import { DEMONYM_KEYS, RULER_TITLE_KEYS, realmWords } from "../index/realmwords";
@@ -21,7 +22,7 @@ import { asText } from "../index/text";
 import { PARENT_KINDS, PARTNER_KINDS, formatDetails, parseDetails } from "../index/ties";
 import type { TieEdit } from "./TieModal";
 import { FIELD_HELP, fieldsFor, readValue, writeValue, type FieldDef } from "../import/fieldschema";
-import { fieldWidget } from "./fieldwidget";
+import { COLOUR_FIELD, IMPORTANCE_FIELD, fieldWidget } from "./fieldwidget";
 import { customFieldControls } from "./customfields";
 
 const YEAR = 365.25;
@@ -390,23 +391,26 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const impKey = keyFor("importance");
 		const colKey = keyFor("color");
 		used.add(impKey).add(colKey).add("icon").add("pin-size").add("layer").add(keyFor("calendar"));
+		// Importance and colour: the same boxes as the Library and the New note window.
 		const imp = new Setting(more).setName("Importance").setDesc("Higher stays visible when zoomed out or filtered");
 		imp.settingEl.addClass("universeview-importance-setting");
-		importanceControl(imp.controlEl, e.importance, (v) => changes.set(impKey, v));
-		new Setting(more).setName("Colour").setDesc(e.color ? "Its own colour" : "From its type or group; pick one to give it its own").addColorPicker((c) => c.setValue(pickerColor(p, e)).onChange((v) => changes.set(colKey, v))).addExtraButton((b) => b.setIcon("rotate-ccw").setTooltip("Use the default colour").onClick(() => changes.set(colKey, "")));
+		fieldWidget(p, imp.controlEl, IMPORTANCE_FIELD, String(e.importance), (v) => changes.set(impKey, writeValue(e.type, IMPORTANCE_FIELD, v) ?? ""), { id: `uv-ins-${e.key}-imp` });
+		const col = new Setting(more).setName("Colour").setDesc(e.color ? "Its own colour" : "From its type or group; pick one to give it its own");
+		fieldWidget(p, col.controlEl, COLOUR_FIELD, typeof fm[colKey] === "string" ? fm[colKey] : "", (v) => changes.set(colKey, writeValue(e.type, COLOUR_FIELD, v) ?? ""), { id: `uv-ins-${e.key}-col`, defaultColour: pickerColor(p, e) });
 		for (const k of Object.keys(fm)) if (/^arms[-_]/i.test(k)) used.add(k);
-		if (e.type === "culture" && p.moduleOn(ARMS_MODULE) && (groupKind(p, e) === "house" || armsOf(p, e))) {
-			const shown = armsOf(p, e);
-			const row = new Setting(more).setName("Coat of arms").setDesc(shown ? "Shown on its bars, cards, hover card and here." : "A shield for its bars and cards, designed in the arms editor.");
-			if (shown) drawArms(row.controlEl, shown, { width: 36, cls: "uv-arms-inline" });
-			row.addButton((b) => b.setButtonText(shown ? "Edit…" : "Design…").onClick(() => editArms(p, e)));
-		}
-		if (p.moduleOn(FLAGS_MODULE) && flies(p, e)) {
-			const flag = flagOf(p, e);
-			const row = new Setting(more).setName("Flag").setDesc(flag ? "Shown on its bars, cards, hover card and here." : "A flag for the realm, designed like a coat of arms.");
-			if (flag) drawArms(row.controlEl, flag, { width: 40, height: 40, cls: "uv-arms-inline" });
-			row.addButton((b) => b.setButtonText(flag ? "Edit…" : "Design…").onClick(() => editArms(p, e, undefined, "flag")));
-		}
+		// Arms, flag and logo for any note, a tab each, and which one stands for it in small.
+		const logoKey = LOGO_KEYS.find((k) => k in fm) ?? "logo";
+		used.add(logoKey).add("logo").add(EMBLEM_CHOICE_KEY).add(FLAG_KEY);
+		const redraw = () => void p.inspect(e.key, "edit");
+		emblemTabs(p, more, {
+			arms: armsOf(p, e),
+			flag: flagOf(p, e),
+			logo: readValue({ input: "image" }, fm[logoKey]) as string,
+			shown: typeof fm[EMBLEM_CHOICE_KEY] === "string" ? fm[EMBLEM_CHOICE_KEY] : "",
+			design: (k) => editArms(p, e, redraw, k),
+			setLogo: (v) => changes.set(logoKey, v.trim() ? `[[${v.trim().replace(/^!?\[\[|\]\]$/g, "")}]]` : ""),
+			setShown: (v) => changes.set(EMBLEM_CHOICE_KEY, v),
+		}, `uv-ins-${e.key}`);
 		const iconRow = new Setting(more).setName("Icon").setDesc("A lucide icon name or an emoji, for map pins and cards");
 		const preview = el("span", { cls: "universeview-qe-icon-preview" }, iconRow.controlEl);
 		const showIcon = (name: string) => {

@@ -2,6 +2,8 @@ import { Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { valueLink, valueAt } from "../index/renames";
+import { EMBLEM_CHOICE_KEY, LOGO_KEYS, emblemOrder, type EmblemChoice } from "../index/emblems";
+export { EMBLEM_CHOICE_KEY, LOGO_KEYS, emblemOrder, type EmblemChoice };
 import { MOD_KEY, cultureColor, el, emptyState, helpTip, resourceUrl, svg, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
@@ -111,13 +113,22 @@ export function flagOf(p: UniverseViewPlugin, e: Entity | undefined, at?: number
 	return coa ? { kind: "flag", coa } : null;
 }
 
-/** What stands for a society in small: a realm's flag before its arms, anyone else's arms before a flag. */
+
+/** A note's logo (or sigil, crest, emblem picture), drawn like a pictured coat of arms. */
+export function logoOf(p: UniverseViewPlugin, e: Entity): ShownArms | null {
+	const imageUrl = resourceUrl(p, e.logo);
+	return e.logo && imageUrl ? { kind: "arms", image: e.logo, imageUrl } : null;
+}
+
+/** What stands for a note in small: its choice (`shown-emblem:`), else as `emblemOrder` says. */
 export function emblemOf(p: UniverseViewPlugin, e: Entity | undefined, at?: number): ShownArms | null {
-	if (e?.type === "place") return flagOf(p, e, at);
 	if (!e) return null;
-	// Any other note (a person, an event, an item…) shows its own arms, else its flag.
-	if (e.type !== "culture") return armsOf(p, e) ?? flagOf(p, e, at);
-	return groupKind(p, e) === "realm" ? flagOf(p, e, at) ?? armsOf(p, e) : armsOf(p, e) ?? flagOf(p, e, at);
+	const ruled = e.type === "culture" && groupKind(p, e) === "realm";
+	for (const k of emblemOrder(e.props[EMBLEM_CHOICE_KEY], e.type, ruled)) {
+		const shown = k === "arms" ? armsOf(p, e) : k === "flag" ? flagOf(p, e, at) : logoOf(p, e);
+		if (shown) return shown;
+	}
+	return null;
 }
 
 /**
@@ -1008,7 +1019,7 @@ export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 	emblemGroups(p, host, realms, "flag", () => renderFlagsGallery(p, host));
 }
 /** Which Heraldry tab was last open (for the session). */
-let heraldryTab: EmblemKind = "arms";
+let heraldryTab: EmblemChoice = "arms";
 /** Opens the Heraldry page on its Coats of arms or Flags tab next time it draws. */
 export const showHeraldryTab = (k: EmblemKind) => void (heraldryTab = k);
 
@@ -1018,8 +1029,8 @@ export const showHeraldryTab = (k: EmblemKind) => void (heraldryTab = k);
  */
 export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
 	host.empty();
-	const kinds = ([["arms", "Coats of arms", "shield", ARMS_MODULE], ["flag", "Flags", "flag", FLAGS_MODULE]] as const).filter(([, , , m]) => p.moduleOn(m));
-	if (!kinds.length) return;
+	const kinds = ([["arms", "Coats of arms", "shield", ARMS_MODULE], ["flag", "Flags", "flag", FLAGS_MODULE], ["logo", "Logos", "image", ""]] as const).filter(([, , , m]) => !m || p.moduleOn(m));
+	if (kinds.length < 2) return;
 	if (!kinds.some(([k]) => k === heraldryTab)) heraldryTab = kinds[0][0];
 	if (kinds.length > 1) {
 		// The dashboard's own sub-tabs (as in Settings), so every tab style in Appearance applies.
@@ -1037,9 +1048,29 @@ export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
 	setIcon(finish, "sun");
 	finish.addEventListener("click", () => new FinishModal(p).open());
 	// Heraldry for anything: pick any note (a person, an event, an item, a place) and design its arms or flag.
-	const another = el("button", { cls: "uv-heraldry-another", text: heraldryTab === "flag" ? "Design a flag for another note…" : "Design arms for another note…" }, host);
-	another.addEventListener("click", () => new EntityPickerModal(p, undefined, (e) => editArms(p, e, () => host.isConnected && renderHeraldry(p, host), heraldryTab), "Which note?").open());
+	const tab = heraldryTab;
+	const another = el("button", { cls: "uv-heraldry-another", text: tab === "flag" ? "Design a flag for another note…" : tab === "logo" ? "Give another note a logo…" : "Design arms for another note…" }, host);
+	another.addEventListener("click", () => new EntityPickerModal(p, undefined, (e) => (tab === "logo" ? void p.inspect(e.key, "edit") : editArms(p, e, () => host.isConnected && renderHeraldry(p, host), tab)), "Which note?").open());
 	const page = el("div", { cls: "uv-heraldry-page" }, host);
-	if (heraldryTab === "flag") renderFlagsGallery(p, page);
+	if (tab === "flag") renderFlagsGallery(p, page);
+	else if (tab === "logo") renderLogos(p, page);
 	else renderArmsGallery(p, page);
+}
+
+/** Every note with a logo picture; a click opens it in the inspector, where its Emblems tabs change it. */
+function renderLogos(p: UniverseViewPlugin, host: HTMLElement) {
+	const list = p.index.all().filter((e) => logoOf(p, e)).sort((a, b) => a.name.localeCompare(b.name));
+	if (!list.length) {
+		el("div", { cls: "universeview-dash-muted", text: "No note has a logo yet. Give one a logo in its Emblems (the inspector's edit tab, or the New note window)." }, host);
+		return;
+	}
+	const grid = el("div", { cls: "uv-arms-gallery" }, host);
+	for (const e of list) {
+		const card = el("div", { cls: "uv-arms-card", attr: { role: "button", tabindex: "0", title: `Change the logo of ${e.name}` } }, grid);
+		drawArms(el("div", { cls: "uv-arms-card-pic" }, card), logoOf(p, e)!, { width: 88 });
+		el("span", { cls: "uv-arms-card-name", text: e.name }, card);
+		const open = () => void p.inspect(e.key, "edit");
+		card.addEventListener("click", open);
+		card.addEventListener("keydown", (evt) => evt.key === "Enter" && open());
+	}
 }

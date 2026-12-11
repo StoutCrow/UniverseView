@@ -9,10 +9,12 @@ import type { Entity } from "../types";
 import { formatDate, parseDate } from "../dates/parser";
 import { readAliases } from "../index/aliases";
 import { Calendar, GREGORIAN_ID } from "../dates/calendars";
-import { TYPE_ICONS, TYPE_LABELS, el, helpTip, icon, importanceControl } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, helpTip, icon } from "../render/common";
 import { GROUP_KINDS, groupKind, realmWord } from "../render/houses";
 import type { Coa } from "../armoria/types";
-import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms";
+import { ArmsModal, EMBLEM_CHOICE_KEY, FLAG_KEY } from "./arms";
+import { emblemTabs } from "./emblemtabs";
+import { ARMORIA_KEYS } from "../render/heraldry";
 import { EntityInputSuggest } from "./suggest";
 import { lightTile, panelTile } from "./toolpanel";
 import { makeBatch } from "./batchcreate";
@@ -25,7 +27,7 @@ import { tierName } from "../index/realms";
 import { societySpec } from "../index/societies";
 import { FIELD_HELP, emptyQuick, fieldsFor, landKinds, windowKey, writeValue, type FieldDef } from "../import/fieldschema";
 import { buildFieldAliases, type FieldName } from "../settings";
-import { fieldWidget } from "./fieldwidget";
+import { IMPORTANCE_FIELD, fieldWidget } from "./fieldwidget";
 import { customFieldControls } from "./customfields";
 import { settingWords } from "../index/worldsetting";
 import { NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, addForm, applyForms, parseCustomForm, personFull, splitPerson, takesThe } from "../index/nameforms";
@@ -312,6 +314,9 @@ export class CreateEntityModal extends Modal {
 	private arms: Coa | null = null;
 	/** A realm's flag, designed before the note exists (null: none). */
 	private flag: Coa | null = null;
+	/** Its logo picture, and which emblem stands for it in small (`shown-emblem:`). */
+	private logo = "";
+	private shownEmblem = "";
 	private fieldsEl!: HTMLElement;
 	/** The fields shown first, and the closed "More about it" box for the rest. */
 	private essentials: string[] = [];
@@ -1048,33 +1053,28 @@ export class CreateEntityModal extends Modal {
 		if (this.type === "event") {
 			const imp = new Setting(more).setName("Importance").setDesc("Higher stays visible when you filter or zoom out the timeline.");
 			imp.settingEl.addClass("universeview-importance-setting");
-			importanceControl(imp.controlEl, this.importance, (v) => (this.importance = v));
+			fieldWidget(this.plugin, imp.controlEl, IMPORTANCE_FIELD, String(this.importance), (v) => (this.importance = Number(v) || 3), { id: "uv-create-imp" });
 		}
-		if (this.type === "culture" && this.groupKind === "house" && this.plugin.moduleOn(ARMS_MODULE)) {
-			const row = new Setting(more).setName("Coat of arms").setDesc("Optional: a shield for its bars and cards.");
-			if (this.arms) drawArms(row.controlEl, { coa: this.arms }, { width: 36, cls: "uv-arms-inline" });
-			row.addButton((b) => b.setButtonText(this.arms ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
-				name: this.name.trim() || "New house",
-				coa: this.arms,
+		// Arms, flag and logo for any note, as the inspector shows them.
+		emblemTabs(this.plugin, more, {
+			arms: this.arms ? { coa: this.arms } : null,
+			flag: this.flag ? { kind: "flag", coa: this.flag } : null,
+			logo: this.logo,
+			shown: this.shownEmblem,
+			design: (kind) => new ArmsModal(this.plugin, {
+				name: this.name.trim() || "New note",
+				kind,
+				coa: kind === "flag" ? this.flag : this.arms,
 				save: (coa) => {
-					this.arms = coa;
+					if (kind === "flag") this.flag = coa;
+					else this.arms = coa;
+					this.moreOpen = true;
 					this.renderFields();
 				},
-			}).open()));
-		}
-		if (this.type === "culture" && this.groupKind === "realm" && this.plugin.moduleOn(FLAGS_MODULE)) {
-			const row = new Setting(more).setName("Flag").setDesc("Optional: a flag for its bars and cards.");
-			if (this.flag) drawArms(row.controlEl, { coa: this.flag }, { width: 40, height: 40, cls: "uv-arms-inline" });
-			row.addButton((b) => b.setButtonText(this.flag ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
-				name: this.name.trim() || "New ruled land",
-				kind: "flag",
-				coa: this.flag,
-				save: (coa) => {
-					this.flag = coa;
-					this.renderFields();
-				},
-			}).open()));
-		}
+			}).open(),
+			setLogo: (v) => (this.logo = v.trim()),
+			setShown: (v) => (this.shownEmblem = v),
+		}, "uv-create");
 		if (this.type === "person" || this.type === "culture") this.relationFields(this.type, keep);
 		this.moreFields(keep);
 		this.addHelp();
@@ -1109,7 +1109,7 @@ export class CreateEntityModal extends Modal {
 			}
 			const mk = windowKey(this.type, f.key);
 			// The kind row above says a place's or a society's kind; importance has its own control; no image map, no map question.
-			if (f.key === "importance" || (f.key === "kind" && (this.type === "place" || this.type === "culture")) || (f.input === "map" && !maps.length)) continue;
+			if (f.key === "importance" || f.key === "logo" || (f.key === "kind" && (this.type === "place" || this.type === "culture")) || (f.input === "map" && !maps.length)) continue;
 			// What a person or place belongs to: one picker per question, asked together.
 			if (f.row && (this.type === "person" || this.type === "place")) {
 				if (!members) this.memberLists(this.type === "place", keep, p.cultures);
@@ -1197,7 +1197,7 @@ export class CreateEntityModal extends Modal {
 			Object.keys(this.dates).some((k) => folded(k) && !!this.dates[k]?.trim()) ||
 			Object.keys(this.lists).some((k) => folded(k) && (this.lists[k]?.values.length ?? 0) > 0) ||
 			this.importance !== 3 ||
-			!!(this.arms || this.flag);
+			!!(this.arms || this.flag || this.logo || this.shownEmblem);
 	}
 
 	/** Creates the note (or, with several lines in the sentence box, one note per line the way the Quick creator does). */
@@ -1248,9 +1248,12 @@ export class CreateEntityModal extends Modal {
 				fm.under = fm.liege;
 				delete fm.liege;
 			}
-			if (this.arms && this.groupKind === "house") fm["arms-coa"] = JSON.stringify(this.arms);
-			if (this.flag && this.groupKind === "realm") fm[FLAG_KEY] = JSON.stringify(this.flag);
 		}
+		// Emblems, for any note.
+		if (this.arms) fm[ARMORIA_KEYS.coa] = JSON.stringify(this.arms);
+		if (this.flag) fm[FLAG_KEY] = JSON.stringify(this.flag);
+		if (this.logo) fm.logo = `[[${this.logo.replace(/^!?\[\[|\]\]$/g, "")}]]`;
+		if (this.shownEmblem) fm[EMBLEM_CHOICE_KEY] = this.shownEmblem;
 		if (this.type === "person" || this.type === "culture") this.writeRelations(fm, links);
 		const nicks = this.type === "person" ? q.nicknames ?? [] : [];
 		const aka = readAliases([this.extra.aliases ?? "", ...nicks].filter(Boolean).join(", "), name);
