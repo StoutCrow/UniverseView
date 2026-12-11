@@ -65,6 +65,7 @@ import { periodAt } from "./index/eratheme";
 import { suggestWorldSetting } from "./ui/worldsettingui";
 import { CreateEntityModal, CreatePrefill } from "./ui/CreateEntityModal";
 import { UniverseViewSettingTab } from "./ui/SettingsTab";
+import { loadCustomFields } from "./import/fieldschema";
 import { registerCodeBlocks } from "./codeblocks";
 import { registerBasesViews } from "./basesviews";
 import type { EntityFilter } from "./types";
@@ -100,6 +101,7 @@ export default class UniverseViewPlugin extends Plugin {
 	async onload() {
 		trackWindows(this);
 		await this.loadSettings();
+		loadCustomFields(this.settings.customFields ?? "");
 		this.applyLanguage();
 		void this.loadHistory().catch((err) => console.error("UniverseView: couldn't read the undo history", err));
 		applyAppearance(this.settings);

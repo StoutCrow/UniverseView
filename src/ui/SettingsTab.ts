@@ -38,6 +38,7 @@ import { CALENDAR_PRESETS } from "../dates/calendar-presets";
 import { ConfirmPrompt } from "./TextPrompt";
 import { LANGUAGES, allForms, t as tr, tIf } from "../i18n";
 import { matchesSetting } from "./settingsearch";
+import { CUSTOM_INPUTS, loadCustomFields, parseCustomFields } from "../import/fieldschema";
 
 /** The color a CSS variable currently resolves to, for the color pickers. */
 function resolveColor(key: string): string {
@@ -632,6 +633,17 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			s.fieldAliases = rows.filter((r) => r.field && String(r.names ?? "").trim()).map((r) => `${r.field} = ${r.names}`).join("\n");
 			await this.save();
 		}, { blank: () => ({ field: "born", names: "" }), addLabel: "Add property names", empty: "Only the built-in names." });
+		// Fields of your own: asked by the New note window and the inspector for every note of that type.
+		this.rows(containerEl, "Fields of your own", "Extra fields the New note window and the inspector ask for every note of a type, each written as its own property. Add them here, or from the creator and the inspector.", [
+			{ key: "type", label: "Type", kind: "select", options: typeOptions, width: "1fr" },
+			{ key: "prop", label: "Property", kind: "text", width: "1fr", placeholder: "title" },
+			{ key: "label", label: "Label", kind: "text", width: "1.2fr", placeholder: "Title" },
+			{ key: "input", label: "Box", kind: "select", options: () => CUSTOM_INPUTS, width: "1fr" },
+		], parseCustomFields(s.customFields ?? "").map((c) => ({ type: c.kind ? `${c.type}/${c.kind}` : c.type, prop: c.field.prop, label: c.field.label, input: c.field.input })), async (rows) => {
+			s.customFields = rows.filter((r) => String(r.prop ?? "").trim()).map((r) => `${r.type}: ${String(r.prop).trim()} = ${String(r.label ?? "").trim() || String(r.prop).trim()} (${r.input || "text"})`).join("\n");
+			loadCustomFields(s.customFields);
+			await this.save(false);
+		}, { blank: () => ({ type: "person", prop: "", label: "", input: "text" }), addLabel: "Add a field", empty: "No fields of your own yet." });
 
 		// ---- New notes ----------------------------------------------------------------------
 		new Setting(containerEl).setName("New notes").setHeading();

@@ -47,7 +47,7 @@ import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, parseCustomForm, personFull, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fitsMember, fullWindowPrefill, memberKeyOf, splitBatch } from "../src/import/quickadd";
-import { clearCustomFields, fieldsFor, parseCustomFields, readValue, registerFields, writeValue, writtenProp } from "../src/import/fieldschema";
+import { addCustomFieldLine, clearCustomFields, fieldsFor, loadCustomFields, parseCustomFields, propName, readValue, registerFields, suggestFields, windowKey, writeValue, writtenProp } from "../src/import/fieldschema";
 import { buildFieldAliases } from "../src/settings";
 import { PropReader } from "../src/index/reader";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
@@ -2424,6 +2424,12 @@ eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", fait
 		eq([fieldsFor("object").at(-1)?.prop, fieldsFor("place", "city").at(-1)?.label, fieldsFor("place").some((f) => f.prop === "walls"), writeValue("object", fieldsFor("object").at(-1)!, "Sword"), writeValue("place", fieldsFor("place", "city").at(-1)!, "1,200")], ["owner", "Walls", false, "[[Sword]]", 1200], "fields: your own fields join a type, or one kind of it");
 		clearCustomFields();
 		eq(fieldsFor("object").some((f) => f.custom), false, "fields: your own fields can be cleared");
+		const line = addCustomFieldLine(addCustomFieldLine("", "person", "title", "Title", "text"), "person", "title", "Rank", "words");
+		loadCustomFields(line);
+		eq([line, propName(" Coat colour! "), fieldsFor("person").at(-1)?.label, windowKey("person", "date"), windowKey("place", "places")], ["person: title = Rank (words)", "coat-colour", "Rank", "born", "locatedIn"], "fields: a field of your own added, replaced and read back");
+		loadCustomFields("");
+		const vaultNotes = [{ motto: "x", born: "1", house: "[[A]]" }, { motto: "y", titles: ["[[B]]"] }, { motto: "z", titles: ["[[C]]"], weight: 3 }, { titles: ["[[D]]"], weight: 4 }, { weight: 5, territory: { a: 1 } }];
+		eq(suggestFields(vaultNotes, (k) => k === "born" || k === "house").map((s) => [s.prop, s.input, s.count]), [["motto", "text", 3], ["titles", "links", 3], ["weight", "number", 3]], "fields: properties several notes use are offered, with a box guessed from them");
 	}
 	// ---- The place hierarchy (index/placepath.ts) ----
 	{

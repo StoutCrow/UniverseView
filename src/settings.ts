@@ -268,6 +268,8 @@ export interface UniverseViewSettings {
 	folderNoteOverview?: boolean;
 	/** Lines typed into Quick add, newest first. */
 	quickAddHistory?: string[];
+	/** Fields of your own, one per line: `type: property = Label (input)` (import/fieldschema.ts parseCustomFields). */
+	customFields?: string;
 	/** Quick add opens the note it makes. */
 	quickAddOpen?: boolean;
 	/** People go in Living / Dead subfolders when the folder has them. */

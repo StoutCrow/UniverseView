@@ -22,6 +22,7 @@ import { PARENT_KINDS, PARTNER_KINDS, formatDetails, parseDetails } from "../ind
 import type { TieEdit } from "./TieModal";
 import { fieldsFor, readValue, writeValue, type FieldDef } from "../import/fieldschema";
 import { fieldWidget } from "./fieldwidget";
+import { customFieldControls } from "./customfields";
 
 const YEAR = 365.25;
 
@@ -466,6 +467,8 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			touched = true;
 			onChange?.();
 		}));
+		// Fields of your own for this type, and the ones your notes already use: added here, asked everywhere.
+		customFieldControls(p, other, e.type, () => void p.inspect(e.key, "edit"));
 		// Any input or chip change marks the form as changed.
 		let touched = false;
 		const mark = () => {

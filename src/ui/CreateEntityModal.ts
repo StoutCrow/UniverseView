@@ -26,6 +26,7 @@ import { societySpec } from "../index/societies";
 import { FIELD_HELP, emptyQuick, fieldsFor, landKinds, windowKey, writeValue, type FieldDef } from "../import/fieldschema";
 import { buildFieldAliases, type FieldName } from "../settings";
 import { fieldWidget } from "./fieldwidget";
+import { customFieldControls } from "./customfields";
 import { settingWords } from "../index/worldsetting";
 import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, addForm, applyForms, parseCustomForm, personFull, splitPerson, takesThe } from "../index/nameforms";
 
@@ -1183,6 +1184,11 @@ export class CreateEntityModal extends Modal {
 	/** "More about it": what the main fields leave out, folded away until asked for (open again if something in it is filled in). */
 	private moreFields(keep: (k: string, init?: string[]) => string[]) {
 		const box = this.moreEl;
+		// A field of your own for this type, or one your notes already use: asked here and in the inspector from now on.
+		customFieldControls(this.plugin, box, this.type, () => {
+			this.moreOpen = true;
+			this.renderFields();
+		}, () => this.close());
 		// Open when asked for before, or when anything folded in it is already filled in.
 		const folded = (k: string) => !this.essentials.includes(k);
 		box.open =

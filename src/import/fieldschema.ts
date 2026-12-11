@@ -116,6 +116,57 @@ export function clearCustomFields() {
 }
 
 const INPUTS: CreatorField["input"][] = ["date", "text", "links", "link", "words", "image", "color", "number"];
+
+/** The boxes a field of your own can have, with their names. */
+export const CUSTOM_INPUTS: [CreatorField["input"], string][] = [["text", "Text"], ["number", "Number"], ["date", "Date"], ["words", "Words, separated by commas"], ["link", "A link to a note"], ["links", "Links to notes"], ["image", "A picture"], ["color", "A colour"]];
+
+/** Reads the fields of your own from their setting, in place of those read before. */
+export function loadCustomFields(text: string) {
+	clearCustomFields();
+	for (const c of parseCustomFields(text)) registerFields(c.type, [c.field], c.kind);
+}
+
+/** A property name for a label: "Coat colour" → coat-colour. */
+export const propName = (label: string) => label.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "");
+
+/** The setting with one more field for a type (one with the same property on that type is replaced). */
+export function addCustomFieldLine(text: string, type: EntityType, prop: string, label: string, input: CreatorField["input"]): string {
+	const kept = text.split(/\r?\n/).filter((l) => l.trim() && !parseCustomFields(l).some((c) => c.type === type && !c.kind && c.field.prop === prop));
+	return [...kept, `${type}: ${prop} = ${label} (${input})`].join("\n");
+}
+
+const isLink = (x: unknown) => typeof x === "string" && /^\s*\[\[[^\]]+\]\]\s*$/.test(x);
+function guessInput(vs: unknown[]): CreatorField["input"] {
+	if (vs.every((v) => typeof v === "number")) return "number";
+	if (vs.every((v) => Array.isArray(v))) return vs.every((v) => (v as unknown[]).every(isLink)) ? "links" : "words";
+	if (vs.every(isLink)) return "link";
+	if (vs.every((v) => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v))) return "color";
+	return "text";
+}
+
+/**
+ * Properties that several notes of a type use and that no field asks: offered as fields of your own, with
+ * a box guessed from their values. `known` says which properties something already reads.
+ */
+export function suggestFields(notes: Record<string, unknown>[], known: (prop: string) => boolean, min = 3): { prop: string; label: string; input: CreatorField["input"]; count: number }[] {
+	const seen = new Map<string, { count: number; values: unknown[] }>();
+	for (const fm of notes) {
+		for (const [k, v] of Object.entries(fm)) {
+			if (v === null || v === undefined || v === "" || known(k.toLowerCase())) continue;
+			// Structured values (territories, dated rows) are not one box.
+			if ((typeof v === "object" && !Array.isArray(v)) || (Array.isArray(v) && v.some((x) => x !== null && typeof x === "object"))) continue;
+			const s = seen.get(k) ?? { count: 0, values: [] };
+			s.count++;
+			if (s.values.length < 6) s.values.push(v);
+			seen.set(k, s);
+		}
+	}
+	const label = (prop: string) => {
+		const s = prop.replace(/[-_]+/g, " ").trim();
+		return s.charAt(0).toUpperCase() + s.slice(1);
+	};
+	return [...seen].filter(([, s]) => s.count >= min).sort((a, b) => b[1].count - a[1].count).slice(0, 8).map(([prop, s]) => ({ prop, label: label(prop), input: guessInput(s.values), count: s.count }));
+}
 const TYPES: EntityType[] = ["event", "person", "culture", "place", "map", "object"];
 
 /**
