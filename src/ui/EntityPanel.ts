@@ -462,7 +462,9 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	}
 	// Relationships, coloured by kind (allies green, rivals red, lieges purple…), minus the ones shown above.
 	const shownKinds = new Set(["holder", "owner", "lord", "lady", "ruler"]);
-	const rels: TimedRef[] = [...e.relations.filter((r) => !(node && shownKinds.has(r.kind ?? ""))), ...(e.relatedCultures ?? [])];
+	// Both sides of every written tie: what this note says and what the others say about it (a lord's vassals: is its vassal's liege).
+	const bothSides = (idx.relationsOf.get(e.key) ?? []).filter((r) => r.via !== "deduced" && r.via !== "succession");
+	const rels: TimedRef[] = [...(bothSides.length ? bothSides : e.relations).filter((r) => !(node && shownKinds.has(r.kind ?? ""))), ...(e.relatedCultures ?? [])];
 	// Grouped by what each tie connects to, so a nation or a group is never listed under People (index/connections.ts).
 	if (rels.length) {
 		const s = section(`Relationships (${rels.length})`, "waypoints", opts.tab ? ["Kinds…", () => p.openSettings("notes")] : undefined);

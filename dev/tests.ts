@@ -997,6 +997,15 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const tree = realmTree(src, () => false);
 	eq(["Kingdom.md", "Realm.md", "Duchy.md"].map((k) => [tree.nodes.get(k)!.under?.replace(".md", ""), tree.nodes.get(k)!.rank]), [[undefined, 2], ["Kingdom", 3], ["Kingdom", 3]], "ranks: a realm under a kingdom is a duchy; a province already is one");
 }
+// ---- A people with land is not a realm unless it says it is sovereign ----
+{
+	const mk = (path: string, type: string, extra: Record<string, unknown> = {}) => ({ key: path, path, name: path.replace(/\.md$/, ""), type, folder: "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [{}], ...extra }) as never;
+	const ents = [mk("Elves.md", "culture", { category: "race", tags: [] }), mk("Valley Folk.md", "culture", { category: "culture", parentCultures: [{ key: "Elves.md", name: "Elves", resolved: true }] }), mk("Hill Folk.md", "culture", { category: "culture", props: { sovereign: true } })];
+	const src = { all: () => ents as never[], get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
+	const t = realmTree(src, () => false);
+	eq(["Elves.md", "Valley Folk.md", "Hill Folk.md"].map((k) => t.nodes.get(k)?.nature), ["region", "region", "realm"], "a race or culture with land is a region unless it says sovereign: true");
+	eq([t.nodes.get("Valley Folk.md")?.under, t.nodes.get("Valley Folk.md")?.nature], ["Elves.md", "region"], "a culture sits inside its race as an area, not as a vassal");
+}
 // ---- Ranks over time ----
 {
 	const d = (n: number) => ({ start: n, end: n, precision: "year" }) as never;

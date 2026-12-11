@@ -10,6 +10,7 @@ import { realmWords, rulerWord } from "../index/realmwords";
 import { titleFor } from "../index/titles";
 import { settingWords } from "../index/worldsetting";
 import { el, icon } from "../render/common";
+import { groupKind } from "../render/houses";
 import { noteChip, type PanelOptions } from "./EntityPanel";
 
 /** Who led it: its own chain, else (for a place) the chain of a group it is the seat of. `land` is the one whose chain it is. */
@@ -63,7 +64,8 @@ export function historyCard(p: UniverseViewPlugin, root: HTMLElement, e: Entity,
 		return el("div", { cls: "universeview-ep-people" }, s);
 	};
 
-	const caps = e.type === "culture" ? capitalHistory(capitalIn(p, e), at) : [];
+	// Only a realm has a capital: a language's "spoken in", a faith's holy places and a house's seats are not one.
+	const caps = e.type === "culture" && groupKind(p, e) === "realm" ? capitalHistory(capitalIn(p, e), at) : [];
 	if (caps.length > 1 || caps.some((c) => c.from)) {
 		const box = section("Capital history", "landmark");
 		for (const c of caps) {

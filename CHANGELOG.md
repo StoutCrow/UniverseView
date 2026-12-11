@@ -14,6 +14,10 @@ A version of fixes: a full check of the plugin's code, views and words, and ever
 - **Successor or offshoot.** A realm that carries on from one that ended (written `predecessors:` / `successors:`, or a `parent-cultures:` parent that had ended before it began) answers to nobody above what it replaced and takes over that realm's liege and vassals on its start date; the inspector says "taken over from what it replaced". Two predecessors make a merger. A parent that goes on is an offshoot and stays over its child. On the map, an ended realm's land with none of the successor's own drawn is shown in the successor's colour. Houses and the family-line views do not use this yet: they still read every `parent-cultures:` link as a branch.
 - **What passes on.** A successor's `inherits:` list (`lands`, `vassals`) says what it takes over; without it, everything. A predecessor counts as gone from the day its successor took over, even with no end date of its own.
 - **Ranks over time.** `ranks:` (Duchy until 1065, Kingdom from 1066) sets a realm's tier on the day you view, written like `names:`.
+- **Peoples are not realms.** A culture, race, language or faith with land drawn on the map is an area of the map, not a realm, unless the note says `sovereign: true` (or gives a tier such as Kingdom). A culture sits inside its race as an area. `sovereign: false` makes anything an area.
+- **A name never decides what something is.** "House of…", "Church of…" and the like no longer make a note a house, faith or order; its kind and tags do.
+- **Capital history only for realms.** A language, faith or house no longer shows a capital, in the inspector or on the map.
+- **The inspector's Relationships list shows both sides** of every tie: what the note says and what other notes say about it.
 - **A lord's vassals count.** `vassals:` on a lord, and `overlord:`, `suzerain:`, `sovereign:` or `liege-lord:` on a vassal, now place it under that lord, including dated entries; when two notes disagree the conflicts report shows both.
 - **A ended society no longer stands over the one descended from it.**
 

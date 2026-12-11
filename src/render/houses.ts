@@ -39,11 +39,11 @@ interface Band {
 	b: number;
 }
 
-/** Whether a group is a family: by its kind, its name, or its members being related to each other. */
+/** Whether a group is a family: by its kind or tags, or its members being related to each other. Its name never decides. */
 export function isHouse(plugin: UniverseViewPlugin, c: Entity): boolean {
-	if (HOUSE.test(`${c.category ?? ""} ${c.tags.join(" ")}`) || /^(house|clan|family|dynasty)\b/i.test(c.name)) return true;
+	if (HOUSE.test(`${c.category ?? ""} ${c.tags.join(" ")}`)) return true;
 	// Churches, orders, realms and companies have related members too, but aren't families.
-	if (NOT_HOUSE.test(`${c.name} ${c.category ?? ""} ${c.tags.join(" ")}`)) return false;
+	if (NOT_HOUSE.test(`${c.category ?? ""} ${c.tags.join(" ")}`)) return false;
 	const idx = plugin.index;
 	const people = new Set(idx.members(c.key).map((m) => m.key));
 	let ties = 0;
@@ -367,7 +367,7 @@ export function groupKind(plugin: UniverseViewPlugin, c: Entity): GroupKind {
 	// What the note says it is (`kind: house`, #Group_Realm) wins over a guess; a tier word (kingdom, county) is a realm.
 	const said = rowOfKind(c.category);
 	if (said && said !== "group") return said;
-	if (plugin.realms().nodes.has(c.key)) return "realm";
+	if (plugin.realms().nodes.get(c.key)?.nature === "realm") return "realm";
 	if (isHouse(plugin, c)) return "house";
 	const text = `${c.category ?? ""} ${c.tags.join(" ")}`;
 	if (FAITH.test(text)) return "faith";
@@ -375,9 +375,6 @@ export function groupKind(plugin: UniverseViewPlugin, c: Entity): GroupKind {
 	if (LANGUAGE.test(text)) return "language";
 	if (/\b(race|races|species)\b/i.test(text)) return "race";
 	if (PEOPLE.test(text)) return "culture";
-	const name = c.name;
-	if (FAITH.test(name)) return "faith";
-	if (ORG.test(name)) return "organisation";
 	return "group";
 }
 

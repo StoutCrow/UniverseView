@@ -196,8 +196,16 @@ function statedNature(e: Entity): Nature | undefined {
 		if (/^(region|geograph|land|area)/i.test(v.trim())) return "region";
 		if (/^(realm|title|state|nation|polity|sovereign|political)/i.test(v.trim())) return "realm";
 	}
-	if (e.props.sovereign === true || e.props.sovereign === "true") return "realm";
+	if (e.props.sovereign === true || e.props.sovereign === "true" || e.props.sovereign === "yes") return "realm";
+	// Said not to be sovereign: its land is a people's area on the map, never a realm that holds vassals.
+	if (e.props.sovereign === false || e.props.sovereign === "false" || e.props.sovereign === "no") return "region";
 	return undefined;
+}
+
+/** The kinds of society that are peoples, not polities: they may have land, but are sovereign only when they say so (`sovereign: true`). */
+const PEOPLE_KINDS = new Set(["culture", "cultures", "people", "peoples", "race", "races", "species", "language", "languages", "faith", "faiths", "religion", "ethnicity"]);
+function isPeopleKind(e: Entity): boolean {
+	return e.type === "culture" && [e.category ?? "", ...e.tags].some((raw) => landParts(raw).some((w) => PEOPLE_KINDS.has(w)));
 }
 
 /**
@@ -319,7 +327,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		if (f) folderNote.set(f, t);
 	}
 	// Realm or region: unsaid, a note named only by geography words is a region, anything else a realm.
-	const nature = new Map<string, Nature>(titles.map((t) => [t.key, natureOf(t, words, regionWords) ?? (rankOf(t, words) === 9 && regionRankOf(t, regionWords) < 9 ? "region" : "realm")]));
+	const nature = new Map<string, Nature>(titles.map((t) => [t.key, natureOf(t, words, regionWords) ?? (isPeopleKind(t) || (rankOf(t, words) === 9 && regionRankOf(t, regionWords) < 9) ? "region" : "realm")]));
 	const isRegion = (x: Entity) => nature.get(x.key) === "region";
 	// Regions are ranked on their own scale (continent … spot), realms on theirs (empire … settlement).
 	// A realm's `ranks:` over time (Duchy until 1066, Kingdom from then) beats the one its tags and kind say.

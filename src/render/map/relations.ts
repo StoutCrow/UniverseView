@@ -5,6 +5,7 @@ import { capitalHistory } from "../../index/capitals";
 import { ringKey, type P2 } from "../../index/geometry";
 import { curveBetween, pickAnchor, shortenToEdges, spreadBends, stopAtBox } from "../../index/relanchor";
 import { settingWords } from "../../index/worldsetting";
+import { groupKind } from "../houses";
 import type { MapRenderer } from "./renderer";
 
 /** What the Diplomacy and War modes add on top of the tinted lands: thin lines between realm centres, and front lines in War. */
@@ -99,7 +100,7 @@ function fadeWithZoom(mr: MapRenderer, map: L.Map) {
 /** Where a realm's capital is on the map at the shown day (its seat places, dated or not), if it has one placed. */
 function seatPoint(mr: MapRenderer, key: string): P2 | undefined {
 	const e = mr.plugin.index.get(key);
-	if (!e?.places.length) return undefined;
+	if (!e?.places.length || groupKind(mr.plugin, e) !== "realm") return undefined;
 	const terms = capitalHistory({ seats: e.places.map((place) => ({ place })), holderSeats: [], moves: [], transfers: [] }, mr.options.at);
 	const term = terms.find((t) => t.now) ?? terms[terms.length - 1];
 	const place = term && mr.plugin.index.get(term.place.key);
