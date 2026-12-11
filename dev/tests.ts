@@ -997,6 +997,20 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const tree = realmTree(src, () => false);
 	eq(["Kingdom.md", "Realm.md", "Duchy.md"].map((k) => [tree.nodes.get(k)!.under?.replace(".md", ""), tree.nodes.get(k)!.rank]), [[undefined, 2], ["Kingdom", 3], ["Kingdom", 3]], "ranks: a realm under a kingdom is a duchy; a province already is one");
 }
+// ---- A defunct predecessor does not stand over its successor ----
+{
+	const d = (n: number) => ({ start: n, end: n, precision: "year" }) as never;
+	const ref = (key: string) => ({ key, name: key.replace(/\.md$/, ""), resolved: true });
+	const mk = (path: string, type: string, extra: Record<string, unknown> = {}) => ({ key: path, path, name: path.replace(/\.md$/, ""), type, folder: "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [], ...extra }) as never;
+	const ents = [
+		mk("Old Kingdom.md", "culture", { tags: ["Realm"], start: d(10), end: d(100) }),
+		mk("Still Standing.md", "culture", { tags: ["Realm"] }),
+		mk("Modern State.md", "culture", { tags: ["Realm"], start: d(50), parentCultures: [ref("Old Kingdom.md"), ref("Still Standing.md")] }),
+	];
+	const src = { all: () => ents as never[], get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
+	const under = (day?: number) => realmTree(src, () => false, day).nodes.get("Modern State.md")?.under;
+	eq([under(80), under(150), under(undefined)], ["Old Kingdom.md", "Still Standing.md", "Still Standing.md"], "realms: a predecessor stands over its successor only while it exists; one still standing keeps doing so");
+}
 // ---- Where things sit: who a land answers to, and why (spec 5.1 and 12) ----
 {
 	const d = (n: number) => ({ start: n, end: n, precision: "year" }) as never;

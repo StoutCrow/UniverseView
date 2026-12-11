@@ -367,7 +367,11 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		}
 		out = lists.other;
 		if (e.type === "culture") {
-			for (const p of e.parentCultures) push(src.get(p.key));
+			// A society it descends from stands over it only while that one still exists: a defunct predecessor does not rule its successor's land.
+			for (const p of e.parentCultures) {
+				const from = src.get(p.key);
+				if (!(from?.end && !from.end.openEnded && from.end.end < (at ?? Infinity))) push(from);
+			}
 			// A realm's `location:` (its places), but not its seat or anything that doesn't say what it is.
 			const seats = new Set(asNames(e.props.seat).map((n) => n.toLowerCase()));
 			for (const p of e.places) {
