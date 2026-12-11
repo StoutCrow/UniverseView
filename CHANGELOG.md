@@ -16,6 +16,21 @@ A version of fixes: a full check of the plugin's code, views and words, and ever
 - **Views are called the same thing everywhere**: a command, a ribbon button, a tab and a menu all say Library, Relationships, Lineage, Organisation, Today. The right-click *Show in* menu said Dashboard but opened the Library; it says Library now, and so does a folder's menu.
 - **One word for the same button**: every fit button reads *Fit everything*; *Show on the map*, *Show on the timeline* and *Open beside* read the same in every menu and card.
 - **A person's initials** are the same letters in the hover card and the family tree.
+- **The Actions list** shows plain names (no *UniverseView:* in front of some), no longer lists itself, and is in A to Z order.
+- **Obsidian's settings window has a Modules page** like the dashboard's, and a page no longer shows its own name twice.
+- **Two tag tools had nearly the same name**: the one that renames or merges is now *Rename or merge kinds and tags*. The four tag tools sit two by two.
+- **The layout menus** say *Tree* instead of repeating the button beside them (*Family tree*, *Chart*). *GEDCOM* is written in capitals.
+
+### Layout
+- **The title under the tab follows the page** you are on in the dashboard and on a board.
+- **In a narrow pane** the dashboard's side menu folds to icons, so graphs, the map's time box and the timeline's last year stay in view.
+- **Charts open fitted to what they show**: the timeline leaves out one very long open bar when it would squash everything else; graphs centre once their pane has a size; the Realms chart opens readable from the top (*Fit everything* still shows all of it); the houses chart fills its pane.
+- **Names don't sit on each other**: graph labels get room; on the map a count badge sits left of its dot and a name that runs under another pin's marker waits until there's room; a society bar's name goes after the bar when name and dates don't both fit inside; a house's box takes in its longest name.
+- **Toolbars stay on one row longer**: in a medium-width pane the filter boxes shrink first, so a lone button doesn't wrap onto a row of its own.
+- **Statistics charts count in round steps** (0, 2, 4, 6) and mark round years.
+- **The calendar opens** on the story clock's date or the latest event, not on this month in a world that ended centuries ago.
+- **The family tree starts** on the person with the most family when no person is open.
+- **Smaller things**: the Library's opening line is in the normal font; the inspector's open tab keeps its whole name; a timeline card's zoom buttons sit under its years; realm icons read in dark themes; the borders window waits before saying a land is needed; *1 note* is singular; the data check says which notes it leaves out.
 
 ### Fixes
 - **Undo covers more**: bulk tools, moving notes and merging can be undone, and merging relinks every note that pointed at the old one.
