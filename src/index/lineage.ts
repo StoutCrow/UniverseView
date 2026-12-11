@@ -60,3 +60,28 @@ export function successions(all: Entity[], findByName: (name: string) => Entity 
 export function tookOver(s: Succession, at: number | undefined): boolean {
 	return at === undefined || s.day === undefined || s.day <= at;
 }
+
+/** One link from a house (or society) to the one it comes from. */
+export interface HouseTie {
+	/** The house it comes from. */
+	key: string;
+	/** True: the old one ended and this carries on ("continues as"). False: a cadet branch of a house that goes on. */
+	continues: boolean;
+}
+
+/**
+ * The houses a house comes from, each as a continuation or a cadet branch: every `parent-cultures:` link, plus
+ * any succession written the other way (`predecessors:`, `successors:`, `inherits:`) with no parent link. Two
+ * predecessors (a merger) give two continuation ties.
+ */
+export function houseTies(e: { key: string; parentCultures: { key: string }[] }, list: Succession[]): HouseTie[] {
+	const cont = new Set(list.filter((s) => s.to === e.key).map((s) => s.from));
+	const out: HouseTie[] = e.parentCultures.map((p) => ({ key: p.key, continues: cont.has(p.key) }));
+	for (const k of cont) if (!out.some((t) => t.key === k)) out.push({ key: k, continues: true });
+	return out;
+}
+
+/** Whether `to` continues `from` (as against branching off it). */
+export function continues(list: Succession[], from: string, to: string): boolean {
+	return list.some((s) => s.from === from && s.to === to);
+}

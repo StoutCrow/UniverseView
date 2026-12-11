@@ -1,6 +1,7 @@
 import type UniverseViewPlugin from "../main";
 import { t } from "../i18n";
 import { rowOfKind } from "../index/membership";
+import { houseTies, successions } from "../index/lineage";
 import type { Entity } from "../types";
 import { formatSpan } from "../dates/parser";
 import { spacedLabels, yearTicks } from "../dates/calendars";
@@ -314,14 +315,15 @@ export class HousesRenderer {
 
 	/** Cadet branches: a line from the parent house down to where the branch begins. */
 	private drawBranches(order: Band[], x: (d: number) => number, bands: Map<string, Band>) {
+		const sx = successions(this.plugin.index.all(), (n) => this.plugin.index.findByName(n));
 		for (const b of order) {
-			for (const p of b.house.parentCultures) {
+			for (const p of houseTies(b.house, sx)) {
 				const parent = bands.get(p.key);
 				if (!parent || !order.includes(parent)) continue;
 				const at = Math.max(LABEL_W + 4, x(b.house.start?.start ?? b.a));
 				const top = parent.y + parent.h;
-				const g = svg("path", { d: `M${at},${top - 6} V${b.y + 6}`, class: "universeview-house-branch" }, this.layer);
-				svg("title", {}, g).textContent = `${b.house.name}, a branch of ${parent.house.name}`;
+				const g = svg("path", { d: `M${at},${top - 6} V${b.y + 6}`, class: "universeview-house-branch" + (p.continues ? " is-continues" : "") }, this.layer);
+				svg("title", {}, g).textContent = p.continues ? `${parent.house.name} continues as ${b.house.name}` : `${b.house.name}, a branch of ${parent.house.name}`;
 			}
 		}
 	}

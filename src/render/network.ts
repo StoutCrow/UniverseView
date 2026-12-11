@@ -1,4 +1,5 @@
 import { relLabel } from "../index/relkinds";
+import { houseTies, successions } from "../index/lineage";
 import { t } from "../i18n";
 import { whyNote } from "../index/deduce";
 import { forceCenter, forceCollide, forceLink, forceManyBody, forceSimulation, forceX, forceY, Simulation, SimulationLinkDatum, SimulationNodeDatum } from "d3-force";
@@ -170,6 +171,7 @@ export class NetworkRenderer {
 
 	private build() {
 		const idx = this.plugin.index;
+		const sx = successions(idx.all(), (n) => idx.findByName(n));
 		const { options } = this;
 		const at = options.at;
 		// Fog of war: only what the chosen person knows (by the time slider's date).
@@ -211,7 +213,7 @@ export class NetworkRenderer {
 			for (const p of e.participants) link(e.key, p.key, "participant");
 			for (const p of e.places) link(e.key, p.key, "at");
 			if (e.locatedIn) link(e.key, e.locatedIn.key, "in");
-			for (const p of e.parentCultures) link(p.key, e.key, "descends");
+			for (const p of houseTies(e, sx)) link(p.key, e.key, "descends", p.continues ? "continues as" : "branch of");
 			for (const r of e.relatedCultures) link(e.key, r.ref.key, "culture-relation", r.kind, r);
 		}
 

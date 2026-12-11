@@ -12,6 +12,7 @@ import { pickLogo } from "../ui/suggest";
 import { isHouse } from "./houses";
 import { holdingsOf, type RealmTree } from "../index/realms";
 import { realmsWord } from "../index/worldsetting";
+import { continues, houseTies, successions } from "../index/lineage";
 
 /**
  * What the chart is a tree of: titles under their lieges (realms), houses and their cadet branches
@@ -360,7 +361,10 @@ export class OrgChartRenderer {
 		const o = this.options;
 		const inScope = (e: Entity) => !o.folder || e.path.startsWith(o.folder + "/");
 		const exists = (e: Entity) => o.at === undefined || idx.existsAt(e, o.at);
-		const allTies = groupTies(this.plugin, o.at).filter((t) => {
+		const sx = successions(idx.all(), (n) => idx.findByName(n));
+		// A house that continues another (the old one ended) is a line of its own from it, not a cadet branch under it.
+		const continuing: Tie[] = o.mode === "dynasties" ? sx.map((s) => ({ a: s.from, b: s.to, label: "continues as", kind: "successors", tone: "rank" as const, directed: true })) : [];
+		const allTies = [...groupTies(this.plugin, o.at), ...continuing].filter((t) => {
 			const a = idx.get(t.a);
 			const b = idx.get(t.b);
 			return !!a && !!b && exists(a) && exists(b);
@@ -373,7 +377,7 @@ export class OrgChartRenderer {
 		const isHouseE = (c: Entity | undefined): c is Entity => !!c && c.type === "culture" && isHouse(this.plugin, c);
 		const kidsOf = (org: Entity): Entity[] => {
 			if (mode === "realms") return (tree!.nodes.get(org.key)?.children ?? []).map((k) => idx.get(k)).filter((e): e is Entity => !!e);
-			if (mode === "dynasties") return [...(idx.childCulturesOf.get(org.key) ?? [])].map((k) => idx.get(k)).filter(isHouseE);
+			if (mode === "dynasties") return [...(idx.childCulturesOf.get(org.key) ?? [])].map((k) => idx.get(k)).filter(isHouseE).filter((c) => !continues(sx, org.key, c.key));
 			return subOrgs(this.plugin, org.key);
 		};
 		const peopleOf = (org: Entity): Tenure[] => {
@@ -428,7 +432,7 @@ export class OrgChartRenderer {
 		} else if (mode === "dynasties") {
 			// Houses that aren't a cadet branch of another house.
 			roots = idx.all("culture")
-				.filter((c) => isHouseE(c) && inScope(c) && exists(c) && !c.parentCultures.some((p) => isHouseE(idx.get(p.key))))
+				.filter((c) => isHouseE(c) && inScope(c) && exists(c) && !houseTies(c, sx).some((p) => !p.continues && isHouseE(idx.get(p.key))))
 				.sort((a, b) => b.importance - a.importance || (tree ? holdingsOf(tree, b.key).length - holdingsOf(tree, a.key).length : 0) || a.name.localeCompare(b.name));
 		} else {
 			const cultures = idx.all("culture").filter((c) => inScope(c) && exists(c));

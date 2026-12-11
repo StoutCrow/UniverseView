@@ -10,6 +10,7 @@ import { cutPieces } from "../src/index/cut";
 import { nextChange } from "../src/index/timesteps";
 import { applyPen, liveArea, areaAt, areaState, areaSpanWords, endedNotReplaced, penStep, settleHandovers } from "../src/index/outlines";
 import { nationChanges, describeChange } from "../src/index/landgains";
+import { houseTies, continues as housesContinue } from "../src/index/lineage";
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
 import { nextHeir } from "../src/index/succession";
 import { peaceDefault, peacePlan, warTicks } from "../src/index/peace";
@@ -3726,5 +3727,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const free = nationChanges([{ day: 100, land: "Kent", event: "Revolt" }], (day) => (l) => (day < 100 ? "England" : undefined));
 	eq([free.get("England")?.[0].kind, free.get("England")?.[0].other], ["lost", undefined], "nation changes: independence is a loss to no one");
 }
-console.log(`${passed} passed, ${failed} failed`);
+// Houses: a continuation is not a cadet branch.
+{
+	const list = [{ from: "Wessex", to: "England", day: 10, written: true }, { from: "Mercia", to: "England", day: 10, written: true }];
+	eq(houseTies({ key: "England", parentCultures: [{ key: "Wessex" }] }, list), [{ key: "Wessex", continues: true }, { key: "Mercia", continues: true }], "house ties: a merger draws both links, written ones too");
+	eq(houseTies({ key: "Cadet", parentCultures: [{ key: "Main" }] }, list), [{ key: "Main", continues: false }], "house ties: a parent that goes on is a branch");
+	eq([housesContinue(list, "Wessex", "England"), housesContinue(list, "England", "Wessex")], [true, false], "house ties: continues is one way");
+}console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

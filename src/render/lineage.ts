@@ -12,6 +12,7 @@ import { spacedLabels, yearTicks } from "../dates/calendars";
 import { bindHover, cultureColor, el, emptyState, glyph, icon, iconButton, openEntity, showEntityMenu, svg } from "./common";
 import { GROUP_KINDS, groupKind, type GroupKind } from "./houses";
 import { entityPanel } from "../ui/EntityPanel";
+import { houseTies, successions } from "../index/lineage";
 
 export interface LineageOptions {
 	folder?: string;
@@ -437,6 +438,7 @@ export class LineageRenderer {
 		if (!prep) return;
 		const p = this.plugin;
 		const idx = p.index;
+		const sx = successions(idx.all(), (n) => idx.findByName(n));
 		const { lanes, yOfKey, laneTops, height, min, ongoingEnd, today, cal, kindOf, byLane } = prep;
 		const width = this.width;
 		if (this.pendingCenter !== undefined && this.chart.clientWidth) {
@@ -542,7 +544,7 @@ export class LineageRenderer {
 			g.addEventListener("mouseleave", () => focus(null));
 			bindHover(p, g, c.key, this.hoverParent);
 
-			for (const pp of c.parentCultures) {
+			for (const pp of houseTies(c, sx)) {
 				if (!yOfKey.has(pp.key)) continue;
 				const pe = idx.get(pp.key);
 				const py = yOfKey.get(pp.key)! + BAR / 2;
@@ -551,7 +553,8 @@ export class LineageRenderer {
 				const cy = yy + BAR / 2;
 				const cx = x(a);
 				const d = `M${px},${py} C${px},${(py + cy) / 2} ${px},${cy} ${cx},${cy}`;
-				const path = svg("path", { d, class: "universeview-lineage-link", "data-from": pp.key, "data-to": c.key }, links);
+				const path = svg("path", { d, class: "universeview-lineage-link" + (pp.continues ? " is-continues" : ""), "data-from": pp.key, "data-to": c.key }, links);
+				if (pp.continues) svg("title", {}, path).textContent = `${pe?.name ?? pp.key} continues as ${c.name}`;
 				path.setAttribute("style", `--item-color: ${color}`);
 				svg("circle", { cx: px, cy: py, r: 3, class: "universeview-lineage-fork" }, links).setAttribute("style", `--item-color: ${color}`);
 			}
