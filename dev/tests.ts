@@ -1025,6 +1025,13 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 		mk("A.md", "culture", { tags: ["Duchy"], props: { under: "[[North]]" } }),
 		mk("B.md", "culture", { tags: ["Duchy"], props: { under: "[[South]]" } }),
 	];
+	// `inherits:` names what passes on: lands only leaves the vassals where they were; vassals hands them over. Parents with no end date count once it is said.
+	const opt = (inherits: string[]) => treeOf([
+		mk("North.md", "culture", { tags: ["Kingdom"] }),
+		mk("Union.md", "culture", { tags: ["Kingdom"], start: d(900), parentCultures: [ref("North.md")], props: { inherits } }),
+		mk("A.md", "culture", { tags: ["Duchy"], props: { under: "[[North]]" } }),
+	], 950);
+	eq([under(opt(["lands"]), "A.md"), under(opt(["vassals"]), "A.md")], ["North.md", "Union.md"], "inherits: only the named options pass on");
 	const m = treeOf(merge);
 	eq([under(m, "A.md"), under(m, "B.md")], ["Union.md", "Union.md"], "merger: both predecessors' vassals go to the successor");
 }

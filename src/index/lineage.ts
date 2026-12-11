@@ -19,6 +19,13 @@ export interface Succession {
 	day: number | undefined;
 	/** Written outright, rather than worked out from dates. */
 	written: boolean;
+	/** The successor's `inherits:` words (lands, vassals); undefined when it says none, which means everything. */
+	inherits?: string[];
+}
+
+/** Whether a succession passes this option on (an `inherits:` list names what; none means all). */
+export function passes(s: Succession, option: string): boolean {
+	return !s.inherits || s.inherits.includes(option);
 }
 
 const PREDECESSOR_KEYS = ["predecessors", "predecessor", "preceded-by"];
@@ -28,20 +35,22 @@ const SUCCESSOR_KEYS = ["successors", "successor", "succeeded-by", "succeeded"];
 export function successions(all: Entity[], findByName: (name: string) => Entity | undefined): Succession[] {
 	const seen = new Map<string, Succession>();
 	const add = (from: Entity | undefined, to: Entity | undefined, written: boolean) => {
+		const inherits = to ? asNames(to.props.inherits).map((w) => w.toLowerCase()) : [];
 		if (!from || !to || from.key === to.key || from.type === "person" || to.type === "person") return;
 		const id = `${from.key}>${to.key}`;
 		const day = to.start?.start ?? from.end?.end;
 		const prev = seen.get(id);
-		if (!prev || (written && !prev.written)) seen.set(id, { from: from.key, to: to.key, day, written });
+		if (!prev || (written && !prev.written)) seen.set(id, { from: from.key, to: to.key, day, written, ...(inherits.length ? { inherits } : {}) });
 	};
 	for (const e of all) {
 		if (e.type === "person") continue;
 		for (const k of PREDECESSOR_KEYS) for (const n of asNames(e.props[k])) add(findByName(n), e, true);
 		for (const k of SUCCESSOR_KEYS) for (const n of asNames(e.props[k])) add(e, findByName(n), true);
-		// A parent that had ended before the child began: carried on, not split off.
+		// A parent that had ended before the child began, or one the child says it inherits from: carried on, not split off.
+		const says = asNames(e.props.inherits).length > 0;
 		for (const p of e.parentCultures) {
 			const parent = p.resolved ? findByName(p.name) : undefined;
-			if (parent?.end && !parent.end.openEnded && e.start && parent.end.end <= e.start.start) add(parent, e, false);
+			if (says || (parent?.end && !parent.end.openEnded && e.start && parent.end.end <= e.start.start)) add(parent, e, says);
 		}
 	}
 	return [...seen.values()].sort((a, b) => (a.day ?? -Infinity) - (b.day ?? -Infinity));

@@ -1,5 +1,5 @@
 import { sharesAt } from "../../index/belief";
-import { successions, tookOver } from "../../index/lineage";
+import { passes, successions, tookOver } from "../../index/lineage";
 import { totalPopulation } from "../../index/tidy";
 import { ROW_INFO } from "../../index/membership";
 import * as L from "leaflet";
@@ -272,17 +272,20 @@ export function drawTerritories(mr: MapRenderer) {
 	const todo: { e: Entity; t: Territory; n: number }[] = [];
 	// A society that ended and was succeeded, with none of the successor's own land on this map yet: its areas carry on in the successor's colour.
 	const heirOf = new Map<string, Entity>();
+	// A predecessor is gone from the day its successor took over, even with no end date of its own.
+	const gone = new Set<string>();
 	if (at !== undefined) {
 		for (const s of successions(idx.all(), (name) => idx.findByName(name))) {
 			const from = idx.get(s.from);
 			const to = idx.get(s.to);
-			if (!from?.territories.length || !tookOver(s, at) || idx.existsAt(from, at) || !to || !idx.existsAt(to, at) || to.territories.length) continue;
-			heirOf.set(from.key, to);
+			if (!from || !tookOver(s, at) || !to || !idx.existsAt(to, at)) continue;
+			if (s.day !== undefined) gone.add(from.key);
+			if (from.territories.length && !to.territories.length && passes(s, "lands")) heirOf.set(from.key, to);
 		}
 	}
 	for (const e of lands) {
 		if (mr.options.folder && !e.path.startsWith(mr.options.folder + "/")) continue;
-		if (at !== undefined && !idx.existsAt(e, at) && !heirOf.has(e.key)) continue;
+		if (at !== undefined && (!idx.existsAt(e, at) || gone.has(e.key)) && !heirOf.has(e.key)) continue;
 		if (!mr.seen(e.key)) continue;
 		for (const { t, n } of mr.areasHere(e)) if (mr.shapeNow(t)) todo.push({ e, t, n });
 	}

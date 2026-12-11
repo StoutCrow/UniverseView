@@ -2,7 +2,7 @@ import type { Entity, Ref, TimedRef } from "../types";
 import { parseTag } from "./tagscheme";
 import { rankColumn } from "./ranks";
 import { relKind } from "./relkinds";
-import { asNames, successions, tookOver } from "./lineage";
+import { asNames, passes, successions, tookOver } from "./lineage";
 
 /**
  * A kind or tag as the words the tier readers look at: #Place_County → ["county"], #Place_Size_Small
@@ -495,6 +495,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 			under.set(to.key, above);
 			source.set(to.key, "succession");
 		}
+		if (!passes(s, "vassals")) continue;
 		for (const [k, lord] of under) {
 			if (lord !== from.key || k === to.key) continue;
 			under.set(k, to.key);
