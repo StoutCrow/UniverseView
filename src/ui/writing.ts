@@ -1,4 +1,3 @@
-import { societySpec } from "../index/societies";
 import { MarkdownPostProcessorContext, Modal, Notice, Setting, TFile, debounce } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { WHERE, type ChronDate, type Entity, type EntityType } from "../types";
@@ -10,7 +9,7 @@ import { storyPrompts } from "../index/prompts";
 import { CATEGORY_KEYS, kindLabel, linkTarget } from "../index/reader";
 import { settingWords } from "../index/worldsetting";
 import { KindSuggest, kindsFor } from "./kindpicker";
-import { el, icon, importanceControl, openEntity, pickerColor } from "../render/common";
+import { el, helpTip, icon, importanceControl, openEntity, pickerColor } from "../render/common";
 import { ARMS_MODULE, FLAGS_MODULE, armsOf, drawArms, editArms, flagOf, flies } from "./arms";
 import { LinkList, inheritBoxes } from "./CreateEntityModal";
 import { REL_KINDS, presetKinds, relKind, REL_GROUP_ORDER, relGroup } from "../index/relkinds";
@@ -21,18 +20,12 @@ import { groupKind } from "../render/houses";
 import { asText } from "../index/text";
 import { PARENT_KINDS, PARTNER_KINDS, formatDetails, parseDetails } from "../index/ties";
 import type { TieEdit } from "./TieModal";
+import { fieldsFor, readValue, writeValue, type FieldDef } from "../import/fieldschema";
+import { fieldWidget } from "./fieldwidget";
 
 const YEAR = 365.25;
 
 // ---- Quick edit (from a hover card) ---------------------------------------------------------------------
-
-const DATE_FIELDS: Partial<Record<EntityType, [FieldName, string, FieldName, string]>> = {
-	person: ["born", "Born", "died", "Died"],
-	event: ["date", "Date", "end", "Ended"],
-	culture: ["founded", "Founded", "dissolved", "Dissolved"],
-	place: ["founded", "Founded", "dissolved", "Abandoned"],
-	object: ["founded", "Made", "dissolved", "Lost"],
-};
 
 /**
  * Edit a note without opening it, in layers: the essentials first (dates, kind, summary), then its
@@ -66,54 +59,48 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			el("div", { cls: "universeview-qe-section", text: title }, parent);
 		};
 
-		// ---- Essentials
-		const dates = e.type === "culture" ? (["founded", societySpec(groupKind(p, e)).dates[0], "dissolved", societySpec(groupKind(p, e)).dates[1]] as [FieldName, string, FieldName, string]) : DATE_FIELDS[e.type];
-		const dateRow = (field: FieldName, label: string) => {
-			const k = keyFor(field);
-			used.add(k);
-			const s = new Setting(box).setName(label);
-			s.addText((t) => {
-				t.setValue(fm[k] === undefined || fm[k] === null ? "" : asText(fm[k]));
-				const check = () => {
-					const v = t.getValue().trim();
-					const d = v ? p.parseDate(v, cal.id) : null;
-					s.setDesc(!v ? "" : d ? `= ${formatSpan(d, undefined, cal)}` : "Couldn't read this date");
-					s.descEl.toggleClass("mod-warning", !!v && !d);
-				};
-				check();
-				t.onChange((v) => {
-					changes.set(k, v.trim());
-					check();
-				});
-			});
-		};
-		if (dates) {
-			dateRow(dates[0], dates[1]);
-			dateRow(dates[2], dates[3]);
-		}
+		// ---- Essentials: the kind, then the type's own fields from the one list the creator also asks (import/fieldschema.ts).
 		if (!owned) new Setting(box).setName("Kind").addText((t) => {
 			t.setPlaceholder(e.type === "place" ? "None" : settingWords(p.settingFor(e.path)).hints[e.type] ?? "None").setValue(kindLabel(e.category)).onChange((v) => (kind = v.trim().toLowerCase() || null));
 			new KindSuggest(p.app, t.inputEl, () => kindsFor(p, e.type), (k) => (kind = k));
 		});
 		// Whatever property holds the kind (`kind:`, `place_type:`…), the Kind box edits it: no second row for it.
 		for (const k of CATEGORY_KEYS) used.add(k);
-		const sumKey = keyFor("summary");
-		used.add(sumKey);
-		new Setting(box).setName("Summary").addTextArea((t) => {
-			t.setValue(e.summary ?? "").onChange((v) => changes.set(sumKey, v.trim()));
-			t.inputEl.rows = 2;
-		});
-
-		if (e.type === "person") {
-			used.add("number");
-			used.add("nickname");
-			new Setting(box).setName("Number").addText((t) => {
-				t.setPlaceholder("II, 3rd…").setValue(fm.number === undefined || fm.number === null ? "" : asText(fm.number)).onChange((v) => changes.set("number", v.trim()));
+		const fields = fieldsFor(e.type, e.type === "culture" ? groupKind(p, e) : e.category);
+		/** The property a field edits on this note: the spelling the note already uses (`birth:` for born), else the field's own. */
+		const names2 = Object.keys(aliases) as FieldName[];
+		const keyOf = (prop: string) => {
+			const field = names2.find((n) => aliases[n][0] === prop) ?? names2.find((n) => !["cultures", "relations", "relatedCultures"].includes(n) && aliases[n].includes(prop));
+			return has(field ? aliases[field] : [prop, prop.replace(/-/g, "_")]) ?? prop;
+		};
+		/** Whether the inspector asks a field here; the sections below own the rest (groups, relationships, look, the map). */
+		const asked = (f: FieldDef) => {
+			if (["kind", "map", "position", "color", "importance"].includes(f.key) && !f.custom) return false;
+			if (f.row && (e.type === "person" || e.type === "place")) return false;
+			if ((e.type === "person" || e.type === "culture") && relKind(f.prop)) return false;
+			if (owned && ["located-in", "population"].includes(f.prop)) return false;
+			return !used.has(keyOf(f.prop));
+		};
+		/** One field as a row: the same box as the creator's, its help behind a "?". */
+		const fieldRow = (f: FieldDef, parent: HTMLElement) => {
+			const k = keyOf(f.prop);
+			used.add(k);
+			const s = new Setting(parent).setName(f.label);
+			if (f.help) helpTip(s.nameEl, f.help);
+			fieldWidget(p, s.controlEl, f, readValue(f, fm[k]), (v) => {
+				const out = writeValue(e.type, f, v);
+				changes.set(k, out === undefined ? "" : out);
+				mark();
+			}, {
+				id: `uv-insp-${f.key}`,
+				calendar: cal.id,
+				dateNote: (text, bad) => {
+					s.setDesc(!text || bad ? text : `= ${text}`);
+					s.descEl.toggleClass("mod-warning", bad);
+				},
 			});
-			new Setting(box).setName("Nicknames").setDesc("Separated by commas.").addText((t) => {
-				t.setPlaceholder("The Bold, Red…").setValue(([] as unknown[]).concat(fm.nickname ?? []).map(asText).join(", ")).onChange((v) => changes.set("nickname", v.split(",").map((s) => s.trim()).filter(Boolean)));
-			});
-		}
+		};
+		for (const f of fields) if (f.section !== "look" && f.input !== "link" && f.input !== "links" && asked(f)) fieldRow(f, box);
 
 		// ---- Links, as chips
 		const names = (v: unknown): string[] => ([] as unknown[]).concat(v ?? []).map((x) => (x && typeof x === "object" ? linkTarget(Object.values(x).find((y) => typeof y === "string" && /\[\[/.test(y))) : linkTarget(x)) ?? "").filter(Boolean);
@@ -178,9 +165,9 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				changed: () => JSON.stringify(list.collect(!list.isTyping()).map(written)) !== was,
 			};
 		};
-		const chips = (label: string, k: string, types?: EntityType[], single = false, desc?: string, parent: HTMLElement = box, tie?: "parent" | "partner" | "relation") => {
+		const chips = (label: string, k: string, types?: EntityType[], single = false, desc?: string, parent: HTMLElement = box, tie?: "parent" | "partner" | "relation", filter?: (e: Entity) => boolean) => {
 			used.add(k);
-			const row = linkRow(parent, label, desc, ([] as unknown[]).concat(fm[k] ?? []), { types, single, tie });
+			const row = linkRow(parent, label, desc, ([] as unknown[]).concat(fm[k] ?? []), { types, single, tie, filter });
 			saves.push(() => {
 				if (!row.changed()) return;
 				const out = row.collect().map((x) => x.value);
@@ -245,17 +232,23 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const saves: (() => void)[] = [];
 		section("Links");
 		const field = (f: FieldName, label: string, types?: EntityType[], single = false, tie?: "parent" | "partner" | "relation") => chips(label, keyFor(f), types, single, undefined, box, tie);
+		/** The type's link fields from the shared list that no row above asks yet (once). */
+		let linked = false;
+		const linkFields = () => {
+			if (linked) return;
+			linked = true;
+			for (const f of fields) {
+				if ((f.input !== "link" && f.input !== "links") || !asked(f)) continue;
+				const fr = f.row;
+				const row = chips(f.label, keyOf(f.prop), f.types, f.input === "link", undefined, box, undefined, fr ? (n) => fitsMember(fr, groupKind(p, n)) : undefined);
+				if (f.help) helpTip(row.setting.nameEl, f.help);
+			}
+		};
 		if (e.type === "person") {
 			field("parents", "Parents", ["person"], false, "parent");
 			field("partners", "Partners", ["person"], false, "partner");
 			groupRows(["realm", "house", "race", "culture", "faith", "organisation"]);
 			field("places", "Places", WHERE);
-		} else if (e.type === "event") {
-			field("participants", "People", ["person"]);
-			field("places", "Places", WHERE);
-			field("cultures", "Groups", ["culture"]);
-			chips("Caused by", has(["caused-by", "caused_by"]) ?? "caused-by", ["event"]);
-			chips("Led to", has(["led-to", "led_to"]) ?? "led-to", ["event"]);
 		} else if (e.type === "culture") {
 			const parents = field("parentCultures", "Descends from", ["culture"]);
 			{
@@ -279,7 +272,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				};
 				paint();
 			}
-			field("places", "Seats", ["place"]);
+			linkFields();
 			if (groupKind(p, e) === "realm") {
 				// A realm is a land, a people and a crown: say which word goes with each, so none is mistaken for another.
 				section("The realm");
@@ -306,12 +299,8 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				}));
 				wordRow(RULER_TITLE_KEYS, "Ruler's title", "What its ruler is called, for a man and a woman. Leave it empty to use the title of its tier (King, Duke…); fill it in for a realm of a kind of its own. Written as ruler-title.", "King, Queen");
 			}
-		} else if (e.type === "place") {
-			if (!owned) {
-				field("locatedIn", "Located in", ["place"], true);
-				groupRows(["realm", "culture", "faith"]);
-			} else groupRows(["realm", "culture", "faith"]);
-		}
+		} else if (e.type === "place") groupRows(["realm", "culture", "faith"]);
+		linkFields();
 		// Relationships: the world's presets, plus any others the note already has.
 		if (e.type === "person" || e.type === "culture") {
 			section("Relationships");
@@ -390,7 +379,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			});
 			return d;
 		};
-		const more = group("appearance", "Appearance", "How it looks in the views and on maps: colour, icon, importance, and for places the pin, layer and population.");
+		const more = group("appearance", "Appearance", "How it looks in the views and on maps: colour, picture, icon, importance, and for places the pin and layer.");
 		const impKey = keyFor("importance");
 		const colKey = keyFor("color");
 		used.add(impKey).add(colKey).add("icon").add("pin-size").add("layer").add(keyFor("calendar"));
@@ -422,11 +411,11 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			changes.set(has(["icon"]) ?? "icon", v.trim());
 			showIcon(v.trim());
 		}));
+		// Its picture (and a society's logo): the same boxes as the creator's.
+		for (const f of fields) if (f.section === "look" && f.input !== "link" && f.input !== "links" && asked(f)) fieldRow(f, more);
 		if (e.type === "place" && !owned) {
 			new Setting(more).setName("Map pin").addDropdown((d) => d.addOptions({ "": "Size: from its kind", tiny: "Tiny", small: "Small", medium: "Medium", large: "Large", huge: "Huge" }).setValue(e.pinSize ?? "").onChange((v) => changes.set(has(["pin-size"]) ?? "pin-size", v)))
 				.addDropdown((d) => d.addOptions({ "": "Layer: from its kind", "1": "1 · always shown", "2": "2", "3": "3", "4": "4", "5": "5 · zoomed right in" }).setValue(e.layer ? String(e.layer) : "").onChange((v) => changes.set(has(["layer"]) ?? "layer", v ? Number(v) : "")));
-			used.add(has(["population"]) ?? "population");
-			new Setting(more).setName("Population").addText((t) => t.setValue(e.population !== undefined ? String(e.population) : "").onChange((v) => changes.set(has(["population"]) ?? "population", v.trim() ? Number(v.replace(/[,\s_]/g, "")) : "")));
 		}
 		new Setting(more).setName("Calendar").addDropdown((d) => {
 			d.addOption("", `From its folder (${p.calendars.get(p.index.calendarFor(e.folder)).name})`);

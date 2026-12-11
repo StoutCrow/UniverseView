@@ -146,7 +146,7 @@ const SAMPLE: Record<CreatorField["input"], string | string[]> = { date: "1", te
 /** The property a built-in field is written in: what the creator's writer writes when only that field is filled. */
 export function writtenProp(type: EntityType, f: CreatorField): string | undefined {
 	const sample = f.input === "choice" ? (f.options?.find(([v]) => v)?.[0] ?? "x") : SAMPLE[f.input];
-	const fm = quickAddFrontmatter({ ...emptyQuick(type), [f.key]: sample } as QuickAdd);
+	const fm = quickAddFrontmatter({ ...emptyQuick(type), [f.key]: sample });
 	// Nicknames are written twice (as nicknames and among the aliases): the field's own property is the first.
 	return Object.keys(fm).find((k) => k !== "aliases" || f.key === "aliases");
 }
@@ -184,7 +184,7 @@ export function writeValue(type: EntityType, f: FieldDef, v: string | string[]):
 		const q = emptyQuick(type);
 		// A one-link box over a list (a place's `places`, written as located-in) holds a list of one.
 		const value = Array.isArray(q[f.key as keyof QuickAdd]) && !Array.isArray(v) ? [v].filter((x) => x.trim()) : v;
-		return quickAddFrontmatter({ ...q, [f.key]: value } as QuickAdd)[f.prop];
+		return quickAddFrontmatter({ ...q, [f.key]: value })[f.prop];
 	}
 	const list = (Array.isArray(v) ? v : v.split(",")).map((x) => x.trim()).filter(Boolean);
 	const one = (Array.isArray(v) ? v[0] ?? "" : v).trim();

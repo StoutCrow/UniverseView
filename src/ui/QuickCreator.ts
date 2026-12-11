@@ -1,18 +1,20 @@
 import { Notice, TFile, TFolder } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import type { Entity, EntityType } from "../types";
-import { formatDate } from "../dates/parser";
+import type { EntityType } from "../types";
 import { EVENT_KINDS } from "../index/eventkinds";
 import { namesOf } from "../index/aliases";
-import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, fitsMember, fullWindowPrefill, groupsOf, parseQuickAdd, quickAddFrontmatter, splitBatch, withFields, type CreatorField, type MemberKey, type QuickAdd } from "../import/quickadd";
+import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, fullWindowPrefill, groupsOf, parseQuickAdd, quickAddFrontmatter, splitBatch, withFields, type MemberKey, type QuickAdd } from "../import/quickadd";
+import { fieldsFor, landKinds, writeValue, type FieldDef } from "../import/fieldschema";
+import { fieldWidget } from "./fieldwidget";
+import { settingWords } from "../index/worldsetting";
 import type { Coa } from "../armoria/types";
 import { presetKinds, relLabel } from "../index/relkinds";
 import { societySpec } from "../index/societies";
 import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms";
 import { factsFromPath, standardTag, standardTagsFor, type TagSample } from "../index/tagrules";
 import { factTag, kindTag, parseTag, tidyKinds } from "../index/tagscheme";
-import { MOD_KEY, TYPE_ICONS, TYPE_LABELS, el, icon } from "../render/common";
-import { GROUP_KINDS, groupKind } from "../render/houses";
+import { MOD_KEY, TYPE_ICONS, TYPE_LABELS, el, helpTip, icon } from "../render/common";
+import { GROUP_KINDS } from "../render/houses";
 import { LinkList, choiceRow, inheritBoxes, sortGroupNames, speciesOfCulture, type CreatePrefill } from "./CreateEntityModal";
 import { makeFolderNote, placementFor } from "./foldernotes";
 import { SETTLEMENT_KINDS, choiceTags, standardFields, type TagChoice } from "./tagstandard";
@@ -60,6 +62,10 @@ export class QuickCreator {
 	private rowType = new Map<string, EntityType>();
 	/** What's been set by hand in the form. */
 	private fields: Partial<Record<keyof QuickAdd, string | string[]>> = {};
+	/** The line under the type chips saying what a place or a ruled land is. */
+	private landEl?: HTMLElement;
+	/** Fields of your own (import/fieldschema.ts), by property. */
+	private custom: Record<string, string | string[]> = {};
 	private lists = new Map<keyof QuickAdd, LinkList>();
 	private tagsOff = new Set<string>();
 	private tagsOwn: string[] = [];
@@ -238,6 +244,7 @@ export class QuickCreator {
 			});
 			this.chipEls.set(id, b);
 		}
+		this.landEl = el("div", { cls: "setting-item-description uv-creator-landnote is-hidden" }, root);
 
 		this.input = el("textarea", { cls: "universeview-quickadd-input", attr: { rows: "2", placeholder: "Name, date, at Place, son of Parent, of House…" } }, root);
 		this.input.value = this.text;
@@ -348,6 +355,17 @@ export class QuickCreator {
 	/** The line or the type changed: the form follows it. */
 	private lineChanged() {
 		for (const [id, b] of this.chipEls) b.toggleClass("is-active", id === this.choice);
+		// A place, a region or a ruled land: one line saying which this is, when the choice is about land.
+		if (this.landEl) {
+			const words = landKinds(settingWords(this.plugin.settingFor()).realm);
+			const line = this.choice === "place" ? `${words.place} For an area of land, say which under What land it is, below.` : this.choice === "realm" ? words.ruled : "";
+			this.landEl.empty();
+			this.landEl.toggleClass("is-hidden", !line);
+			if (line) {
+				el("span", { text: line }, this.landEl);
+				helpTip(this.landEl, words.all);
+			}
+		}
 		const many = this.lines().length > 1;
 		this.formEl.toggleClass("is-hidden", many);
 		this.batchEl.toggleClass("is-empty", !many);
@@ -361,7 +379,7 @@ export class QuickCreator {
 		this.lists.clear();
 		this.relLists.clear();
 		// Every field for the type in four short sections, labels above boxes, in as many columns as the pane allows.
-		const fields = creatorFieldsFor(q.type, kind);
+		const fields = fieldsFor(q.type, kind);
 		const ties = this.tieKindsFor(q.type, kind);
 		for (const [id, heading] of CREATOR_SECTIONS) {
 			const mine = fields.filter((f) => f.section === id);
@@ -472,47 +490,38 @@ export class QuickCreator {
 		return el("div", { cls: "uv-creator-value" }, r);
 	}
 
-	/** The picture names the vault has, offered as the box is typed in. */
-	private imageNames(): string[] {
-		return this.plugin.app.vault.getFiles().filter((f) => /^(png|jpe?g|webp|gif|svg|avif)$/i.test(f.extension)).sort((a, b) => b.stat.mtime - a.stat.mtime).slice(0, 300).map((f) => f.name);
-	}
-
-	private field(f: CreatorField, q: QuickAdd, into: HTMLElement) {
+	/** A field from the shared list (import/fieldschema.ts), drawn by the shared box (fieldwidget.ts); the creator adds only its own hooks. */
+	private field(f: FieldDef, q: QuickAdd, into: HTMLElement) {
 		// A position reads x, y on an image map, lat, lng on the world map.
 		if (f.input === "position") f = { ...f, label: q.map ? "Position (x, y)" : "Coordinates (lat, lng)", hint: q.map ? "512, 300" : "51.5, -0.12" };
 		const cell = this.row(f.label, into, f.wide);
-		const raw = q[f.key];
-		const value: string | string[] | undefined = typeof raw === "string" || Array.isArray(raw) ? raw : undefined;
-		if (f.input === "map") {
-			const maps = this.plugin.index.all("map");
-			const choose = (v: string) => {
-				this.fields.map = v;
-				this.renderForm();
-				this.refresh();
-			};
-			if (maps.length < 6) {
-				choiceRow(cell, [["", "World map"], ...maps.map((m): [string, string] => [m.name, m.name])], String(value ?? ""), choose, f.label);
-				return;
-			}
-			const select = el("select", { cls: "dropdown", attr: { "aria-label": f.label } }, cell);
-			el("option", { text: "World map", attr: { value: "" } }, select);
-			for (const m of maps) el("option", { text: m.name, attr: { value: m.name } }, select);
-			select.value = String(value ?? "");
-			select.addEventListener("change", () => choose(select.value));
-			return;
-		}
+		if (f.help) helpTip(cell.parentElement!.querySelector<HTMLElement>(".uv-creator-label")!, f.help);
+		const key = f.key as keyof QuickAdd;
+		const raw = f.custom ? this.custom[f.prop] : q[key];
+		const value: string | string[] = typeof raw === "string" || Array.isArray(raw) ? raw : f.input === "links" || f.input === "words" ? [] : "";
+		// How a date reads, beside its label.
+		const label = cell.parentElement?.querySelector<HTMLElement>(".uv-creator-label");
+		const hint = f.input === "date" && label ? el("span", { cls: "uv-creator-hint" }, label) : undefined;
 		const set = (v: string | string[]) => {
-			this.fields[f.key] = v;
+			if (f.custom) this.custom[f.prop] = v;
+			// A one-link box over a list (a place's Located in) keeps the list shape.
+			else this.fields[key] = Array.isArray(q[key]) && !Array.isArray(v) ? [v].filter(Boolean) : v;
+			if (f.input === "map") this.renderForm();
 			this.refresh();
 		};
-		if (f.input === "links" || f.input === "link") {
-			const single = f.input === "link";
-			const start = Array.isArray(value) ? value : value ? [String(value)] : [];
-			const row = f.row;
-			const filter = row ? (e: Entity) => fitsMember(row, groupKind(this.plugin, e)) : undefined;
-			const list = new LinkList(cell, this.plugin, f.types, single ? start.slice(0, 1) : start, "Type to search…", single, undefined, "relation", filter);
-			list.onChange = () => set(Array.isArray(value) ? [...list.values] : list.values[0] ?? "");
-			this.lists.set(f.key, list);
+		const kinds = f.key === "kind" && !f.custom ? [...new Set([...(q.type === "event" ? EVENT_KINDS.map((k) => k.key) : []), ...this.plugin.index.all(q.type).flatMap((e) => e.category ?? [])])] : undefined;
+		const list = fieldWidget(this.plugin, cell, f, value, set, {
+			id: `uv-creator-${q.type}-${f.key}`,
+			calendar: this.cal.id,
+			suggestions: kinds,
+			dateNote: hint ? (text, bad) => {
+				hint.setText(text);
+				hint.setAttribute("title", text);
+				hint.toggleClass("is-bad", bad);
+			} : undefined,
+		});
+		if (list) {
+			this.lists.set(key, list);
 			// With two or more parents: what does the successor take from them?
 			if (f.key === "cultures" && q.type === "culture") {
 				const host = el("div", { cls: "uv-inherits-host" }, cell);
@@ -542,70 +551,7 @@ export class QuickCreator {
 					for (const c of list.values) for (const s of speciesOfCulture(this.plugin, c)) species.addName(s);
 				};
 			}
-			return;
 		}
-		if (f.input === "choice") {
-			const options = f.options ?? [];
-			if (options.length <= 6) {
-				choiceRow(cell, options, String(value ?? ""), set, f.label);
-				return;
-			}
-			const select = el("select", { cls: "dropdown", attr: { "aria-label": f.label } }, cell);
-			for (const [v, label] of options) el("option", { text: label, attr: { value: v } }, select);
-			select.value = String(value ?? "");
-			select.addEventListener("change", () => set(select.value));
-			return;
-		}
-		if (f.input === "color") {
-			// No colour until one is picked; "None" takes it away again.
-			const wrap = el("div", { cls: "uv-creator-color" + (value ? "" : " is-unset") }, cell);
-			const pick = el("input", { attr: { type: "color", "aria-label": f.label } }, wrap);
-			pick.value = /^#[0-9a-f]{6}$/i.test(String(value ?? "")) ? String(value) : "#7c5cff";
-			const none = el("button", { cls: "uv-creator-clear", text: "None", attr: { "aria-label": `No ${f.label.toLowerCase()}` } }, wrap);
-			pick.addEventListener("input", () => {
-				wrap.removeClass("is-unset");
-				set(pick.value);
-			});
-			none.addEventListener("click", () => {
-				wrap.addClass("is-unset");
-				set("");
-			});
-			return;
-		}
-		const input = el("input", { attr: { type: "text", "aria-label": f.label, ...(f.hint ? { placeholder: f.hint } : {}), ...(f.input === "number" ? { inputmode: "numeric" } : {}) } }, cell);
-		input.value = Array.isArray(value) ? value.join(", ") : String(value ?? "");
-		if (f.input === "image") {
-			const id = `uv-creator-images-${f.key}`;
-			input.setAttribute("list", id);
-			const dl = el("datalist", { attr: { id } }, cell);
-			for (const n of this.imageNames()) el("option", { attr: { value: n } }, dl);
-		}
-		if (f.input === "words") {
-			input.addEventListener("input", () => set(input.value.split(",").map((x) => x.trim()).filter(Boolean)));
-			return;
-		}
-		if (f.key === "kind") {
-			const id = `uv-creator-kinds-${q.type}`;
-			input.setAttribute("list", id);
-			const dl = el("datalist", { attr: { id } }, cell);
-			for (const c of new Set([...(q.type === "event" ? EVENT_KINDS.map((k) => k.key) : []), ...this.plugin.index.all(q.type).flatMap((e) => e.category ?? [])])) el("option", { attr: { value: c } }, dl);
-		}
-		// How the date reads, beside its label.
-		const label = cell.parentElement?.querySelector<HTMLElement>(".uv-creator-label");
-		const hint = f.input === "date" && label ? el("span", { cls: "uv-creator-hint" }, label) : undefined;
-		const check = () => {
-			if (!hint) return;
-			const v = input.value.trim();
-			const d = v ? this.plugin.parseDate(v, this.cal.id) : null;
-			hint.setText(!v ? "" : d ? formatDate(d, this.cal) : "Not a date yet");
-			hint.setAttribute("title", hint.getText());
-			hint.toggleClass("is-bad", !!v && !d);
-		};
-		check();
-		input.addEventListener("input", () => {
-			check();
-			set(input.value);
-		});
 	}
 
 	/** What depends on everything: the tags, where it goes, and a batch's rows. */
@@ -676,6 +622,12 @@ export class QuickCreator {
 	/** Every property the note gets, exactly as written: the form, the tags left on, its kind, its arms or flag. */
 	private noteProps(q: QuickAdd, kind?: string): Record<string, unknown> {
 		const fm = quickAddFrontmatter(q);
+		// Fields of your own write their own property, as they are.
+		for (const f of fieldsFor(q.type, kind)) {
+			const v = f.custom ? this.custom[f.prop] : undefined;
+			const out = v === undefined ? undefined : writeValue(q.type, f, v);
+			if (out !== undefined) fm[f.prop] = out;
+		}
 		const tags = this.tagsFor(q, kind).filter((t) => !this.tagsOff.has(t.toLowerCase()));
 		if (tags.length) fm.tags = tags;
 		else delete fm.tags;
@@ -769,6 +721,7 @@ export class QuickCreator {
 		this.text = "";
 		this.input.value = "";
 		this.fields = {};
+		this.custom = {};
 		this.tagsOff.clear();
 		this.tagsOwn = [];
 		this.relations = {};
