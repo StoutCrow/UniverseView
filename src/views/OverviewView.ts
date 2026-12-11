@@ -20,7 +20,7 @@ import { wizardMenu } from "../ui/wizardflows";
 
 export const VIEW_OVERVIEW = "chronicle-overview";
 
-const PLURAL: Record<EntityType, string> = { person: "People", event: "Events", culture: "Societies", place: "Places", map: "Maps", object: "Objects", creature: "Creatures" };
+const PLURAL: Record<EntityType, string> = { person: "People", event: "Events", culture: "Societies", place: "Places", map: "Maps", object: "Objects" };
 
 /** The UniverseView "main menu": a summary of one world with ways into every view. */
 export class OverviewView extends UniverseViewBase {
@@ -232,7 +232,7 @@ export class OverviewView extends UniverseViewBase {
 			if (badge) el("span", { cls: "universeview-ov-badge", text: String(badge) }, b);
 			b.addEventListener("click", run);
 		};
-		for (const t of ["event", "person", "culture", "place", "object", "creature"] as EntityType[]) {
+		for (const t of ["event", "person", "culture", "place", "object"] as EntityType[]) {
 			action(TYPE_ICONS[t], `New ${TYPE_LABELS[t].toLowerCase()}`, () => p.createEntityPrompt({ type: t, scope: this.world || undefined }));
 		}
 		const guided = el("button", { cls: "universeview-ov-action", attr: { "aria-haspopup": "menu" } }, actions);

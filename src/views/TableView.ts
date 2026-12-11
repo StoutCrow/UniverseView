@@ -72,12 +72,6 @@ const COLUMNS: Record<Exclude<EntityType, never>, Column[]> = {
 		{ id: "places", label: "Kept at", kind: "links", field: "places" },
 		{ id: "summary", label: "Summary", kind: "text", field: "summary", width: 260 },
 	],
-	creature: [
-		{ id: "kind", label: "Kind", kind: "text", prop: "kind", also: ["category"], width: 110 },
-		{ id: "places", label: "Found in", kind: "links", field: "places" },
-		{ id: "cultures", label: "Societies", kind: "links", field: "cultures" },
-		{ id: "summary", label: "Summary", kind: "text", field: "summary", width: 260 },
-	],
 	map: [
 		{ id: "image", label: "Image", kind: "link", field: "image" },
 		{ id: "scale", label: "Scale", kind: "text", prop: "scale" },

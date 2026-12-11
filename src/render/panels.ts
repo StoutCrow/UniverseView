@@ -8,7 +8,7 @@ import { battlesByWar, isBattle, namedAsWar, victorOf } from "../index/wars";
 
 export type ListKind = "events" | "people" | "places" | "cultures" | "recent" | "wars";
 
-const PLURAL: Record<EntityType, string> = { person: "people", event: "events", culture: "societies", place: "places", map: "maps", object: "objects", creature: "creatures" };
+const PLURAL: Record<EntityType, string> = { person: "people", event: "events", culture: "societies", place: "places", map: "maps", object: "objects" };
 
 export function inScope(e: Entity, scope?: string): boolean {
 	return !scope || e.path.startsWith(scope + "/");

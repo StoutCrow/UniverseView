@@ -1,11 +1,11 @@
 import { Notice, TFile, TFolder } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import type { EntityType } from "../types";
+import type { Entity, EntityType } from "../types";
 import { formatDate } from "../dates/parser";
 import { EVENT_KINDS } from "../index/eventkinds";
 import { namesOf } from "../index/aliases";
 import { societyKindOf } from "../index/nameforms";
-import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, fullWindowPrefill, parseQuickAdd, quickAddFrontmatter, splitBatch, withFields, type CreatorField, type QuickAdd } from "../import/quickadd";
+import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, fitsMember, fullWindowPrefill, groupsOf, parseQuickAdd, quickAddFrontmatter, splitBatch, withFields, type CreatorField, type MemberKey, type QuickAdd } from "../import/quickadd";
 import type { Coa } from "../armoria/types";
 import { presetKinds, relLabel } from "../index/relkinds";
 import { societySpec } from "../index/societies";
@@ -13,8 +13,8 @@ import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms
 import { factsFromPath, standardTag, standardTagsFor, type TagSample } from "../index/tagrules";
 import { factTag, kindTag, parseTag, tidyKinds } from "../index/tagscheme";
 import { TYPE_ICONS, TYPE_LABELS, el, icon } from "../render/common";
-import { GROUP_KINDS } from "../render/houses";
-import { LinkList, choiceRow, type CreatePrefill } from "./CreateEntityModal";
+import { GROUP_KINDS, groupKind } from "../render/houses";
+import { LinkList, choiceRow, sortGroupNames, type CreatePrefill } from "./CreateEntityModal";
 import { makeFolderNote, placementFor } from "./foldernotes";
 import { SETTLEMENT_KINDS, choiceTags, standardFields, type TagChoice } from "./tagstandard";
 
@@ -40,7 +40,6 @@ const CHOICES: [string, string, string, EntityType | undefined, string | undefin
 	["organisation", GROUP_KINDS.organisation.icon, "Organisation", "culture", "organisation"],
 	["group", GROUP_KINDS.group.icon, "Society", "culture", undefined],
 	["object", TYPE_ICONS.object, "Object", "object", undefined],
-	["creature", TYPE_ICONS.creature, "Creature", "creature", undefined],
 ];
 
 const fileName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, "-");
@@ -109,7 +108,9 @@ export class QuickCreator {
 		set("places", p.places);
 		set("participants", p.participants);
 		set("parents", p.parents);
-		set("cultures", p.type === "culture" ? p.parentCultures : p.cultures);
+		if (p.type === "culture") set("cultures", p.parentCultures);
+		else if (p.type === "person" || p.type === "place") set("cultures", this.sortGroups(p.cultures ?? [], this.fields));
+		else set("cultures", p.cultures);
 		if (p.childOf) set("children", [this.plugin.index.get(p.childOf)?.name ?? ""].filter(Boolean));
 	}
 
@@ -144,14 +145,30 @@ export class QuickCreator {
 	private current() {
 		const { q, kind } = this.parseLine(this.lines()[0] ?? "");
 		const merged = withFields(q, this.fields);
+		// Groups named in the line ("of House Tudor") go in the question their kind answers.
+		if (merged.type === "person" || merged.type === "place") {
+			const sorted: Partial<Record<keyof QuickAdd, string[]>> = {};
+			merged.cultures = this.sortGroups(merged.cultures, sorted, merged);
+			Object.assign(merged, sorted);
+		}
 		// Only the ties this type and kind offers: one filled before a switch of type stays out of the note.
 		const offered = this.tieKindsFor(merged.type, kind);
 		const relations = Object.fromEntries(Object.entries(this.relations).filter(([k]) => offered.includes(k)));
 		return { q: { ...merged, relations }, kind };
 	}
 
+	/**
+	 * Puts each group name in the question its kind answers (a house in House, a realm in Realm) and returns
+	 * the ones that fit none, which stay in `cultures:`. Names already in a field stay where they are.
+	 */
+	private sortGroups(names: string[], into: Partial<Record<keyof QuickAdd, string[] | string>>, have?: QuickAdd): string[] {
+		const { by, rest } = sortGroupNames(this.plugin, names);
+		for (const [k, v] of Object.entries(by) as [MemberKey, string[]][]) into[k] = [...new Set([...(have?.[k] ?? (into[k] as string[] | undefined) ?? []), ...v])];
+		return rest;
+	}
+
 	private placement(q: QuickAdd) {
-		return placementFor(this.plugin, q.type, { cultures: q.cultures, parents: q.parents, places: q.places, locatedIn: q.type === "place" ? q.places.slice(0, 1) : [], parentCultures: q.type === "culture" ? q.cultures : [], participants: q.participants, dead: !!q.end && q.type === "person" });
+		return placementFor(this.plugin, q.type, { cultures: groupsOf(q), parents: q.parents, places: q.places, locatedIn: q.type === "place" ? q.places.slice(0, 1) : [], parentCultures: q.type === "culture" ? q.cultures : [], participants: q.participants, dead: !!q.end && q.type === "person" });
 	}
 
 	private typeFolder(t: EntityType) {
@@ -170,7 +187,7 @@ export class QuickCreator {
 
 	/** Every tag this note gets, in the vault's standard. */
 	private tagsFor(q: QuickAdd, kind?: string): string[] {
-		const facts = [q.kind, kind, q.gender, q.occupation, q.type === "person" && q.end ? "dead" : "", ...factsFromPath(`${this.folder}/`), ...q.cultures, ...q.places].filter(Boolean) as string[];
+		const facts = [q.kind, kind, q.gender, q.occupation, q.type === "person" && q.end ? "dead" : "", ...factsFromPath(`${this.folder}/`), ...groupsOf(q), ...q.places].filter(Boolean) as string[];
 		const land = this.landTags(q, kind);
 		// Once the land form has spoken, it decides between title and region, whatever most notes are.
 		const shared = standardTagsFor(q.type, facts, q.kind, this.samples).filter((t) => !land.length || !/^(title|region)$/i.test(t));
@@ -490,7 +507,9 @@ export class QuickCreator {
 		if (f.input === "links" || f.input === "link") {
 			const single = f.input === "link";
 			const start = Array.isArray(value) ? value : value ? [String(value)] : [];
-			const list = new LinkList(cell, this.plugin, f.types, single ? start.slice(0, 1) : start, "Type to search…", single);
+			const row = f.row;
+			const filter = row ? (e: Entity) => fitsMember(row, groupKind(this.plugin, e)) : undefined;
+			const list = new LinkList(cell, this.plugin, f.types, single ? start.slice(0, 1) : start, "Type to search…", single, undefined, "relation", filter);
 			list.onChange = () => set(Array.isArray(value) ? [...list.values] : list.values[0] ?? "");
 			this.lists.set(f.key, list);
 			return;
@@ -673,7 +692,7 @@ export class QuickCreator {
 		const batch = new Set(parsed.filter((x) => !this.skipped.has(x.line)).map((x) => x.q.name.toLowerCase()));
 		const kept = parsed.filter((x) => !this.skipped.has(x.line)).length;
 		el("div", { cls: "uv-quickadd-head", text: `${kept} of ${many.length} notes` }, box);
-		const TYPES: EntityType[] = ["person", "place", "event", "culture", "object", "creature"];
+		const TYPES: EntityType[] = ["person", "place", "event", "culture", "object"];
 		for (const { line, q, kind } of parsed) {
 			const off = this.skipped.has(line);
 			const row = el("div", { cls: "uv-quickadd-many" + (off ? " is-off" : "") }, box);
@@ -697,7 +716,7 @@ export class QuickCreator {
 			el("span", { cls: "universeview-dash-muted uv-quickadd-folder", text: where ? `in ${where.under}` : `in ${this.folderManual ? this.folder || "the vault root" : this.typeFolder(q.type) || "the vault root"}` }, row);
 			if (idx.findByName(q.name)) el("span", { cls: "uv-quickadd-warn", text: "exists" }, row);
 			// How it links: to notes you have, to others in this batch, or to names with no note yet.
-			const links = [...q.parents.map((n) => ["child of", n]), ...q.cultures.map((n) => ["of", n]), ...q.places.map((n) => ["at", n]), ...q.participants.map((n) => ["with", n])] as [string, string][];
+			const links = [...q.parents.map((n) => ["child of", n]), ...groupsOf(q).map((n) => ["of", n]), ...q.places.map((n) => ["at", n]), ...q.participants.map((n) => ["with", n])] as [string, string][];
 			if (links.length && !off) {
 				const lk = el("div", { cls: "uv-quickadd-links" }, row);
 				for (const [how, n] of links) {

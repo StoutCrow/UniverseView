@@ -127,7 +127,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				plugin.showViewMenu(undefined, { x: r.left + r.width / 2 - 120, y: r.top + 120 });
 			},
 		});
-		const types: EntityType[] = ["event", "person", "culture", "place", "object", "creature", "map"];
+		const types: EntityType[] = ["event", "person", "culture", "place", "object", "map"];
 		for (const t of types) {
 			plugin.addCommand({ id: `new-${t}`, name: `New ${t}`, icon: TYPE_ICONS[t], callback: () => plugin.createEntityPrompt({ type: t }) });
 		}
