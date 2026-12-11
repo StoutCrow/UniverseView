@@ -1,6 +1,7 @@
 import type { Entity, Ref, TimedRef } from "../types";
 import { parseTag } from "./tagscheme";
 import { rankColumn } from "./ranks";
+import { asNames, successions, tookOver } from "./lineage";
 
 /**
  * A kind or tag as the words the tier readers look at: #Place_County → ["county"], #Place_Size_Small
@@ -280,10 +281,6 @@ export function rankOf(e: Entity, words: Record<string, number> = DEFAULT_TIER_W
 const UNDER_KEYS = ["under", "liege-realm", "liege_realm", "part-of", "part_of", "overlord-realm"];
 export const HOLDER_KINDS =["holder", "owner", "lord", "lady", "ruler", "leader", "head"];
 
-function asNames(v: unknown): string[] {
-	return ([] as unknown[]).concat(v ?? []).filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.replace(/^\[\[|\]\]$/g, "").split("|")[0].trim());
-}
-
 /** The folder a folder note stands for ("A/B/B.md" → "A/B"), or undefined for an ordinary note. */
 function ownFolder(e: Entity): string | undefined {
 	const last = e.folder.split("/").pop();
@@ -477,6 +474,25 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		} else if (liege === undefined) {
 			under.delete(land);
 			source.delete(land);
+		}
+	}
+	// Successions (Wessex to England): the successor never answers to what it replaced, and takes over its liege and its vassals.
+	// Two predecessors (a merger) both hand theirs over. An offshoot is not one: its parent keeps standing over it.
+	for (const s of successions(all, (n) => src.findByName(n))) {
+		const from = src.get(s.from);
+		const to = src.get(s.to);
+		if (!tookOver(s, at) || !isTitle(from) || !isTitle(to)) continue;
+		const above = under.get(from.key);
+		if (under.get(to.key) === from.key) {
+			under.delete(to.key);
+			source.delete(to.key);
+		}
+		if (!under.has(to.key) && above && above !== to.key) {
+			under.set(to.key, above);
+			source.set(to.key, "other");
+		}
+		for (const [k, lord] of under) {
+			if (lord === from.key && k !== to.key) under.set(k, to.key);
 		}
 	}
 	// Break any cycle by dropping the link that closes it.

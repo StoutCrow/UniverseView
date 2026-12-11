@@ -997,6 +997,37 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const tree = realmTree(src, () => false);
 	eq(["Kingdom.md", "Realm.md", "Duchy.md"].map((k) => [tree.nodes.get(k)!.under?.replace(".md", ""), tree.nodes.get(k)!.rank]), [[undefined, 2], ["Kingdom", 3], ["Kingdom", 3]], "ranks: a realm under a kingdom is a duchy; a province already is one");
 }
+// ---- Succession, merger and offshoot ----
+{
+	const d = (n: number) => ({ start: n, end: n, precision: "year" }) as never;
+	const ref = (key: string) => ({ key, name: key.replace(/\.md$/, ""), resolved: true });
+	const mk = (path: string, type: string, extra: Record<string, unknown> = {}) => ({ key: path, path, name: path.replace(/\.md$/, ""), type, folder: "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [], ...extra }) as never;
+	const treeOf = (ents: never[], at?: number) => {
+		const src = { all: () => ents, get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
+		return realmTree(src, () => false, at);
+	};
+	const under = (t: ReturnType<typeof treeOf>, k: string) => t.nodes.get(k)?.under;
+	// Wessex ends in 900, England begins in 900 (parent-cultures, dates only): a succession. Kent was Wessex's vassal.
+	const ents = [
+		mk("Wessex.md", "culture", { tags: ["Kingdom"], start: d(500), end: d(900) }),
+		mk("England.md", "culture", { tags: ["Kingdom"], start: d(900), parentCultures: [ref("Wessex.md")] }),
+		mk("Kent.md", "culture", { tags: ["Duchy"], props: { under: "[[Wessex]]" } }),
+	];
+	eq([under(treeOf(ents, 800), "Kent.md"), under(treeOf(ents, 950), "Kent.md"), under(treeOf(ents, 950), "England.md")], ["Wessex.md", "England.md", undefined], "succession: vassals pass to the successor on its date, and it is not under what it replaced");
+	// An offshoot: the parent goes on, so it stays over the child.
+	const off = [mk("England.md", "culture", { tags: ["Kingdom"], start: d(500) }), mk("Colonies.md", "culture", { tags: ["Duchy"], start: d(1600), parentCultures: [ref("England.md")] })];
+	eq(under(treeOf(off, 1700), "Colonies.md"), "England.md", "offshoot: the parent that goes on stays over it");
+	// Written outright, and a merger: two predecessors hand over their vassals.
+	const merge = [
+		mk("North.md", "culture", { tags: ["Kingdom"] }),
+		mk("South.md", "culture", { tags: ["Kingdom"] }),
+		mk("Union.md", "culture", { tags: ["Kingdom"], props: { predecessors: ["[[North]]", "[[South]]"] } }),
+		mk("A.md", "culture", { tags: ["Duchy"], props: { under: "[[North]]" } }),
+		mk("B.md", "culture", { tags: ["Duchy"], props: { under: "[[South]]" } }),
+	];
+	const m = treeOf(merge);
+	eq([under(m, "A.md"), under(m, "B.md")], ["Union.md", "Union.md"], "merger: both predecessors' vassals go to the successor");
+}
 // ---- A lord's `vassals:` list is read as the vassal's "answers to" ----
 {
 	const mk = (path: string, type: string, extra: Record<string, unknown> = {}) => ({ key: path, path, name: path.replace(/\.md$/, ""), type, folder: "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [], ...extra }) as never;
