@@ -1,6 +1,7 @@
 import type { Entity, Ref, TimedRef } from "../types";
 import { parseTag } from "./tagscheme";
 import { rankColumn } from "./ranks";
+import { relKind } from "./relkinds";
 import { asNames, successions, tookOver } from "./lineage";
 
 /**
@@ -291,7 +292,7 @@ function ownFolder(e: Entity): string | undefined {
 }
 
 /** A group's `liege:` names the realm it answers to; on a person it is a tie, and `lord:` is a holder. */
-const GROUP_LIEGE_KEYS = ["liege"];
+const GROUP_LIEGE_KEYS = ["liege", "overlord", "suzerain", "sovereign", "liege-lord"];
 
 /**
  * Builds the tree of titles. `isHouse` tells families apart (they hold titles, they aren't titles);
@@ -393,7 +394,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 	// Read from the index's two-sided ties, so every spelling (overlord, suzerain…), the dated form and the inverse all count.
 	const listedLord = (t: Entity): Entity | undefined => {
 		for (const r of src.relationsOf?.get(t.key) ?? []) {
-			if (r.kind !== "liege" || r.via === "deduced" || r.via === "succession" || !r.ref.resolved || !now(r)) continue;
+			if (relKind(r.kind)?.key !== "liege" || r.via === "deduced" || r.via === "succession" || !r.ref.resolved || !now(r)) continue;
 			const lord = src.get(r.ref.key);
 			if (isTitle(lord) && lord.key !== t.key) return lord;
 		}

@@ -1,4 +1,5 @@
 import { sharesAt } from "../../index/belief";
+import { successions, tookOver } from "../../index/lineage";
 import { totalPopulation } from "../../index/tidy";
 import { ROW_INFO } from "../../index/membership";
 import * as L from "leaflet";
@@ -269,9 +270,19 @@ export function drawTerritories(mr: MapRenderer) {
 	const lands = idx.all().filter((x) => x.territories.length).sort((a, b) => order(a) - order(b));
 	// Every area to draw now.
 	const todo: { e: Entity; t: Territory; n: number }[] = [];
+	// A society that ended and was succeeded, with none of the successor's own land on this map yet: its areas carry on in the successor's colour.
+	const heirOf = new Map<string, Entity>();
+	if (at !== undefined) {
+		for (const s of successions(idx.all(), (name) => idx.findByName(name))) {
+			const from = idx.get(s.from);
+			const to = idx.get(s.to);
+			if (!from?.territories.length || !tookOver(s, at) || idx.existsAt(from, at) || !to || !idx.existsAt(to, at) || to.territories.length) continue;
+			heirOf.set(from.key, to);
+		}
+	}
 	for (const e of lands) {
 		if (mr.options.folder && !e.path.startsWith(mr.options.folder + "/")) continue;
-		if (at !== undefined && !idx.existsAt(e, at)) continue;
+		if (at !== undefined && !idx.existsAt(e, at) && !heirOf.has(e.key)) continue;
 		if (!mr.seen(e.key)) continue;
 		for (const { t, n } of mr.areasHere(e)) if (mr.shapeNow(t)) todo.push({ e, t, n });
 	}
@@ -307,8 +318,10 @@ export function drawTerritories(mr: MapRenderer) {
 		const key = `${e.key}#${n}`;
 		live.add(key);
 		sequence.push(key);
-		const color = entityColor(mr.plugin, e);
-		const chain = tree?.nodes.has(e.key) ? chainOf(tree, e.key) : [e.key];
+		// Shown as its heir when it ended and was succeeded; edits still go to its own note.
+		const shownE = heirOf.get(e.key) ?? e;
+		const color = entityColor(mr.plugin, shownE);
+		const chain = tree?.nodes.has(shownE.key) ? chainOf(tree, shownE.key) : [shownE.key];
 		const shownPts = shownOf(key, t.points);
 		const geo = `${ringKey(t.points)}|${ringKey(shownPts)}|${plain}`;
 		let a = mr.keyedAreas.get(key);

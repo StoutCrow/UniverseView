@@ -10,6 +10,11 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 A version of fixes: a full check of the plugin's code, views and words, and everything it found put right.
 
+### Successors, offshoots and vassals
+- **Successor or offshoot.** A realm that carries on from one that ended (written `predecessors:` / `successors:`, or a `parent-cultures:` parent that had ended before it began) answers to nobody above what it replaced and takes over that realm's liege and vassals on its start date; the inspector says "taken over from what it replaced". Two predecessors make a merger. A parent that goes on is an offshoot and stays over its child. On the map, an ended realm's land with none of the successor's own drawn is shown in the successor's colour. Houses and the family-line views do not use this yet: they still read every `parent-cultures:` link as a branch.
+- **A lord's vassals count.** `vassals:` on a lord, and `overlord:`, `suzerain:`, `sovereign:` or `liege-lord:` on a vassal, now place it under that lord, including dated entries; when two notes disagree the conflicts report shows both.
+- **A ended society no longer stands over the one descended from it.**
+
 ### Tools and the time bar
 - **One Tools tab.** The six Tools pages (one per type tab) are now a single **Tools** tab on the dashboard: every tool in Make, Ask, Check, Tidy and Share, each naming its area, with a search box. A view's Tools menu keeps that view's own tools and ends with **All tools…**.
 - **A new time bar.** One bar everywhere (map, Relationships, Organisation and the file tree): the date is the switch, arrows jump to the previous or next change, and behind the slider a bar for each stretch shows how much starts then, with round years underneath that thin out on a narrow bar.

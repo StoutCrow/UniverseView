@@ -1040,6 +1040,8 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	};
 	const lord = run([mk("England.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"] })], [liege("Wales.md", "England.md")]);
 	eq([lord.nodes.get("Wales.md")?.under, lord.nodes.get("Wales.md")?.source], ["England.md", "liege"], "a lord's vassals: tie puts the vassal under it");
+	const alias = run([mk("England.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"] })], [[ "Wales.md", [{ kind: "overlord", ref: { key: "England.md", name: "England", resolved: true } }] ]]);
+	eq(alias.nodes.get("Wales.md")?.under, "England.md", "overlord: counts as liege:");
 	const dated = (at: number) => run([mk("England.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"] })], [liege("Wales.md", "England.md", { from: d(100) })], at).nodes.get("Wales.md")?.under;
 	eq([dated(50), dated(150)], [undefined, "England.md"], "a dated vassal tie counts only from its date");
 	const clash = run([mk("England.md", "culture", { tags: ["Kingdom"] }), mk("France.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"], props: { under: "[[France]]" } })], [liege("Wales.md", "England.md")]);
