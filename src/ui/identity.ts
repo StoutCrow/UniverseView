@@ -97,7 +97,12 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 				howLong = e.end ? `died aged ${years}` : `aged ${years}`;
 				const { lifespan, race } = agesOf(e, (k) => p.index.get(k));
 				if (lifespan) howLong += ` (${race?.name ?? "race"} lifespan about ${lifespan})`;
-			} else if (e.type !== "event" || e.end) howLong = e.end ? `${years} year${years === 1 ? "" : "s"}` : `${years} years and counting`;
+			} else if (e.type !== "event" || e.end) {
+				// Under a year it is counted in days (a siege of 17 days, not "0 years").
+				const days = b - a + 1;
+				const length = years >= 1 ? `${years} year${years === 1 ? "" : "s"}` : `${days} day${days === 1 ? "" : "s"}`;
+				howLong = e.end ? length : `${length} and counting`;
+			}
 		}
 		el("div", { cls: "uv-id-span", text: [span, howLong].filter(Boolean).join(" · ") }, main);
 	}

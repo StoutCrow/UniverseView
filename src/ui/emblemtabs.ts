@@ -3,6 +3,7 @@ import type UniverseViewPlugin from "../main";
 import { el, helpTip } from "../render/common";
 import { ARMS_MODULE, FLAGS_MODULE, drawArms, type EmblemChoice, type ShownArms } from "./arms";
 import { fieldWidget } from "./fieldwidget";
+import { FIELD_HELP } from "../import/fieldschema";
 
 /** What the emblem tabs show and change: the same for a note being made and one being edited. */
 export interface EmblemHost {
@@ -31,20 +32,23 @@ export function emblemTabs(p: UniverseViewPlugin, parent: HTMLElement, host: Emb
 	const kinds = (["arms", "flag", "logo"] as EmblemChoice[]).filter((k) => (k === "arms" ? p.moduleOn(ARMS_MODULE) : k === "flag" ? p.moduleOn(FLAGS_MODULE) : true));
 	const head = new Setting(parent).setName("Emblems");
 	helpTip(head.nameEl, "Any note can have a coat of arms, a flag and a logo. Design arms and flags in the forge; a logo is a picture from your vault. Shown in small picks the one on cards, pins and hover cards.");
+	head.setDesc("Shown in small:");
 	head.addDropdown((d) => {
-		d.addOption("", "Shown in small: automatic");
-		for (const k of kinds) d.addOption(k, `Shown in small: ${LABEL[k].toLowerCase()}`);
+		d.addOption("", "Automatic");
+		for (const k of kinds) d.addOption(k, LABEL[k]);
 		d.setValue(kinds.includes(host.shown as EmblemChoice) ? host.shown : "").onChange((v) => host.setShown(v));
 	});
 	const box = el("div", { cls: "uv-emblem-tabs" }, parent);
-	const bar = el("div", { cls: "uv-emblem-tabbar", attr: { role: "tablist" } }, box);
+	// One kind (the arms and flag modules off): no tabs to pick between.
+	const bar = el("div", { cls: "uv-emblem-tabbar" + (kinds.length < 2 ? " is-hidden" : ""), attr: { role: "tablist" } }, box);
 	const page = el("div", { cls: "uv-emblem-page", attr: { role: "tabpanel" } }, box);
 	const show = (k: EmblemChoice) => {
 		lastTab = k;
 		for (const b of Array.from(bar.children)) b.toggleClass("is-active", (b as HTMLElement).dataset.kind === k);
 		page.empty();
 		if (k === "logo") {
-			const row = new Setting(page).setName("Logo").setDesc("A picture from your vault, for the organisation chart, pins and cards.");
+			const row = new Setting(page).setName("Logo");
+			helpTip(row.nameEl, FIELD_HELP.Logo);
 			fieldWidget(p, row.controlEl, { input: "image", label: "Logo" }, host.logo, (v) => host.setLogo(String(v)), { id: `${id}-logo`, onCommit: true });
 			return;
 		}

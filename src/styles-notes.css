@@ -97,3 +97,7 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 .uv-emblem-tabbar { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 4px; }
 button.uv-emblem-tab { height: 26px; padding: 0 10px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-md); background: transparent; box-shadow: none; font-size: var(--font-ui-smaller); color: var(--text-muted); cursor: pointer; }
 button.uv-emblem-tab.is-active { background: var(--background-modifier-hover); color: var(--text-normal); }
+.uv-emblem-tabbar.is-hidden { display: none; }
+/* Add a field: its name stays on one line; the boxes wrap under it in a narrow pane. */
+.uv-add-field .setting-item-name { white-space: nowrap; }
+.uv-add-field .setting-item-control { flex-wrap: wrap; }

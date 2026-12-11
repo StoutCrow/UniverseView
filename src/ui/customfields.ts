@@ -35,6 +35,7 @@ export function customFieldControls(p: UniverseViewPlugin, parent: HTMLElement, 
 	let label = "";
 	let input: CreatorField["input"] = "text";
 	const add = new Setting(parent).setName("Add a field");
+	add.settingEl.addClass("uv-add-field");
 	helpTip(add.nameEl, `A field of your own, asked for every ${typeWord} here and in the New note window. Written as its own property (a label "Coat colour" becomes coat-colour).`);
 	add.addText((t) => t.setPlaceholder("Name").onChange((v) => (label = v.trim())));
 	add.addDropdown((d) => {
