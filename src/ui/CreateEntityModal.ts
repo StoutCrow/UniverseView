@@ -18,9 +18,10 @@ import { lightTile, panelTile } from "./toolpanel";
 import { QuickCreator } from "./QuickCreator";
 import { openWizard } from "./wizardflows";
 import type { WizardId } from "../index/wizards";
-import { essentialFields, fitsMember, fullWindowPrefill, memberFields, memberKeyOf, parseQuickAdd, splitBatch, type MemberKey } from "../import/quickadd";
+import { INHERIT_OPTIONS, essentialFields, fitsMember, fullWindowPrefill, memberFields, memberKeyOf, parseQuickAdd, splitBatch, type MemberKey } from "../import/quickadd";
 import { generateNames, givenNames, trainNames } from "../index/names";
 import { askedInCreator, presetKinds, relKind } from "../index/relkinds";
+import { ROW_INFO } from "../index/membership";
 import { tierName } from "../index/realms";
 import { societySpec } from "../index/societies";
 import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, otherKindOf, addForm, applyForms, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe } from "../index/nameforms";
@@ -186,6 +187,34 @@ export function sortGroupNames(plugin: UniverseViewPlugin, names: string[]) {
 	return { by, rest };
 }
 
+/**
+ * The question asked when a society has several parents: what does it take from them? One checkbox per option
+ * (INHERIT_OPTIONS), shown by every creator and the inspector so they all ask the same way.
+ */
+export function inheritBoxes(parent: HTMLElement, count: number, current: string[], onChange: (v: string[]) => void) {
+	const box = el("div", { cls: "uv-inherits" }, parent);
+	const on = new Set(current);
+	for (const o of INHERIT_OPTIONS) {
+		const row = el("label", { cls: "uv-inherit-row", attr: { title: o.hint } }, box);
+		const cb = el("input", { attr: { type: "checkbox" } }, row);
+		cb.checked = on.has(o.key);
+		el("span", { text: o.label(count) }, row);
+		cb.addEventListener("change", () => {
+			if (cb.checked) on.add(o.key);
+			else on.delete(o.key);
+			onChange([...on]);
+		});
+	}
+	return box;
+}
+
+/** The species a culture sits within (Gondorian → Human): the species its own note names. */
+export function speciesOfCulture(plugin: UniverseViewPlugin, culture: string): string[] {
+	const e = plugin.index.findByName(culture);
+	if (!e || e.type !== "culture") return [];
+	return e.cultures.map((c) => plugin.index.get(c.ref.key)).filter((s): s is Entity => !!s && groupKind(plugin, s) === "race").map((s) => s.name);
+}
+
 export class LinkList {
 	values: string[];
 	/** Called when a link is added or removed. */
@@ -323,6 +352,8 @@ export class CreateEntityModal extends Modal {
 	private essentials: string[] = [];
 	/** Groups a prefill named that fit none of the membership questions: kept in `cultures:`. */
 	private leftover: string[] = [];
+	/** What a successor with several parents takes from them (`inherits:`). */
+	private inherits: string[] = [];
 	private topEl!: HTMLElement;
 	private moreEl!: HTMLDetailsElement;
 	/** The sentence box at the top, a note under it, and what it last wrote into the window (so a field changed by hand wins). */
@@ -974,7 +1005,12 @@ export class CreateEntityModal extends Modal {
 		const s = new Setting(this.hostOf(key)).setName(label);
 		s.settingEl.addClass("universeview-list-setting");
 		this.lists[key] = new LinkList(s.controlEl, this.plugin, types, this.lists[key]?.values ?? initial, single ? "Search…" : "Add…", single, undefined, "relation", filter);
-		this.lists[key].onChange = () => this.place();
+		this.lists[key].onChange = () => {
+			this.place();
+			// A culture names its species: picking Gondorian fills in Human, unless a species is already chosen.
+			if (key !== "culture" || this.lists.race?.values.length) return;
+			for (const c of this.lists.culture.values) for (const s of speciesOfCulture(this.plugin, c)) this.lists.race?.addName(s);
+		};
 	}
 
 	/** Whether the window shows this field first (the rest are folded under *More about it*). */
@@ -1081,6 +1117,26 @@ export class CreateEntityModal extends Modal {
 					this.dateField("dissolved", s.dates[1], "Leave empty if it still exists.");
 					if (s.liege) this.listField("liege", "Ruled under", ["culture", "person"], keep("liege"), true);
 					this.listField("parentCultures", s.parent, ["culture"], keep("parentCultures", p.parentCultures));
+					{
+						// With two or more parents: what does the successor take from them?
+						const parents = this.lists.parentCultures;
+						const host = el("div", { cls: "uv-inherits-host" }, this.hostOf("parentCultures"));
+						const paint = () => {
+							host.empty();
+							if (parents.values.length >= 2) inheritBoxes(host, parents.values.length, this.inherits, (v) => (this.inherits = v));
+						};
+						const base = parents.onChange;
+						parents.onChange = () => {
+							base?.();
+							paint();
+						};
+						paint();
+					}
+					// A species says how long it lives; a culture says which species it sits within (Human → Gondorian).
+					if (this.groupKind === "race") {
+						this.textField("lifespan", "Lifespan (years)", "About how long they live.");
+						this.textField("adultAge", "Adult at (years)", "When they come of age.");
+					} else if (this.groupKind === "nationality") this.listField("race", ROW_INFO.race.label, ["culture"], keep("race"), false, (e) => fitsMember("race", groupKind(this.plugin, e)));
 				}
 				new Setting(more)
 					.setName("Logo")
@@ -1278,6 +1334,7 @@ export class CreateEntityModal extends Modal {
 				setIf(f("founded"), this.dates.founded?.trim());
 				setIf(f("dissolved"), this.dates.dissolved?.trim());
 				setIf(f("parentCultures"), links("parentCultures"));
+				if (links("parentCultures").length >= 2) setIf("inherits", this.inherits);
 				setIf("leader", links("leaders"));
 				{
 					// A realm it answers to is `under:` (the realm tree reads it); a person stays a `liege:` tie.
@@ -1286,6 +1343,8 @@ export class CreateEntityModal extends Modal {
 					setIf(realm && (realm.type === "culture" || realm.type === "place") ? "under" : "liege", links("liege")[0]);
 				}
 				setIf("places", links("societyPlaces"));
+				setIf("race", links("race"));
+				for (const [key, v] of [["lifespan", this.extra.lifespan], ["adult-age", this.extra.adultAge]] as const) if (v && Number(v) > 0) fm[key] = Number(v);
 				setIf(f("color"), this.extra.color);
 				if (this.arms && this.groupKind === "house") fm["arms-coa"] = JSON.stringify(this.arms);
 				if (this.flag && this.groupKind === "realm") fm[FLAG_KEY] = JSON.stringify(this.flag);

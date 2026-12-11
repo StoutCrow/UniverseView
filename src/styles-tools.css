@@ -1721,3 +1721,10 @@ img.universeview-territory-icon {
 }
 /* Map notes: the points of an arrow or line being drawn. */
 .uv-note-point { stroke: var(--background-primary); stroke-width: 1.5; fill: var(--interactive-accent); fill-opacity: 1; }
+
+/* Merge societies and the "what does it inherit" boxes */
+.uv-inherits-host { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+.uv-inherit-row { display: flex; align-items: center; gap: 8px; font-size: var(--font-ui-small); }
+.uv-merge-row { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+.uv-merge-row input[type="text"] { width: 100%; }
+.uv-merge-actions { display: flex; justify-content: flex-end; margin-top: 12px; }

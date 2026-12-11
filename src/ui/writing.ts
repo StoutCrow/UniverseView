@@ -12,7 +12,7 @@ import { settingWords } from "../index/worldsetting";
 import { KindSuggest, kindsFor } from "./kindpicker";
 import { el, icon, importanceControl, openEntity } from "../render/common";
 import { ARMS_MODULE, FLAGS_MODULE, armsOf, drawArms, editArms, flagOf, flies } from "./arms";
-import { LinkList } from "./CreateEntityModal";
+import { LinkList, inheritBoxes } from "./CreateEntityModal";
 import { REL_KINDS, presetKinds, relKind, REL_GROUP_ORDER, relGroup } from "../index/relkinds";
 import { DEMONYM_KEYS, RULER_TITLE_KEYS, realmWords } from "../index/realmwords";
 import { fitsMember } from "../import/quickadd";
@@ -186,6 +186,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				const out = row.collect().map((x) => x.value);
 				changes.set(k, single ? out[0] ?? "" : [...row.rich, ...out]);
 			});
+			return row;
 		};
 		/**
 		 * What they belong to, as separate questions (realm, house, culture, faith, organisation: index/membership.ts).
@@ -202,15 +203,12 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			const split = splitMembers(members, kindOf);
 			const rows = new Map<GroupRow, ReturnType<typeof linkRow>>();
 			for (const row of ROW_ORDER) {
-				// A race goes with the cultures, as in the creators; its notes keep their own `race:` property.
-				if (row === "race") continue;
-				const mine = row === "culture" ? [...split.culture, ...split.race] : split[row];
-				if (!show.includes(row) && !mine.length) continue;
+				if (!show.includes(row) && !split[row].length) continue;
 				if (row === "group" && !split.group.length) continue;
 				// Notes of that kind; a group of no particular kind only as an organisation.
 				const filter = row === "group" ? undefined : (note: Entity) => fitsMember(row, groupKind(p, note));
-				const label = row === "culture" ? "Culture or race" : ROW_INFO[row].label;
-				rows.set(row, linkRow(box, label, (e.type === "place" && ROW_INFO[row].asksPlace) || ROW_INFO[row].asks, mine.map((m) => m.raw), { types: ["culture"], tie: "relation", filter, placeholder: row === "group" ? "Add a group…" : `Add a ${label.toLowerCase()}…` }));
+				const label = ROW_INFO[row].label;
+				rows.set(row, linkRow(box, label, (e.type === "place" && ROW_INFO[row].asksPlace) || ROW_INFO[row].asks, split[row].map((m) => m.raw), { types: ["culture"], tie: "relation", filter, placeholder: row === "group" ? "Add a group…" : `Add a ${label.toLowerCase()}…` }));
 			}
 			// A realm's people as a culture: under Culture, "+ English" for each realm here that names its people.
 			const culture = rows.get("culture");
@@ -240,7 +238,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			}
 			saves.push(() => {
 				if (![...rows.values()].some((r) => r.changed())) return;
-				const wanted = Object.fromEntries(ROW_ORDER.map((r) => [r, (r === "race" && rows.has("culture") ? [] : rows.get(r)?.collect()) ?? split[r].map((m) => ({ name: m.name, value: m.raw }))])) as Record<GroupRow, Wanted[]>;
+				const wanted = Object.fromEntries(ROW_ORDER.map((r) => [r, rows.get(r)?.collect() ?? split[r].map((m) => ({ name: m.name, value: m.raw }))])) as Record<GroupRow, Wanted[]>;
 				for (const [prop, value] of Object.entries(rebuildMembers(fm, members, wanted))) changes.set(prop, value === undefined ? "" : value);
 			});
 		};
@@ -250,7 +248,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		if (e.type === "person") {
 			field("parents", "Parents", ["person"], false, "parent");
 			field("partners", "Partners", ["person"], false, "partner");
-			groupRows(["realm", "house", "culture", "faith", "organisation"]);
+			groupRows(["realm", "house", "race", "culture", "faith", "organisation"]);
 			field("places", "Places", WHERE);
 		} else if (e.type === "event") {
 			field("participants", "People", ["person"]);
@@ -259,7 +257,28 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			chips("Caused by", has(["caused-by", "caused_by"]) ?? "caused-by", ["event"]);
 			chips("Led to", has(["led-to", "led_to"]) ?? "led-to", ["event"]);
 		} else if (e.type === "culture") {
-			field("parentCultures", "Descends from", ["culture"]);
+			const parents = field("parentCultures", "Descends from", ["culture"]);
+			{
+				// With two or more parents: what does it take from them? (`inherits:`)
+				used.add("inherits");
+				const inherits = ([] as unknown[]).concat(fm.inherits ?? []).map((x) => asText(x).trim().toLowerCase()).filter(Boolean);
+				const host = el("div", { cls: "uv-inherits-host" }, box);
+				const paint = () => {
+					host.empty();
+					const n = parents.list.collect(true).length;
+					if (n >= 2) inheritBoxes(host, n, inherits, (v) => {
+						inherits.splice(0, inherits.length, ...v);
+						changes.set("inherits", v.length ? v : "");
+						mark();
+					});
+				};
+				const before = parents.list.onChange;
+				parents.list.onChange = () => {
+					before?.();
+					paint();
+				};
+				paint();
+			}
 			field("places", "Seats", ["place"]);
 			if (groupKind(p, e) === "realm") {
 				// A realm is a land, a people and a crown: say which word goes with each, so none is mistaken for another.

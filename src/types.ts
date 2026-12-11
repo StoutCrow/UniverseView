@@ -135,6 +135,8 @@ export interface Entity {
 	path: string;
 	name: string;
 	type: EntityType;
+	/** On a society with several parents: what it takes from them (`inherits:`, e.g. lands, vassals). Empty or absent: nothing beyond the old behaviour. */
+	inherits?: string[];
 	/** A person note marked as a creature (an old `type: creature`, or a creature kind). */
 	creature?: boolean;
 	file: TFile;

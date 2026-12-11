@@ -2301,11 +2301,16 @@ eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), cr
 		const badPos = quickAddFrontmatter({ ...parseQuickAdd("London", ctx), type: "place", position: "north" });
 		eq([onMap.map, onMap.position, onWorld.coordinates, "map" in onWorld, Object.keys(badPos)], ["[[England]]", [512, 300], [51.5, -0.12], false, []], "creator: a position on an image map, coordinates without one, nothing for words");
 		eq(creatorTieKinds("person", ["parents", "allies", "mentors", "partners"]), ["allies", "mentors"], "creator: ties the form already asks are not offered again");
-eq(creatorFieldsFor("person").filter((f) => f.row).map((f) => f.key), ["allegiance", "family", "culture", "faith", "organisations"], "creator: a person's groups are separate questions");
+eq(creatorFieldsFor("person").filter((f) => f.row).map((f) => f.key), ["allegiance", "family", "race", "culture", "faith", "organisations"], "creator: a person's groups are separate questions, species above culture");
 eq(creatorFieldsFor("place").filter((f) => f.row).map((f) => f.label), ["Ruled by", "People"], "creator: a place is ruled by a realm and home to a people");
 eq(quickAddFrontmatter({ ...parseQuickAdd("Anne", { find: () => undefined, isDate: () => false }), type: "person", family: ["House Tudor"], allegiance: ["England"] }).family, ["[[House Tudor]]"], "creator: a house is written in `family:`");
-eq(memberKeyOf("race"), "culture", "creator: a race goes with the cultures");
-eq(fitsMember("culture", "race") && !fitsMember("culture", "house"), true, "creator: the culture box takes races, not houses");
+eq(memberKeyOf("race"), "race", "creator: a species has its own box");
+eq(fitsMember("race", "race") && !fitsMember("culture", "race") && !fitsMember("culture", "house"), true, "creator: the species box takes species, the culture box cultures");
+{
+	const base = withFields({ ...parseQuickAdd("Union"), name: "Union", type: "culture" }, { cultures: ["A", "B"], inherits: ["lands"] });
+	eq(quickAddFrontmatter(base).inherits, ["lands"], "inherits: written with two parents");
+	eq("inherits" in quickAddFrontmatter({ ...base, cultures: ["A"] }), false, "inherits: not written with one parent");
+}
 eq(buildFieldAliases("").cultures.includes("race"), true, "fields: `race:` is read as a group");
 eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", faith: "[[D]]", organisations: "[[E]]" }, buildFieldAliases("")).getAll("cultures").map((x) => x.alias), ["culture", "family", "allegiance", "faith", "organisations"], "fields: every membership property fills the groups list the index reads");
 		eq(creatorTieKinds("culture", ["allies", "leader", "liege", "vassals", "rivals"], ["allies", "rivals", "liege"]), ["allies", "rivals"], "creator: a society's ties follow its kind");
@@ -2667,7 +2672,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 		const e = essentialFields(t);
 		eq([e[0], new Set(e).size === e.length, e.length + 1 <= 12], ["name", true, true], `essentials: ${t} starts with the name, has no repeats and fits in 12 controls with the sentence box`);
 	}
-	eq(essentialFields("person"), ["name", "born", "died", "parents", "birthPlace", "allegiance", "family", "culture"], "essentials: person");
+	eq(essentialFields("person"), ["name", "born", "died", "parents", "birthPlace", "allegiance", "family", "race", "culture"], "essentials: person");
 	eq(essentialFields("event"), ["name", "date", "places", "war", "participants"], "essentials: event");
 	eq(essentialFields("place"), ["name", "kind", "locatedIn", "map", "position"], "essentials: place");
 	eq([essentialFields("culture", "realm").includes("leaders"), essentialFields("culture", "language").includes("leaders")], [true, false], "essentials: a language has no leader to ask for");

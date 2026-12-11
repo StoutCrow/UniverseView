@@ -488,6 +488,7 @@ export class EntityIndex extends Events {
 		e.icon = readIcon(fm.icon ?? fm["pin-icon"] ?? fm.pin_icon ?? fm.symbol);
 		e.logo = this.resolveImage(fm.logo ?? fm.sigil ?? fm.crest ?? fm.emblem ?? fm.flag ?? fm["coat-of-arms"] ?? fm.coat_of_arms ?? fm.heraldry, file.path);
 		e.category = readCategory(fm, e.tags, type);
+		if (type === "culture" && fm.inherits !== undefined) e.inherits = ([] as unknown[]).concat(fm.inherits).map((x) => asText(x).trim().toLowerCase()).filter(Boolean);
 		if (type === "person" && creatureMarked([reader.get("type"), e.category], e.tags)) {
 			e.creature = true;
 			e.category ??= "creature";

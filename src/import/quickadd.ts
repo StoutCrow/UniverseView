@@ -22,6 +22,8 @@ export interface QuickAdd {
 	/** What a person or place belongs to, one question each (index/membership.ts); each is written in the property of the same name. */
 	allegiance?: string[];
 	family?: string[];
+	/** The species ("Human"), above the culture ("Gondorian"). */
+	race?: string[];
 	culture?: string[];
 	faith?: string[];
 	organisations?: string[];
@@ -46,6 +48,11 @@ export interface QuickAdd {
 	causes?: string[];
 	effects?: string[];
 	population?: string;
+	/** On a society with several parents: what it takes from them (see INHERIT_OPTIONS). */
+	inherits?: string[];
+	/** On a species: how long it lives and when it comes of age, in years. */
+	lifespan?: string;
+	adultAge?: string;
 	terrain?: string;
 	/** A colour for its pins, bars and cards ("#8844cc"). */
 	color?: string;
@@ -208,30 +215,37 @@ export interface CreatorField {
 	row?: GroupRow;
 }
 
+/** What a successor can take from the societies it descends from: each is a key in `inherits:`. Add an option only when something reads it. */
+export const INHERIT_OPTIONS: { key: string; label: (n: number) => string; hint: string }[] = [
+	{ key: "lands", label: (n) => `Inherits ${n === 2 ? "both societies'" : `all ${n} societies'`} lands`, hint: "Their territory on the map passes to it from its founding date." },
+	{ key: "vassals", label: (n) => `Inherits ${n === 2 ? "both societies'" : `all ${n} societies'`} subordinates`, hint: "Whoever answered to them now answers to it." },
+];
+
 /** The membership questions, in the order they are asked. `key` is a QuickAdd list and the property it is written in. */
-export type MemberKey = "allegiance" | "family" | "culture" | "faith" | "organisations";
+export type MemberKey = "allegiance" | "family" | "race" | "culture" | "faith" | "organisations";
 const MEMBER_ROWS: { key: MemberKey; row: GroupRow; label: string; placeLabel?: string }[] = [
 	{ key: "allegiance", row: "realm", label: ROW_INFO.realm.label, placeLabel: "Ruled by" },
 	{ key: "family", row: "house", label: ROW_INFO.house.label },
-	{ key: "culture", row: "culture", label: "Culture or race", placeLabel: "People" },
+	{ key: "race", row: "race", label: ROW_INFO.race.label },
+	{ key: "culture", row: "culture", label: ROW_INFO.culture.label, placeLabel: "People" },
 	{ key: "faith", row: "faith", label: "Faith" },
 	{ key: "organisations", row: "organisation", label: "Organisations" },
 ];
 export const memberFields = (place = false): CreatorField[] =>
 	MEMBER_ROWS.filter((m) => !place || m.placeLabel).map((m) => ({ key: m.key, label: (place && m.placeLabel) || m.label, input: "links", types: ["culture"], section: "ties", row: m.row }));
 
-/** The property a kind of society is written in (a race goes with the cultures); none for kinds the creator has no field for. */
+/** The property a kind of society is written in; none for kinds the creator has no field for. */
 export function memberKeyOf(row: GroupRow | undefined): MemberKey | undefined {
-	return MEMBER_ROWS.find((m) => m.row === row || (m.row === "culture" && row === "race"))?.key;
+	return MEMBER_ROWS.find((m) => m.row === row)?.key;
 }
 
 /** Whether a society of this kind can be offered in a membership field. */
 export function fitsMember(field: GroupRow, kind: GroupRow): boolean {
-	return fitsRow(field, kind) || (field === "culture" && kind === "race");
+	return fitsRow(field, kind);
 }
 
 /** Every group a note names, whichever property it sits in. */
-export const groupsOf = (q: QuickAdd): string[] => [...q.cultures, ...(q.allegiance ?? []), ...(q.family ?? []), ...(q.culture ?? []), ...(q.faith ?? []), ...(q.organisations ?? [])];
+export const groupsOf = (q: QuickAdd): string[] => [...q.cultures, ...(q.allegiance ?? []), ...(q.family ?? []), ...(q.race ?? []), ...(q.culture ?? []), ...(q.faith ?? []), ...(q.organisations ?? [])];
 
 const IMPORTANCE: [string, string][] = [["", "Normal"], ["5", "Key event"], ["4", "Major"], ["2", "Minor"], ["1", "Footnote"]];
 const GENDER: [string, string][] = [["", "Not set"], ["female", "Female"], ["male", "Male"], ["other", "Other"]];
@@ -348,7 +362,13 @@ export function creatorFieldsFor(type: EntityType, kind?: string): CreatorField[
 	const base = CREATOR_FIELDS[type];
 	if (type !== "culture") return base;
 	const s = societySpec(kind);
-	return base.flatMap((f): CreatorField[] => {
+	// A species says how long it lives; a culture says which species it sits within (Human → Gondorian).
+	const own: CreatorField[] = kind === "race"
+		? [{ key: "lifespan", label: "Lifespan (years)", input: "number", hint: "80", section: "identity" }, { key: "adultAge", label: "Adult at (years)", input: "number", hint: "16", section: "identity" }]
+		: kind === "culture" || kind === "nationality"
+			? [{ key: "race", label: ROW_INFO.race.label, input: "links", types: ["culture"], section: "ties", row: "race" }]
+			: [];
+	return [...base, ...own].flatMap((f): CreatorField[] => {
 		switch (f.key) {
 			case "date": return [{ ...f, label: s.dates[0] }];
 			case "end": return [{ ...f, label: s.dates[1] }];
@@ -422,6 +442,9 @@ export function quickAddFrontmatter(q: QuickAdd, link = (n: string) => `[[${n}]]
 			if (q.liege) fm.liege = link(q.liege);
 			if (q.cultures.length) fm["parent-cultures"] = list(q.cultures);
 			if (q.logo?.trim()) fm.logo = link(q.logo.trim().replace(/^!?\[\[|\]\]$/g, ""));
+			if (q.race?.length) fm.race = list(q.race);
+			if (q.inherits?.length && q.cultures.length >= 2) fm.inherits = q.inherits;
+			for (const [key, v] of [["lifespan", q.lifespan], ["adult-age", q.adultAge]] as const) if (v && Number.isFinite(Number(v)) && Number(v) > 0) fm[key] = Number(v);
 			break;
 		case "place": {
 			if (q.date) fm.founded = q.date;
@@ -469,7 +492,7 @@ export function quickAddFrontmatter(q: QuickAdd, link = (n: string) => `[[${n}]]
  */
 export function essentialFields(type: EntityType, kind?: string): string[] {
 	switch (type) {
-		case "person": return ["name", "born", "died", "parents", "birthPlace", "allegiance", "family", "culture"];
+		case "person": return ["name", "born", "died", "parents", "birthPlace", "allegiance", "family", "race", "culture"];
 		case "event": return ["name", "date", "places", "war", "participants"];
 		case "culture": return ["name", "kind", "founded", ...(societySpec(kind === "nationality" ? "culture" : kind).leader ? ["leaders"] : []), "societyPlaces"];
 		case "place": return ["name", "kind", "locatedIn", "map", "position"];

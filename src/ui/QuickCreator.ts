@@ -14,7 +14,7 @@ import { factsFromPath, standardTag, standardTagsFor, type TagSample } from "../
 import { factTag, kindTag, parseTag, tidyKinds } from "../index/tagscheme";
 import { TYPE_ICONS, TYPE_LABELS, el, icon } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
-import { LinkList, choiceRow, sortGroupNames, type CreatePrefill } from "./CreateEntityModal";
+import { LinkList, choiceRow, inheritBoxes, sortGroupNames, speciesOfCulture, type CreatePrefill } from "./CreateEntityModal";
 import { makeFolderNote, placementFor } from "./foldernotes";
 import { SETTLEMENT_KINDS, choiceTags, standardFields, type TagChoice } from "./tagstandard";
 
@@ -36,6 +36,7 @@ const CHOICES: [string, string, string, EntityType | undefined, string | undefin
 	["house", GROUP_KINDS.house.icon, "House", "culture", "house"],
 	["faith", GROUP_KINDS.faith.icon, "Faith", "culture", "faith"],
 	["language", GROUP_KINDS.language.icon, "Language", "culture", "language"],
+	["race", GROUP_KINDS.race.icon, "Species", "culture", "race"],
 	["culture", GROUP_KINDS.culture.icon, "People", "culture", "culture"],
 	["organisation", GROUP_KINDS.organisation.icon, "Organisation", "culture", "organisation"],
 	["group", GROUP_KINDS.group.icon, "Society", "culture", undefined],
@@ -513,6 +514,35 @@ export class QuickCreator {
 			const list = new LinkList(cell, this.plugin, f.types, single ? start.slice(0, 1) : start, "Type to search…", single, undefined, "relation", filter);
 			list.onChange = () => set(Array.isArray(value) ? [...list.values] : list.values[0] ?? "");
 			this.lists.set(f.key, list);
+			// With two or more parents: what does the successor take from them?
+			if (f.key === "cultures" && q.type === "culture") {
+				const host = el("div", { cls: "uv-inherits-host" }, cell);
+				const paint = () => {
+					host.empty();
+					if (list.values.length < 2) return;
+					const now = this.fields.inherits;
+					inheritBoxes(host, list.values.length, Array.isArray(now) ? now : q.inherits ?? [], (v) => {
+						this.fields.inherits = v;
+						this.refresh();
+					});
+				};
+				const base = list.onChange;
+				list.onChange = () => {
+					base?.();
+					paint();
+				};
+				paint();
+			}
+			if (f.key === "culture") {
+				const base = list.onChange;
+				list.onChange = () => {
+					base?.();
+					// A culture names its species: picking Gondorian fills in Human, unless a species is already chosen.
+					const species = this.lists.get("race");
+					if (!species || species.values.length) return;
+					for (const c of list.values) for (const s of speciesOfCulture(this.plugin, c)) species.addName(s);
+				};
+			}
 			return;
 		}
 		if (f.input === "choice") {
