@@ -24,7 +24,7 @@ export function restyleFlags(mr: MapRenderer) {
 export function drawFlags(mr: MapRenderer) {
 	const map = mr.map;
 	if (!map) return;
-	if (mr.options.showFlags === false || mr.options.showTerritories === false) {
+	if (mr.options.showFlags === false || mr.options.showTerritories === false || mr.plugin.settings.heraldryOnMap === false) {
 		mr.flagLayer?.clearLayers();
 		mr.flagSig = "";
 		return;

@@ -21,6 +21,9 @@ A version of fixes: a full check of the plugin's code, views and words, and ever
 ### Flags over time
 - **`flags:` is drawn.** A realm's flag now follows the date: the `flags:` row that applies on the day (written like `names:`, for example `1707: "[[Union Flag]]"`, or a link to an image) names a note whose flag (else arms) design is shown, or an image. With no row for the day, its own flag shows, as before. The map, hover card, inspector and cards follow the story clock.
 
+### Heraldry settings
+- **Where heraldry shows.** Settings, Realms and tiers, Coats of arms and flags: switches for heraldry on the map and on cards and icons, with the explanation behind a ? tip.
+
 ### Houses: continues as, and branch of
 - **A house that carries on another is drawn as a continuation.** In Houses, Lineage, Connections and the Org chart (Dynasties), a house whose predecessor ended (or that writes `predecessors:` / `successors:` / `inherits:`) shows a solid line titled "X continues as Y", apart from a cadet branch of a house that goes on. Two predecessors (a merger) draw both links.
 

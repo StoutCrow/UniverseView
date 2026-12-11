@@ -163,7 +163,7 @@ export function rankingRow(mr: MapRenderer, e: Entity) {
 	const row = el("li", { cls: "uv-ranking-row" });
 	const place = el("span", { cls: "uv-ranking-place" }, row);
 	const mark = el("span", { cls: "uv-ranking-mark" }, row);
-	const emblem = emblemOf(mr.plugin, e, mr.options.at);
+	const emblem = mr.plugin.settings.heraldryOnMap === false ? null : emblemOf(mr.plugin, e, mr.options.at);
 	if (emblem) drawArms(mark, emblem, { width: 16, height: 16 });
 	else mark.style.setProperty("--mark", entityColor(mr.plugin, e));
 	const name = el("button", { cls: "uv-ranking-name" }, row);

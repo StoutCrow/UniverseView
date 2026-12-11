@@ -344,6 +344,9 @@ export interface UniverseViewSettings {
 	/** Where exported coats of arms and flags go (unset: UniverseView/Emblems), and a PNG's size in pixels (unset: 1024). */
 	armsExportFolder?: string;
 	armsExportSize?: number;
+	/** Where heraldry is drawn: on the map (flags, ranking marks) and on cards and icons (hover card, inspector, nation bars). Unset: both on. */
+	heraldryOnMap?: boolean;
+	heraldryOnCards?: boolean;
 	/** Armoria's render choices for every shield and flag: light direction and strength, outline width and colour (unset: the theme's finish). */
 	emblemRender?: import("./armoria/themes").EmblemRender;
 	/** The game-style panels' tone: the theme's own look (unset), or fixed dark ink or light parchment. */

@@ -254,7 +254,7 @@ export class HousesRenderer {
 		const logoBox = svg("g", { class: "universeview-house-logo", transform: `translate(20,${band.y + 10})` }, g);
 		const logo = resourceUrl(this.plugin, h.logo ?? h.image);
 		svg("rect", { width: 40, height: 40, rx: 8, class: "universeview-house-logo-bg" }, logoBox);
-		const arms = armsOf(this.plugin, h);
+		const arms = this.plugin.settings.heraldryOnCards === false ? null : armsOf(this.plugin, h);
 		if (arms) drawArms(logoBox, arms, { x: 4, y: 2, width: 32, height: 36 });
 		else if (logo) svg("image", { href: logo, width: 40, height: 40, preserveAspectRatio: "xMidYMid meet", "clip-path": "url(#universeview-house-logo)" }, logoBox);
 		else {

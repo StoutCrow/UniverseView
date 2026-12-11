@@ -50,7 +50,7 @@ export function drawNation(plugin: UniverseViewPlugin, e: Entity, g: SVGGElement
 	const logo = resourceUrl(plugin, e.logo ?? e.image);
 	const kindIcon = GROUP_KINDS[groupKind(plugin, e)].icon;
 	// A coat of arms wins over a logo: a shield reads at this size where a picture in a circle doesn't.
-	const arms = emblemOf(plugin, e);
+	const arms = plugin.settings.heraldryOnCards === false ? null : emblemOf(plugin, e);
 	if (arms) {
 		badge.classList.add("has-arms");
 		drawArms(badge, arms, { x: -(h / 2 - 5), y: -(h / 2 - 3), width: h - 10, height: h - 6 });

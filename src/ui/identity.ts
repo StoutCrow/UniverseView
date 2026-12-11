@@ -36,7 +36,7 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 
 	// Picture, else its icons; click it to give the note an icon of its own.
 	// A coat of arms wins over a picture; click it to change the arms.
-	const arms = emblemOf(p, e, p.clock.get());
+	const arms = p.settings.heraldryOnCards === false ? null : emblemOf(p, e, p.clock.get());
 	const pic = el("div", { cls: "uv-id-pic" + (arms ? " has-arms" : ""), attr: { "aria-label": arms ? "Change its coat of arms" : "Change its icon", role: "button" } }, box);
 	pic.addEventListener("click", () => {
 		if (arms) return editArms(p, e, undefined, arms.kind);

@@ -292,6 +292,16 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const s = this.plugin.settings;
 		const head = new Setting(containerEl).setName("Coats of arms and flags").setHeading();
 		helpTip(head.nameEl, "Export a design from the forge (its Export button), or every house's arms or every realm's flag from their pages. Pictures are written into the vault, replacing ones of the same name.");
+		const mapRow = new Setting(containerEl).setName("Show on the map").addToggle((t) => t.setValue(s.heraldryOnMap !== false).onChange(async (v) => {
+			s.heraldryOnMap = v;
+			await this.save(false);
+		}));
+		helpTip(mapRow.nameEl, "A flag (or arms) over its land, and the small mark beside it in the ranking. This is the same as the map's own Flags switch, for every map.");
+		const cardRow = new Setting(containerEl).setName("Show on cards and icons").addToggle((t) => t.setValue(s.heraldryOnCards !== false).onChange(async (v) => {
+			s.heraldryOnCards = v;
+			await this.save(false);
+		}));
+		helpTip(cardRow.nameEl, "The small coat of arms or flag beside a name: hover cards, the inspector, the nation bars and the Houses page.");
 		new Setting(containerEl)
 			.setName("Export folder")
 			.setDesc("Where exported pictures go, with a credits note listing who drew each charge.")
