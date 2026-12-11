@@ -10,9 +10,10 @@ import { belongsBars, setOccupiedEnd, type Bar } from "../../index/lanes";
 import { moveEnd } from "../../index/reigns";
 import { occupationsByLand } from "../../index/wars";
 import type { Entity } from "../../types";
-import { el } from "../common";
+import { el, openEntity } from "../common";
 import type { LaneSpan } from "./holderlane";
 import type { ModeHost } from "./modehost";
+import { nationChangesOf, renderNationChanges } from "../../ui/nationchanges";
 
 interface Drawn extends Bar {
 	/** Moves one end to a day; `alone` is Alt held. Undefined: that end doesn't drag. */
@@ -64,6 +65,11 @@ export function landLanes(box: HTMLElement, host: ModeHost, e: Entity, span: Lan
 				void plugin.areaDates(e.key, mapKey, changed, `${e.name}: outline ${end === "from" ? "starts" : "ends"} ${text(day)}`);
 			},
 		})), span, host);
+	}
+	// A nation: its lands changing hands, each linked.
+	if (nationChangesOf(plugin, e.key).length) {
+		el("strong", { text: "Lands gained and lost" }, el("div", { cls: "uv-reign-head" }, box));
+		renderNationChanges(plugin, box, e.key, (k) => openEntity(plugin, k));
 	}
 	if (occupied.length) {
 		lane(box, "Occupied", occupied.map((o) => ({

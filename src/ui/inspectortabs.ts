@@ -7,15 +7,14 @@ import { chainOf, descendantsOf, tierLabel } from "../index/realms";
 import { validate } from "../index/validate";
 import { kindLabel } from "../index/reader";
 import { formatSpan } from "../dates/parser";
-import { TYPE_LABELS, el, entityColor, helpTip, icon, keyNote } from "../render/common";
+import { TYPE_LABELS, el, entityColor, helpTip, icon } from "../render/common";
 import { GROUP_KINDS, groupKind, realmWord, realmsWord } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
 import { groupsByRow } from "./groupsplit";
 import { noteChip } from "./EntityPanel";
 import { miniMap } from "./minimap";
 import { aliasesOf } from "./identity";
-import { areaDatesSheet, newLandSheet } from "./territoryactions";
-import { toolSheet } from "./toolsheet";
+import { areaDatesSheet, deleteAreaFlow, endAreaSheet, newLandSheet } from "./territoryactions";
 import { STAT_NAMES, realmStats, statText } from "../index/realmstats";
 import { folderNoteOf, isFolderNote, makeFolderNote, placementFor } from "./foldernotes";
 import { entityLinks } from "./tidy";
@@ -196,17 +195,8 @@ function bordersCard(p: UniverseViewPlugin, body: HTMLElement, e: Entity) {
 			tool("calendar-range", "When it applies…", () => areaDatesSheet(p, e, onAMap ? m : (e.map?.key ?? "world"), n, t));
 			if (onAMap) tool("history", "New borders from a date…", () => void p.drawOnMap(e.key, "borders", n, m));
 			if (onAMap) tool("expand", "Grow to fill gaps with neighbours…", () => void p.drawOnMap(e.key, "grow", n, m));
-			tool("trash-2", "Remove this area", () => {
-				toolSheet(p, {
-					title: `Remove an area of ${e.name}`,
-					icon: "trash-2",
-					danger: true,
-					intro: `Takes this area (${when.toLowerCase()}, ${t.points.length} corners, on ${mapName}) off the map. The note stays; Undo${keyNote(p, "undo")} puts the area back.`,
-					fields: [],
-					submit: "Remove it",
-					run: () => void p.saveTerritory(e.key, onAMap ? m : (e.map?.key ?? "world"), n, null).then(() => new Notice(`Removed an area of ${e.name}.`)),
-				});
-			}, "is-danger");
+			tool("calendar-x", "End it from a date…", () => endAreaSheet(p, e, onAMap ? m : (e.map?.key ?? "world"), n, t));
+			tool("trash-2", "Delete this area…", () => deleteAreaFlow(p, e, onAMap ? m : (e.map?.key ?? "world"), n, list), "is-danger");
 		}
 	}
 	// New land: more borders, a land split off, or a new land inside.

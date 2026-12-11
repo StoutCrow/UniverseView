@@ -76,6 +76,36 @@ export function liveArea(areas: { n: number; shown: boolean }[], n: number): num
 	return areas.filter((a) => a.shown).pop()?.n;
 }
 
+/**
+ * Where an area stands on a day. "before": not drawn yet. "live": drawn. "ended": its `to:` is past (hidden after,
+ * still in history). An area with no dates is always live. Ended is not deleted: a deleted area has no row at all.
+ */
+export type AreaState = "before" | "live" | "ended";
+export function areaState(t: { from?: { start: number }; to?: { end: number } }, day: number | undefined): AreaState {
+	if (day === undefined) return "live";
+	if (t.from && t.from.start > day) return "before";
+	if (t.to && t.to.end < day) return "ended";
+	return "live";
+}
+
+/** The words for one area's dates in the area list: "always", "from 1400", "until 1500", "1400 – 1500". */
+export function areaSpanWords(fromText?: string, toText?: string): string {
+	if (fromText && toText) return `${fromText} – ${toText}`;
+	if (fromText) return `from ${fromText}`;
+	if (toText) return `until ${toText}`;
+	return "always";
+}
+
+/**
+ * Whether an area is ended by day: it has an end, and nothing of the same land and map replaces it (a changed
+ * outline starts the day an old one stops, so that is a change, not an end).
+ */
+export function endedNotReplaced(areas: { from?: { start: number }; to?: { end: number } }[], i: number): boolean {
+	const t = areas[i];
+	if (!t.to) return false;
+	return !areas.some((s, j) => j !== i && s.from && s.from.start <= t.to!.end + 1 && (!s.to || s.to.end > t.to!.end));
+}
+
 /** Whether a dated area is drawn on a day (no day: always). */
 export function areaAt(t: { from?: { start: number }; to?: { end: number } }, day: number | undefined): boolean {
 	if (day === undefined) return true;

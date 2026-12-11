@@ -8,7 +8,8 @@ import { moveRing, smoothRing } from "../src/index/areatools";
 import { keyFor, keyProblem } from "../src/index/mapkeys";
 import { cutPieces } from "../src/index/cut";
 import { nextChange } from "../src/index/timesteps";
-import { applyPen, liveArea, areaAt, penStep, settleHandovers } from "../src/index/outlines";
+import { applyPen, liveArea, areaAt, areaState, areaSpanWords, endedNotReplaced, penStep, settleHandovers } from "../src/index/outlines";
+import { nationChanges, describeChange } from "../src/index/landgains";
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
 import { nextHeir } from "../src/index/succession";
 import { peaceDefault, peacePlan, warTicks } from "../src/index/peace";
@@ -3610,8 +3611,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 		"Place a pin": "Place a pin", "New place": "New place", "Move pins": "Move pins", Paint: "Brush", "Change borders": "Change borders", "Draw an area": "Lasso", Fill: "Fill",
 		"From colours": "Lands from colours", "From seats": "Lands from seats", "Land cover": "Land cover", Names: "Names", Markers: "Markers", "Cover from colours": "Cover from colours",
 		"Find all like this": "Find all like this", Route: "Route", "Map notes": "Notes", "Find coasts": "Coasts", "Trace roads": "Roads and rivers", "Erase in a box": "Erase in a box", "Check borders": "Check borders",
-		Reshape: "Reshape", Simplify: "Simplify", Expand: "Expand", Brush: "Brush", Occupied: "Occupied area", Grow: "Grow", "New area": "New area", Dates: "Dates", "New borders": "New borders",
-		Split: "Cut", "New land": "New land inside", Import: "Lands from colours", Check: "Check borders", Erase: "Erase", Delete: "Delete this area",
+		Reshape: "Reshape", Simplify: "Simplify", Expand: "Expand", Brush: "Brush", Occupied: "Occupied", Grow: "Grow", "New area": "New area", Dates: "Dates", "New borders": "New borders", End: "End",
+		Split: "Split", "New land": "New land", Import: "Lands from colours", Check: "Check borders", Erase: "Erase", Delete: "Delete",
 	};
 	eq([create.length > 15, editor.length > 15], [true, true], "tool homes: both old toolbars were read");
 	eq([...create, ...editor].filter((label) => !HOME[label] || !panels.includes(HOME[label])), [], "tool homes: nothing is without a place in the mode panels");
@@ -3693,6 +3694,37 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(asks, ["linked:Ann", "linked:York", "neighbours:East", "routes:Traders", "passing:Bo"], "who else: linked notes, the bordering group, the group down the road, the resident; not the far group");
 	idx.knowledgeOf.set("East", [{ ref: ref("Fire") }]);
 	eq(whoElse(idx as never, "Fire", "North").some((a) => a.key === "East"), false, "who else: someone who knows already is not asked again");
+}
+// Territory: changed, ended, deleted (5.3).
+{
+	const d = (start: number, end = start) => ({ start, end });
+	eq([areaState({}, 5), areaState({ from: d(6) }, 5), areaState({ to: d(4) }, 5), areaState({ from: d(1), to: d(5) }, 5), areaState({ to: d(4) }, undefined)], ["live", "before", "ended", "live", "live"], "area state: live, before, ended; no day is live");
+	eq([areaSpanWords(), areaSpanWords("1400"), areaSpanWords(undefined, "1500"), areaSpanWords("1400", "1500")], ["always", "from 1400", "until 1500", "1400 \u2013 1500"], "area words");
+	const old = { from: d(1), to: d(9) }, next = { from: d(10) }, gone = { from: d(1), to: d(20) };
+	eq([endedNotReplaced([old, next], 0), endedNotReplaced([gone], 0), endedNotReplaced([next], 0)], [false, true, false], "ended: an outline replaced by a new one is changed, not ended");
+	// Ending writes `to:` (the area stays); deleting removes the row.
+	const rows = [{ points: "a" }, { points: "b", from: "1400" }];
+	eq(applyPen(rows, 1, "end", "1499").list[1], { points: "b", from: "1400", to: "1499" }, "end keeps the row and sets to");
+	eq(applyPen(rows, 1, "delete", "").list.length, 1, "delete removes the row");
+}
+// A nation's lands changing hands: gained and lost, once per change day.
+{
+	const top: Record<number, Record<string, string>> = {
+		99: { Kent: "Wessex", Essex: "England", Sussex: "England" },
+		100: { Kent: "England", Essex: "England", Sussex: "Wessex" },
+	};
+	let built = 0;
+	const topAt = (day: number) => { built++; const m = top[day] ?? {}; return (l: string) => m[l]; };
+	const r = nationChanges([
+		{ day: 100, land: "Kent", event: "War", reason: "conquest" },
+		{ day: 100, land: "Sussex", event: "War", reason: "conquest" },
+		{ day: 100, land: "Essex", event: "Move" },
+	], topAt);
+	eq([r.get("England")?.map((c) => `${c.kind} ${c.land}`), r.get("Wessex")?.map((c) => `${c.kind} ${c.land}`)], [["gained Kent", "lost Sussex"], ["lost Kent", "gained Sussex"]], "nation changes: gained and lost; a land staying in its nation is no change");
+	eq(built, 2, "nation changes: one tree for the day before and one for the day, not one per land");
+	eq(describeChange(r.get("England")![0], (k) => k), "gained Kent from Wessex (conquest)", "nation change words");
+	const free = nationChanges([{ day: 100, land: "Kent", event: "Revolt" }], (day) => (l) => (day < 100 ? "England" : undefined));
+	eq([free.get("England")?.[0].kind, free.get("England")?.[0].other], ["lost", undefined], "nation changes: independence is a loss to no one");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

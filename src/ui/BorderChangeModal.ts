@@ -103,7 +103,7 @@ export class BorderChangeModal extends Modal {
 				this.paint();
 			});
 		}
-		const toField = field("Held after by");
+		const toField = field("Belongs after to");
 		const to = toField.createEl("input", { attr: { type: "text", placeholder: "Type to search" } });
 		to.value = this.to;
 		to.addEventListener("input", () => { this.to = to.value.trim(); this.paint(); });
@@ -111,7 +111,7 @@ export class BorderChangeModal extends Modal {
 		const indep = box.createEl("label", { cls: "uv-border-check" });
 		const cb = indep.createEl("input", { attr: { type: "checkbox" } });
 		cb.checked = this.independent;
-		indep.createSpan({ text: "Independent: held by no one" });
+		indep.createSpan({ text: "Independent: belongs to no one" });
 		cb.addEventListener("change", () => { this.independent = cb.checked; to.disabled = cb.checked; this.paint(); });
 		to.disabled = this.independent;
 		const dateField = field("Date");

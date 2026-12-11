@@ -3,7 +3,7 @@ import { Notice } from "obsidian";
 import { MAPMAKING_MODULE } from "../../../index/mapmaking";
 import { ReadPictureModal } from "../../../ui/ReadPictureModal";
 import { EntityPickerModal } from "../../../ui/suggest";
-import { areaDatesSheet, newLandSheet } from "../../../ui/territoryactions";
+import { areaDatesSheet, deleteAreaFlow, endAreaSheet, newLandSheet } from "../../../ui/territoryactions";
 import { panelSection, panelTile } from "../../../ui/toolpanel";
 import type { Entity } from "../../../types";
 import { el } from "../../common";
@@ -61,7 +61,7 @@ export function tileTools(host: ModeHost): MapTool[] {
 		mode("shape", "r", "pencil-ruler", "Shape", () => [
 			{ icon: "pencil", label: "Reshape", hint: "Drag its corners", needsLand: true, run: (mr, e, n) => mr.startEdit(e!.key, n) },
 			{ icon: "spline", label: "Simplify", hint: "Fewer corners", needsLand: true, run: (mr, e, n) => mr.startSimplify(e!.key, n) },
-			{ icon: "scissors", label: "Cut", hint: "Split a land off along a line", needsLand: true, run: (mr, e) => mr.startSplit(e!.key) },
+			{ icon: "scissors", label: "Split", hint: "Cut a land off along a line", needsLand: true, run: (mr, e) => mr.startSplit(e!.key) },
 			{ icon: "layout-grid", label: "Cut into lands", hint: "Several lines, then name each piece", needsLand: true, run: (mr, e, n) => cutSeveral(mr, e!, n) },
 			{ icon: "expand", label: "Grow", hint: "Out to its neighbours", needsLand: true, run: (mr, e, n) => mr.startGrow(e!.key, n) },
 			{ icon: "lasso", label: "Expand", hint: "Circle new ground into it", needsLand: true, run: (mr, e, n) => mr.startExpand(e!.key, n) },
@@ -69,21 +69,17 @@ export function tileTools(host: ModeHost): MapTool[] {
 			{ section: "Less ground", icon: "eraser", label: "Erase", hint: "Brush or lasso land out of it", needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n, true) },
 			{ section: "More ground", icon: "square-plus", label: "New area", hint: "An island or exclave", needsLand: true, run: (mr, e) => mr.startPaint(e!.key) },
 			{ section: "More ground", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's borders", needsLand: true, image: true, run: (mr, e, n) => void mr.startFill(e!.key, n) },
-			{ section: "More ground", icon: "flag", label: "Occupied area", hint: "Held for a while, with dates", needsLand: true, run: (mr, e) => mr.startPaint(e!.key, true) },
-			{ section: "More ground", icon: "square-plus", label: "New land inside", hint: "Name it, then draw it", needsLand: true, run: (mr, e) => newLandSheet(plugin, e!, (file) => mr.startPaint(file.path)) },
+			{ section: "More ground", icon: "flag", label: "Occupied", hint: "Paint ground this land holds for a while, with dates", needsLand: true, run: (mr, e) => mr.startPaint(e!.key, true) },
+			{ section: "More ground", icon: "square-plus", label: "New land", hint: "Name it, then draw it", needsLand: true, run: (mr, e) => newLandSheet(plugin, e!, (file) => mr.startPaint(file.path)) },
 			{ section: "Tidy the outline", icon: "git-merge", label: "Take in a neighbour", hint: "Click an area touching this one: it joins", needsLand: true, run: (mr, e, n) => takeIn(mr, e!, n) },
 			{ section: "Tidy the outline", icon: "move", label: "Move area", hint: "Drag the whole outline", needsLand: true, run: (mr, e, n) => moveArea(mr, e!, n) },
 			{ section: "Tidy the outline", icon: "wand-sparkles", label: "Smooth", hint: "Round the corners no neighbour shares", needsLand: true, run: (mr, e, n) => void smoothArea(mr, e!, n) },
-			{ section: "Over time", icon: "calendar-range", label: "Dates", hint: "When this area applies", needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
-			{ section: "Over time", icon: "history", label: "New borders", hint: "Another outline from a date", needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
-			{ section: "Remove", icon: "trash-2", label: "Delete this area", hint: "Undo puts it back", needsLand: true, run: (mr, e, n) => {
+			{ section: "Over time", icon: "history", label: "New borders", hint: "CHANGED: from a date on, different borders (the old ones stay in the history)", needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
+			{ section: "Over time", icon: "calendar-x", label: "End", hint: "ENDED: from a date on, this land stops existing here (kept in the history)", needsLand: true, run: (mr, e, n) => endAreaSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
+			{ section: "Over time", icon: "calendar-range", label: "Dates", hint: "When this area applies: from, to, or always", needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
+			{ section: "Remove", icon: "trash-2", label: "Delete", hint: "Off the map for good, with its history (Undo puts it back); End or New borders keep it", needsLand: true, run: (mr, e, n) => {
 				host.land = undefined;
-				void plugin.deleteArea(e!.key, mr.options.map, n);
-				host.show("shape");
-			} },
-			{ section: "Remove", icon: "trash", label: "Delete all its areas", hint: "On this map; Undo puts them back", needsLand: true, run: (mr, e) => {
-				host.land = undefined;
-				void mr.deleteAreas(e!.key, mr.areasHere(e!).map((a) => a.n));
+				deleteAreaFlow(plugin, e!, mr.options.map, n, mr.areasHere(e!));
 				host.show("shape");
 			} },
 			{ icon: "box-select", label: "Erase in a box", hint: "Lines, notes, areas", run: (mr) => mr.startErase() },

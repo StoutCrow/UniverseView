@@ -840,6 +840,10 @@ export class MapRenderer {
 		return ToolsRead.importColours(this);
 	}
 
+	openLand(key: string, opts: { n?: number; tab?: "borders" | "holders" | "history" } = {}) {
+		return Territories.openLand(this, key, opts);
+	}
+
 	openTerritoryEditor(e: Entity, n: number, show = true) {
 		return Territories.openTerritoryEditor(this, e, n, show);
 	}
@@ -1292,8 +1296,8 @@ export class MapRenderer {
 		return Notes.drawNotes(this);
 	}
 
-	/** @internal */ deleteAreas(key: string, ns: number[]): Promise<void> {
-		return ToolsCommon.deleteAreas(this, key, ns);
+	/** @internal */ deleteAreas(key: string, ns: number[], outright = false): Promise<void> {
+		return ToolsCommon.deleteAreas(this, key, ns, outright);
 	}
 
 	startErase() {

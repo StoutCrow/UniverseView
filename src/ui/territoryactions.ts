@@ -4,6 +4,8 @@ import type { Entity, Territory } from "../types";
 import { formatDay } from "../dates/parser";
 import { toolSheet } from "./toolsheet";
 import { placeNameDice } from "./languages";
+import { areaSpanWords } from "../index/outlines";
+import { keyNote } from "../render/common";
 
 /**
  * The territory tools, each as one form, the same whether you start from a right-click on the map or
@@ -56,6 +58,56 @@ export function areaDatesSheet(p: UniverseViewPlugin, e: Entity, mapKey: string,
 		preview: (v) => (!v.from.trim() && !v.to.trim() ? "Always drawn." : `Drawn ${v.from.trim() ? `from ${v.from.trim()}` : "from the start"} ${v.to.trim() ? `until ${v.to.trim()}` : "on, with no end"}.`),
 		submit: "Save the dates",
 		run: (v) => void p.shapeDates(e.key, mapKey, n, { dates: [v.from, v.to] }),
+	});
+}
+
+/**
+ * ENDED: the land stops existing from a date. The area is hidden after it, stays in the history, and shows as a faint
+ * ghost when Ghost borders is on. Writes the area's `to:`; nothing is removed.
+ */
+export function endAreaSheet(p: UniverseViewPlugin, e: Entity, mapKey: string, n: number, t: Territory | undefined) {
+	const cal = p.calendars.get(e.calendar);
+	toolSheet(p, {
+		title: `End this area of ${e.name}`,
+		icon: "calendar-x",
+		intro: `${e.name} stops existing on this map after the date you give. The area is hidden after it, but stays in the history before it. Nothing is deleted, and you can change the date later (Dates). For different borders instead, use New borders. To remove it altogether, use Delete.`,
+		fields: [{ key: "to", kind: "date", label: "Last drawn on", value: t?.toText ?? "", calendar: cal.id, hint: "The last day or year it is drawn; gone the day after" }],
+		check: (v) => {
+			const d = dateOf(p, v.to, cal.id);
+			if (!v.to.trim() || !d) return "Give the date it ends.";
+			return t?.from && d.end < t.from.start ? "That is before the area begins." : undefined;
+		},
+		preview: (v) => (v.to.trim() ? `Drawn until ${v.to.trim()}, then gone from the map. Kept in the history.` : ""),
+		submit: "End it",
+		run: (v) => void p.shapeDates(e.key, mapKey, n, { dates: [t?.fromText ?? "", v.to] }).then(() => new Notice(`${e.name} ends after ${v.to.trim()}. It stays in the history. Undo${keyNote(p, "undo")} puts it back.`)),
+	});
+}
+
+/**
+ * DELETED: removed from the map completely, as if never drawn, dates and history of those areas with it. Undoable.
+ * One undated area with nothing else goes at once; anything with dates, or several areas, asks first, because the
+ * person may have meant End (it stops existing from a date) or New borders (it changes).
+ */
+export function deleteAreaFlow(p: UniverseViewPlugin, e: Entity, mapKey: string, n: number, areas: { n: number; t: Territory }[], done?: () => void) {
+	const here = areas.find((a) => a.n === n);
+	if (areas.length <= 1 && !here?.t.fromText && !here?.t.toText) {
+		void p.deleteArea(e.key, mapKey, n);
+		done?.();
+		return;
+	}
+	const when = areaSpanWords(here?.t.fromText, here?.t.toText);
+	toolSheet(p, {
+		title: `Delete ${areas.length > 1 ? "areas" : "an area"} of ${e.name}`,
+		icon: "trash-2",
+		danger: true,
+		intro: `Delete removes the area from the map for good, with its dates and its place in ${e.name}'s history, as if it had never been drawn. Undo${keyNote(p, "undo")} puts it back.\n\nIf you meant that ${e.name} stops existing from a date, cancel and use End. If its borders change from a date, use New borders. Both keep the history.`,
+		fields: areas.length > 1 ? [{ key: "which", kind: "choice", label: "Delete", value: "one", options: [["one", `Only this area (${n + 1}, ${when})`], ["all", `All ${areas.length} areas on this map, the whole history of its borders`]] }] : [],
+		submit: "Delete, with its history",
+		run: (v) => {
+			if (v.which === "all") void p.saveShapes("territory", e.key, mapKey, areas.map((a) => a.n), null, [], undefined, false, true).then(() => new Notice(`Deleted ${areas.length} areas of ${e.name}, with their history. Undo${keyNote(p, "undo")} puts them back.`));
+			else void p.deleteArea(e.key, mapKey, n);
+			done?.();
+		},
 	});
 }
 

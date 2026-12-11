@@ -399,7 +399,14 @@ button.uv-lw-tab:hover { color: var(--uv-hud-text, var(--text-normal)); }
 button.uv-lw-tab[aria-selected="true"] { color: var(--uv-hud-text, var(--text-normal)); border-bottom-color: var(--terr-color); font-weight: var(--font-semibold); }
 body.uv-tools-hud button.uv-lw-tab { font-family: var(--uv-hud-font); }
 .uv-lw-body[hidden] { display: none; }
-.uv-lw-area { margin-bottom: 6px; color: var(--uv-tp-muted); font-size: var(--font-ui-smaller); }
+.uv-lw-areas { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.uv-lw-area { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 3px 6px; border: 0; border-radius: var(--uv-r-sm); background: transparent; box-shadow: none; color: var(--uv-tp-muted); font-size: var(--font-ui-smaller); text-align: left; cursor: pointer; }
+.uv-lw-area:hover, .uv-lw-area.is-open { background: var(--background-modifier-hover); color: var(--text-normal); }
+.uv-lw-area.is-ended .uv-lw-area-state { color: var(--text-error); }
+.uv-lw-area.is-before { opacity: 0.7; }
+.uv-lw-area-state { flex: none; }
+.uv-nation-changes { margin: 4px 0 8px; padding-left: 18px; font-size: var(--font-ui-smaller); }
+.uv-nation-changes a { cursor: pointer; }
 .uv-lw-empty { margin: 4px 0; color: var(--uv-tp-muted); font-size: var(--font-ui-small); }
 /* The Borders tab: one section per row, its name above its icons. */
 .uv-lw-borders .uv-tp-across { flex-direction: column; gap: 6px; overflow: visible; }

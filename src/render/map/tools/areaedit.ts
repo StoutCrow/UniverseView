@@ -40,7 +40,8 @@ export function takeIn(mr: MapRenderer, e: Entity, n: number) {
 		mr.endMode();
 		void mr.plugin.undoGroup(`${e.name} takes in ${other.name}`, async () => {
 			await mr.plugin.saveTerritory(e.key, mr.options.map, n, rounded(res.ring), [], true);
-			await mr.plugin.deleteArea(other.key, mr.options.map, hit.n);
+			// Not a Delete: at a story-clock date it ends the taken area there instead of erasing its past.
+			await mr.plugin.saveTerritory(other.key, mr.options.map, hit.n, null);
 		});
 	};
 	mr.beginMode("expand", (evt) => {

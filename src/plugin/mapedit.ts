@@ -189,14 +189,14 @@ export async function shapeDates(plugin: UniverseViewPlugin, key: string, mapKey
 	 * `territory` / `routes` list. Shapes are stored as `{ map, points: "x,y x,y …", kind? }` so several
 	 * maps and islands fit in one note.
 	 */
-export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" | "route", key: string, mapKey: string, index: number | number[] | null, points: [number, number][] | null, more: [number, number][][] = [], kind?: string, exact = false) {
+export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" | "route", key: string, mapKey: string, index: number | number[] | null, points: [number, number][] | null, more: [number, number][][] = [], kind?: string, exact = false, outright = false) {
 		const file = plugin.app.vault.getAbstractFileByPath(key);
 		if (!(file instanceof TFile)) return;
 		const mapRef = mapKey === WORLD_MAP ? "world" : `[[${plugin.index.get(mapKey)?.name ?? mapKey}]]`;
 		const names = what === "territory" ? ["territory", "territories", "borders"] : ["routes", "route", "roads"];
-		let label = points === null ? (Array.isArray(index) ? `Delete ${index.length} ${what === "territory" ? "areas" : "routes"}` : `Delete a ${what}`) : index === null ? `Add a ${what}` : `Edit a ${what}`;
+		let label = points === null ? (Array.isArray(index) ? `Delete ${index.length} ${what === "territory" ? "areas" : "routes"}` : `Delete a ${what}`) + (outright ? " (outright)" : "") : index === null ? `Add a ${what}` : `Edit a ${what}`;
 		// With the clock set, an outline edit is written from that day (time design, step 2).
-		const pen = what === "territory" ? penOf(plugin, plugin.index.get(key)?.calendar) : undefined;
+		const pen = what === "territory" && !outright ? penOf(plugin, plugin.index.get(key)?.calendar) : undefined;
 		let step: PenStep = "edit";
 		// Numbered the way the map numbers them (`areasHere`).
 		const here = mapKey === WORLD_MAP ? "world" : mapKey;
@@ -322,13 +322,14 @@ export async function removePin(plugin: UniverseViewPlugin, key: string) {
 		new Notice(`Removed ${e.name}'s pin. Undo${keyNote(plugin, "undo")} puts it back.`);
 	}
 
-/** Deletes one area of a note on a map, at once; Undo puts it back. */
+/**
+ * DELETES one area of a note on a map, at once, whatever the story clock says: the row is gone, with its dates, as if
+ * it was never drawn. Undo puts it back. (To stop it existing from a date, End it instead; see `endArea`.)
+ */
 export async function deleteArea(plugin: UniverseViewPlugin, key: string, mapKey: string, n: number) {
 		const name = plugin.index.get(key)?.name ?? "it";
-		const dated = !!penOf(plugin, plugin.index.get(key)?.calendar);
-		await plugin.saveTerritory(key, mapKey, n, null);
-		// At a date the area is ended there instead, and saveShapes says so.
-		if (!dated) new Notice(`Deleted an area of ${name}. Undo${keyNote(plugin, "undo")} puts it back.`);
+		await plugin.saveShapes("territory", key, mapKey, n, null, [], undefined, false, true);
+		new Notice(`Deleted an area of ${name}, with its dates. Undo${keyNote(plugin, "undo")} puts it back.`);
 	}
 
 /**

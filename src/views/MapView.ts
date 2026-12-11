@@ -310,7 +310,7 @@ export class MapView extends UniverseViewBase {
 		window.setTimeout(() => {
 			const ready = !!this.renderer?.map && !!this.modes && (how === "paint-for" || this.renderer.drawnAreas.some((a) => a.key === key));
 			if (!ready && tries < 20) this.openMode(key, how, n, tries + 1);
-			else if (how === "shape") this.modes?.shape(key, n);
+			else if (how === "shape") this.renderer?.openLand(key, { n });
 			else this.modes?.paintFor(key);
 		}, 200);
 	}

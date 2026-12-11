@@ -18,6 +18,7 @@ import { battlesOf, isBattle, isWar, victorOf, warOf, warTally } from "../index/
 import { ROW_FORMATS } from "../index/periods";
 import { dropTransfer, landChanges } from "../index/borderchange";
 import { BorderChangeModal } from "../ui/BorderChangeModal";
+import { nationChangesOf, renderNationChanges } from "../ui/nationchanges";
 import { datedRows, writeDated } from "../index/renames";
 import { formatDay, formatSpan } from "../dates/parser";
 import { kindLabel } from "../index/reader";
@@ -641,9 +642,14 @@ export class InspectorView extends ItemView {
 				}, `${e.name}: remove a change of hands`);
 			});
 		}
+		// A nation: what its lands did (gained, lost), from the same changes, each linked.
+		if (nationChangesOf(p, e.key).length) {
+			el("div", { cls: "universeview-insp-empty", text: "Its lands changing hands" }, s);
+			renderNationChanges(p, s, e.key, (k) => this.show(k));
+		}
 		const add = el("button", { cls: "uv-names-add" }, s);
 		icon(el("span", {}, add), "plus");
-		el("span", { text: "Change borders…" }, add);
+		el("span", { text: "Change hands…" }, add);
 		add.addEventListener("click", () => new BorderChangeModal(p, { lands: [e.key] }).open());
 	}
 

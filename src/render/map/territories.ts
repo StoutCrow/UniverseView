@@ -3,7 +3,6 @@ import { passes, successions, tookOver } from "../../index/lineage";
 import { totalPopulation } from "../../index/tidy";
 import { ROW_INFO } from "../../index/membership";
 import * as L from "leaflet";
-import { Notice } from "obsidian";
 import { ROUGHNESS, roughenLine, roughenRing } from "../../index/rough";
 import { buildArcs, ringOf, type Arc, type Topology } from "../../index/arcs";
 import { TIMED, span } from "../../timing";
@@ -13,7 +12,7 @@ import { placeCategories } from "../../settings";
 import { styleKeyOf } from "../../index/placekinds";
 import { motionMs } from "../../appearance";
 import { BorderChangeModal } from "../../ui/BorderChangeModal";
-import { bindHover, el, entityColor, glyph, keyNote, openEntity, placeColours, resourceUrl, showEntityMenu, warningItem } from "../common";
+import { bindHover, el, entityColor, glyph, openEntity, placeColours, resourceUrl, showEntityMenu, warningItem } from "../common";
 import { shownAs, visibleTiers } from "../tiers";
 import { chainOf, tierLabel } from "../../index/realms";
 import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/territorystyle";
@@ -23,8 +22,8 @@ import { nameAt } from "../../index/renames";
 import { isDimmed } from "../../index/mapmodes";
 import { ancestry, landSide, landStanding, SIDE_COLORS, standingMap, STANDING_COLORS, warSides } from "../../index/dipmap";
 import { settingWords } from "../../index/worldsetting";
-import { areaDatesSheet, bordersFromSheet, newLandSheet } from "../../ui/territoryactions";
-import { toolSheet } from "../../ui/toolsheet";
+import { areaDatesSheet, bordersFromSheet, deleteAreaFlow, endAreaSheet, newLandSheet } from "../../ui/territoryactions";
+import { areaSpanWords, areaState } from "../../index/outlines";
 import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
 import { foldState } from "../../ui/foldstate";
 import { realmStats, statValue } from "../../index/realmstats";
@@ -199,7 +198,7 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 					}
 				: undefined,
 			// Straight off the map; Undo puts it back. Far from Edit, so it's never hit by mistake.
-			danger: (menu) => warningItem(menu, "Delete this area", "trash-2", () => void mr.plugin.deleteArea(e.key, mr.options.map, n)),
+			danger: (menu) => warningItem(menu, "Delete this area…", "trash-2", () => deleteAreaFlow(mr.plugin, e, mr.options.map, n, mr.areasHere(e))),
 		});
 	});
 	const label = el("div", { cls: "universeview-territory-label" });
@@ -537,6 +536,22 @@ function showLandTab(card: HTMLElement, tab: typeof landTab) {
 }
 
 /**
+ * The one way in to a land's editing: every button that edits a land (inspector, right-click, Check borders, the Shape
+ * mode, the Paint panel) opens this same land window, on the tab it needs, so the same fields show whatever you clicked.
+ */
+export function openLand(mr: MapRenderer, key: string, opts: { n?: number; tab?: "borders" | "holders" | "history" } = {}) {
+	const e = mr.plugin.index.get(key);
+	if (!e) return;
+	if (mr.modes && mr.modes.mode !== "select") mr.modes.show("select");
+	mr.selectRealm(key);
+	const card = mr.root.querySelector<HTMLElement>(".uv-land-window");
+	if (!card) return;
+	const n = opts.n ?? mr.areasHere(e)[0]?.n;
+	if (n !== undefined && mr.areasHere(e).some((a) => a.n === n)) openTerritoryEditor(mr, e, n, false);
+	showLandTab(card, opts.tab && card.querySelector(`.uv-lw-tab[data-tab="${opts.tab}"]`) ? opts.tab : "borders");
+}
+
+/**
  * The land window's Borders tab: every tool for one area of the land, in rows of icons (Shape,
  * Over time, Lands, Draw, Remove), each with its one-key shortcut on its tip. A tool's own banner
  * shows at the top as it runs. Escape closes the window. With `show`, the Borders tab comes to the front.
@@ -554,17 +569,25 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 	if (show) showLandTab(card, "borders");
 	mr.editing = { key: e.key, n, sig: editorSig(mr, e, n) };
 	const area = mr.areasHere(e).find((a) => a.n === n);
-	const all = mr.areasHere(e).length;
-	const when = area?.t.fromText || area?.t.toText ? `${area?.t.fromText ?? "…"} – ${area?.t.toText ?? "…"}` : "always";
-	const shut = () => {
+		const shut = () => {
 		mr.root.doc.removeEventListener("keydown", onKey, true);
 		mr.selectRealm(undefined);
 	};
 	// Which area the tools work on: a vassal's own, under its realm's window, says whose.
 	const whose = mr.selectedRealm && mr.selectedRealm !== e.key ? `${e.name}, ` : "";
-	el("div", { cls: "uv-lw-area", text: `${whose}area ${n + 1} of ${all} · ${when}` }, bar);
+	// Every area on this map, each with where it stands on the shown date: changed (a newer outline), ended, or live.
+	const STATE_WORDS = { live: "drawn now", before: "not drawn yet", ended: "ended" } as const;
+	const areas = mr.areasHere(e);
+	const list = el("div", { cls: "uv-lw-areas", attr: { role: "list" } }, bar);
+	for (const a of areas) {
+		const state = areaState(a.t, mr.options.at);
+		const row = el("button", { cls: `uv-lw-area${a.n === n ? " is-open" : ""} is-${state}`, attr: { role: "listitem", title: `Area ${a.n + 1}: ${STATE_WORDS[state]}. Click to work on this one.` } }, list);
+		el("span", { text: `${whose}Area ${a.n + 1} · ${areaSpanWords(a.t.fromText, a.t.toText)}` }, row);
+		el("span", { cls: "uv-lw-area-state", text: STATE_WORDS[state] }, row);
+		row.addEventListener("click", () => openTerritoryEditor(mr, e, a.n, false));
+	}
 	// One-key shortcuts for the panel's tools while it's open and no tool is running (shown on each button's tip).
-	const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d", Erase: "u" };
+	const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d", Erase: "u", End: "n" };
 	const keys = new Map<string, () => void>();
 	const onKey = (evt: KeyboardEvent) => {
 		// Replaced by another area's panel (it now opens on every click): this one's listener goes too.
@@ -601,8 +624,9 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 	tool(shape, "square-plus", "New area", "Paint another, separate area for it (an island, an exclave)", () => mr.startPaint(e.key));
 	if (mr.isImageMap) tool(shape, "paint-bucket", "Fill", "Fill land up to the picture's coasts, rivers and borders, joining this same area", () => void mr.startFill(e.key, n));
 	const time = group("Over time");
-	tool(time, "calendar-range", "Dates", "When this area applies", () => areaDatesSheet(mr.plugin, e, mr.options.map, n, area?.t));
-	tool(time, "history", "New borders", "From a date on, different borders", () => mr.bordersFrom(e, n));
+	tool(time, "history", "New borders", "CHANGED: from a date on, different borders (the old ones stay in the history)", () => mr.bordersFrom(e, n));
+	tool(time, "calendar-x", "End", "ENDED: from a date on, this land stops existing here (hidden after, kept in the history)", () => endAreaSheet(mr.plugin, e, mr.options.map, n, area?.t));
+	tool(time, "calendar-range", "Dates", "When this area applies: from, to, or always", () => areaDatesSheet(mr.plugin, e, mr.options.map, n, area?.t));
 	const lands = group("Lands");
 	tool(lands, "scissors", "Split", "Cut a land off it along a line", () => mr.startSplit(e.key));
 	tool(lands, "plus-square", "New land", "Make a land inside it and draw its borders", () => newLandSheet(mr.plugin, e, (file) => mr.startPaint(file.path)));
@@ -615,27 +639,7 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 	const remove = group("Remove");
 	tool(remove, "eraser", "Erase", "Take land out of this area, with a brush or a lasso (switch on the bar at the top)", () => mr.startBrush(e.key, n, true));
 	tool(remove, "box-select", "Erase in a box", "Erase everything in a box you drag: lines, notes, areas", () => mr.startErase());
-	tool(remove, "trash-2", "Delete", all > 1 ? "Delete this area, or all of its areas on this map" : "Delete this area (Undo puts it back)", () => {
-		// Just the one area: gone at once, Undo brings it back. Several: say which.
-		if (all <= 1) {
-			shut();
-			void mr.plugin.deleteArea(e.key, mr.options.map, n);
-			return;
-		}
-		toolSheet(mr.plugin, {
-			title: `Delete ${e.name}'s ${all > 1 ? "areas" : "area"}`,
-			icon: "trash-2",
-			danger: true,
-			intro: `Takes borders off this map. The note stays, and Undo${keyNote(mr.plugin, "undo")} puts them back.`,
-			fields: all > 1 ? [{ key: "which", kind: "choice", label: "Delete", value: "one", options: [["one", `This area (${n + 1})`], ["all", `All ${all} on this map`]] }] : [],
-			submit: "Delete",
-			run: (v) => {
-				shut();
-				if (v.which === "all") void mr.deleteAreas(e.key, mr.areasHere(e).map((a) => a.n)).then(() => new Notice(`Removed ${all} areas of ${e.name}. Undo puts them back.`));
-				else void mr.plugin.saveTerritory(e.key, mr.options.map, n, null).then(() => new Notice(`Removed an area of ${e.name}. Undo puts it back.`));
-			},
-		});
-	}, "is-danger");
+	tool(remove, "trash-2", "Delete", "Takes this area off the map for good, with its dates and history, as if never drawn (Undo puts it back). To keep the history, End or New borders instead", () => deleteAreaFlow(mr.plugin, e, mr.options.map, n, areas, shut), "is-danger");
 }
 
 /** New borders from a date: the form, then the map moves to that date and the copy opens for reshaping. */
@@ -699,7 +703,7 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	card.style.setProperty("--terr-color", entityColor(mr.plugin, e));
 	L.DomEvent.disableClickPropagation(card);
 	L.DomEvent.disableScrollPropagation(card);
-	const sub = [tierLabel(node), node?.holder ? `held by ${node.holder.name}` : "", node?.under ? `under ${mr.plugin.index.get(node.under)?.name ?? ""}` : ""].filter(Boolean).join(" · ");
+	const sub = [tierLabel(node), node?.holder ? `ruled by ${node.holder.name}` : "", node?.under ? `under ${mr.plugin.index.get(node.under)?.name ?? ""}` : ""].filter(Boolean).join(" · ");
 	panelHead(card, { title: nameAt(e, mr.options.at), sub: sub || undefined, swatch: true, onClose: () => mr.selectRealm(undefined), closeTip: "Close (Esc)", fold: foldState(mr.plugin, "land-window") });
 	// What you do with the land itself: one row of icons under the name.
 	const row = el("div", { cls: "uv-lw-actions" }, card);
@@ -714,7 +718,7 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	const modes = mr.modes;
 	if (modes && isLand) act("brush", "Paint for it", () => modes.paintFor(e.key));
 	// A land (or a group's land) changing hands: the Change borders window, with this one chosen.
-	if (isLand) act("land-plot", "Change borders", () => new BorderChangeModal(mr.plugin, { lands: [e.key] }).open());
+	if (isLand) act("land-plot", "Change hands", () => new BorderChangeModal(mr.plugin, { lands: [e.key] }).open());
 	act("panel-right", "Inspect", () => void mr.plugin.inspect(e.key, "edit"));
 	act("file-text", "Open note", () => openEntity(mr.plugin, e.key));
 	// Tabs: Borders (its tools), Holders and History (its dated changes, for lands).
@@ -751,7 +755,8 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 		evt.stopPropagation();
 		mr.root.doc.removeEventListener("keydown", onKey, true);
 		mr.selectRealm(undefined);
-		if (del && hit) void mr.plugin.deleteArea(hit.key, mr.options.map, hit.n);
+		const he = hit && mr.plugin.index.get(hit.key);
+		if (del && hit && he) deleteAreaFlow(mr.plugin, he, mr.options.map, hit.n, mr.areasHere(he));
 	};
 	mr.root.doc.addEventListener("keydown", onKey, true);
 	mr.modes?.selected(e.key);

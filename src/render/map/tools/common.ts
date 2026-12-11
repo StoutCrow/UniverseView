@@ -647,8 +647,9 @@ export async function loadRaster(mr: MapRenderer): Promise<{ img: Raster; scale:
 }
 
 /** Takes several of a note's areas on this map off in one change. */
-export function deleteAreas(mr: MapRenderer, key: string, ns: number[]): Promise<void> {
-	return mr.plugin.saveShapes("territory", key, mr.options.map, ns, null);
+/** With `outright`, the areas are deleted whatever the story clock says (they are not just ended there). */
+export function deleteAreas(mr: MapRenderer, key: string, ns: number[], outright = false): Promise<void> {
+	return mr.plugin.saveShapes("territory", key, mr.options.map, ns, null, [], undefined, false, outright);
 }
 
 // ---- Reading coasts, roads and rivers from the image --------------------------------------------

@@ -690,7 +690,7 @@ export default class UniverseViewPlugin extends Plugin {
 
 	shapeDates(key: string, mapKey: string, n: number, how: { change: string } | { dates: [string, string] }): Promise<number | undefined> { return Mapedit.shapeDates(this, key, mapKey, n, how); }
 
-	saveShapes(what: "territory" | "route", key: string, mapKey: string, index: number | number[] | null, points: [number, number][] | null, more: [number, number][][] = [], kind?: string, exact = false) { return Mapedit.saveShapes(this, what, key, mapKey, index, points, more, kind, exact); }
+	saveShapes(what: "territory" | "route", key: string, mapKey: string, index: number | number[] | null, points: [number, number][] | null, more: [number, number][][] = [], kind?: string, exact = false, outright = false) { return Mapedit.saveShapes(this, what, key, mapKey, index, points, more, kind, exact, outright); }
 
 	setAreas(key: string, mapKey: string, rings: [number, number][][], replace: boolean) { return Mapedit.setAreas(this, key, mapKey, rings, replace); }
 

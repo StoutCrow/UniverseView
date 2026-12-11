@@ -10,6 +10,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 A version of fixes: a full check of the plugin's code, views and words, and everything it found put right.
 
+### Territory: one window, and changed, ended, deleted
+- **One land window.** The inspector's Borders card, the right-click menu, the Delete key and the Shape panel now use the same forms and the same tool names as the land window (Split, Occupied, New land, New borders, End, Dates, Delete).
+- **Changed, ended, deleted.** *New borders* changes a land from a date (the old borders stay in the history). *End* makes it stop existing from a date (hidden after, kept before). *Delete* removes the area for good, with its history, and says so; Undo puts it back. Delete used to quietly End when the story clock was set; now it always deletes.
+- **Area list.** The land window lists every area of the land on this map, with its dates and whether it is drawn now, not drawn yet, or ended.
+- **Change hands.** The window's button for giving a land to another realm is now "Change hands", and the form says "Belongs after to". The window's sub-title says "ruled by" for the holder.
+- **Nation roll-up.** A nation's History tab and inspector card list its lands changing hands ("1476: gained Kent from Wessex (conquest)"), each linked.
 ### Successors, offshoots and vassals
 - **Successor or offshoot.** A realm that carries on from one that ended (written `predecessors:` / `successors:`, or a `parent-cultures:` parent that had ended before it began) answers to nobody above what it replaced and takes over that realm's liege and vassals on its start date; the inspector says "taken over from what it replaced". Two predecessors make a merger. A parent that goes on is an offshoot and stays over its child. On the map, an ended realm's land with none of the successor's own drawn is shown in the successor's colour. Houses and the family-line views do not use this yet: they still read every `parent-cultures:` link as a branch.
 - **What passes on.** A successor's `inherits:` list (`lands`, `vassals`) says what it takes over; without it, everything. A predecessor counts as gone from the day its successor took over, even with no end date of its own.
