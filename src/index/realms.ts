@@ -27,6 +27,8 @@ export interface RealmSource {
 	all(): Entity[];
 	get(key: string | undefined): Entity | undefined;
 	findByName(name: string): Entity | undefined;
+	/** Every tie of every note from both sides (a lord's `vassals:` is its vassal's `liege`), with kinds already normalised. */
+	relationsOf?: Map<string, TimedRef[]>;
 }
 
 export interface RealmNode {
@@ -66,13 +68,14 @@ export interface RealmNode {
  * transfer, `located-in:` when that is a realm, a belonging tag (#Nation_X, #Group_Kingdom_X), the nearest folder
  * note above, then the rest (`location:`, allegiance, `parent-cultures:`). The first source with an answer wins.
  */
-export type UnderSource = "under" | "liege" | "transfer" | "located-in" | "tag" | "folder" | "other";
+export type UnderSource = "under" | "liege" | "transfer" | "succession" | "located-in" | "tag" | "folder" | "other";
 
 /** "from the folder": why a land is under what it is under, in plain words. */
 export const UNDER_SOURCE_WORDS: Record<UnderSource, string> = {
 	under: "written as under:",
 	liege: "from its liege:",
 	transfer: "from a dated change of hands",
+	succession: "taken over from what it replaced",
 	"located-in": "from where it lies (located-in:)",
 	tag: "from a tag",
 	folder: "from the folder",
@@ -289,8 +292,6 @@ function ownFolder(e: Entity): string | undefined {
 
 /** A group's `liege:` names the realm it answers to; on a person it is a tie, and `lord:` is a holder. */
 const GROUP_LIEGE_KEYS = ["liege"];
-/** The lord's side of the same tie: `vassals:` and its spellings (the Relationships form writes it there). */
-const VASSAL_KEYS = ["vassals", "vassal", "subjects", "tributaries", "tributary", "clients"];
 
 /**
  * Builds the tree of titles. `isHouse` tells families apart (they hold titles, they aren't titles);
@@ -389,13 +390,15 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		return liege ? ["liege", liege] : undefined;
 	};
 	// The same tie written from the other side: a lord's `vassals:` list says each of them answers to it.
-	const lordOf = new Map<string, Entity>();
-	for (const lord of titles) {
-		for (const k of VASSAL_KEYS) for (const n of asNames(lord.props[k])) {
-			const v = src.findByName(n);
-			if (isTitle(v) && v.key !== lord.key && !lordOf.has(v.key)) lordOf.set(v.key, lord);
+	// Read from the index's two-sided ties, so every spelling (overlord, suzerain…), the dated form and the inverse all count.
+	const listedLord = (t: Entity): Entity | undefined => {
+		for (const r of src.relationsOf?.get(t.key) ?? []) {
+			if (r.kind !== "liege" || r.via === "deduced" || r.via === "succession" || !r.ref.resolved || !now(r)) continue;
+			const lord = src.get(r.ref.key);
+			if (isTitle(lord) && lord.key !== t.key) return lord;
 		}
-	}
+		return undefined;
+	};
 
 	// A candidate inside another's folder, or a smaller tier, is the more specific liege.
 	const inside = (a: Entity, b: Entity) => {
@@ -430,7 +433,7 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		const written = writtenOf(t);
 		if (written) answers.push({ source: written[0], key: written[1].key });
 		// A lord that lists it among its `vassals:` is a written answer too; if it disagrees with the note's own, the conflicts report shows both.
-		const listed = lordOf.get(t.key);
+		const listed = listedLord(t);
 		if (listed && listed.key !== written?.[1].key) answers.push({ source: "liege", key: listed.key });
 		for (const [from, list] of lists) {
 			// A realm answers only to a realm: a kingdom lying in a sub-continent is still sovereign. A liege is
@@ -489,10 +492,12 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		}
 		if (!under.has(to.key) && above && above !== to.key) {
 			under.set(to.key, above);
-			source.set(to.key, "other");
+			source.set(to.key, "succession");
 		}
 		for (const [k, lord] of under) {
-			if (lord === from.key && k !== to.key) under.set(k, to.key);
+			if (lord !== from.key || k === to.key) continue;
+			under.set(k, to.key);
+			source.set(k, "succession");
 		}
 	}
 	// Break any cycle by dropping the link that closes it.

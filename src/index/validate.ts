@@ -153,7 +153,7 @@ function roleClashes(index: EntityIndex, key: string, name: string, push: Push) 
 const checked = new WeakMap<EntityIndex, { version: number; issues: Issue[] }>();
 
 /** Where a source points, as the second half of a conflict: "its folder says Kent". */
-const SAYS: Record<UnderSource, string> = { under: "its under:", liege: "its liege:", transfer: "a dated change of hands", "located-in": "where it lies (located-in:)", tag: "a tag", folder: "its folder", other: "its places or allegiance" };
+const SAYS: Record<UnderSource, string> = { under: "its under:", liege: "its liege:", transfer: "a dated change of hands", succession: "what it replaced", "located-in": "where it lies (located-in:)", tag: "a tag", folder: "its folder", other: "its places or allegiance" };
 
 /** Lands whose sources disagree on what they answer to ("Answers to Mexico (from a tag), but its folder says Texas"). */
 export function hierarchyIssues(index: Pick<EntityIndex, "get">, tree: RealmTree): Issue[] {

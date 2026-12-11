@@ -1031,13 +1031,18 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 // ---- A lord's `vassals:` list is read as the vassal's "answers to" ----
 {
 	const mk = (path: string, type: string, extra: Record<string, unknown> = {}) => ({ key: path, path, name: path.replace(/\.md$/, ""), type, folder: "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [], ...extra }) as never;
-	const run = (ents: never[]) => {
-		const src = { all: () => ents, get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
-		return realmTree(src, () => false);
+	const d = (n: number) => ({ start: n, end: n, precision: "year" }) as never;
+	// The index's two-sided ties: "vassals" on a lord is "liege" on the vassal.
+	const liege = (vassal: string, lord: string, extra: Record<string, unknown> = {}) => [vassal, [{ kind: "liege", ref: { key: lord, name: lord.replace(/\.md$/, ""), resolved: true }, ...extra }]] as const;
+	const run = (ents: never[], ties: (readonly [string, unknown[]])[], at?: number) => {
+		const src = { all: () => ents, get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never, relationsOf: new Map(ties as never) as never };
+		return realmTree(src, () => false, at);
 	};
-	const lord = run([mk("England.md", "culture", { tags: ["Kingdom"], props: { vassals: "[[Wales]]" } }), mk("Wales.md", "culture", { tags: ["Duchy"] })]);
-	eq([lord.nodes.get("Wales.md")?.under, lord.nodes.get("Wales.md")?.source], ["England.md", "liege"], "vassals: on the lord puts the vassal under it");
-	const clash = run([mk("England.md", "culture", { tags: ["Kingdom"], props: { vassals: "[[Wales]]" } }), mk("France.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"], props: { under: "[[France]]" } })]);
+	const lord = run([mk("England.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"] })], [liege("Wales.md", "England.md")]);
+	eq([lord.nodes.get("Wales.md")?.under, lord.nodes.get("Wales.md")?.source], ["England.md", "liege"], "a lord's vassals: tie puts the vassal under it");
+	const dated = (at: number) => run([mk("England.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"] })], [liege("Wales.md", "England.md", { from: d(100) })], at).nodes.get("Wales.md")?.under;
+	eq([dated(50), dated(150)], [undefined, "England.md"], "a dated vassal tie counts only from its date");
+	const clash = run([mk("England.md", "culture", { tags: ["Kingdom"] }), mk("France.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"], props: { under: "[[France]]" } })], [liege("Wales.md", "England.md")]);
 	eq([clash.nodes.get("Wales.md")?.under, clash.nodes.get("Wales.md")?.others?.map((o) => o.key)], ["France.md", ["England.md"]], "vassals: against the vassal's own under: shows as a conflict, the vassal's own word wins");
 }
 // ---- A defunct predecessor does not stand over its successor ----
