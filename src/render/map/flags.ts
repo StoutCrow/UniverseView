@@ -38,7 +38,7 @@ export function drawFlags(mr: MapRenderer) {
 	mr.flagLayer.clearLayers();
 	for (const k of shown) {
 		const e = mr.plugin.index.get(k);
-		const emblem = emblemOf(mr.plugin, e);
+		const emblem = emblemOf(mr.plugin, e, mr.options.at);
 		if (!e || !emblem) continue;
 		// Over its biggest piece of land, where its name goes.
 		const parts = mr.areaPolys.filter((a) => a.owner === k || a.chain.includes(k));

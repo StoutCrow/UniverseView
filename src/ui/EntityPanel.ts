@@ -113,7 +113,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	const pic = el("div", { cls: "universeview-ep-pic" }, hero);
 	const img = resourceUrl(p, e.image ?? e.logo);
 	const icons = noteIcons(p, e.key);
-	const arms = emblemOf(p, e);
+	const arms = emblemOf(p, e, p.clock.get());
 	if (arms) {
 		pic.addClass("has-arms");
 		drawArms(pic, arms, { width: 40 });

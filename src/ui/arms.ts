@@ -1,6 +1,7 @@
 import { Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
+import { valueAt } from "../index/renames";
 import { MOD_KEY, cultureColor, el, emptyState, resourceUrl, svg, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
@@ -78,18 +79,41 @@ export function flies(p: UniverseViewPlugin, e: Entity): boolean {
 	return e.type === "place" && p.realms().nodes.get(e.key)?.nature === "realm";
 }
 
-/** A realm's flag, when it has one and the Flags module is on. */
-export function flagOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArms | null {
+/**
+ * The flag a `flags:` row names: a link to a note (its own flag design, else its arms) or to an image file. The row's
+ * value is just a name, written like a `names:` row, so no new row format.
+ */
+function namedFlag(p: UniverseViewPlugin, e: Entity, name: string): ShownArms | null {
+	const target = p.index.findByName(name);
+	if (target) {
+		const flag = coaOf(p, target, "flag");
+		if (flag) return { kind: "flag", coa: flag };
+		const arms = coaOf(p, target);
+		return arms ? { kind: "arms", coa: arms } : null;
+	}
+	const file = p.app.metadataCache.getFirstLinkpathDest(name, e.path);
+	const imageUrl = /^https?:\/\//.test(name) ? name : file ? resourceUrl(p, file.path) : undefined;
+	return imageUrl ? { kind: "flag", image: name, imageUrl } : null;
+}
+
+/**
+ * A realm's flag, when it has one and the Flags module is on. With a day, the `flags:` row that applies on it names the
+ * flag shown; with no row for that day (or no day) it is the note's own `flag-coa:`, as before.
+ */
+export function flagOf(p: UniverseViewPlugin, e: Entity | undefined, at?: number): ShownArms | null {
 	if (!e || (e.type !== "culture" && e.type !== "place") || !p.moduleOn(FLAGS_MODULE)) return null;
+	const dated = at === undefined ? undefined : valueAt(e.flags, at);
+	const named = dated ? namedFlag(p, e, dated) : null;
+	if (named) return named;
 	const coa = coaOf(p, e, "flag");
 	return coa ? { kind: "flag", coa } : null;
 }
 
 /** What stands for a society in small: a realm's flag before its arms, anyone else's arms before a flag. */
-export function emblemOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArms | null {
-	if (e?.type === "place") return flagOf(p, e);
+export function emblemOf(p: UniverseViewPlugin, e: Entity | undefined, at?: number): ShownArms | null {
+	if (e?.type === "place") return flagOf(p, e, at);
 	if (!e || e.type !== "culture") return null;
-	return groupKind(p, e) === "realm" ? flagOf(p, e) ?? armsOf(p, e) : armsOf(p, e) ?? flagOf(p, e);
+	return groupKind(p, e) === "realm" ? flagOf(p, e, at) ?? armsOf(p, e) : armsOf(p, e) ?? flagOf(p, e, at);
 }
 
 /**

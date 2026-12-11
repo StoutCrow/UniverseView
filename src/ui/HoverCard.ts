@@ -425,7 +425,7 @@ export class HoverCards {
 		const head = el("div", { cls: "universeview-hc-head" }, card);
 		const thumb = el("div", { cls: "universeview-hc-thumb" }, head);
 		const imgUrl = resourceUrl(p, e.image ?? e.logo);
-		const arms = emblemOf(p, e);
+		const arms = emblemOf(p, e, p.clock.get());
 		if (arms) {
 			thumb.addClass("has-arms");
 			drawArms(thumb, arms, { width: 30 });
