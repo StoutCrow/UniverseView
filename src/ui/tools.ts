@@ -25,7 +25,7 @@ const MAP = "chronicle-map";
 export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time" | "library", ToolEntry[]> = {
 	home: [
 		{ id: "new-note", name: "New note", icon: "file-plus", group: "make" },
-		{ id: "quick-add", name: "Quick creator", icon: "zap", group: "make" },
+		{ id: "quick-add", name: "New note, or several from lines", icon: "zap", group: "make" },
 		{ id: "world-settings", name: "World settings", icon: "globe", group: "make" },
 		{ id: "completeness", name: "How complete is the world?", icon: "gauge", group: "check" },
 	],

@@ -222,7 +222,7 @@ export const en = {
 	"settings.name.style-tags-in-notes": "Style tags in notes",
 	"settings.desc.universeview-s-tags-character-person": "UniverseView's tags (#Character_Person, #Place_Realm, #Place_Size_Small, #Group_Nation_United_States…) as pills in their type's or realm's colour, in reading view and while editing.",
 	"settings.name.suggested-shortcuts": "Suggested shortcuts",
-	"settings.desc.ctrl-cmd-alt-with-a": "Ctrl/Cmd+Alt with a letter for the views and tools (T timeline, M map, Q quick creator, I inspector, Z undo…). Off by default so they never clash with yours; you can also set any shortcut in Obsidian's Hotkeys settings. Applies after Obsidian restarts.",
+	"settings.desc.ctrl-cmd-alt-with-a": "Ctrl/Cmd+Alt with a letter for the views and tools (T timeline, M map, Q new note, I inspector, Z undo…). Off by default so they never clash with yours; you can also set any shortcut in Obsidian's Hotkeys settings. Applies after Obsidian restarts.",
 	"settings.name.show-hover-cards": "Show hover cards",
 	"settings.desc.rest-the-pointer-on-anything": "Rest the pointer on anything in a UniverseView view for a summary: dates and age, family, where it is, what happened there and the note's opening lines. Hold Ctrl/Cmd for Obsidian's page preview instead.",
 	"settings.name.in-notes": "In notes",
@@ -290,7 +290,7 @@ export const en = {
 	"hub.failed": "{name} couldn't open here. Try the button at the top right to open it in its own tab.",
 	// The Tools tab's cards, keyed by the action they run.
 	"action.new-note": "New note",
-	"action.quick-add": "Quick creator",
+	"action.quick-add": "New note, or several from lines",
 	"action.story-ideas": "Story ideas",
 	"action.name-ideas": "Name ideas",
 	"action.suggest-relationships": "Suggest relationships",

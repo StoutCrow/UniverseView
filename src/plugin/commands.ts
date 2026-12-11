@@ -380,7 +380,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			const p = activePath();
 			return p?.includes("/") && plugin.index.topFolders().length > 1 ? p.split("/")[0] : undefined;
 		};
-		plugin.addCommand({ id: "quick-add", name: "Quick creator (a line or a form → a linked note)", icon: "zap", ...plugin.keys(["Mod", "Alt"], "Q"), callback: () => plugin.quickCreate(activeWorld()) });
+		plugin.addCommand({ id: "quick-add", name: "New note, or several from lines", icon: "zap", ...plugin.keys(["Mod", "Alt"], "Q"), callback: () => plugin.quickCreate(activeWorld()) });
 		plugin.addCommand({
 			id: "quick-edit",
 			name: "Edit this note in the inspector",
