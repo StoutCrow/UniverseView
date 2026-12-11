@@ -1,6 +1,6 @@
 import { Modal, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { el } from "../render/common";
+import { el, helpTip } from "../render/common";
 
 type Where = "note" | "folder" | "vault";
 
@@ -32,7 +32,7 @@ export class TidyEmptyModal extends Modal {
 		this.containerEl.addClass("universeview-scope-host");
 		this.modalEl.addClass("universeview-scope");
 		this.titleEl.setText("Remove empty properties");
-		el("p", { cls: "setting-item-description", text: "Blank properties (a name with nothing after it, or an empty list) add clutter: UniverseView reads a missing property the same way. Zero, false and anything filled in stay." }, this.contentEl);
+		helpTip(this.titleEl, "Blank properties (a name with nothing after it, or an empty list) add clutter: UniverseView reads a missing property the same way. Zero, false and anything filled in stay.");
 		const chips = el("div", { cls: "uv-rel-kinds" }, this.contentEl);
 		const status = el("p", { cls: "uv-tidy-status" }, this.contentEl);
 		const buttons = el("div", { cls: "modal-button-container" }, this.contentEl);

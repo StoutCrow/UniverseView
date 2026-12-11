@@ -4,7 +4,7 @@ import type { Entity } from "../types";
 import { parseDate } from "../dates/parser";
 import { readNote, type Finding, type ReadField } from "../detect/reader";
 import { buildFieldAliases, type FieldName } from "../settings";
-import { el, icon, openEntity } from "../render/common";
+import { el, helpTip, icon, openEntity } from "../render/common";
 
 interface Row {
 	/** The note the fact goes on. */
@@ -92,7 +92,8 @@ export class SmartReaderModal extends Modal {
 	private render() {
 		const { contentEl } = this;
 		contentEl.empty();
-		el("p", { cls: "universeview-detect-intro", text: "Facts written in your notes that their properties don't have yet. Nothing changes until you press Add, and Undo takes it all back in one step." }, contentEl);
+		const intro = el("p", { cls: "universeview-detect-intro", text: "Facts in your notes that their properties lack." }, contentEl);
+		helpTip(intro, "Nothing changes until you press Add, and Undo takes it all back in one step.");
 		const list = el("div", { cls: "universeview-detect-list" }, contentEl);
 		if (!this.rows.length) el("div", { cls: "universeview-detect-empty", text: "Nothing new: your notes' properties already say what their text does." }, list);
 		for (const row of this.rows.slice(0, MAX_SHOWN)) this.row(list, row);

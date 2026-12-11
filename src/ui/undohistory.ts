@@ -1,6 +1,6 @@
 import { Modal, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { el, icon, openEntity } from "../render/common";
+import { el, helpTip, icon, openEntity } from "../render/common";
 
 /** "just now", "4 min ago", "2 h ago". */
 function ago(ms: number): string {
@@ -31,6 +31,7 @@ export class UndoHistoryModal extends Modal {
 		const head = el("div", { cls: "uv-sheet-head" }, this.titleEl);
 		icon(el("span", { cls: "uv-sheet-icon" }, head), "history");
 		el("span", { text: "Undo history" }, head);
+		helpTip(head, "UniverseView's changes to your notes' properties, newest first (the last 50). Undo one, or go back to any point: everything after it is undone too. Typing in a note is undone with Obsidian's own undo.");
 		const evRef = this.app.workspace.on("universeview:history-changed" as never, () => this.draw());
 		this.ref = { off: () => this.app.workspace.offref(evRef) };
 		this.draw();
@@ -41,7 +42,6 @@ export class UndoHistoryModal extends Modal {
 		contentEl.empty();
 		const steps = this.plugin.undoSteps();
 		const undone = this.plugin.redoList();
-		el("p", { cls: "uv-sheet-intro", text: "UniverseView's changes to your notes' properties, newest first (the last 50). Undo one, or go back to any point: everything after it is undone too. Typing in a note is undone with Obsidian's own undo." }, contentEl);
 		// What was just undone, with Redo: first, so a slip is one click to take back.
 		if (undone.length) {
 			const box = el("div", { cls: "uv-history-undone" }, contentEl);

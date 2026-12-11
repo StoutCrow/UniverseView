@@ -9,7 +9,7 @@ import { buildFieldAliases, findMapping, setMapping, type FieldName } from "../s
 import { settingWords } from "../index/worldsetting";
 import { formatDate, formatSpan } from "../dates/parser";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, keyNote, pickerColor, iconButton, importanceControl, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, entityColor, helpTip, icon, keyNote, pickerColor, iconButton, importanceControl, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
 import { subOrgs } from "../render/orgchart";
 import { placeStyleFields, placeKinds, LAYER_NAMES, kindDefaults } from "../ui/PlaceStyleModal";
 import { TextPrompt } from "../ui/TextPrompt";
@@ -479,7 +479,10 @@ export class ExplorerView extends UniverseViewBase {
 		// Saved views
 		const p = this.plugin;
 		const sv = this.card(grid, "Saved views", "bookmark");
-		if (!p.settings.savedViews.length) el("div", { cls: "universeview-dash-muted", text: "Save any UniverseView view (with its filters, focus and date) with the bookmark button in its toolbar." }, sv);
+		if (!p.settings.savedViews.length) {
+			const none = el("div", { cls: "universeview-dash-muted", text: "No saved views yet. " }, sv);
+			helpTip(none, "Save any UniverseView view (with its filters, focus and date) with the bookmark button in its toolbar.");
+		}
 		for (const v of p.settings.savedViews) {
 			const row = el("button", { cls: "universeview-dash-rel" }, sv);
 			const ic = el("span", { cls: "universeview-dash-rel-icon" }, row);

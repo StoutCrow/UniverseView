@@ -587,11 +587,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		this.emblems(containerEl);
 
 		// ---- Recognising notes ---------------------------------------------------------------
-		new Setting(containerEl).setName("Recognising notes").setHeading();
-		el("p", {
-			cls: "setting-item-description",
-			text: "UniverseView reads a note's `type` property (event, person, culture, place, map, plus synonyms like character, faction, city). Notes without one can be recognised by tag or folder.",
-		}, containerEl);
+		const recogniseHead = new Setting(containerEl).setName("Recognising notes").setHeading();
+		helpTip(recogniseHead.nameEl, "UniverseView reads a note's `type` property (event, person, culture, place, map, plus synonyms like character, faction, city). Notes without one can be recognised by tag or folder.");
 		new Setting(containerEl)
 			.setName(tr("settings.name.use-tags-as-types"))
 			.setDesc(tr("settings.desc.treat-tags-as-types-the"))
@@ -881,8 +878,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		}
 
 		// ---- Changes over time ---
-		new Setting(containerEl).setName("Changes over time").setHeading();
-		el("p", { cls: "setting-item-description", text: "How UniverseView reads mergers, splits and new names from your events. Changes show after the notes are next read." }, containerEl);
+		const changesHead = new Setting(containerEl).setName("Changes over time").setHeading();
+		helpTip(changesHead.nameEl, "How UniverseView reads mergers, splits and new names from your events. Changes show after the notes are next read.");
 		new Setting(containerEl).setName("Days that count as the same moment").setDesc("A group that starts within this many days of another ending is its successor.")
 			.addSlider((sl) => sl.setLimits(1, 365, 1).setValue(s.changeWindowDays ?? 30).onChange(async (v) => { s.changeWindowDays = v; await this.save(false); }));
 		new Setting(containerEl).setName("Days a land change stays marked on the map").setDesc("A land that changed hands this recently pulses once. 0 turns it off.")
@@ -893,11 +890,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			.addSlider((sl) => sl.setLimits(50, 100, 5).setValue(s.changeSharedPercent ?? 80).onChange(async (v) => { s.changeSharedPercent = v; await this.save(false); }));
 
 		// ---- Calendars --------------------------------------------------------------------
-		new Setting(containerEl).setName("Calendars").setHeading();
-		el("p", {
-			cls: "setting-item-description",
-			text: "Use the Gregorian calendar, or define your own for fictional worlds. A note uses its `calendar:` property, then the folder mapping below, then the default.",
-		}, containerEl);
+		const calendarsHead = new Setting(containerEl).setName("Calendars").setHeading();
+		helpTip(calendarsHead.nameEl, "Use the Gregorian calendar, or define your own for fictional worlds. A note uses its `calendar:` property, then the folder mapping below, then the default.");
 		new Setting(containerEl).setName(tr("settings.name.default-calendar")).addDropdown((d) => {
 			for (const c of this.plugin.calendars.all()) d.addOption(c.id, c.name);
 			d.setValue(s.defaultCalendar).onChange(async (v) => {
@@ -1379,8 +1373,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 	private appearance(containerEl: HTMLElement) {
 		const s = this.plugin.settings;
 		const save = () => this.save(false);
-		new Setting(containerEl).setName("Appearance").setHeading();
-		el("p", { cls: "setting-item-description", text: "Themes restyle only UniverseView's views, boards, embeds and cards. Everything else in Obsidian keeps your theme." }, containerEl);
+		const appearanceHead = new Setting(containerEl).setName("Appearance").setHeading();
+		helpTip(appearanceHead.nameEl, "Themes restyle only UniverseView's views, boards, embeds and cards. Everything else in Obsidian keeps your theme.");
 		const mineThemes: MyThemes = {
 			themes: s.savedThemes ?? [],
 			active: s.activeSaved,

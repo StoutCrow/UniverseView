@@ -4,7 +4,7 @@ import { hubText, t } from "../i18n";
 import { orderSections } from "../ui/tools";
 import { drawToolsPage } from "../ui/toolspage";
 import type UniverseViewPlugin from "../main";
-import { MOD_CLICK, el, icon, uvMenu, retitle } from "../render/common";
+import { MOD_CLICK, el, helpTip, icon, uvMenu, retitle } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { HUB_SETTINGS_EVENT } from "../render/optionsmenu";
 import { dragToReorder } from "../ui/cardlayout";
@@ -699,7 +699,8 @@ export class HubView extends ItemView {
 	}
 
 	modulesInto(host: HTMLElement) {
-		el("p", { cls: "uv-hub-lead", text: "Switch off what you don't use: it leaves the dashboard, the ribbon and the actions list. Notes aren't touched." }, host);
+		const lead = el("p", { cls: "uv-hub-lead", text: "Switch off what you don't use. " }, host);
+		helpTip(lead, "A module that is off leaves the dashboard, the ribbon and the actions list. Notes aren't touched.");
 		// Resets, in one row.
 		const resets = el("div", { cls: "uv-mod-resets" }, host);
 		const reset = (label: string, tip: string, run: () => void) => {

@@ -4,7 +4,7 @@ import type UniverseViewPlugin from "../main";
 import { CalendarOptions, CalendarRenderer, DEFAULT_CALENDAR_OPTIONS, moonIcon, type CalendarMode } from "../render/calendar";
 import { convertDay, moonPhase, phaseName, seasonOf } from "../dates/calendars";
 import { formatDay } from "../dates/parser";
-import { dropdown, el, iconButton } from "../render/common";
+import { dropdown, el, helpTip, iconButton } from "../render/common";
 import { UniverseViewBase } from "./base";
 import { VIEW_TODAY } from "./TodayView";
 
@@ -153,7 +153,8 @@ export class ConvertModal extends Modal {
 					m.appendChild(moonIcon(p, 14, mo.color));
 				}
 			}
-			el("div", { cls: "universeview-dash-muted", text: "Calendars line up through their epoch (Settings → Calendars). One without an epoch starts its year 1 on 1 January 1970." }, out);
+			const note = el("div", { cls: "universeview-dash-muted", text: "Calendars line up through their epoch. " }, out);
+			helpTip(note, "Set it in Settings → Calendars. A calendar without an epoch starts its year 1 on 1 January 1970.");
 		};
 		new Setting(this.contentEl).setName("Date").addText((t) => {
 			t.setPlaceholder("E.g. 14 Highsun se 3").setValue(text).onChange((v) => {

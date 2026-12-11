@@ -1,7 +1,7 @@
 import { Modal, Notice, Setting, normalizePath, stringifyYaml } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { GedData, parseGedcom } from "../import/gedcom";
-import { el } from "../render/common";
+import { el, helpTip } from "../render/common";
 
 export class GedcomModal extends Modal {
 	private data?: GedData;
@@ -23,7 +23,7 @@ export class GedcomModal extends Modal {
 		this.modalEl.addClass("universeview-scope");
 		this.titleEl.setText("Import a GEDCOM family tree");
 		const { contentEl } = this;
-		el("p", { cls: "setting-item-description", text: "Creates one note per person with birth, death, parents and partners. Existing notes with the same name are left untouched." }, contentEl);
+		helpTip(this.titleEl, "Creates one note per person with birth, death, parents and partners. Existing notes with the same name are left untouched.");
 		new Setting(contentEl).setName("GEDCOM file").setDesc(".ged files exported from Ancestry, FamilySearch, Gramps, MyHeritage…").addButton((b) => {
 			const input = el("input", { attr: { type: "file", accept: ".ged,.gedcom,text/plain" } });
 			input.hide();

@@ -1,6 +1,6 @@
 import { Modal, Platform } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { el, keyFor } from "../render/common";
+import { el, helpTip, keyFor } from "../render/common";
 
 /** Every key and click UniverseView knows, in one place. Hotkeys that can be changed say so. */
 export class ShortcutsModal extends Modal {
@@ -58,7 +58,7 @@ export class ShortcutsModal extends Modal {
 				el("span", { text: what }, list);
 			}
 		}
-		el("p", { cls: "setting-item-description", text: "Set or change these in Settings → Hotkeys, under UniverseView, or turn on Suggested shortcuts in UniverseView's settings." }, this.contentEl);
+		helpTip(this.titleEl, "Set or change these in Settings → Hotkeys, under UniverseView, or turn on Suggested shortcuts in UniverseView's settings.");
 	}
 
 	onClose() {

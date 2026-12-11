@@ -2,7 +2,7 @@ import { Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { valueLink, valueAt } from "../index/renames";
-import { MOD_KEY, cultureColor, el, emptyState, resourceUrl, svg, uvMenu } from "../render/common";
+import { MOD_KEY, cultureColor, el, emptyState, helpTip, resourceUrl, svg, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
 import type { Charge, Coa, Ordinary } from "../armoria/types";
@@ -760,7 +760,7 @@ export class ArmsModal extends Modal {
 		};
 		if (l.kind === "finish") {
 			head("Finish");
-			el("div", { cls: "uv-forge-hint", text: "How every shield and flag is lit and edged. Kept in the settings; exported pictures keep the standard finish." }, p);
+			helpTip(el("div", { cls: "uv-forge-hint", text: "How every shield and flag is lit and edged. " }, p), "Kept in the settings; exported pictures keep the standard finish.");
 			finishPanel(this.plugin, p, coa, () => this.draw());
 			return;
 		}

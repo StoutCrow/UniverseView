@@ -10,6 +10,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 A version of fixes: a full check of the plugin's code, views and words, and everything it found put right.
 
+### Tips behind a "?"
+- **Long explanations wait behind a "?".** Hover the mark for the text. Settings sections, a few windows (GEDCOM import, Merge societies, Remove empty properties, Undo history, Shortcuts, Smart reader) and some dashboard notes now show only a short label.
+
 ### Territory: one window, and changed, ended, deleted
 - **One land window.** The inspector's Borders card, the right-click menu, the Delete key and the Shape panel now use the same forms and the same tool names as the land window (Split, Occupied, New land, New borders, End, Dates, Delete).
 - **Changed, ended, deleted.** *New borders* changes a land from a date (the old borders stay in the history). *End* makes it stop existing from a date (hidden after, kept before). *Delete* removes the area for good, with its history, and says so; Undo puts it back. Delete used to quietly End when the story clock was set; now it always deletes.

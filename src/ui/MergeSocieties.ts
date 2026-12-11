@@ -1,6 +1,6 @@
 import { Modal, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { el } from "../render/common";
+import { el, helpTip } from "../render/common";
 import { groupKind } from "../render/houses";
 import { LinkList, inheritBoxes } from "./CreateEntityModal";
 
@@ -25,8 +25,7 @@ export class MergeSocietiesModal extends Modal {
 		this.containerEl.addClass("universeview-scope-host");
 		this.modalEl.addClass("universeview-scope");
 		const { contentEl } = this;
-		el("h2", { text: "Merge societies" }, contentEl);
-		el("p", { cls: "setting-item-description", text: "Two or more societies become one new one. The new society descends from all of them." }, contentEl);
+		helpTip(el("h2", { text: "Merge societies" }, contentEl), "Two or more societies become one new one. The new society descends from all of them.");
 
 		const row = (label: string) => {
 			const r = el("div", { cls: "uv-merge-row" }, contentEl);
