@@ -121,3 +121,8 @@ export function renamings(e: Entity): { day: number; name: string; before?: stri
 	if (last?.to && !list.some((x) => x.from && x.from.start > last.to!.end)) out.push({ day: last.to.end + 1, name: e.name, before: last.name });
 	return out;
 }
+
+/** `names:`, `ranks:` and `flags:` are one shape (a value with from and to): the same readers and writers serve all three. */
+export const readDated = readNames;
+export const datedRows = nameRows;
+export const writeDated = writeNames;
