@@ -69,21 +69,34 @@ function lineChart(plugin: UniverseViewPlugin, parent: HTMLElement, calId: strin
 	const B = 22;
 	const T = 8;
 	const max = Math.max(1, ...series.flatMap((s) => s.values));
-	const nice = Math.ceil(max / 5) * 5 || 5;
+	// Round steps (1, 2, 5, 10…), at most five of them: "0 2 4 6", not "0 1 3 4 5".
+	const unitStep = [1, 2, 5].flatMap((m) => [1, 10, 100, 1000, 10000, 100000].map((p) => m * p)).sort((a, b) => a - b).find((st) => max / st <= 5) ?? Math.ceil(max / 5);
+	const nice = Math.ceil(max / unitStep) * unitStep;
 	const x = (i: number) => L + ((W - L - 8) * i) / Math.max(1, days.length - 1);
 	const y = (v: number) => T + (H - T - B) * (1 - v / nice);
 	const wrap = el("div", { cls: "universeview-stat-chart" }, parent);
 	const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "universeview-stat-svg", role: "img" }, wrap);
-	for (let k = 0; k <= 4; k++) {
-		const v = (nice * k) / 4;
+	for (let v = 0; v <= nice; v += unitStep) {
 		svg("line", { x1: L, x2: W - 8, y1: y(v), y2: y(v), class: "universeview-stat-grid" }, s);
 		const t = svg("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", class: "universeview-stat-tick" }, s);
 		t.textContent = String(Math.round(v));
 	}
-	for (const i of [0, Math.floor((days.length - 1) / 2), days.length - 1]) {
-		const t = svg("text", { x: x(i), y: H - 6, "text-anchor": i === 0 ? "start" : i === days.length - 1 ? "end" : "middle", class: "universeview-stat-tick" }, s);
-		t.textContent = fmtYear(plugin, days[i], calId);
-	}
+	// Years on round numbers (every 25, 50, 100…), placed where they fall: not the first, middle and last step's odd years.
+	const cal = plugin.calendars.get(calId);
+	const first = days[0];
+	const last = days[days.length - 1];
+	if (days.length > 1 && last > first) {
+		const y0 = cal.fromDays(first).y;
+		const y1 = cal.fromDays(last).y;
+		const yStep = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find((st) => (y1 - y0) / st <= 5) ?? Math.ceil((y1 - y0) / 5);
+		const xAt = (d: number) => L + ((W - L - 8) * (d - first)) / (last - first);
+		for (let yr = Math.ceil(y0 / yStep) * yStep; yr <= y1; yr += yStep) {
+			const px = xAt(cal.toDays(yr, 1, 1));
+			if (px < L - 1 || px > W - 8 + 1) continue;
+			const anchor = px < L + 16 ? "start" : px > W - 24 ? "end" : "middle";
+			svg("text", { x: px, y: H - 6, "text-anchor": anchor, class: "universeview-stat-tick" }, s).textContent = cal.formatYear(yr);
+		}
+	} else if (days.length) svg("text", { x: L, y: H - 6, "text-anchor": "start", class: "universeview-stat-tick" }, s).textContent = fmtYear(plugin, first, calId);
 	for (const sr of series) {
 		const d = sr.values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
 		const path = svg("path", { d, class: "universeview-stat-line" }, s);

@@ -908,6 +908,8 @@
 	.universeview-insp-tab:not(.is-active) > span:last-child:not(:first-child) { display: none; }
 	/* The icon, hidden while names show (styles-tools.css), stands in for the name. */
 	.universeview-insp-tab:not(.is-active) > span:first-child:not(:last-child):not(#uv-strong) { display: inline-flex; }
+	/* The open tab, the one showing its name, keeps room for all of it ("About", not "A…"). */
+	.universeview-insp-tab.is-active { flex: 1 0 auto; }
 }
 .uv-insp-span { font-size: var(--font-ui-medium); }
 .uv-insp-timeline { display: flex; flex-direction: column; }

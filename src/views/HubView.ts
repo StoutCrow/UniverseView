@@ -4,7 +4,7 @@ import { hubText, t } from "../i18n";
 import { orderSections, toolsFor } from "../ui/tools";
 import { drawToolsPage } from "../ui/toolspage";
 import type UniverseViewPlugin from "../main";
-import { MOD_CLICK, el, icon, uvMenu } from "../render/common";
+import { MOD_CLICK, el, icon, uvMenu, retitle } from "../render/common";
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { HUB_SETTINGS_EVENT } from "../render/optionsmenu";
 import { dragToReorder } from "../ui/cardlayout";
@@ -261,6 +261,7 @@ export class HubView extends ItemView {
 		if (s?.section && HUB_SECTIONS.some((x) => x.id === s.section)) this.section = s.section;
 		if (this.stageEl) this.refresh();
 		await super.setState(state, result);
+		retitle(this);
 	}
 
 	async onOpen() {
@@ -277,6 +278,15 @@ export class HubView extends ItemView {
 		const observer = new ResizeObserver(() => this.activePane()?.view?.onResize());
 		observer.observe(this.stageEl);
 		this.register(() => observer.disconnect());
+		// In a narrow pane the menu folds to icons, so the page keeps its room (a graph or map clipped at the edge otherwise).
+		const fold = new ResizeObserver(() => {
+			const narrow = root.clientWidth > 0 && root.clientWidth < 820;
+			if (narrow === this.narrow) return;
+			this.narrow = narrow;
+			this.setRail(this.plugin.settings.hubRail ?? 208);
+		});
+		fold.observe(root);
+		this.register(() => fold.disconnect());
 		this.registerEvent(this.plugin.index.on("changed", () => this.redrawPages()));
 		// "Settings for this view…" in a view or page here: this dashboard's own Settings tab, on that page.
 		this.registerDomEvent(root, HUB_SETTINGS_EVENT as never, ((evt: CustomEvent<string>) => this.showSettings(evt.detail)) as never);
@@ -364,12 +374,16 @@ export class HubView extends ItemView {
 		window.requestIdleCallback(next);
 	}
 
+	/** Whether the dashboard is too narrow for the menu's names: it shows icons only, without changing the saved width. */
+	private narrow = false;
+
 	private setRail(px: number) {
 		const width = Math.max(64, Math.min(320, px));
-		const compact = width < 130;
+		const compact = width < 130 || this.narrow;
 		this.contentEl.toggleClass("is-compact", compact);
 		this.contentEl.setCssProps({ "--uv-hub-rail": `${compact ? 64 : width}px` });
-		return compact ? 64 : width;
+		// What is saved is the width asked for, not a fold that only the pane's size forced.
+		return width < 130 ? 64 : width;
 	}
 
 	private saveRail = debounce((width: number) => {
@@ -580,7 +594,7 @@ export class HubView extends ItemView {
 		}));
 		menu.addSeparator();
 		const compact = this.contentEl.hasClass("is-compact");
-		menu.addItem((i) => i.setTitle(compact ? "Show names" : "Icons only").setIcon("panel-left").onClick(() => this.saveRail(this.setRail(compact ? 208 : 64))));
+		if (!this.narrow) menu.addItem((i) => i.setTitle(compact ? "Show names" : "Icons only").setIcon("panel-left").onClick(() => this.saveRail(this.setRail(compact ? 208 : 64))));
 		menu.addItem((i) => i.setTitle("Reset tabs").setIcon("rotate-ccw").onClick(() => void this.resetTabs()));
 		menu.showAtMouseEvent(evt);
 	}
@@ -591,7 +605,7 @@ export class HubView extends ItemView {
 		if (tab) this.tabs.set(section, tab);
 		this.app.workspace.requestSaveLayout();
 		this.refresh(same);
-		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+		retitle(this);
 	}
 
 	private show(m: HubModule) {

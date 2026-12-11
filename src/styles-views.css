@@ -320,6 +320,12 @@ button.universeview-dash-stat.is-active {
 	font-family: var(--font-monospace);
 	word-break: break-all;
 }
+/* A line of words under a heading, not a path. */
+.universeview-dash-path.is-prose {
+	font-family: inherit;
+	word-break: normal;
+	color: var(--text-muted);
+}
 .universeview-dash-actions {
 	display: flex;
 	flex-wrap: wrap;

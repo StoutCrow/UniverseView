@@ -164,18 +164,30 @@ export class PanZoom {
 	}
 
 	/** Fits a content box (in layer coordinates) into the viewport. */
-	fit(box: { x: number; y: number; width: number; height: number }, padding = 40, maxScale = 1.2) {
+	/**
+	 * Fits `box` in view. With `readable`, never below that scale: a chart too big for the view opens
+	 * readable at its top (centred across) for panning, and the Fit button shows all of it.
+	 */
+	fit(box: { x: number; y: number; width: number; height: number }, padding = 40, maxScale = 1.2, readable = 0) {
 		this.touched = false;
 		const r = this.svg.getBoundingClientRect();
-		const w = r.width || 800;
-		const h = r.height || 500;
 		if (box.width <= 0 || box.height <= 0) return;
+		// Not laid out yet (a page of the dashboard still hidden): fit once it has a size, not to a guessed one,
+		// which left a graph off-centre in its corner.
+		if (!r.width || !r.height) {
+			this.waitForSize(() => this.fit(box, padding, maxScale, readable));
+			return;
+		}
+		const w = r.width;
+		const h = r.height;
 		let k = Math.min(maxScale, (w - padding * 2) / box.width, (h - padding * 2) / box.height);
 		// On a phone-sized view, never so small the names can't be read: it centres instead, to pan around.
 		if (w < 600 && !this.opts.requireModifier) k = Math.max(k, Math.min(maxScale, 0.6));
+		const floored = readable > 0 && k < readable;
+		if (floored) k = Math.min(maxScale, readable);
 		this.k = Math.max(this.opts.minScale ?? 0.1, k);
 		this.x = (w - box.width * this.k) / 2 - box.x * this.k;
-		this.y = (h - box.height * this.k) / 2 - box.y * this.k;
+		this.y = floored ? padding - box.y * this.k : (h - box.height * this.k) / 2 - box.y * this.k;
 		this.apply();
 	}
 
@@ -187,7 +199,24 @@ export class PanZoom {
 		this.apply();
 	}
 
+	private sizeWait?: ResizeObserver;
+
+	/** Runs `then` once the view has a size, unless it is moved by hand first. */
+	private waitForSize(then: () => void) {
+		this.sizeWait?.disconnect();
+		const obs = new ResizeObserver(() => {
+			const r = this.svg.getBoundingClientRect();
+			if (!r.width || !r.height) return;
+			obs.disconnect();
+			this.sizeWait = undefined;
+			if (!this.touched) then();
+		});
+		this.sizeWait = obs;
+		obs.observe(this.svg);
+	}
+
 	destroy() {
+		this.sizeWait?.disconnect();
 		this.cleanup.forEach((f) => f());
 	}
 }

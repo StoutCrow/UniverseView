@@ -92,7 +92,7 @@ export class ExplorerView extends UniverseViewBase {
 		return VIEW_EXPLORER;
 	}
 	getDisplayText() {
-		return "UniverseView library";
+		return "Library";
 	}
 	getIcon() {
 		return "panels-top-left";
@@ -452,7 +452,7 @@ export class ExplorerView extends UniverseViewBase {
 	private renderHome(box: HTMLElement) {
 		const head = el("div", { cls: "universeview-dash-head" }, box);
 		el("h2", { cls: "universeview-dash-title", text: "Library" }, head);
-		el("div", { cls: "universeview-dash-path", text: "Pick a note or folder to see and edit it." }, head);
+		el("div", { cls: "universeview-dash-path is-prose", text: "Pick a note or folder to see and edit it." }, head);
 		const grid = el("div", { cls: "universeview-dash-grid" }, box);
 
 		// Problems

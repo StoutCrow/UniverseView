@@ -1536,6 +1536,9 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	eq([Math.round(a / 365), Math.round(b / 365)], [18614, 19700], "timeline: framed on the history, not a far-off creation myth");
 	const even = [at(1000), at(1100), at(1200), at(1300), at(1400), at(1500)];
 	eq(fitRange(even).map((d) => d / 365), [1000, 1500], "timeline: evenly spread dates keep the whole range");
+	// A kingdom from 927 to now over one dynasty's lives: framed on the lives, not on eleven centuries.
+	const reign = [at(927, 2026), at(1457, 1509), at(1491, 1547), at(1516, 1558), at(1533, 1603), at(1537, 1553), at(1485), at(1536)];
+	eq(fitRange(reign).map((d) => Math.round(d / 365)), [1457, 1603], "timeline: one long open span doesn't stretch the frame");
 }
 // ---- Outline tracing on ragged shapes ----
 {

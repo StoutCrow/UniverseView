@@ -4,7 +4,7 @@ import { formatDay, formatSpan } from "../dates/parser";
 import { tierLabel } from "../index/realms";
 import { relLabel, relOne } from "../index/relkinds";
 import { nameAt } from "../index/renames";
-import { TYPE_ICONS, el, emptyState, entityColor, icon, openEntity } from "../render/common";
+import { TYPE_ICONS, el, emptyState, entityColor, icon, openEntity, retitle } from "../render/common";
 import { UniverseViewBase } from "./base";
 
 export const VIEW_TODAY = "chronicle-today";
@@ -57,7 +57,7 @@ export class TodayView extends UniverseViewBase {
 			this.modeSwitch(s.mode, this.getViewType());
 			this.scopePicker(s.subject, this.world, (v) => {
 				this.world = v;
-				(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+				retitle(this);
 				this.app.workspace.requestSaveLayout();
 				this.render();
 			});

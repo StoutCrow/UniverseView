@@ -682,3 +682,12 @@ export function initials(name: string): string {
 	const use = sig.length ? sig : parts;
 	return ((use[0]?.[0] ?? "?") + (use.length > 1 ? use[use.length - 1][0] : "")).toUpperCase();
 }
+
+/**
+ * Brings a view's names up to date after it changed what it shows: Obsidian's updateHeader renames the tab, but
+ * the header line above the view keeps the old title unless it is set too.
+ */
+export function retitle(view: { leaf: WorkspaceLeaf; getDisplayText(): string }) {
+	(view.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+	(view as unknown as { titleEl?: HTMLElement }).titleEl?.setText(view.getDisplayText());
+}

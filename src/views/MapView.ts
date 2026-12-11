@@ -7,7 +7,7 @@ import { STAT_NAMES, type StatKey } from "../index/realmstats";
 import { tierName } from "../index/realms";
 import { Menu, Notice, ViewStateResult } from "obsidian";
 import { DEFAULT_MAP_OPTIONS, MapMode, MapOptions, MapRenderer, paintModes, WORLD_MAP } from "../render/map";
-import { addSubmenu, dropdown, el, icon, iconButton, keyNote, setPressed, toggleChip, uvMenu } from "../render/common";
+import { addSubmenu, dropdown, el, icon, iconButton, keyNote, setPressed, toggleChip, uvMenu, retitle } from "../render/common";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { GROUP_KINDS } from "../render/houses";
@@ -204,7 +204,7 @@ export class MapView extends UniverseViewBase {
 
 	/** The date moved but nothing it shows changed: only the header and the saved state follow. */
 	private timeOnly() {
-		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+		retitle(this);
 		this.app.workspace.requestSaveLayout();
 	}
 
@@ -218,7 +218,7 @@ export class MapView extends UniverseViewBase {
 			c.renderer.options = { ...this.options, map: c.map, at: c.at, views: undefined };
 			void c.renderer.refresh();
 		}
-		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+		retitle(this);
 		if (save) this.app.workspace.requestSaveLayout();
 	}
 

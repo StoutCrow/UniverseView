@@ -155,6 +155,8 @@ export class BorderChangeModal extends Modal {
 		}
 	}
 
+	private hadLands = false;
+
 	private paint() {
 		this.landsEl.empty();
 		for (const l of this.lands) {
@@ -168,7 +170,9 @@ export class BorderChangeModal extends Modal {
 		const rows = changeRows(this.fromHolders(), to);
 		this.previewEl.setText(beforeAfter(rows, to));
 		const problem = checkChange({ lands: this.lands.map((l) => l.name), to, independent: this.independent, day: this.day });
-		this.errorEl.setText(problem ?? "");
+		// "Choose at least one land" waits until a land has been picked once: not a complaint before anything is touched.
+		if (this.lands.length) this.hadLands = true;
+		this.errorEl.setText(problem && (this.lands.length || this.hadLands) ? problem : "");
 		this.saveBtn.disabled = !!problem;
 	}
 

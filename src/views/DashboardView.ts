@@ -2,7 +2,7 @@ import { MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, debou
 import type UniverseViewPlugin from "../main";
 import type { Board, BoardModule, ModuleKind } from "../settings";
 import { buildBlock, Renderer } from "../codeblocks";
-import { MOD_CLICK, el, icon, iconButton, toggleChip, uvMenu } from "../render/common";
+import { MOD_CLICK, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
 import { ListKind, kinCount, listRows, renderList, renderStats } from "../render/panels";
 import { EntityInputSuggest } from "../ui/suggest";
 import { UniverseViewBase } from "./base";
@@ -165,7 +165,7 @@ export class DashboardView extends UniverseViewBase {
 		return VIEW_DASHBOARD;
 	}
 	getDisplayText() {
-		return this.board ? `Board: ${this.board.name}` : "UniverseView board";
+		return this.board ? `Board: ${this.board.name}` : "Board";
 	}
 	getIcon() {
 		return "layout-dashboard";
@@ -185,6 +185,7 @@ export class DashboardView extends UniverseViewBase {
 		}
 		if (this.isBuilt) this.renderBoard();
 		await super.setState(state, result);
+		retitle(this);
 	}
 
 	private get board(): Board | undefined {
@@ -314,7 +315,7 @@ export class DashboardView extends UniverseViewBase {
 			board.name = v;
 			this.save();
 			this.fillToolbar();
-			(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+			retitle(this);
 		}).open()));
 		menu.addItem((it) => it.setTitle("Duplicate board").setIcon("copy").onClick(() => {
 			const copy: Board = { ...structuredClone(board), id: uid(), name: `${board.name} (copy)` };
@@ -355,7 +356,7 @@ export class DashboardView extends UniverseViewBase {
 		this.plugin.settings.activeBoard = id;
 		this.save();
 		this.renderBoard();
-		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+		retitle(this);
 		this.app.workspace.requestSaveLayout();
 	}
 

@@ -290,7 +290,7 @@ export class OrgChartRenderer {
 			if (Math.abs(w - lastW) < 2) return;
 			lastW = w;
 			this.drawTimeline();
-			if (!this.pz.touched) this.fit();
+			if (!this.pz.touched) this.fit(true);
 		});
 		this.resizeObs.observe(this.root);
 		this.refresh();
@@ -302,8 +302,9 @@ export class OrgChartRenderer {
 		this.root.remove();
 	}
 
-	fit() {
-		this.pz.fit(this.bbox, 24, 1);
+	/** On open (`opening`) it stays readable, from the top; the Fit button shows the whole chart. */
+	fit(opening = false) {
+		this.pz.fit(this.bbox, 24, 1, opening ? 0.8 : 0);
 	}
 
 	zoomBy(f: number) {
@@ -559,7 +560,7 @@ export class OrgChartRenderer {
 		// Room above the top row for the arcs that bow over it.
 		const top = drawn.length ? -90 : -10;
 		this.bbox = { x: -40, y: top, width: left - GAP_X * 2 + 80, height: maxY - top + 30 };
-		if (!this.pz.touched) window.requestAnimationFrame(() => this.fit());
+		if (!this.pz.touched) window.requestAnimationFrame(() => this.fit(true));
 		this.drawTimeline();
 	}
 

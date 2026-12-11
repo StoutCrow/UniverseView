@@ -2,7 +2,7 @@ import { Keymap, ViewStateResult } from "obsidian";
 import type { Entity, EntityType } from "../types";
 import { rangeOf } from "../index/EntityIndex";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, icon, iconButton, keyFor, setPressed, uvMenu } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, icon, iconButton, keyFor, setPressed, uvMenu, retitle } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { kinCount } from "../render/panels";
 import { DashboardView } from "./DashboardView";
@@ -37,7 +37,7 @@ export class OverviewView extends UniverseViewBase {
 		return VIEW_OVERVIEW;
 	}
 	getDisplayText() {
-		return this.world ? `${this.world} overview` : "UniverseView overview";
+		return this.world ? `${this.world} overview` : "Overview";
 	}
 	getIcon() {
 		return "library";
@@ -107,7 +107,7 @@ export class OverviewView extends UniverseViewBase {
 		this.rebuildToolbar((s) => {
 			this.scopePicker(s.subject, this.world, (v) => {
 				this.world = v;
-				(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+				retitle(this);
 				this.app.workspace.requestSaveLayout();
 				this.render();
 				this.board?.setHomeScope(v);

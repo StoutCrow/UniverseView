@@ -1096,7 +1096,7 @@ export class TimelineRenderer {
 			const put = (it: Item, cluster?: Item[]) => {
 				const x1 = this.x(it.start);
 				const x2 = this.x(it.end);
-				placed.push({ item: it, row, x1, x2: Math.max(x2, x1 + 4), labelInside: !it.point && (it.meta ? nameFits(it.label, Math.min(x2, this.width) - Math.max(x1, 0)) : Math.max(x2 - x1, 4) >= this.labelWidth(it) + 6), cluster });
+				placed.push({ item: it, row, x1, x2: Math.max(x2, x1 + 4), labelInside: !it.point && (it.meta ? nameFits(it.label, Math.min(x2, this.width) - Math.max(x1, 0), it.meta) : Math.max(x2 - x1, 4) >= this.labelWidth(it) + 6), cluster });
 			};
 			let run: Item[] = [];
 			const flushRun = () => {

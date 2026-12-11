@@ -1,7 +1,7 @@
 import type { ViewStateResult } from "obsidian";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { LineageOptions, LineageRenderer } from "../render/lineage";
-import { dropdown, iconButton } from "../render/common";
+import { dropdown, iconButton, retitle } from "../render/common";
 import { GROUP_KINDS, type GroupKind } from "../render/houses";
 import type { TimeRange } from "../render/timelinerows";
 import { UniverseViewBase } from "./base";
@@ -49,7 +49,7 @@ export class LineageView extends UniverseViewBase {
 		// Picking a group or a kind in the chart: keep the toolbar and the saved state in step.
 		this.renderer.onOptionsChange = () => {
 			this.fillToolbar();
-			(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+			retitle(this);
 			this.app.workspace.requestSaveLayout();
 		};
 	}
@@ -58,7 +58,7 @@ export class LineageView extends UniverseViewBase {
 		if (!this.renderer) return;
 		this.renderer.options = this.options;
 		this.renderer.refresh();
-		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+		retitle(this);
 		if (save) this.app.workspace.requestSaveLayout();
 	}
 

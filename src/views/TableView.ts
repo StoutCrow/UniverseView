@@ -1,7 +1,7 @@
 import { Notice, TFile, type ViewStateResult } from "obsidian";
 import type { Entity, EntityType } from "../types";
 import { buildFieldAliases, type FieldName } from "../settings";
-import { dropdown, el, entityColor, icon, iconButton, openEntity, showEntityMenu, TYPE_LABELS } from "../render/common";
+import { dropdown, el, entityColor, icon, iconButton, openEntity, showEntityMenu, TYPE_LABELS, retitle } from "../render/common";
 import { TextPrompt } from "../ui/TextPrompt";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { UniverseViewBase } from "./base";
@@ -163,7 +163,7 @@ export class TableView extends UniverseViewBase {
 			dropdown(left, [["person", "People"], ["place", "Places"], ["event", "Events"], ["culture", "Societies"], ["map", "Maps"]], s.type, (v) => {
 				s.type = v as EntityType;
 				s.sort = undefined;
-				(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+				retitle(this);
 				this.save();
 				this.draw();
 			}, "What to list");

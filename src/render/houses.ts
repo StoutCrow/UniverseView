@@ -62,6 +62,9 @@ export class HousesRenderer {
 	private layer: SVGGElement;
 	private pz: PanZoom;
 	private bbox = { x: 0, y: 0, width: 1, height: 1 };
+	/** The pane width the chart was laid out for, and what redraws it when the pane changes size. */
+	private drawnW = 0;
+	private resizeObs: ResizeObserver;
 
 	constructor(container: HTMLElement, private plugin: UniverseViewPlugin, public options: HousesOptions, private embedded = false, private hoverParent: { hoverPopover: unknown } | HTMLElement = container) {
 		this.root = el("div", { cls: "universeview-houses" + (embedded ? " is-embedded" : "") }, container);
@@ -78,9 +81,16 @@ export class HousesRenderer {
 			iconButton(box, "maximize", t("toolbar.fit"), () => this.fit());
 		}
 		this.refresh();
+		// Drawn while the pane was hidden or another size: laid out again to fill it, unless moved by hand.
+		this.resizeObs = new ResizeObserver(() => {
+			const w = this.svgEl.getBoundingClientRect().width;
+			if (w && Math.abs(w - this.drawnW) > 40 && !this.pz.touched) this.refresh();
+		});
+		this.resizeObs.observe(this.root);
 	}
 
 	destroy() {
+		this.resizeObs.disconnect();
 		this.pz.destroy();
 		this.root.remove();
 	}
@@ -161,11 +171,15 @@ export class HousesRenderer {
 		max += pad;
 		const years = (max - min) / YEAR;
 		// As wide as the pane allows (names stay readable), wider only for long histories.
-		const room = (this.svgEl.getBoundingClientRect().width || 1100) - LABEL_W - 40;
+		const paneW = this.svgEl.getBoundingClientRect().width;
+		this.drawnW = paneW;
+		const room = (paneW || 1100) - LABEL_W - 40;
 		const plotW = Math.max(500, Math.min(6000, Math.max(room, years * 4)));
 		const x = (d: number) => LABEL_W + ((d - min) / (max - min)) * plotW;
 		// Pack each house's members into rows, eldest first.
 		let y = 34;
+		// How far the last name reaches: a band's box runs past it, so no name pokes out of its house.
+		let reach = LABEL_W + plotW;
 		for (const band of order) {
 			const ends: number[] = [];
 			band.members.sort((p, q) => p.a - q.a);
@@ -178,6 +192,7 @@ export class HousesRenderer {
 					ends.push(right);
 				} else ends[row] = right;
 				m.row = row;
+				reach = Math.max(reach, right);
 			}
 			band.rows = Math.max(1, ends.length);
 			band.y = y;
@@ -187,10 +202,11 @@ export class HousesRenderer {
 		const totalH = y;
 		this.drawAxis(min, max, x, totalH, plotW);
 		const where = new Map<string, { x1: number; x2: number; y: number; band: Band }>();
-		for (const band of order) this.drawBand(band, x, plotW, where);
+		const boxW = reach - LABEL_W;
+		for (const band of order) this.drawBand(band, x, plotW, where, boxW);
 		this.drawBranches(order, x, bands);
 		this.drawMarriages(where, x);
-		this.bbox = { x: 0, y: 0, width: LABEL_W + plotW + 40, height: totalH + 10 };
+		this.bbox = { x: 0, y: 0, width: LABEL_W + boxW + 40, height: totalH + 10 };
 		// Start at the top left at full size; zoom out to see more.
 		window.requestAnimationFrame(() => {
 			const r = this.svgEl.getBoundingClientRect();
@@ -221,12 +237,12 @@ export class HousesRenderer {
 		}
 	}
 
-	private drawBand(band: Band, x: (d: number) => number, plotW: number, where: Map<string, { x1: number; x2: number; y: number; band: Band }>) {
+	private drawBand(band: Band, x: (d: number) => number, plotW: number, where: Map<string, { x1: number; x2: number; y: number; band: Band }>, boxW = plotW) {
 		const h = band.house;
 		const color = h.color ?? cultureColor(this.plugin, h.key);
 		const g = svg("g", { class: "universeview-house", "data-key": h.key }, this.layer);
 		g.setAttribute("style", `--house-color: ${color}`);
-		svg("rect", { x: 8, y: band.y, width: LABEL_W + plotW - 8, height: band.h, rx: 12, class: "universeview-house-bg" }, g);
+		svg("rect", { x: 8, y: band.y, width: LABEL_W + boxW - 8, height: band.h, rx: 12, class: "universeview-house-bg" }, g);
 		// The house's own span (founded to dissolved), as a tinted strip.
 		if (h.start || h.end) {
 			const a = Math.max(LABEL_W, x(h.start?.start ?? band.a));

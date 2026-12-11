@@ -1,7 +1,7 @@
 import type { ViewStateResult } from "obsidian";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { DEFAULT_ORG_OPTIONS, OrgChartRenderer, OrgOptions, type OrgMode } from "../render/orgchart";
-import { dropdown, iconButton } from "../render/common";
+import { dropdown, iconButton, retitle } from "../render/common";
 import { UniverseViewBase, TimeSlider } from "./base";
 import { VIEW_HOUSES } from "./HousesView";
 
@@ -60,7 +60,7 @@ export class OrgChartView extends UniverseViewBase {
 		if (!this.renderer) return;
 		this.renderer.options = this.options;
 		this.renderer.refresh();
-		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+		retitle(this);
 		if (save) this.app.workspace.requestSaveLayout();
 	}
 
@@ -105,7 +105,7 @@ export class OrgChartView extends UniverseViewBase {
 				},
 				["culture", "person"],
 			);
-			dropdown(left, [["chart", "Chart"], ["outline", "Outline"], ["time", "Over time"]], o.layout ?? "chart", (v) => {
+			dropdown(left, [["chart", "Tree"], ["outline", "Outline"], ["time", "Over time"]], o.layout ?? "chart", (v) => {
 					o.layout = v as OrgOptions["layout"];
 					this.update();
 				}, "Layout");

@@ -195,7 +195,7 @@ export class InspectorView extends ItemView {
 		const e = this.key ? this.plugin.index.get(this.key) : undefined;
 		// Find any note, right here.
 		const find = el("div", { cls: "universeview-insp-find" }, head);
-		const input = el("input", { attr: { type: "search", placeholder: e ? `Inspecting ${e.name}… (type to switch)` : "Find a note to inspect…" } }, find);
+		const input = el("input", { attr: { type: "search", placeholder: e ? "Switch to another note…" : "Find a note to inspect…" } }, find);
 		new EntityInputSuggest(this.app, input, this.plugin, undefined, (x) => this.show(x.key));
 		const lock = el("button", { cls: "clickable-icon universeview-insp-lock" + (this.locked ? " is-active" : ""), attr: { "aria-label": this.locked ? "Locked to this note: click to follow the open note again" : "Follows the note you open: click to keep this one" } }, find);
 		icon(lock, this.locked ? "lock" : "lock-open");

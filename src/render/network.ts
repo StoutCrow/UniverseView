@@ -91,6 +91,8 @@ export class NetworkRenderer {
 	private nodes: Node[] = [];
 	private links: Link[] = [];
 	private fitted = false;
+	/** Whether the first settle has been framed (later ones, after a drag, keep the view where it is). */
+	private settled = false;
 	private resizeObs: ResizeObserver;
 	/** Drag from one note to another to tie them (also with Alt held, any time). */
 	linkMode = false;
@@ -511,13 +513,20 @@ export class NetworkRenderer {
 					.strength((l) => (l.kind === "member" ? 0.15 : 0.6)),
 			)
 			.force("charge", forceManyBody<Node>().strength((d) => -170 - d.degree * 30))
-			.force("collide", forceCollide<Node>().radius((d) => d.r + 22))
+			// Room for the name under each node too, so long names don't land on each other.
+			.force("collide", forceCollide<Node>().radius((d) => Math.max(d.r + 22, Math.min(90, d.entity.name.length * 3.4))))
 			.force("center", forceCenter(0, 0))
 			.force("x", forceX(0).strength(0.04))
 			.force("y", forceY(0).strength(0.04))
 			.alpha(alpha)
 			.alphaDecay(n > 400 ? 0.05 : 0.028)
-			.on("tick", () => this.tick());
+			.on("tick", () => this.tick())
+			// The settle after the first frame still moves things: frame them again when it stops, unless moved by hand.
+			.on("end", () => {
+				if (this.settled) return;
+				this.settled = true;
+				if (!this.pz.touched && this.nodes.length) this.fit();
+			});
 		if (!this.fitted) {
 			// Pre-settle so the first frame is already readable, then fit once.
 			this.sim.stop();

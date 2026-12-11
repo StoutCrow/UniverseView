@@ -1,7 +1,8 @@
+import { kinCount } from "../render/panels";
 import { Notice, TFile, ViewStateResult } from "obsidian";
 import { DEFAULT_FAMILY_OPTIONS, FamilyOptions, FamilyTreeRenderer } from "../render/family";
 import { FanChartRenderer, TimeTreeRenderer } from "../render/treecharts";
-import { dropdown, iconButton } from "../render/common";
+import { dropdown, iconButton, retitle } from "../render/common";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { CARD_GROUP_CHOICES, type CardGroups } from "../ui/groupsplit";
 import { UniverseViewBase } from "./base";
@@ -51,6 +52,12 @@ export class FamilyTreeView extends UniverseViewBase {
 			const active = this.app.workspace.getActiveFile();
 			const e = active && this.plugin.index.get(active.path);
 			if (e?.type === "person") this.options.root = e.key;
+		}
+		// Nothing open to start from: the person with the most family (as the Overview's tile does), not an empty page.
+		if (!this.options.root) {
+			const people = this.plugin.index.all("person");
+			const best = people.sort((a, b) => kinCount(this.plugin, b) - kinCount(this.plugin, a) || a.name.localeCompare(b.name))[0];
+			if (best && kinCount(this.plugin, best) > 0) this.options.root = best.key;
 		}
 		this.fillToolbar();
 		this.makeRenderer();
@@ -120,7 +127,7 @@ export class FamilyTreeView extends UniverseViewBase {
 			this.renderer.refresh();
 		}
 		// Tab title shows whose tree this is.
-		(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
+		retitle(this);
 		if (save) this.app.workspace.requestSaveLayout();
 	}
 
@@ -136,7 +143,7 @@ export class FamilyTreeView extends UniverseViewBase {
 			const left = s.subject;
 			this.modeSwitch(s.mode, VIEW_FAMILY);
 			this.picker = this.entityPicker(left, ["person"], o.root, "Choose a person…", (k) => this.setRoot(k));
-			dropdown(left, [["tree", "Family tree"], ["everyone", "Everyone related"], ["fan", "Fan chart (ancestors)"], ["time", "Over time (descendants)"]], o.layout ?? "tree", (v) => {
+			dropdown(left, [["tree", "Tree"], ["everyone", "Everyone related"], ["fan", "Fan chart (ancestors)"], ["time", "Over time (descendants)"]], o.layout ?? "tree", (v) => {
 				const before = o.layout ?? "tree";
 				o.layout = v as FamilyOptions["layout"];
 				// The tree and everyone-related share a renderer; the others have their own.

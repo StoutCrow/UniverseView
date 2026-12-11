@@ -37,6 +37,20 @@ export function settle<T extends Rect>(items: T[], movingId?: string): T[] {
  * fifth of the items.
  */
 export function fitRange(items: { start: number; end: number }[]): [number, number] {
+	// A few long spans over a shorter story (a kingdom from 927 to now over the lives of one dynasty) would frame
+	// centuries of empty track: those are left out of the framing when they run far past everything else. They still
+	// draw, off the edges.
+	if (items.length >= 5) {
+		const rest = [...items].sort((a, b) => b.end - b.start - (a.end - a.start));
+		for (let dropped = 0; dropped < Math.floor(items.length * 0.2) && rest.length > 2; dropped++) {
+			const [top, ...others] = rest;
+			const lo = Math.min(...others.map((i) => i.start));
+			const hi = Math.max(...others.map((i) => i.end));
+			if (top.end - top.start <= 2 * Math.max(hi - lo, 1)) break;
+			rest.shift();
+		}
+		if (rest.length < items.length) items = rest;
+	}
 	const starts = items.map((i) => i.start).sort((a, b) => a - b);
 	const ends = items.map((i) => i.end).sort((a, b) => a - b);
 	const n = items.length;

@@ -98,11 +98,17 @@ export class CalendarRenderer {
 		return this.plugin.todayFor(this.options.folder ?? "", this.cal().id);
 	}
 
-	/** The month shown: as set, else today's, else the month of the latest event. */
+	/**
+	 * The month shown: as set, else the story clock's, else today's when the world's events reach
+	 * it, else the month of the latest event (a world that ends in 1603 doesn't open on this month).
+	 */
 	private current(): { y: number; m: number } {
 		const cal = this.cal();
 		if (this.options.year !== undefined && this.options.month !== undefined) return { y: this.options.year, m: Math.min(Math.max(1, this.options.month), cal.monthCount(this.options.year)) };
-		const day = this.options.selected ?? this.today() ?? this.latestEvent();
+		const today = this.today();
+		const latest = this.latestEvent();
+		const todayFits = today !== undefined && (latest === undefined || today <= latest + 10 * 365);
+		const day = this.options.selected ?? this.plugin.clock.get() ?? (todayFits ? today : latest ?? today);
 		const { y, m } = cal.fromDays(day ?? 0);
 		return { y, m };
 	}

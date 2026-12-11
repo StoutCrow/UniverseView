@@ -45,11 +45,20 @@ export function declutter(mr: MapRenderer) {
 		if (getComputedStyle(label).opacity === "0") continue;
 		boxes.push({ label, r });
 	}
+	// Dots, count badges and cluster counts always show, so a name that runs under another pin's
+	// marker reads cut ("…gland"): those count as taken too, except the name's own pin.
+	const marks: { r: DOMRect; pin: Element | null }[] = [];
+	for (const m of Array.from(mr.root.querySelectorAll(".universeview-pin-dot, .universeview-pin-count, .universeview-cluster-count"))) {
+		const r = m.getBoundingClientRect();
+		if (r.width && r.right >= view.left && r.left <= view.right && r.bottom >= view.top && r.top <= view.bottom) marks.push({ r, pin: m.closest(".universeview-pin") });
+	}
+	const hits = (r: DOMRect, t: DOMRect, room = 4) => r.left < t.right + room && t.left < r.right + room && r.top < t.bottom + 2 && t.top < r.bottom + 2;
 	const taken: DOMRect[] = [];
 	const crowded: HTMLElement[] = [];
 	for (const { label, r } of boxes) {
+		const pin = label.closest(".universeview-pin");
 		// A little room around each name.
-		if (taken.some((t) => r.left < t.right + 4 && t.left < r.right + 4 && r.top < t.bottom + 2 && t.top < r.bottom + 2)) crowded.push(label);
+		if (taken.some((t) => hits(r, t)) || marks.some((m) => m.pin !== pin && hits(r, m.r, 0))) crowded.push(label);
 		else taken.push(r);
 	}
 	for (const label of crowded) label.addClass("is-crowded");
