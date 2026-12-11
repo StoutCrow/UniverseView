@@ -1,7 +1,7 @@
 import { Modal, Notice, Setting, TFile, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
-import { valueAt } from "../index/renames";
+import { valueLink, valueAt } from "../index/renames";
 import { MOD_KEY, cultureColor, el, emptyState, resourceUrl, svg, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
@@ -83,7 +83,8 @@ export function flies(p: UniverseViewPlugin, e: Entity): boolean {
  * The flag a `flags:` row names: a link to a note (its own flag design, else its arms) or to an image file. The row's
  * value is just a name, written like a `names:` row, so no new row format.
  */
-function namedFlag(p: UniverseViewPlugin, e: Entity, name: string): ShownArms | null {
+function namedFlag(p: UniverseViewPlugin, e: Entity, raw: string): ShownArms | null {
+	const name = valueLink(raw);
 	const target = p.index.findByName(name);
 	if (target) {
 		const flag = coaOf(p, target, "flag");

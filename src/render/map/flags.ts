@@ -6,7 +6,7 @@ import { chainOf } from "../../index/realms";
 import { ensureTerritoryDefs, styleFor, tierClass, tierNumber } from "../../ui/territorystyle";
 import { inRing, labelSpot, ringArea, shapeHash, unionOutline, type P2 } from "../../index/geometry";
 import { nameSize, realmShape, type RealmShape } from "../strategy";
-import { nameAt } from "../../index/renames";
+import { nameAt, valueAt } from "../../index/renames";
 import { drawArms, emblemOf } from "../../ui/arms";
 import type { MapRenderer } from "./renderer";
 import { paintModes } from "./shared";
@@ -32,7 +32,8 @@ export function drawFlags(mr: MapRenderer) {
 	mr.flagLayer ??= L.layerGroup().addTo(map);
 	const tiers = mr.tiers;
 	const shown = new Set(mr.areaPolys.map((a) => (tiers && shownAs(a.chain, tiers)) || a.owner));
-	const sig = [...shown].sort().join(",") + "|" + mr.drawVersion;
+	// The flag a `flags:` row names for the shown date is in the key too, so a flag change redraws it.
+	const sig = [...shown].sort().map((k) => `${k}=${valueAt(mr.plugin.index.get(k)?.flags, mr.options.at) ?? ""}`).join(",") + "|" + mr.drawVersion;
 	if (sig === mr.flagSig) return;
 	mr.flagSig = sig;
 	mr.flagLayer.clearLayers();

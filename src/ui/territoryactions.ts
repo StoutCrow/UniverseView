@@ -5,6 +5,7 @@ import { formatDay } from "../dates/parser";
 import { toolSheet } from "./toolsheet";
 import { placeNameDice } from "./languages";
 import { areaSpanWords } from "../index/outlines";
+import { penOf } from "../plugin/mapedit";
 import { keyNote } from "../render/common";
 
 /**
@@ -70,7 +71,7 @@ export function endAreaSheet(p: UniverseViewPlugin, e: Entity, mapKey: string, n
 	toolSheet(p, {
 		title: `End this area of ${e.name}`,
 		icon: "calendar-x",
-		intro: `${e.name} stops existing on this map after the date you give. The area is hidden after it, but stays in the history before it. Nothing is deleted, and you can change the date later (Dates). For different borders instead, use New borders. To remove it altogether, use Delete.`,
+		intro: `This area of ${e.name} stops existing after the date you give. It is hidden after that, but stays in the history before it. Nothing is deleted, and you can change the date later (Dates). Other areas of ${e.name} are not touched. For different borders instead, use New borders. To remove it altogether, use Delete.`,
 		fields: [{ key: "to", kind: "date", label: "Last drawn on", value: t?.toText ?? "", calendar: cal.id, hint: "The last day or year it is drawn; gone the day after" }],
 		check: (v) => {
 			const d = dateOf(p, v.to, cal.id);
@@ -90,27 +91,34 @@ export function endAreaSheet(p: UniverseViewPlugin, e: Entity, mapKey: string, n
  */
 export function deleteAreaFlow(p: UniverseViewPlugin, e: Entity, mapKey: string, n: number, areas: { n: number; t: Territory }[], done?: () => void) {
 	const here = areas.find((a) => a.n === n);
-	if (areas.length <= 1 && !here?.t.fromText && !here?.t.toText) {
+	// With the story clock set, "gone from this date" is the likelier meaning: always ask, and offer End first.
+	const pen = penOf(p, e.calendar);
+	if (areas.length <= 1 && !here?.t.fromText && !here?.t.toText && !pen) {
 		void p.deleteArea(e.key, mapKey, n);
 		done?.();
 		return;
 	}
 	const when = areaSpanWords(here?.t.fromText, here?.t.toText);
+	const canEnd = !!pen && !!here && !here.t.to;
+	const options: [string, string][] = [];
+	if (canEnd) options.push(["end", `End it: gone from ${pen!.text}, kept in the history`]);
+	options.push(["one", `Delete only this area (${n + 1}, ${when}), with its history`]);
+	if (areas.length > 1) options.push(["all", `Delete all ${areas.length} areas on this map, the whole history of its borders`]);
 	toolSheet(p, {
 		title: `Delete ${areas.length > 1 ? "areas" : "an area"} of ${e.name}`,
 		icon: "trash-2",
 		danger: true,
-		intro: `Delete removes the area from the map for good, with its dates and its place in ${e.name}'s history, as if it had never been drawn. Undo${keyNote(p, "undo")} puts it back.\n\nIf you meant that ${e.name} stops existing from a date, cancel and use End. If its borders change from a date, use New borders. Both keep the history.`,
-		fields: areas.length > 1 ? [{ key: "which", kind: "choice", label: "Delete", value: "one", options: [["one", `Only this area (${n + 1}, ${when})`], ["all", `All ${areas.length} areas on this map, the whole history of its borders`]] }] : [],
-		submit: "Delete, with its history",
+		intro: `Delete removes the area from the map for good, with its dates and its place in ${e.name}'s history, as if it had never been drawn. Undo${keyNote(p, "undo")} puts it back.\n\nIf you meant that it stops existing from a date, pick End. If its borders change from a date, cancel and use New borders. Both keep the history.`,
+		fields: [{ key: "which", kind: "choice", label: "What to do", value: options[0][0], options }],
+		submit: "Do it",
 		run: (v) => {
-			if (v.which === "all") void p.saveShapes("territory", e.key, mapKey, areas.map((a) => a.n), null, [], undefined, false, true).then(() => new Notice(`Deleted ${areas.length} areas of ${e.name}, with their history. Undo${keyNote(p, "undo")} puts them back.`));
+			if (v.which === "end" && pen && here) void p.shapeDates(e.key, mapKey, n, { dates: [here.t.fromText ?? "", pen.before ?? pen.text] }).then(() => new Notice(`${e.name} ends after ${pen.before ?? pen.text}. It stays in the history. Undo${keyNote(p, "undo")} puts it back.`));
+			else if (v.which === "all") void p.saveShapes("territory", e.key, mapKey, areas.map((a) => a.n), null, [], undefined, false, true).then(() => new Notice(`Deleted ${areas.length} areas of ${e.name}, with their history. Undo${keyNote(p, "undo")} puts them back.`));
 			else void p.deleteArea(e.key, mapKey, n);
 			done?.();
 		},
 	});
 }
-
 /** A new land under this one, named, with its tier one below; then drawn. */
 export function newLandSheet(p: UniverseViewPlugin, e: Entity, draw: (file: TFile) => void) {
 	toolSheet(p, {

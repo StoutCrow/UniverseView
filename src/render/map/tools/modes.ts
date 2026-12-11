@@ -74,8 +74,8 @@ export function tileTools(host: ModeHost): MapTool[] {
 			{ section: "Tidy the outline", icon: "git-merge", label: "Take in a neighbour", hint: "Click an area touching this one: it joins", needsLand: true, run: (mr, e, n) => takeIn(mr, e!, n) },
 			{ section: "Tidy the outline", icon: "move", label: "Move area", hint: "Drag the whole outline", needsLand: true, run: (mr, e, n) => moveArea(mr, e!, n) },
 			{ section: "Tidy the outline", icon: "wand-sparkles", label: "Smooth", hint: "Round the corners no neighbour shares", needsLand: true, run: (mr, e, n) => void smoothArea(mr, e!, n) },
-			{ section: "Over time", icon: "history", label: "New borders", hint: "CHANGED: from a date on, different borders (the old ones stay in the history)", needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
-			{ section: "Over time", icon: "calendar-x", label: "End", hint: "ENDED: from a date on, this land stops existing here (kept in the history)", needsLand: true, run: (mr, e, n) => endAreaSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
+			{ section: "Over time", icon: "history", label: "New borders", hint: "From a date on, different borders (the old ones stay in the history)", needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
+			{ section: "Over time", icon: "calendar-x", label: "End", hint: "From a date on, this land stops existing here (kept in the history)", needsLand: true, run: (mr, e, n) => endAreaSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
 			{ section: "Over time", icon: "calendar-range", label: "Dates", hint: "When this area applies: from, to, or always", needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
 			{ section: "Remove", icon: "trash-2", label: "Delete", hint: "Off the map for good, with its history (Undo puts it back); End or New borders keep it", needsLand: true, run: (mr, e, n) => {
 				host.land = undefined;

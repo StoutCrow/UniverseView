@@ -83,8 +83,9 @@ export class BorderChangeModal extends Modal {
 	onOpen() {
 		this.containerEl.addClass("universeview-scope-host");
 		this.modalEl.addClass("universeview-scope", "uv-border-modal");
-		this.titleEl.setText(this.opts.edit ? "Edit a change" : "Change borders");
+		this.titleEl.setText(this.opts.edit ? "Edit a change of hands" : "Change hands");
 		const box = this.contentEl;
+		box.createEl("p", { cls: "universeview-dash-muted", text: "Hands lands to a new holder, from a date. The outline stays as drawn; the land window has tools to redraw it or end it." });
 		const field = (label: string) => {
 			const f = box.createEl("label", { cls: "uv-tie-field is-wide" });
 			f.createSpan({ cls: "uv-tie-label", text: label });
@@ -192,7 +193,7 @@ export class BorderChangeModal extends Modal {
 		this.close();
 		const found = target ? p.app.vault.getAbstractFileByPath(target.key) : undefined;
 		const only = !!this.opts.edit && (target?.transfers?.length ?? 0) <= 1;
-		await p.undoGroup(`Change borders: ${rows.map((r) => r.land).join(", ")}`, async () => {
+		await p.undoGroup(`Change hands: ${rows.map((r) => r.land).join(", ")}`, async () => {
 			await writeBorderChange(p, { rows, dateText, reason: this.reason, capital: this.capital, file: found instanceof TFile ? found : undefined, title: this.title || changeTitle(rows, to, reason), redate: only, retype: !!this.opts.edit });
 		});
 		new Notice("Borders changed. Undo is in the history.");

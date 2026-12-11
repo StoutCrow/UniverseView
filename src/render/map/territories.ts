@@ -7,7 +7,7 @@ import { ROUGHNESS, roughenLine, roughenRing } from "../../index/rough";
 import { buildArcs, ringOf, type Arc, type Topology } from "../../index/arcs";
 import { TIMED, span } from "../../timing";
 import type { Entity, Territory } from "../../types";
-import { liveArea } from "../../index/outlines";
+import { endedNotReplaced, liveArea } from "../../index/outlines";
 import { placeCategories } from "../../settings";
 import { styleKeyOf } from "../../index/placekinds";
 import { motionMs } from "../../appearance";
@@ -209,6 +209,28 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 }
 
 /**
+ * ENDED areas, as faint outlines: with Ghost borders on, an area whose `to:` passed within the "changed lately" window
+ * (the same days as a land that changed hands) and that no newer outline replaces, so you see what just went.
+ */
+function drawEndedGhosts(mr: MapRenderer, layer: L.LayerGroup) {
+	for (const g of mr.endedGhosts) g.remove();
+	mr.endedGhosts = [];
+	const at = mr.options.at;
+	const windowDays = mr.plugin.settings.mapChangeDays ?? 365;
+	if (at === undefined || windowDays <= 0 || mr.plugin.settings.ghostBorders === false || !mr.options.showTerritories) return;
+	for (const e of mr.plugin.index.all()) {
+		if (!e.territories.length || !mr.seen(e.key)) continue;
+		const areas = mr.areasHere(e);
+		areas.forEach((a, i) => {
+			if (areaState(a.t, at) !== "ended" || !a.t.to || at - a.t.to.end > windowDays || !endedNotReplaced(areas.map((x) => x.t), i) || a.t.points.length < 3) return;
+			const line = L.polygon(a.t.points.map((p) => mr.pointToLatLng(p)), { className: "uv-terr-ghost", interactive: false, fill: false, smoothFactor: 1.5 }).addTo(layer);
+			(line.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", entityColor(mr.plugin, e));
+			mr.endedGhosts.push(line);
+		});
+	}
+}
+
+/**
  * The territories, keyed (spec 5.2 §4.3): each area's elements are kept by note and area number
  * and only what changed is touched; a draw from the same notes, options and stretch of time
  * (`mapStep`) does nothing at all.
@@ -240,6 +262,7 @@ export function drawTerritories(mr: MapRenderer) {
 	].join("|");
 	if (sig === mr.territorySig) return;
 	mr.territorySig = sig;
+	drawEndedGhosts(mr, layer);
 	mr.drawnAreas = [];
 	mr.areaPolys = [];
 	mr.drawVersion++;
@@ -624,8 +647,8 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 	tool(shape, "square-plus", "New area", "Paint another, separate area for it (an island, an exclave)", () => mr.startPaint(e.key));
 	if (mr.isImageMap) tool(shape, "paint-bucket", "Fill", "Fill land up to the picture's coasts, rivers and borders, joining this same area", () => void mr.startFill(e.key, n));
 	const time = group("Over time");
-	tool(time, "history", "New borders", "CHANGED: from a date on, different borders (the old ones stay in the history)", () => mr.bordersFrom(e, n));
-	tool(time, "calendar-x", "End", "ENDED: from a date on, this land stops existing here (hidden after, kept in the history)", () => endAreaSheet(mr.plugin, e, mr.options.map, n, area?.t));
+	tool(time, "history", "New borders", "From a date on, different borders (the old ones stay in the history)", () => mr.bordersFrom(e, n));
+	tool(time, "calendar-x", "End", "From a date on, this land stops existing here (hidden after, kept in the history)", () => endAreaSheet(mr.plugin, e, mr.options.map, n, area?.t));
 	tool(time, "calendar-range", "Dates", "When this area applies: from, to, or always", () => areaDatesSheet(mr.plugin, e, mr.options.map, n, area?.t));
 	const lands = group("Lands");
 	tool(lands, "scissors", "Split", "Cut a land off it along a line", () => mr.startSplit(e.key));

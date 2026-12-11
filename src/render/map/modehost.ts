@@ -321,7 +321,7 @@ export class ModeHost {
 			this.manyPanel = undefined;
 		};
 		panelHead(panel, { title: `${this.many.size} gathered`, sub: [...this.many].map((k) => idx.get(k)?.name ?? k).join(", "), onClose: clear, closeTip: "Clear" });
-		panelTile(panelSection(panel, undefined, "rows"), { icon: "land-plot", label: "Change borders", hint: "Hand them all over, on a date", run: () => {
+		panelTile(panelSection(panel, undefined, "rows"), { icon: "land-plot", label: "Change hands", hint: "Hand them all to a new holder, from a date", run: () => {
 			new BorderChangeModal(this.env.plugin, { lands: [...this.many] }).open();
 			clear();
 		} });

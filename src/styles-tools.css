@@ -1174,7 +1174,7 @@
 	pointer-events: none;
 }
 .universeview-house-branch.is-continues { stroke-dasharray: none; stroke-width: 2.5; }
-.universeview-lineage-link.is-continues { stroke-dasharray: none; stroke-width: 2.5; }
+.universeview-lineage-link.is-continues { stroke: var(--item-color); stroke-width: 3; }
 .universeview-house-branch {
 	stroke: var(--text-faint);
 	stroke-width: 2;

@@ -190,7 +190,7 @@ function bordersCard(p: UniverseViewPlugin, body: HTMLElement, e: Entity) {
 				b.addEventListener("click", run);
 			};
 			const onAMap = m !== "*";
-			if (onAMap) tool("pencil-ruler", "Shape mode: every tool for this area", () => void p.drawOnMap(e.key, "shape", n, m));
+			if (onAMap) tool("pencil-ruler", "Open this area's tools on the map", () => void p.drawOnMap(e.key, "shape", n, m));
 			if (onAMap) tool("pencil", "Reshape it on the map", () => void p.drawOnMap(e.key, "edit", n, m));
 			tool("calendar-range", "When it applies…", () => areaDatesSheet(p, e, onAMap ? m : (e.map?.key ?? "world"), n, t));
 			if (onAMap) tool("history", "New borders from a date…", () => void p.drawOnMap(e.key, "borders", n, m));

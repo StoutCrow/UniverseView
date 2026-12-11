@@ -40,7 +40,7 @@ export async function writeBorderChange(p: UniverseViewPlugin, o: BorderWrite): 
 			// An existing event keeps its own date and kind, unless its only row is being edited.
 			if (!fm.date || o.redate) fm.date = props.date;
 			if (props.kind && (!fm.kind || o.retype)) fm.kind = props.kind;
-		}, "Change borders");
+		}, "Change hands");
 	} catch (err) {
 		// Nothing half-made: a note made for this change goes again.
 		if (p.openStep?.created?.includes(made.path)) {

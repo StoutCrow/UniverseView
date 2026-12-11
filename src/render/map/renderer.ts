@@ -721,6 +721,7 @@ export class MapRenderer {
 	/** @internal */ keyedOrder: string[] = [];
 	/** What the territories were last drawn from; the same again skips the layer. */
 	/** @internal */ territorySig = "";
+	/** @internal Faint outlines of areas that ended lately (Ghost borders), cleared on every real redraw. */ endedGhosts: L.Polygon[] = [];
 	/** This map's shared arcs and the shapes they were built from (spec 5.2 §4.5; `mapArcs`). */
 	/** @internal */ arcCache?: { sig: string; topo: Topology };
 	/** Roughened arcs by their points and roughness, kept between draws. */

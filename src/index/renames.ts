@@ -126,3 +126,8 @@ export function renamings(e: Entity): { day: number; name: string; before?: stri
 export const readDated = readNames;
 export const datedRows = nameRows;
 export const writeDated = writeNames;
+
+/** The name inside a link value: `[[Union Flag]]`, `![[flag.svg]]`, `[[Union Flag|the flag]]` and `[[Note#Heading]]` all give the target. */
+export function valueLink(value: string): string {
+	return value.trim().replace(/^!/, "").replace(/^\[\[|\]\]$/g, "").split("|")[0].split("#")[0].trim();
+}

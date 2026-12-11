@@ -510,7 +510,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				plugin.clock.set(d.start);
 			}).open();
 		} });
-		plugin.addCommand({ id: "change-borders", name: "Change borders…", icon: "land-plot", callback: () => {
+		plugin.addCommand({ id: "change-borders", name: "Change hands…", icon: "land-plot", callback: () => {
 			// A land selected on the map in front comes first, then the open note.
 			const sel = selectedLand(plugin);
 			const e = sel ? plugin.index.get(sel) : plugin.activeEntity();

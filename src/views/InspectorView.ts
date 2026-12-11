@@ -578,7 +578,7 @@ export class InspectorView extends ItemView {
 		const h = el("div", { cls: "universeview-insp-section-head" }, s);
 		icon(el("span", {}, h), "calendar-check");
 		el("span", { text: "What happened" }, h);
-		helpTip(h, "The event's date, kind, who took part, where it was and the lands it moved, read from its properties. Change borders writes a new move into this event, with a date and a reason.");
+		helpTip(h, "The event's date, kind, who took part, where it was and the lands it moved, read from its properties. Change hands writes a new move into this event, with a date and a reason.");
 		const dl = el("dl", { cls: "uv-happened" }, s);
 		const row = (label: string, fill: (dd: HTMLElement) => void) => {
 			el("dt", { text: label }, dl);
@@ -606,7 +606,7 @@ export class InspectorView extends ItemView {
 		}
 		const act = el("button", { cls: "uv-names-add uv-happened-act" }, s);
 		icon(el("span", {}, act), "land-plot");
-		el("span", { text: "Change borders…" }, act);
+		el("span", { text: "Change hands…" }, act);
 		act.addEventListener("click", () => new BorderChangeModal(p, { event: e.key }).open());
 	}
 
@@ -619,7 +619,7 @@ export class InspectorView extends ItemView {
 		const h = el("div", { cls: "universeview-insp-section-head" }, s);
 		icon(el("span", {}, h), "land-plot");
 		el("span", { text: "Changes of hands" }, h);
-		helpTip(h, "Each time this land went to another holder, from the events that move it (`transfers:`). Edit changes the row, Remove takes it out of the event. Change borders writes a new one, with a date and a reason.");
+		helpTip(h, "Each time this land went to another holder, from the events that move it (`transfers:`). Edit changes the row, Remove takes it out of the event. Change hands writes a new one, with a date and a reason.");
 		const events = idx.all("event").map((v) => ({ key: v.key, name: v.name, day: v.start?.start, transfers: (v.transfers ?? []).map((t) => ({ land: t.land.key, from: t.from?.name, to: t.to?.name })) }));
 		const list = landChanges(events, e.key);
 		if (!list.length) el("div", { cls: "universeview-insp-empty", text: "No dated changes yet." }, s);

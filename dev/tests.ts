@@ -10,6 +10,7 @@ import { cutPieces } from "../src/index/cut";
 import { nextChange } from "../src/index/timesteps";
 import { applyPen, liveArea, areaAt, areaState, areaSpanWords, endedNotReplaced, penStep, settleHandovers } from "../src/index/outlines";
 import { nationChanges, describeChange } from "../src/index/landgains";
+import { valueLink } from "../src/index/renames";
 import { houseTies, continues as housesContinue } from "../src/index/lineage";
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
 import { nextHeir } from "../src/index/succession";
@@ -3609,7 +3610,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const editor = [...read("src/render/map/territories.ts").matchAll(/\btool\(\w+, "[^"]+", "([^"]+)"/g)].map((m) => m[1]);
 	const panels = [...[read("src/render/map/tools/modes.ts"), read("src/render/map/tools/provinces.ts")].join("\n").matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
 	const HOME: Record<string, string> = {
-		"Place a pin": "Place a pin", "New place": "New place", "Move pins": "Move pins", Paint: "Brush", "Change borders": "Change borders", "Draw an area": "Lasso", Fill: "Fill",
+		"Place a pin": "Place a pin", "New place": "New place", "Move pins": "Move pins", Paint: "Brush", "Change hands": "Change hands", "Draw an area": "Lasso", Fill: "Fill",
 		"From colours": "Lands from colours", "From seats": "Lands from seats", "Land cover": "Land cover", Names: "Names", Markers: "Markers", "Cover from colours": "Cover from colours",
 		"Find all like this": "Find all like this", Route: "Route", "Map notes": "Notes", "Find coasts": "Coasts", "Trace roads": "Roads and rivers", "Erase in a box": "Erase in a box", "Check borders": "Check borders",
 		Reshape: "Reshape", Simplify: "Simplify", Expand: "Expand", Brush: "Brush", Occupied: "Occupied", Grow: "Grow", "New area": "New area", Dates: "Dates", "New borders": "New borders", End: "End",
@@ -3733,5 +3734,9 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(houseTies({ key: "England", parentCultures: [{ key: "Wessex" }] }, list), [{ key: "Wessex", continues: true }, { key: "Mercia", continues: true }], "house ties: a merger draws both links, written ones too");
 	eq(houseTies({ key: "Cadet", parentCultures: [{ key: "Main" }] }, list), [{ key: "Main", continues: false }], "house ties: a parent that goes on is a branch");
 	eq([housesContinue(list, "Wessex", "England"), housesContinue(list, "England", "Wessex")], [true, false], "house ties: continues is one way");
+}
+// flags: rows: every written form gives the link's target on the day.
+{
+	eq([valueLink("[[Union Flag]]"), valueLink("![[flag.svg]]"), valueLink("[[Union Flag|the flag]]"), valueLink("[[Note#Part]]"), valueLink("Union Flag")], ["Union Flag", "flag.svg", "Union Flag", "Note", "Union Flag"], "flag rows: the link's target");
 }console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
