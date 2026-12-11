@@ -709,7 +709,7 @@ export class InspectorView extends ItemView {
 		if (node || e.type === "place") this.renderBorders(body, e);
 		if (node || e.type === "place" || e.type === "culture") this.renderNames(body, e);
 		if (e.type === "culture") {
-			this.renderNames(body, e, { prop: "ranks", heading: "Rank over time", icon: "crown", tip: "What rank it held when (Kingdom, Duchy, Republic…), each with when it applied. The map and the realm tree use the rank for the time slider's date. Leave a date empty for open-ended. Written as `ranks:`.", value: "Rank", add: "Add a rank" });
+			this.renderNames(body, e, { prop: "ranks", heading: "Rank over time", icon: "crown", tip: "What rank it held when (its tier word), each with when it applied. The map and the realm tree use the rank for the time slider's date. Leave a date empty for open-ended. Written as `ranks:`.", value: "Rank", add: "Add a rank" });
 			this.renderNames(body, e, { prop: "flags", heading: "Flag over time", icon: "flag", tip: "Which flag it flew when: a link to the flag's note or an image, each with when it applied. Leave a date empty for open-ended. Written as `flags:`.", value: "Flag", add: "Add a flag" });
 		}
 		// Who held this title when: the map's "held by" follows the time slider, the timeline shows each reign.
