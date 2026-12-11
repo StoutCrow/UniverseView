@@ -52,6 +52,8 @@ export interface QuickAdd {
 	inherits?: string[];
 	/** On a species: how long it lives and when it comes of age, in years. */
 	lifespan?: string;
+	/** On a people, species, language or faith: "true" if it is independent (a country of its own), "false" if not; written as `sovereign:`. */
+	sovereign?: string;
 	adultAge?: string;
 	terrain?: string;
 	/** A colour for its pins, bars and cards ("#8844cc"). */
@@ -316,6 +318,7 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 	place: [
 		{ key: "kind", label: "Kind", input: "text", section: "identity" },
 		{ key: "population", label: "Population", input: "number", section: "identity" },
+		{ key: "sovereign", label: "Independent?", input: "choice", options: [["true", "Independent"], ["false", "Part of something larger"]], section: "identity" },
 		{ key: "terrain", label: "Terrain", input: "text", hint: "Mountains, marsh…", section: "identity" },
 		aliases,
 		summary,
@@ -374,6 +377,7 @@ export function creatorFieldsFor(type: EntityType, kind?: string): CreatorField[
 			case "end": return [{ ...f, label: s.dates[1] }];
 			case "leaders": return s.leader ? [{ ...f, label: s.leader }] : [];
 			case "liege": return s.liege ? [f] : [];
+			case "sovereign": return kind && ["race", "culture", "nationality", "language", "faith"].includes(kind) ? [f] : [];
 			case "cultures": return [{ ...f, label: s.parent }];
 			case "places": return [{ ...f, label: s.places }];
 			default: return [f];
@@ -443,6 +447,7 @@ export function quickAddFrontmatter(q: QuickAdd, link = (n: string) => `[[${n}]]
 			if (q.cultures.length) fm["parent-cultures"] = list(q.cultures);
 			if (q.logo?.trim()) fm.logo = link(q.logo.trim().replace(/^!?\[\[|\]\]$/g, ""));
 			if (q.race?.length) fm.race = list(q.race);
+			if (q.sovereign === "true" || q.sovereign === "false") fm.sovereign = q.sovereign === "true";
 			if (q.inherits?.length && q.cultures.length >= 2) fm.inherits = q.inherits;
 			for (const [key, v] of [["lifespan", q.lifespan], ["adult-age", q.adultAge]] as const) if (v && Number.isFinite(Number(v)) && Number(v) > 0) fm[key] = Number(v);
 			break;

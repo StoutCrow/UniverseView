@@ -2311,6 +2311,7 @@ eq(fitsMember("race", "race") && !fitsMember("culture", "race") && !fitsMember("
 	eq(quickAddFrontmatter(base).inherits, ["lands"], "inherits: written with two parents");
 	eq("inherits" in quickAddFrontmatter({ ...base, cultures: ["A"] }), false, "inherits: not written with one parent");
 }
+eq(quickAddFrontmatter(withFields({ ...parseQuickAdd("Elves"), name: "Elves", type: "culture" }, { sovereign: "false" })).sovereign, false, "creator: sovereign is written as a yes/no");
 eq(buildFieldAliases("").cultures.includes("race"), true, "fields: `race:` is read as a group");
 eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", faith: "[[D]]", organisations: "[[E]]" }, buildFieldAliases("")).getAll("cultures").map((x) => x.alias), ["culture", "family", "allegiance", "faith", "organisations"], "fields: every membership property fills the groups list the index reads");
 		eq(creatorTieKinds("culture", ["allies", "leader", "liege", "vassals", "rivals"], ["allies", "rivals", "liege"]), ["allies", "rivals"], "creator: a society's ties follow its kind");

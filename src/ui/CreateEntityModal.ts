@@ -1133,6 +1133,11 @@ export class CreateEntityModal extends Modal {
 						paint();
 					}
 					// A species says how long it lives; a culture says which species it sits within (Human → Gondorian).
+					// Is it a country of its own? Written as `sovereign:`; a realm is one already.
+					if (["race", "nationality", "language", "faith"].includes(this.groupKind ?? "")) {
+						const s2 = new Setting(this.hostOf("sovereign")).setName("Independent?").setDesc("Is it a country of its own, or part of something larger? Land it holds goes under Places.");
+						choiceRow(s2.controlEl, [["true", "Independent"], ["false", "Part of something larger"]], this.extra.sovereign ?? "", (v) => (this.extra.sovereign = v), "Independent?");
+					}
 					if (this.groupKind === "race") {
 						this.textField("lifespan", "Lifespan (years)", "About how long they live.");
 						this.textField("adultAge", "Adult at (years)", "When they come of age.");
@@ -1344,6 +1349,7 @@ export class CreateEntityModal extends Modal {
 				}
 				setIf("places", links("societyPlaces"));
 				setIf("race", links("race"));
+				if (this.extra.sovereign === "true" || this.extra.sovereign === "false") fm.sovereign = this.extra.sovereign === "true";
 				for (const [key, v] of [["lifespan", this.extra.lifespan], ["adult-age", this.extra.adultAge]] as const) if (v && Number(v) > 0) fm[key] = Number(v);
 				setIf(f("color"), this.extra.color);
 				if (this.arms && this.groupKind === "house") fm["arms-coa"] = JSON.stringify(this.arms);
