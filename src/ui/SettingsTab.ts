@@ -302,6 +302,11 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			await this.save(false);
 		}));
 		helpTip(cardRow.nameEl, "The small coat of arms or flag beside a name: hover cards, the inspector, the nation bars and the Houses page.");
+		const noteRow = new Setting(containerEl).setName("Show on notes").addToggle((t) => t.setValue(s.heraldryOnNotes !== false).onChange(async (v) => {
+			s.heraldryOnNotes = v;
+			await this.save(true);
+		}));
+		helpTip(noteRow.nameEl, "A note that has arms or a flag shows them as a small badge at the top right of its tab. Click the badge to open the forge. Any kind of note can have them: use the commands Design arms for this note and Design a flag for this note.");
 		new Setting(containerEl)
 			.setName("Export folder")
 			.setDesc("Where exported pictures go, with a credits note listing who drew each charge.")

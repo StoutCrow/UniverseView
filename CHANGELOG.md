@@ -24,7 +24,11 @@ A version of fixes: a full check of the plugin's code, views and words, and ever
 ### Heraldry settings
 - **Where heraldry shows.** Settings, Realms and tiers, Coats of arms and flags: switches for heraldry on the map and on cards and icons, with the explanation behind a ? tip.
 
-### Houses: continues as, and branch of
+### Heraldry on any note
+- **Any note can have heraldry.** People, events, items and places show their own arms (else flag) wherever a society's do. Commands: Design arms for this note, Design a flag for this note.
+- **A badge on the note.** A note with arms or a flag shows them at the top right of its tab; click to open the forge. Switch it under Settings, Show on notes.
+
+### Houses: continues as### Houses: continues as, and branch of
 - **A house that carries on another is drawn as a continuation.** In Houses, Lineage, Connections and the Org chart (Dynasties), a house whose predecessor ended (or that writes `predecessors:` / `successors:` / `inherits:`) shows a solid line titled "X continues as Y", apart from a cadet branch of a house that goes on. Two predecessors (a merger) draw both links.
 
 ### Successors, offshoots and vassals

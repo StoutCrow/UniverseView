@@ -347,6 +347,8 @@ export interface UniverseViewSettings {
 	/** Where heraldry is drawn: on the map (flags, ranking marks) and on cards and icons (hover card, inspector, nation bars). Unset: both on. */
 	heraldryOnMap?: boolean;
 	heraldryOnCards?: boolean;
+	/** A note's own arms and flag as a badge on the note's tab. Unset: on. */
+	heraldryOnNotes?: boolean;
 	/** Armoria's render choices for every shield and flag: light direction and strength, outline width and colour (unset: the theme's finish). */
 	emblemRender?: import("./armoria/themes").EmblemRender;
 	/** The game-style panels' tone: the theme's own look (unset), or fixed dark ink or light parchment. */

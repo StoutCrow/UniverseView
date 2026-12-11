@@ -31,6 +31,7 @@ import { TidyModal, tidyWatchers } from "./ui/tidy";
 import { registerFolderOverview } from "./ui/folderoverview";
 import { styleTags } from "./ui/tagstyle";
 import { styleTerritories } from "./ui/territorystyle";
+import { noteHeraldry } from "./ui/noteheraldry";
 import { statusBar } from "./ui/statusbar";
 import { CauseChainModal } from "./ui/causes";
 import { WorldSettingsModal } from "./ui/WorldSettings";
@@ -167,6 +168,7 @@ export default class UniverseViewPlugin extends Plugin {
 			this.refreshMaps();
 		};
 		// The open note at a glance (what it is, where it sits) in the status bar, which phones don't have.
+		this.safely("Note heraldry", () => noteHeraldry(this), noop);
 		this.refreshStatus = Platform.isMobile ? noop : this.safely("Status bar", () => statusBar(this), noop);
 		this.settingTab = new UniverseViewSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);

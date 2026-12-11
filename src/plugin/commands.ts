@@ -15,7 +15,7 @@ import { AddRelativesModal, relativeMenu } from "../ui/AddRelatives";
 import { TidyTagsChooser } from "../ui/TidyTagsChooser";
 import { changeNoteIcon } from "../ui/icons";
 import { folderNoteOf } from "../ui/foldernotes";
-import { FinishModal, coaOf, creditLine, showHeraldryTab } from "../ui/arms";
+import { FinishModal, coaOf, creditLine, editArms, showHeraldryTab } from "../ui/arms";
 import { exportAll } from "../ui/armsexport";
 import type { Coa } from "../armoria/types";
 import { TYPE_ICONS, addShortcutMenus, addSubmenu } from "../render/common";
@@ -463,6 +463,20 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			});
 			return true;
 		};
+		// Heraldry for any note, not only societies: design its arms or its flag, switching the modules on when they are off.
+		for (const [id, name, kind] of [["note-arms", "Design arms for this note", "arms"], ["note-flag", "Design a flag for this note", "flag"]] as const) {
+			plugin.addCommand({ id, name, icon: "shield", checkCallback: (checking) => {
+				const e = plugin.activeEntity();
+				if (!e) return false;
+				if (!checking) {
+					void (async () => {
+						if (!plugin.moduleOn(kind === "flag" ? "flags" : "arms")) await plugin.setModule(kind === "flag" ? "flags" : "arms", true);
+						editArms(plugin, e, undefined, kind);
+					})();
+				}
+				return true;
+			} });
+		}
 		plugin.addCommand({ id: "land-palette", name: "Land palette", icon: "palette", checkCallback: onMap((m) => m.openPalette()) });
 		plugin.addCommand({ id: "check-borders", name: "Check borders", icon: "shield-check", checkCallback: onMap((m) => m.startBorderCheck()) });
 		plugin.addCommand({

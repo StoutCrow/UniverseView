@@ -492,3 +492,5 @@ body.uv-btn-bracket:not(#uv-strong):not(#uv-strong) .uv-strip :is(.universeview-
 	.universeview-map .uv-issues { top: 56px; }
 }/* The four tag tools: two by two, not three and one left over. */
 .uv-tidy-tags .uv-tp-grid.is-rows:not(#uv-strong) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.uv-note-heraldry { position: absolute; top: 8px; right: 18px; z-index: 2; display: flex; gap: 6px; align-items: flex-start; cursor: pointer; opacity: 0.9; }
+.uv-note-heraldry:hover { opacity: 1; }

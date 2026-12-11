@@ -61,7 +61,7 @@ export function coaOf(p: UniverseViewPlugin, e: Entity, kind: EmblemKind = "arms
 
 /** A society's coat of arms, when it has one and the module is on. */
 export function armsOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArms | null {
-	if (!e || e.type !== "culture" || !p.moduleOn(ARMS_MODULE)) return null;
+	if (!e || !p.moduleOn(ARMS_MODULE)) return null;
 	const image = readArms(e.props)?.image;
 	if (image) {
 		const file = p.app.metadataCache.getFirstLinkpathDest(image, e.path);
@@ -102,7 +102,7 @@ function namedFlag(p: UniverseViewPlugin, e: Entity, raw: string): ShownArms | n
  * flag shown; with no row for that day (or no day) it is the note's own `flag-coa:`, as before.
  */
 export function flagOf(p: UniverseViewPlugin, e: Entity | undefined, at?: number): ShownArms | null {
-	if (!e || (e.type !== "culture" && e.type !== "place") || !p.moduleOn(FLAGS_MODULE)) return null;
+	if (!e || !p.moduleOn(FLAGS_MODULE)) return null;
 	const dated = at === undefined ? undefined : valueAt(e.flags, at);
 	const named = dated ? namedFlag(p, e, dated) : null;
 	if (named) return named;
@@ -113,7 +113,9 @@ export function flagOf(p: UniverseViewPlugin, e: Entity | undefined, at?: number
 /** What stands for a society in small: a realm's flag before its arms, anyone else's arms before a flag. */
 export function emblemOf(p: UniverseViewPlugin, e: Entity | undefined, at?: number): ShownArms | null {
 	if (e?.type === "place") return flagOf(p, e, at);
-	if (!e || e.type !== "culture") return null;
+	if (!e) return null;
+	// Any other note (a person, an event, an item…) shows its own arms, else its flag.
+	if (e.type !== "culture") return armsOf(p, e) ?? flagOf(p, e, at);
 	return groupKind(p, e) === "realm" ? flagOf(p, e, at) ?? armsOf(p, e) : armsOf(p, e) ?? flagOf(p, e, at);
 }
 
