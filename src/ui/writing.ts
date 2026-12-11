@@ -77,7 +77,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const asked = (f: FieldDef) => {
 			if (["kind", "map", "position", "color", "importance"].includes(f.key) && !f.custom) return false;
 			if (f.row && (e.type === "person" || e.type === "place")) return false;
-			if ((e.type === "person" || e.type === "culture") && relKind(f.prop)) return false;
+			if ((e.type === "person" || e.type === "culture") && (f.input === "link" || f.input === "links") && relKind(f.prop)) return false;
 			if (owned && ["located-in", "population"].includes(f.prop)) return false;
 			return !used.has(keyOf(f.prop));
 		};
@@ -306,10 +306,14 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			section("Relationships");
 			const world = p.index.worldFor(e.path);
 			const kinds = new Map<string, string>();
-			for (const k of presetKinds(e.type, world?.presets[e.type] || p.settings.relationPresets[e.type])) kinds.set(relKind(k)?.key ?? k, has([k, ...(relKind(k)?.aliases ?? [])]) ?? k);
+			// A property another row already edits (`founded:` is a date, not the founder) is never read as a relationship.
+			for (const k of presetKinds(e.type, world?.presets[e.type] || p.settings.relationPresets[e.type])) {
+				const prop = has([k, ...(relKind(k)?.aliases ?? [])]);
+				kinds.set(relKind(k)?.key ?? k, prop && !used.has(prop) ? prop : k);
+			}
 			for (const k of Object.keys(fm)) {
 				const rk = relKind(k);
-				if (rk && !kinds.has(rk.key)) kinds.set(rk.key, k);
+				if (rk && !kinds.has(rk.key) && !used.has(k)) kinds.set(rk.key, k);
 			}
 			// Relationships written in a general `relations:` list, with their kinds, are shown as they are.
 			const generic = has(["relations", "relationships", "related"]);

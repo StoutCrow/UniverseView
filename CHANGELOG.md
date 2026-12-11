@@ -16,6 +16,9 @@ A version of fixes: a full check of the plugin's code, views and words, and ever
 ### One field list for making and editing
 - **The creator and the inspector ask the same things.** Every field of every kind of note (person, event, place, society, object, map) now comes from one list, with the property it writes and its "?" help, so a field added once shows up in both.
 - **The inspector gains what only the creator had.** Its edit tab now also asks a person's gender, occupation, other names, birth and death places, homes and children; an event's leaders, start and end places and the war it is part of; a society's independence, species, lifespan and logo; a place's terrain; an object's holders and where it is kept; and every note's picture. The boxes are the creator's own, each with its "?".
+- **Place, region or ruled land, said plainly.** Choosing a kind in the New note window (and Place or Realm in the batch creator) shows one line saying what it is: a place is one spot (a pin), a region an area of land on the map that can hold places, a realm a society that rules land, with ranks and rulers over time. The "?" beside it compares all three, in the world's own words (Country in a modern world).
+- **Fixed: a date read as a founder.** In the inspector, a society's `founded:` date also showed as a "Founded" relationship with the year as a link; a property another row edits is no longer read as a relationship.
+- **Groundwork: fields of your own.** A type, or one kind of it, can take extra fields (a property, a label and a box) that the New note window and the inspector both show and write; nothing in the settings adds them yet.
 - **Fixed: "Independent?" on places.** The Quick creator asked it of places and then dropped the answer; it is now asked of peoples, species, languages and faiths, where it is written as `sovereign:`.
 
 ### Territory: one window, and changed, ended, deleted

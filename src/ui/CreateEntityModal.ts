@@ -24,6 +24,9 @@ import { askedInCreator, presetKinds, relKind } from "../index/relkinds";
 import { ROW_INFO } from "../index/membership";
 import { tierName } from "../index/realms";
 import { societySpec } from "../index/societies";
+import { FIELD_HELP, fieldsFor, landKinds, writeValue } from "../import/fieldschema";
+import { fieldWidget } from "./fieldwidget";
+import { settingWords } from "../index/worldsetting";
 import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, addForm, applyForms, parseCustomForm, personFull, splitPerson, takesThe } from "../index/nameforms";
 
 /**
@@ -71,49 +74,8 @@ const KINDS: Partial<Record<EntityType, [string, string | undefined, string, str
 	],
 };
 
-/** What each question means, shown behind a "?" beside it (the society kinds' own words are added when the form is drawn). */
-const HELP: Record<string, string> = {
-	"Date": "When it happened. A day, a month or just a year all work, and `c. 1240` or `1240..1245` for a guess or a span. Read in the calendar of the world the note goes in.",
-	"End date": "Fill this in to make the event a span (a war, a siege, a reign) instead of a single day.",
-	"Starts at": "Where it began. With an end place too, the map can draw the journey between them.",
-	"Ends at": "Where it finished.",
-	"Led by": "Who led it. Their notes list it too.",
-	"People": "Everyone who took part. They get the event on their own timeline.",
-	"Places": "Where it happened. These show as pins on the map.",
-	"Societies": "The realms, houses, faiths and other societies it involved or belongs to.",
-	"Importance": "Higher importance stays visible when you filter the timeline down. Most events are a 3.",
-	"Born": "Birth date, written as `born`. The family tree and ages are worked out from it.",
-	"Died": "Death date, written as `died`. Leave it empty for someone living or unknown. Where a house keeps a dead folder, a death date offers the move.",
-	"Gender": "Optional. Only used to colour cards and word family ties; leave it empty to skip.",
-	"Parents": "Their parents' notes. This puts them in the family tree and files them inside their house's folder.",
-	"Partners": "Spouses and partners. Click the pencil on one afterwards to say what kind, when, and how it ended.",
-	"Lives at": "Where they live: a place note. The map shows them there.",
-	"Colour": "The colour on timelines, cards and maps. Leave it alone and the note keeps its default.",
-	"Logo": "An image from your vault, shown on the organisation chart, map pins and cards.",
-	"Kind": "What sort of thing it is, in your own words (a crown, a sword, a dragon). Written as `kind`.",
-	"Made": "When it was made. Its journey on the map starts here.",
-	"Lost or destroyed": "When it was lost or destroyed. Empty means it still exists.",
-	"Held by": "Who held it: people or societies. Open the note later to give each holder dates.",
-	"Kept at": "Where it was kept: place notes. The journey follows these.",
-	"Found in": "Where it lives. A place's map popup lists its creatures, including those in places inside it.",
-	"Kept or feared by": "The societies that keep, hunt or fear it.",
-	"Part of": "The bigger region (for a region) or the war or larger event (for an event) this belongs to. One only.",
-	"Lies in": "The place or land it sits inside. Also decides which folder the note is filed in.",
-	"Map": "Real-world coordinates go on the world map. Choose one of your own image maps to place it on that instead.",
-	"Image": "An image in your vault. The map is drawn on it.",
-	"Also called": "Other names it goes by. A link written with any of them finds this note.",
-	"Summary": "One line shown on cards, hover cards and in the inspector.",
-	"Occupation": "What they do or did. Shown on cards.",
-	"Born at": "Where they were born: a place note.",
-	"Died at": "Where they died: a place note.",
-	"Children": "Their children. Usually enough to write the parents on the child instead.",
-	"Caused by": "The events that led to this one. The timeline draws arrows between them.",
-	"Led to": "The events that followed from this one.",
-	"Population": "How many live there, as a number.",
-	"Terrain": "Mountains, forest, marsh… it slows journeys across it.",
-	"Picture": "An image in your vault, shown on cards.",
-	"Portrait": "An image in your vault, shown on cards and in the family tree.",
-};
+/** What each question means, shown behind a "?" beside it: the one list the creator and the inspector share (the society kinds' own words are added when the form is drawn). */
+const HELP = FIELD_HELP;
 
 export interface CreatePrefill {
 	type?: EntityType;
@@ -343,6 +305,8 @@ export class CreateEntityModal extends Modal {
 	private dates: Record<string, string> = {};
 	private lists: Record<string, LinkList> = {};
 	private extra: Record<string, string> = {};
+	/** Fields of your own (import/fieldschema.ts), by property. */
+	private custom: Record<string, string | string[]> = {};
 	/** A house's coat of arms, designed before the note exists (null: none). */
 	private arms: Coa | null = null;
 	/** A realm's flag, designed before the note exists (null: none). */
@@ -368,6 +332,8 @@ export class CreateEntityModal extends Modal {
 	private guidedBtn?: HTMLElement;
 	/** The row of kind buttons under the types. */
 	private subEl!: HTMLElement;
+	/** One line under the kind buttons: what a place, a region or a ruled land is. */
+	private kindNoteEl!: HTMLElement;
 	/** The ticked way of writing the name ("Kingdom of {name}"), the row it sits in, and whether the bare name is kept as an alias. */
 	private forms: string[] = [];
 	private formsEl!: HTMLElement;
@@ -445,6 +411,7 @@ export class CreateEntityModal extends Modal {
 			this.typeButtons.set(t, b);
 		}
 		this.subEl = el("div", { cls: "universeview-sub-switch" }, contentEl);
+		this.kindNoteEl = el("div", { cls: "setting-item-description uv-kind-note is-hidden" }, contentEl);
 		let nameInput: HTMLInputElement | undefined;
 		const nameSetting = new Setting(contentEl).setName("Name").addText((t) => {
 			nameInput = t.inputEl;
@@ -811,11 +778,20 @@ export class CreateEntityModal extends Modal {
 		this.subEl.toggleClass("is-empty", !kinds.length);
 		const current = this.groupKind ?? (this.type === "culture" ? "group" : "place");
 		const known = kinds.some(([id]) => id === (current === "culture" ? "nationality" : current));
+		// Place, region or ruled land: one plain line for the one chosen, all three behind its "?".
+		const land = landKinds(settingWords(this.plugin.settingFor()).realm);
+		const note = this.type === "place" ? (current === "region" ? land.region : current === "place" ? land.place : "") : this.type === "culture" && current === "realm" ? land.ruled : "";
+		this.kindNoteEl.empty();
+		this.kindNoteEl.toggleClass("is-hidden", !note);
+		if (note) {
+			el("span", { text: note }, this.kindNoteEl);
+			helpTip(this.kindNoteEl, land.all);
+		}
 		for (const [id, written, ic, label] of kinds) {
 			const b = el("button", { cls: "universeview-sub-btn" + (id === (current === "culture" ? "nationality" : current) ? " is-active" : "") }, this.subEl);
 			icon(el("span", {}, b), ic);
 			el("span", { text: label }, b);
-			const tip = this.type === "culture" ? societySpec(written === "nationality" ? "culture" : written).use : id === "region" ? "Land by geography only: a region, island or mountain range, not ruled territory." : "A town, castle, tavern or any other single location.";
+			const tip = this.type === "culture" ? (written === "realm" ? land.ruled : societySpec(written === "nationality" ? "culture" : written).use) : id === "region" ? land.region : land.place;
 			b.setAttr("aria-label", tip);
 			b.addEventListener("click", () => {
 				this.typeLocked = true;
@@ -1125,7 +1101,7 @@ export class CreateEntityModal extends Modal {
 					// A species says how long it lives; a culture says which species it sits within (Human → Gondorian).
 					// Is it a country of its own? Written as `sovereign:`; a realm is one already.
 					if (["race", "nationality", "language", "faith"].includes(this.groupKind ?? "")) {
-						const s2 = new Setting(this.hostOf("sovereign")).setName("Independent?").setDesc("Is it a country of its own, or part of something larger? Land it holds goes under Places.");
+						const s2 = new Setting(this.hostOf("sovereign")).setName("Independent?").setDesc("Does it rule a country of its own, or is it part of something larger? Any land it holds is listed with its places.");
 						choiceRow(s2.controlEl, [["true", "Independent"], ["false", "Part of something larger"]], this.extra.sovereign ?? "", (v) => (this.extra.sovereign = v), "Independent?");
 					}
 					if (this.groupKind === "race") {
@@ -1256,6 +1232,14 @@ export class CreateEntityModal extends Modal {
 			const dl = el("datalist", { attr: { id: "universeview-more-images" } }, box);
 			for (const f of this.plugin.app.vault.getFiles().filter((x) => /^(png|jpe?g|webp|gif|svg|avif)$/i.test(x.extension)).slice(0, 500)) el("option", { attr: { value: f.name } }, dl);
 			picture.setAttribute("list", "universeview-more-images");
+		}
+		// Fields of your own, from the list the inspector also edits: the same boxes.
+		for (const field of fieldsFor(type, this.groupKind)) {
+			if (!field.custom) continue;
+			const s = new Setting(box).setName(field.label);
+			if (field.help) helpTip(s.nameEl, field.help);
+			const start = this.custom[field.prop] ?? (field.input === "links" || field.input === "words" ? [] : "");
+			fieldWidget(this.plugin, s.controlEl, field, start, (v) => (this.custom[field.prop] = v), { id: `uv-new-${field.prop}`, calendar: this.calendarId() });
 		}
 		// Open when asked for before, or when anything folded in it is already filled in.
 		const folded = (k: string) => !this.essentials.includes(k);
@@ -1401,6 +1385,12 @@ export class CreateEntityModal extends Modal {
 			if (x("image")) fm[f("image")] = `[[${x("image").replace(/^!?\[\[|\]\]$/g, "")}]]`;
 		}
 		if (cal && cal !== p.index.calendarFor(this.folder.replace(/\/$/, ""))) fm[f("calendar")] = cal;
+		// Fields of your own (import/fieldschema.ts): written as they are, under their own property.
+		for (const field of fieldsFor(this.type, this.groupKind)) {
+			const v = field.custom ? this.custom[field.prop] : undefined;
+			const out = v === undefined ? undefined : writeValue(this.type, field, v);
+			if (out !== undefined) fm[field.prop] = out;
+		}
 		try {
 			if (this.type === "culture" && this.groupKind) fm.__kind = this.groupKind;
 			if (this.stdUsed && (this.type === "place" || (this.type === "culture" && this.groupKind === "realm"))) fm.tags = choiceTags(this.std, this.type);
