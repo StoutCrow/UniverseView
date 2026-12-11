@@ -18,9 +18,10 @@ import { lightTile, panelTile } from "./toolpanel";
 import { QuickCreator } from "./QuickCreator";
 import { openWizard } from "./wizardflows";
 import type { WizardId } from "../index/wizards";
-import { essentialFields, fullWindowPrefill, parseQuickAdd, splitBatch } from "../import/quickadd";
+import { INHERIT_OPTIONS, essentialFields, fitsMember, fullWindowPrefill, memberFields, memberKeyOf, parseQuickAdd, splitBatch, type MemberKey } from "../import/quickadd";
 import { generateNames, givenNames, trainNames } from "../index/names";
-import { presetKinds, relKind } from "../index/relkinds";
+import { askedInCreator, presetKinds, relKind } from "../index/relkinds";
+import { ROW_INFO } from "../index/membership";
 import { tierName } from "../index/realms";
 import { societySpec } from "../index/societies";
 import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, otherKindOf, addForm, applyForms, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe } from "../index/nameforms";
@@ -45,12 +46,11 @@ const TYPE_TIPS: Record<EntityType, string> = {
 	place: "A location, from a single building to a whole country. It goes on the map.",
 	culture: "A group of people: a realm, house, people, language, faith or organisation.",
 	object: "A crown, a sword, a relic: something with a maker, holders and a journey.",
-	creature: "A species or a single beast. No dates, so it stays off the timeline.",
 	map: "An image of your own to place notes on.",
 };
 
 /** The types the creator offers, in order. */
-const CREATE_TYPES: EntityType[] = ["event", "person", "place", "culture", "object", "creature", "map"];
+const CREATE_TYPES: EntityType[] = ["event", "person", "place", "culture", "object", "map"];
 /** The types that have a guided window. */
 const GUIDED: Partial<Record<EntityType, WizardId>> = { person: "person", event: "event", place: "place", culture: "group" };
 
@@ -174,6 +174,47 @@ export function choiceRow(parent: HTMLElement, options: [string, string][], valu
 }
 
 /** A list of [[links]] shown as removable chips, with entity autocomplete. */
+/** Splits group names by the question their kind answers (a house to `family`, a realm to `allegiance`); names of no known kind are the rest. */
+export function sortGroupNames(plugin: UniverseViewPlugin, names: string[]) {
+	const by: Partial<Record<MemberKey, string[]>> = {};
+	const rest: string[] = [];
+	for (const n of names) {
+		const e = plugin.index.findByName(n);
+		const key = e?.type === "culture" ? memberKeyOf(groupKind(plugin, e)) : undefined;
+		if (key) (by[key] ??= []).push(n);
+		else rest.push(n);
+	}
+	return { by, rest };
+}
+
+/**
+ * The question asked when a society has several parents: what does it take from them? One checkbox per option
+ * (INHERIT_OPTIONS), shown by every creator and the inspector so they all ask the same way.
+ */
+export function inheritBoxes(parent: HTMLElement, count: number, current: string[], onChange: (v: string[]) => void) {
+	const box = el("div", { cls: "uv-inherits" }, parent);
+	const on = new Set(current);
+	for (const o of INHERIT_OPTIONS) {
+		const row = el("label", { cls: "uv-inherit-row", attr: { title: o.hint } }, box);
+		const cb = el("input", { attr: { type: "checkbox" } }, row);
+		cb.checked = on.has(o.key);
+		el("span", { text: o.label(count) }, row);
+		cb.addEventListener("change", () => {
+			if (cb.checked) on.add(o.key);
+			else on.delete(o.key);
+			onChange([...on]);
+		});
+	}
+	return box;
+}
+
+/** The species a culture sits within (Gondorian → Human): the species its own note names. */
+export function speciesOfCulture(plugin: UniverseViewPlugin, culture: string): string[] {
+	const e = plugin.index.findByName(culture);
+	if (!e || e.type !== "culture") return [];
+	return e.cultures.map((c) => plugin.index.get(c.ref.key)).filter((s): s is Entity => !!s && groupKind(plugin, s) === "race").map((s) => s.name);
+}
+
 export class LinkList {
 	values: string[];
 	/** Called when a link is added or removed. */
@@ -309,6 +350,10 @@ export class CreateEntityModal extends Modal {
 	private fieldsEl!: HTMLElement;
 	/** The fields shown first, and the closed "More about it" box for the rest. */
 	private essentials: string[] = [];
+	/** Groups a prefill named that fit none of the membership questions: kept in `cultures:`. */
+	private leftover: string[] = [];
+	/** What a successor with several parents takes from them (`inherits:`). */
+	private inherits: string[] = [];
 	private topEl!: HTMLElement;
 	private moreEl!: HTMLDetailsElement;
 	/** The sentence box at the top, a note under it, and what it last wrote into the window (so a field changed by hand wins). */
@@ -415,7 +460,7 @@ export class CreateEntityModal extends Modal {
 			// Tab goes from the name straight to the fields, not through this button.
 			b.extraSettingsEl.setAttribute("tabindex", "-1");
 			return b.setIcon("dices").setTooltip("Suggest a name in the style of this world").onClick(() => {
-				const groups = this.lists.cultures?.values ?? [];
+				const groups = this.groupNames();
 				const parents = this.lists.parents?.values ?? [];
 				const pool = suggestionPool(this.plugin, this.type, groups, this.prefill.scope);
 				const [given] = generateNames(trainNames(this.type === "person" ? givenNames(pool) : pool), 1);
@@ -597,7 +642,7 @@ export class CreateEntityModal extends Modal {
 
 	/** The surname context gives a person: their house's, else the last word of a parent's name. */
 	private surname(): string | undefined {
-		for (const g of this.lists.cultures?.values ?? []) {
+		for (const g of this.groupNames()) {
 			const e = this.plugin.index.findByName(g);
 			if ((e && groupKind(this.plugin, e) === "house") || matchForm(NAME_FORMS.house, g)) return houseSurname(g);
 		}
@@ -828,7 +873,7 @@ export class CreateEntityModal extends Modal {
 		const v = (k: string) => this.lists[k]?.values ?? [];
 		this.renderHints();
 		this.placement = placementFor(this.plugin, this.type, {
-			cultures: v("cultures"),
+			cultures: this.groupNames(),
 			parents: v("parents"),
 			places: v("places"),
 			locatedIn: v("locatedIn"),
@@ -941,11 +986,31 @@ export class CreateEntityModal extends Modal {
 		new Setting(this.hostOf(key)).setName(label).setDesc(desc).addText((t) => t.setValue(this.extra[key] ?? "").onChange((v) => (this.extra[key] = v)));
 	}
 
-	private listField(key: string, label: string, types: EntityType[] | undefined, initial: string[] = [], single = false) {
+	/** Every group named in any membership field (realm, house, culture…) and the plain groups list. */
+	private groupNames(): string[] {
+		return [...(this.lists.cultures?.values ?? []), ...memberFields().flatMap((f) => this.lists[f.key]?.values ?? [])];
+	}
+
+	/** What a person or place belongs to: one picker per question, each taking only societies of its kind. */
+	private memberLists(place: boolean, keep: (k: string, init?: string[]) => string[], groups: string[] = []) {
+		const { by, rest } = sortGroupNames(this.plugin, groups);
+		this.leftover = rest;
+		for (const f of memberFields(place)) {
+			const row = f.row!;
+			this.listField(f.key, f.label, f.types, keep(f.key, by[f.key as MemberKey]), false, (e) => fitsMember(row, groupKind(this.plugin, e)));
+		}
+	}
+
+	private listField(key: string, label: string, types: EntityType[] | undefined, initial: string[] = [], single = false, filter?: (e: Entity) => boolean) {
 		const s = new Setting(this.hostOf(key)).setName(label);
 		s.settingEl.addClass("universeview-list-setting");
-		this.lists[key] = new LinkList(s.controlEl, this.plugin, types, this.lists[key]?.values ?? initial, single ? "Search…" : "Add…", single);
-		this.lists[key].onChange = () => this.place();
+		this.lists[key] = new LinkList(s.controlEl, this.plugin, types, this.lists[key]?.values ?? initial, single ? "Search…" : "Add…", single, undefined, "relation", filter);
+		this.lists[key].onChange = () => {
+			this.place();
+			// A culture names its species: picking Gondorian fills in Human, unless a species is already chosen.
+			if (key !== "culture" || this.lists.race?.values.length) return;
+			for (const c of this.lists.culture.values) for (const s of speciesOfCulture(this.plugin, c)) this.lists.race?.addName(s);
+		};
 	}
 
 	/** Whether the window shows this field first (the rest are folded under *More about it*). */
@@ -958,6 +1023,7 @@ export class CreateEntityModal extends Modal {
 		let kinds = presetKinds(type, this.plugin.settings.relationPresets[type]);
 		// Only the ties that make sense for this kind of society (a language has no enemies).
 		const fits = type === "culture" ? societySpec(this.societyKind()).relations : undefined;
+		kinds = kinds.filter(askedInCreator);
 		if (fits) kinds = kinds.filter((k) => fits.includes(relKind(k)?.key ?? k));
 		if (!kinds.length) return;
 		const box = el("details", { cls: "universeview-create-relations" }, this.moreEl);
@@ -1034,7 +1100,7 @@ export class CreateEntityModal extends Modal {
 				this.dateField("died", "Died", "Leave empty if living or unknown.");
 				this.listField("parents", "Parents", ["person"], keep("parents", p.parents));
 				this.listField("birthPlace", "Born at", WHERE, keep("birthPlace"), true);
-				this.listField("cultures", "Societies", ["culture"], keep("cultures", p.cultures));
+				this.memberLists(false, keep, p.cultures);
 				choiceRow(new Setting(more).setName("Gender").setDesc("Optional; used for card colours.").controlEl, [["", "Not set"], ["female", "Female"], ["male", "Male"], ["other", "Other"]], this.extra.gender ?? "", (v) => (this.extra.gender = v), "Gender");
 				this.listField("partners", "Partners", ["person"], keep("partners"));
 				this.listField("residences", "Lives at", WHERE, keep("residences"));
@@ -1051,6 +1117,31 @@ export class CreateEntityModal extends Modal {
 					this.dateField("dissolved", s.dates[1], "Leave empty if it still exists.");
 					if (s.liege) this.listField("liege", "Ruled under", ["culture", "person"], keep("liege"), true);
 					this.listField("parentCultures", s.parent, ["culture"], keep("parentCultures", p.parentCultures));
+					{
+						// With two or more parents: what does the successor take from them?
+						const parents = this.lists.parentCultures;
+						const host = el("div", { cls: "uv-inherits-host" }, this.hostOf("parentCultures"));
+						const paint = () => {
+							host.empty();
+							if (parents.values.length >= 2) inheritBoxes(host, parents.values.length, this.inherits, (v) => (this.inherits = v));
+						};
+						const base = parents.onChange;
+						parents.onChange = () => {
+							base?.();
+							paint();
+						};
+						paint();
+					}
+					// A species says how long it lives; a culture says which species it sits within (Human → Gondorian).
+					// Is it a country of its own? Written as `sovereign:`; a realm is one already.
+					if (["race", "nationality", "language", "faith"].includes(this.groupKind ?? "")) {
+						const s2 = new Setting(this.hostOf("sovereign")).setName("Independent?").setDesc("Is it a country of its own, or part of something larger? Land it holds goes under Places.");
+						choiceRow(s2.controlEl, [["true", "Independent"], ["false", "Part of something larger"]], this.extra.sovereign ?? "", (v) => (this.extra.sovereign = v), "Independent?");
+					}
+					if (this.groupKind === "race") {
+						this.textField("lifespan", "Lifespan (years)", "About how long they live.");
+						this.textField("adultAge", "Adult at (years)", "When they come of age.");
+					} else if (this.groupKind === "nationality") this.listField("race", ROW_INFO.race.label, ["culture"], keep("race"), false, (e) => fitsMember("race", groupKind(this.plugin, e)));
 				}
 				new Setting(more)
 					.setName("Logo")
@@ -1113,7 +1204,7 @@ export class CreateEntityModal extends Modal {
 					.setName(imageMap ? "Position (x, y)" : "Coordinates (lat, lng)")
 					.setDesc(imageMap ? "Pixels from the image's top-left. Or leave empty and place it from the map view." : "e.g. 51.507, -0.128. Or leave empty and place it from the map view.")
 					.addText((t) => t.setPlaceholder(imageMap ? "512, 300" : "51.507, -0.128").setValue(this.extra.position ?? "").onChange((v) => (this.extra.position = v)));
-				this.listField("cultures", "Societies", ["culture"], keep("cultures", p.cultures));
+				this.memberLists(true, keep, p.cultures);
 				break;
 			}
 			case "object":
@@ -1122,11 +1213,6 @@ export class CreateEntityModal extends Modal {
 				this.dateField("destroyed", "Lost or destroyed", "Leave empty if it still exists.");
 				this.listField("cultures", "Held by", ["person", "culture"], keep("cultures", p.cultures));
 				this.listField("places", "Kept at", WHERE, keep("places", p.places));
-				break;
-			case "creature":
-				this.textField("kind", "Kind", "A dragon, a wolf, a spirit…");
-				this.listField("places", "Found in", WHERE, keep("places", p.places));
-				this.listField("cultures", "Kept or feared by", ["culture"], keep("cultures", p.cultures));
 				break;
 			case "map":
 				new Setting(this.topEl)
@@ -1160,6 +1246,7 @@ export class CreateEntityModal extends Modal {
 		text("aliases", "Also called", "Other names it goes by, separated by commas. A link written with one finds this note.", "USA, America");
 		text("summary", "Summary", "One line about it, shown on cards and in the inspector.");
 		if (type === "person") {
+			text("kind", "Kind", "What sort of being: a human, a dragon, an android…", "Human");
 			text("occupation", "Occupation", "What they do or did.");
 			text("number", "Number", "A regnal number or generation.", "II, 3rd");
 			text("nicknames", "Nicknames", "Names others use, separated by commas. A link written with one finds this note.", "The Bold, Red");
@@ -1174,7 +1261,7 @@ export class CreateEntityModal extends Modal {
 			text("population", "Population", "How many live there (a number).", "12000");
 			text("terrain", "Terrain", "Mountains, forest, marsh… slows journeys across it.");
 		}
-		if (type === "event" || type === "person" || type === "place" || type === "object" || type === "creature") {
+		if (type === "event" || type === "person" || type === "place" || type === "object") {
 			const picture = text("image", type === "person" ? "Portrait" : "Picture", "An image in your vault, such as portrait.png.", "portrait.png");
 			const dl = el("datalist", { attr: { id: "universeview-more-images" } }, box);
 			for (const f of this.plugin.app.vault.getFiles().filter((x) => /^(png|jpe?g|webp|gif|svg|avif)$/i.test(x.extension)).slice(0, 500)) el("option", { attr: { value: f.name } }, dl);
@@ -1245,13 +1332,14 @@ export class CreateEntityModal extends Modal {
 				setIf(f("parents"), links("parents"));
 				setIf(f("partners"), links("partners"));
 				setIf(f("residences"), links("residences"));
-				setIf(f("cultures"), links("cultures"));
+				this.writeMembers(fm, links);
 				this.writeRelations(fm, links);
 				break;
 			case "culture":
 				setIf(f("founded"), this.dates.founded?.trim());
 				setIf(f("dissolved"), this.dates.dissolved?.trim());
 				setIf(f("parentCultures"), links("parentCultures"));
+				if (links("parentCultures").length >= 2) setIf("inherits", this.inherits);
 				setIf("leader", links("leaders"));
 				{
 					// A realm it answers to is `under:` (the realm tree reads it); a person stays a `liege:` tie.
@@ -1260,6 +1348,9 @@ export class CreateEntityModal extends Modal {
 					setIf(realm && (realm.type === "culture" || realm.type === "place") ? "under" : "liege", links("liege")[0]);
 				}
 				setIf("places", links("societyPlaces"));
+				setIf("race", links("race"));
+				if (this.extra.sovereign === "true" || this.extra.sovereign === "false") fm.sovereign = this.extra.sovereign === "true";
+				for (const [key, v] of [["lifespan", this.extra.lifespan], ["adult-age", this.extra.adultAge]] as const) if (v && Number(v) > 0) fm[key] = Number(v);
 				setIf(f("color"), this.extra.color);
 				if (this.arms && this.groupKind === "house") fm["arms-coa"] = JSON.stringify(this.arms);
 				if (this.flag && this.groupKind === "realm") fm[FLAG_KEY] = JSON.stringify(this.flag);
@@ -1273,7 +1364,7 @@ export class CreateEntityModal extends Modal {
 					fm[f("map")] = `[[${this.extra.map}]]`;
 					if (pair.length === 2) fm[f("position")] = pair;
 				} else if (pair.length === 2) fm[f("coordinates")] = pair;
-				setIf(f("cultures"), links("cultures"));
+				this.writeMembers(fm, links);
 				break;
 			}
 			case "object":
@@ -1282,11 +1373,6 @@ export class CreateEntityModal extends Modal {
 				setIf("destroyed", this.dates.destroyed?.trim());
 				setIf(f("cultures"), links("cultures"));
 				setIf(f("places"), links("places"));
-				break;
-			case "creature":
-				setIf("kind", this.extra.kind?.trim());
-				setIf(f("places"), links("places"));
-				setIf(f("cultures"), links("cultures"));
 				break;
 			case "map":
 				if (this.extra.image) fm[f("image")] = `[[${this.extra.image.replace(/^\[\[|\]\]$/g, "")}]]`;
@@ -1302,6 +1388,7 @@ export class CreateEntityModal extends Modal {
 		const x = (k: string) => this.extra[k]?.trim();
 		setIf(f("summary"), x("summary"));
 		if (this.type === "person") {
+			setIf("kind", x("kind"));
 			setIf("occupation", x("occupation"));
 			setIf("number", x("number"));
 			setIf("nickname", nicks);
@@ -1319,7 +1406,7 @@ export class CreateEntityModal extends Modal {
 			if (x("population") && Number.isFinite(pop)) fm.population = pop;
 			setIf("terrain", x("terrain")?.toLowerCase());
 		}
-		if (this.type === "event" || this.type === "person" || this.type === "place" || this.type === "object" || this.type === "creature") {
+		if (this.type === "event" || this.type === "person" || this.type === "place" || this.type === "object") {
 			setIf(f("color"), this.extra.color);
 			if (x("image")) fm[f("image")] = `[[${x("image").replace(/^!?\[\[|\]\]$/g, "")}]]`;
 		}
@@ -1338,12 +1425,18 @@ export class CreateEntityModal extends Modal {
 		}
 	}
 
-	/** Filled relationships always; empty ones too when new notes get them ready to fill in. */
+	/** Each filled membership in its own property; groups of no known kind stay in `cultures:`. */
+	private writeMembers(fm: Record<string, unknown>, links: (k: string) => string[]) {
+		for (const f of memberFields(this.type === "place")) if (links(f.key).length) fm[f.key] = links(f.key);
+		if (this.leftover.length) fm[this.plugin.fieldName("cultures")] = this.leftover.map((n) => `[[${n}]]`);
+	}
+
+	/** Only filled relationships: an empty one would just clutter the note's properties. */
 	private writeRelations(fm: Record<string, unknown>, links: (k: string) => string[]) {
 		for (const key of Object.keys(this.lists)) {
 			if (!key.startsWith("rel:")) continue;
 			const v = links(key);
-			if (v.length || this.plugin.settings.presetRelations) fm[key.slice(4)] = v;
+			if (v.length) fm[key.slice(4)] = v;
 		}
 	}
 

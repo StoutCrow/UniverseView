@@ -24,7 +24,7 @@ interface KinRow {
 	checked: boolean;
 }
 
-const DEFAULT_TAGS: Record<EntityType, string> = { person: "Character", event: "Event", culture: "Group", place: "Place", map: "Map", object: "Object", creature: "Creature" };
+const DEFAULT_TAGS: Record<EntityType, string> = { person: "Character", event: "Event", culture: "Group", place: "Place", map: "Map", object: "Object" };
 
 /**
  * Finds notes that look like people, places, groups or events but have no type yet, and family

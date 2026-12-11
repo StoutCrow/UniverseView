@@ -45,6 +45,7 @@ import { MapKeysModal } from "../ui/MapKeysModal";
 import { DetectModal } from "../ui/DetectModal";
 import { SmartReaderModal } from "../ui/SmartReader";
 import { NormaliseTagsModal } from "../ui/NormaliseTags";
+import { MergeSocietiesModal } from "../ui/MergeSocieties";
 import { GedcomModal } from "../ui/GedcomModal";
 import { VIEWS } from "./views";
 import { openWizard, wizardList } from "../ui/wizardflows";
@@ -126,10 +127,12 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				plugin.showViewMenu(undefined, { x: r.left + r.width / 2 - 120, y: r.top + 120 });
 			},
 		});
-		const types: EntityType[] = ["event", "person", "culture", "place", "object", "creature", "map"];
+		const types: EntityType[] = ["event", "person", "culture", "place", "object", "map"];
 		for (const t of types) {
 			plugin.addCommand({ id: `new-${t}`, name: `New ${t}`, icon: TYPE_ICONS[t], callback: () => plugin.createEntityPrompt({ type: t }) });
 		}
+		// Creatures are people of the creature kind; the id stays so hotkeys bound to it keep working.
+		plugin.addCommand({ id: "new-creature", name: "New creature", icon: TYPE_ICONS.person, callback: () => plugin.createEntityPrompt({ type: "person", extra: { kind: "creature" } }) });
 		plugin.addCommand({
 			id: "show-on-timeline",
 			name: "Show current note on timeline",
@@ -274,6 +277,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			...plugin.keys(["Mod", "Alt"], "D"),
 			callback: () => new DetectModal(plugin).open(),
 		});
+		plugin.addCommand({ id: "merge-societies", name: "Merge societies into a successor", icon: "git-merge", callback: () => new MergeSocietiesModal(plugin).open() });
 		plugin.addCommand({ id: "normalise-tags", name: "Normalise all tags", icon: "tags", callback: () => new NormaliseTagsModal(plugin).open() });
 		plugin.addCommand({ id: "tag-scheme", name: "Fix kinds and tags", icon: "tags", callback: () => new NormaliseTagsModal(plugin, true).open() });
 		plugin.addCommand({ id: "tidy-change-rows", name: "Tidy border change lines in properties", icon: "land-plot", callback: () => void (async () => {

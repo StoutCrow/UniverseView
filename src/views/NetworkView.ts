@@ -14,7 +14,6 @@ const TYPE_CHIPS: [EntityType, string, string][] = [
 	["place", "Places", "map-pin"],
 	["event", "Events", "calendar-clock"],
 	["object", "Objects", "gem"],
-	["creature", "Creatures", "paw-print"],
 ];
 
 export class NetworkView extends UniverseViewBase {

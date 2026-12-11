@@ -35,6 +35,7 @@ export const DEFAULT_FIELD_ALIASES: Record<FieldName, string[]> = {
 		"cultures", "culture", "factions", "faction", "nations", "nation", "organizations", "organization", "affiliations",
 		"houses", "house", "family", "families", "allegience", "allegiance", "allegiances", "faith", "religion",
 		"realm", "realms", "dynasty", "clan", "ethnicity", "faiths", "organisations", "organisation", "guilds", "guild",
+		"race", "races", "species", "language", "languages",
 	],
 	parents: ["parents", "parent", "father", "mother"],
 	adoptiveParents: ["adoptive-parents", "adoptive_parents", "adoptiveParents", "guardians", "foster-parents"],
@@ -308,8 +309,6 @@ export interface UniverseViewSettings {
 	liveSuggestions: boolean;
 	/** How succession works when not set on the group (`succession:`). */
 	successionRule: "absolute" | "male-preference" | "agnatic";
-	/** New person and group notes start with empty relationship properties to fill in. */
-	presetRelations: boolean;
 	/** Which relationship properties new notes get (comma-separated); empty = UniverseView's defaults. */
 	relationPresets: { person: string; culture: string };
 	/** Areas smaller than this on screen (pixels across) fade out when you zoom out; 0 = never. */
@@ -569,9 +568,9 @@ export const DEFAULT_SETTINGS: UniverseViewSettings = {
 	fieldAliases: "",
 	ignoreFolders: "",
 	typeStyle: "property",
-	typeTags: { event: "Event", person: "Character", culture: "Group", place: "Place", map: "Map", object: "Object", creature: "Creature" },
-	newNoteFolders: { event: "Events", person: "People", culture: "Societies", place: "Places", map: "Maps", object: "Objects", creature: "Creatures" },
-	templates: { event: "", person: "", culture: "", place: "", map: "", object: "", creature: "" },
+	typeTags: { event: "Event", person: "Character", culture: "Group", place: "Place", map: "Map", object: "Object" },
+	newNoteFolders: { event: "Events", person: "People", culture: "Societies", place: "Places", map: "Maps", object: "Objects" },
+	templates: { event: "", person: "", culture: "", place: "", map: "", object: "" },
 	useDataview: true,
 	defaultCalendar: "gregorian",
 	calendars: [],
@@ -612,7 +611,6 @@ export const DEFAULT_SETTINGS: UniverseViewSettings = {
 	savedViews: [],
 	liveSuggestions: true,
 	successionRule: "absolute",
-	presetRelations: true,
 	relationPresets: { person: "", culture: "" },
 	fadeAreaPx: 48,
 	tierWords: "",

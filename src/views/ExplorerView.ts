@@ -111,6 +111,7 @@ export class ExplorerView extends UniverseViewBase {
 			if (Array.isArray(s.explorer.expanded)) seedShared(shared, s.explorer);
 			else fillShared(shared, s.explorer);
 			this.state = { ...ownPart(this.state), ...ownPart(s.explorer) } as ExplorerState;
+			if ((this.state.typeFilter as string) === "creature") this.state.typeFilter = "person";
 			this.link();
 		}
 		if (s?.select) this.select(s.select, !!s.isFolder, false);
@@ -850,21 +851,15 @@ export class ExplorerView extends UniverseViewBase {
 				// Where it has been: where it was kept, and where each holder was while holding it.
 				add("Journey", "route", journeyOf(idx, e).map((s) => ref(s.place.key, s.place.name, join(s.why, span(s.from, s.to)))));
 				break;
-			case "creature":
-				add("Found in", "map-pin", e.places.map((p) => ref(p.key, p.name, undefined, { self: ["places"] })),
-					{ field: "places", on: "self", types: WHERE });
-				add("Belongs to", "flag", e.cultures.map((c) => ref(c.ref.key, c.ref.name, span(c.from, c.to), { self: ["cultures"] })),
-					{ field: "cultures", on: "self", types: ["culture"], dates: true, objKey: "culture" });
-				break;
 			case "map":
 				add("Places on this map", "map-pin", keys(idx.placesOnMap.get(e.key) ?? [], (k) => idx.get(k)?.category));
 				break;
 		}
 		// Objects held by, kept at, and creatures found in or belonging to this note.
-		if (e.type !== "object" && e.type !== "creature" && e.type !== "map") {
-			const here = (t: "object" | "creature") => idx.all(t).filter((o) => o.cultures.some((c) => c.ref.key === e.key) || o.places.some((p) => p.key === e.key));
+		if (e.type !== "object" && !e.creature && e.type !== "map") {
+			const here = (t: "object" | "person") => idx.all(t).filter((o) => (t === "object" || o.creature) && (o.cultures.some((c) => c.ref.key === e.key) || o.places.some((p) => p.key === e.key)));
 			add("Objects", "gem", here("object").map((o) => ref(o.key, o.name, o.category)));
-			add("Creatures", "paw-print", here("creature").map((o) => ref(o.key, o.name, o.category)));
+			add("Creatures", "paw-print", here("person").map((o) => ref(o.key, o.name, o.category)));
 		}
 		const tieItems = (idx.relationsOf.get(e.key) ?? []).map((r) => ref(r.ref.key, r.ref.name, join(r.kind, span(r.from, r.to), whyNote(r)), (r.via === "deduced" || r.via === "succession") ? { keep: r.kind ?? "" } : { self: ["relations"], other: ["relations"], kind: r.kind ?? "" }));
 		// Ties grouped by what they connect to (index/connections.ts), so a nation or a group is never listed under People.

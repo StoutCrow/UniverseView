@@ -1,6 +1,7 @@
 import type { TFile } from "obsidian";
 
-export const ENTITY_TYPES = ["event", "person", "culture", "place", "map", "object", "creature"] as const;
+/** Creatures are people (kind: creature): one type, so one creator and one set of fields. Old `type: creature` notes read as people. */
+export const ENTITY_TYPES = ["event", "person", "culture", "place", "map", "object"] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 /** "Where" fields: places, and of the groups only realms (a country is somewhere; a guild is not). The pickers know this list by identity. */
 export const WHERE: EntityType[] = ["place", "culture"];
@@ -134,6 +135,10 @@ export interface Entity {
 	path: string;
 	name: string;
 	type: EntityType;
+	/** On a society with several parents: what it takes from them (`inherits:`, e.g. lands, vassals). Empty or absent: nothing beyond the old behaviour. */
+	inherits?: string[];
+	/** A person note marked as a creature (an old `type: creature`, or a creature kind). */
+	creature?: boolean;
 	file: TFile;
 	folder: string;
 	props: Record<string, unknown>;

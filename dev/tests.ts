@@ -43,7 +43,9 @@ import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
-import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fullWindowPrefill, splitBatch } from "../src/import/quickadd";
+import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fitsMember, fullWindowPrefill, memberKeyOf, splitBatch } from "../src/import/quickadd";
+import { buildFieldAliases } from "../src/settings";
+import { PropReader } from "../src/index/reader";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
 import { anchorIn, curveBetween, insidePoint, pickAnchor, shortenToEdges, spreadBends, stopAtBox } from "../src/index/relanchor";
 import { isFolded, toggleFolded } from "../src/ui/foldstate";
@@ -596,7 +598,7 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 	eq(parseQuickAdd("Something odd, blorp", ctx).unknown, ["blorp"], "quick add: unknown parts reported");
 	{
 		const w = parseQuickAdd("creature: Wyvern, found in Wales", ctx);
-		eq([w.type, w.places, w.unknown], ["creature", ["Wales"], []], "quick add: found in is where a creature lives");
+		eq([w.type, w.kind, w.places, w.unknown], ["person", "creature", ["Wales"], []], "quick add: a creature is a person of the creature kind");
 		eq(parseQuickAdd("object: Crown, kept at Bosworth", ctx).places, ["Bosworth"], "quick add: kept at is where an object is");
 	}
 	{
@@ -787,6 +789,14 @@ eq(findMapping("People/ = person\n/England = mycal", "England"), "mycal", "find 
 	eq([relTone("at war with"), relTone("pact"), relTone("trade")], ["hostile", "ally", "trade"], "relations: tone guessed from words");
 	eq(presetKinds("culture").includes("trade-partners") && !presetKinds("culture").includes("students"), true, "relations: group presets");
 	eq(presetKinds("person", "allies, rivals"), ["allies", "rivals"], "relations: presets from the setting");
+eq(creatorTieKinds("person", presetKinds("person")).some((k) => ["siblings", "heirs", "successors", "students"].includes(k)), false, "relations: the creators do not ask for worked-out kinds");
+eq(creatorTieKinds("person", presetKinds("person")).includes("relatives"), true, "relations: relatives is written by hand, so it is still asked");
+eq(creatorTieKinds("person", presetKinds("person")).length < 20, true, "relations: a person's list in the creator stays short");
+{
+	const q = { ...parseQuickAdd("Anne", { find: () => undefined, isDate: () => false }), type: "person" as const, family: ["House Tudor"], culture: ["Welsh"], cultures: ["Odd Club"] };
+	const w = fullWindowPrefill(q);
+	eq([w.lists?.family, w.lists?.culture, w.lists?.cultures, w.cultures], [["House Tudor"], ["Welsh"], ["Odd Club"], ["Odd Club"]], "creator: the full window keeps the groups picked in the quick creator");
+}
 	eq(DEFAULT_FIELD_ALIASES.relations.includes("enemies") && !DEFAULT_FIELD_ALIASES.relations.includes("founded"), true, "relations: read as relations, but founded stays a date");
 }
 
@@ -2162,9 +2172,9 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	eq(REL_KINDS.filter((k) => k.on.length && relGroup(k.key) === "Other").map((k) => k.key), [], "relationships: every offered kind sits under a heading");
 	eq(REL_GROUP_ORDER.every((g) => REL_KINDS.some((k) => relGroup(k.key) === g)), true, "relationships: every heading holds a kind");
 	eq(relKind("heir")?.inverse, "heir-to", "relationships: heirs and heir-to are each other's inverse");
-eq([normalizeType("artifact"), normalizeType("species"), rowOfKind("language"), rowOfKind("religion"), rowOfProperty("languages")], ["object", "creature", "language", "faith", "language"], "new types: objects, creatures and languages are read");
+eq([normalizeType("artifact"), normalizeType("species"), rowOfKind("language"), rowOfKind("religion"), rowOfProperty("languages")], ["object", "person", "language", "faith", "language"], "new types: objects, creatures (as people) and languages are read");
 eq([societySpec("language").members[1], societySpec("house").branches, societySpec("faith").leader, societySpec("language").leader, societySpec("realm").liege, societySpec("nonsense").label], ["Speakers", "Cadet branches", "Head of the faith", undefined, true, "Society"], "societies: each kind has its own words");
-eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), creatorFieldsFor("culture", "realm").some((f) => f.key === "liege"), creatorFieldsFor("culture", "house").find((f) => f.key === "end")?.label, creatorFieldsFor("person").length > 0], [false, true, "Died out", true], "societies: the quick creator asks what fits the kind");eq([kindTag("object", "sword"), parseTag("Creature_Beast")?.type, kindTag("creature")], ["Object_Sword", "creature", "Creature_Beast"], "new types: their tags");
+eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), creatorFieldsFor("culture", "realm").some((f) => f.key === "liege"), creatorFieldsFor("culture", "house").find((f) => f.key === "end")?.label, creatorFieldsFor("person").length > 0], [false, true, "Died out", true], "societies: the quick creator asks what fits the kind");eq([kindTag("object", "sword"), parseTag("Creature_Beast")?.type, kindTag("person", "beast")], ["Object_Sword", "person", "Character_Beast"], "new types: their tags");
 {
 	const d = (n: number) => ({ start: n, end: n }) as unknown as ChronDate;
 	const r = (k: string) => ({ key: k, name: k, resolved: true });
@@ -2378,6 +2388,19 @@ eq([creatorFieldsFor("culture", "language").some((f) => f.key === "leaders"), cr
 		const badPos = quickAddFrontmatter({ ...parseQuickAdd("London", ctx), type: "place", position: "north" });
 		eq([onMap.map, onMap.position, onWorld.coordinates, "map" in onWorld, Object.keys(badPos)], ["[[England]]", [512, 300], [51.5, -0.12], false, []], "creator: a position on an image map, coordinates without one, nothing for words");
 		eq(creatorTieKinds("person", ["parents", "allies", "mentors", "partners"]), ["allies", "mentors"], "creator: ties the form already asks are not offered again");
+eq(creatorFieldsFor("person").filter((f) => f.row).map((f) => f.key), ["allegiance", "family", "race", "culture", "faith", "organisations"], "creator: a person's groups are separate questions, species above culture");
+eq(creatorFieldsFor("place").filter((f) => f.row).map((f) => f.label), ["Ruled by", "People"], "creator: a place is ruled by a realm and home to a people");
+eq(quickAddFrontmatter({ ...parseQuickAdd("Anne", { find: () => undefined, isDate: () => false }), type: "person", family: ["House Tudor"], allegiance: ["England"] }).family, ["[[House Tudor]]"], "creator: a house is written in `family:`");
+eq(memberKeyOf("race"), "race", "creator: a species has its own box");
+eq(fitsMember("race", "race") && !fitsMember("culture", "race") && !fitsMember("culture", "house"), true, "creator: the species box takes species, the culture box cultures");
+{
+	const base = withFields({ ...parseQuickAdd("Union"), name: "Union", type: "culture" }, { cultures: ["A", "B"], inherits: ["lands"] });
+	eq(quickAddFrontmatter(base).inherits, ["lands"], "inherits: written with two parents");
+	eq("inherits" in quickAddFrontmatter({ ...base, cultures: ["A"] }), false, "inherits: not written with one parent");
+}
+eq(quickAddFrontmatter(withFields({ ...parseQuickAdd("Elves"), name: "Elves", type: "culture" }, { sovereign: "false" })).sovereign, false, "creator: sovereign is written as a yes/no");
+eq(buildFieldAliases("").cultures.includes("race"), true, "fields: `race:` is read as a group");
+eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", faith: "[[D]]", organisations: "[[E]]" }, buildFieldAliases("")).getAll("cultures").map((x) => x.alias), ["culture", "family", "allegiance", "faith", "organisations"], "fields: every membership property fills the groups list the index reads");
 		eq(creatorTieKinds("culture", ["allies", "leader", "liege", "vassals", "rivals"], ["allies", "rivals", "liege"]), ["allies", "rivals"], "creator: a society's ties follow its kind");
 		const sections = new Set(CREATOR_SECTIONS.map((s) => s[0]));
 		const kinds = [undefined, "realm", "house", "faith", "language", "culture", "organisation"];
@@ -2742,12 +2765,12 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 // ---- New note window: essentials first ----
 {
 	const ctx = { find: (n: string) => (n === "Thomas Boleyn" ? { name: n, type: "person" as const } : undefined), isDate: (s: string) => /^\d{3,4}$/.test(s) };
-	const types = ["person", "event", "culture", "place", "object", "creature", "map"] as const;
+	const types = ["person", "event", "culture", "place", "object", "map"] as const;
 	for (const t of types) {
 		const e = essentialFields(t);
 		eq([e[0], new Set(e).size === e.length, e.length + 1 <= 12], ["name", true, true], `essentials: ${t} starts with the name, has no repeats and fits in 12 controls with the sentence box`);
 	}
-	eq(essentialFields("person"), ["name", "born", "died", "parents", "birthPlace", "cultures"], "essentials: person");
+	eq(essentialFields("person"), ["name", "born", "died", "parents", "birthPlace", "allegiance", "family", "race", "culture"], "essentials: person");
 	eq(essentialFields("event"), ["name", "date", "places", "war", "participants"], "essentials: event");
 	eq(essentialFields("place"), ["name", "kind", "locatedIn", "map", "position"], "essentials: place");
 	eq([essentialFields("culture", "realm").includes("leaders"), essentialFields("culture", "language").includes("leaders")], [true, false], "essentials: a language has no leader to ask for");

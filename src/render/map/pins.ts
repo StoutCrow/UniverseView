@@ -357,7 +357,7 @@ export function popup(mr: MapRenderer, place: Entity, events: Entity[]): HTMLEle
 		for (let p: Entity | undefined = idx.get(key), n = 0; p && n < 12; p = p.locatedIn ? idx.get(p.locatedIn.key) : undefined, n++) if (p.key === place.key) return true;
 		return false;
 	};
-	listRow("Creatures", idx.all("creature").filter((c) => c.places.some((p) => inside(p.key))).map((c) => ({ key: c.key, name: c.name })));
+	listRow("Creatures", idx.all("person").filter((c) => c.creature && c.places.some((p) => inside(p.key))).map((c) => ({ key: c.key, name: c.name })));
 	const pop = totalPopulation(mr.plugin.index, place.key);
 	if (pop) el("div", { cls: "universeview-popup-meta", text: `Population ${pop.total.toLocaleString()}${pop.counted > 1 ? ` (${pop.counted} places)` : ""}` }, box);
 	if (place.summary) el("div", { cls: "universeview-popup-summary", text: place.summary }, box);

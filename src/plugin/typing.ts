@@ -2,7 +2,6 @@ import { templater } from "../internals";
 import { Notice, TFile, normalizePath } from "obsidian";
 import { type EntityType } from "../types";
 import { buildFieldAliases } from "../settings";
-import { presetKinds, relKind } from "../index/relkinds";
 import { ConfirmPrompt } from "../ui/TextPrompt";
 import { dropEmpty, emptyKeys } from "../index/emptyprops";
 import { forgetKin, kinLines } from "../index/relatives";
@@ -71,15 +70,8 @@ export async function createEntityNote(plugin: UniverseViewPlugin, name: string,
 			if (typeof fm.__kind === "string" && fm.__kind) plugin.setKindMark(front, undefined, fm.__kind);
 			// One kind tag per type: a real kind replaces the default one applyType gave it.
 			if (Array.isArray(front.tags)) front.tags = tidyKinds(front.tags.map(String), plugin.settings.tagPrefix.replace(/^#/, "").replace(/\/$/, ""));
-			// The Quick creator writes what was typed: a property the template left blank goes too. (The presets below are skipped for it.)
+			// The Quick creator writes what was typed: a property the template left blank goes too.
 			if (filledOnly) dropEmptyProperties(front);
-			// Relationship properties ready to fill in, unless the template has them under another name.
-			if (!filledOnly && plugin.settings.presetRelations && (type === "person" || type === "culture")) {
-				const have = new Set(Object.keys(front).map((k) => relKind(k)?.key ?? k.toLowerCase()));
-				for (const k of presetKinds(type, plugin.index.worldFor(dir === "/" ? "" : dir)?.presets[type] || plugin.settings.relationPresets[type])) {
-					if (!have.has(relKind(k)?.key ?? k.toLowerCase())) front[k] = [];
-				}
-			}
 		});
 		if (open) await plugin.app.workspace.getLeaf(false).openFile(file);
 		return file;

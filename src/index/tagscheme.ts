@@ -21,11 +21,13 @@ import { normaliseKind } from "./placekinds";
  * `migrateTags` rewrites those into this scheme.
  */
 
-export const TYPE_WORDS: Record<EntityType, string> = { person: "Character", culture: "Group", place: "Place", event: "Event", map: "Map", object: "Object", creature: "Creature" };
+export const TYPE_WORDS: Record<EntityType, string> = { person: "Character", culture: "Group", place: "Place", event: "Event", map: "Map", object: "Object" };
 const WORD_TYPE = new Map(Object.entries(TYPE_WORDS).map(([t, w]) => [w.toLowerCase(), t as EntityType]));
+// Older #Creature_Beast tags: a creature is a person of that kind.
+WORD_TYPE.set("creature", "person");
 
 /** The kind a note gets before anyone says one. */
-export const DEFAULT_KINDS: Record<EntityType, string> = { person: "person", culture: "other", place: "other", event: "other", map: "other", object: "item", creature: "beast" };
+export const DEFAULT_KINDS: Record<EntityType, string> = { person: "person", culture: "other", place: "other", event: "other", map: "other", object: "item" };
 
 export const FACT_FIELDS = ["gender", "status", "role", "class", "size"] as const;
 export type FactField = (typeof FACT_FIELDS)[number];

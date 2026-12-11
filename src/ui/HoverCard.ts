@@ -579,10 +579,6 @@ export class HoverCards {
 				add("Kept at", e.places);
 				add("Journey", journeyOf(idx, e).map((s) => s.place));
 				break;
-			case "creature":
-				add("Found in", e.places);
-				add("Belongs to", e.cultures.map((c) => c.ref));
-				break;
 			case "event": {
 				if (e.startPlace) add("From", [e.startPlace]);
 				if (e.endPlace) add("To", [e.endPlace]);

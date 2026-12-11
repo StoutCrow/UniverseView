@@ -31,7 +31,7 @@ export const ROW_INFO: Record<GroupRow, { label: string; plural: string; asks: s
 		asks: "The realm they are a subject of or serve: their nationality (an English subject of England). It can change, so it can have dates. A title they hold is written on the realm, as its ruler or holder; where they live goes under Places.",
 		asksPlace: "Who rules this land: the realm it belongs to (England). It can change, so it can have dates. The wider land it lies in, such as a region or continent, is Located in.",
 	},
-	race: { label: "Race", plural: "Races and species", asks: "Their race or species (Human, Elf, Dwarf). It sets how long they live and when they come of age; it is separate from the places they rule and the cultures they live in.", asksPlace: "The races who live here." },
+	race: { label: "Species", plural: "Species", asks: "Their species (Human, Elf, Dwarf). It sets how long they live and when they come of age. A culture sits within it: Human (Gondorian), Elf (Numenorean).", asksPlace: "The species who live here." },
 	house: { label: "House", plural: "Houses and families", asks: "Their house or family: their lineage (House Tudor), whichever realm they serve." },
 	culture: {
 		label: "Culture",

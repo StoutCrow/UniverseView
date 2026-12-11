@@ -22,7 +22,7 @@ import { parseTag } from "./tagscheme";
 import { clearInferred, noteSignature } from "./derived";
 import { mapChangeDays, timeBoundaries, timeStep } from "./timesteps";
 import {
-	PropReader, cleanLinkText, genderFromTags, normalizeGender, normalizeType, normalizeValue, readCategory, readIcon, readLayer, readPair, readPinSize,
+	PropReader, cleanLinkText, genderFromTags, normalizeGender, creatureMarked, normalizeType, normalizeValue, readCategory, readIcon, readLayer, readPair, readPinSize,
 	readPoints, readRefs, readTimedRefs, typeFromTag,
 } from "./reader";
 
@@ -494,6 +494,11 @@ export class EntityIndex extends Events {
 		e.icon = readIcon(fm.icon ?? fm["pin-icon"] ?? fm.pin_icon ?? fm.symbol);
 		e.logo = this.resolveImage(fm.logo ?? fm.sigil ?? fm.crest ?? fm.emblem ?? fm.flag ?? fm["coat-of-arms"] ?? fm.coat_of_arms ?? fm.heraldry, file.path);
 		e.category = readCategory(fm, e.tags, type);
+		if (type === "culture" && fm.inherits !== undefined) e.inherits = ([] as unknown[]).concat(fm.inherits).map((x) => asText(x).trim().toLowerCase()).filter(Boolean);
+		if (type === "person" && creatureMarked([reader.get("type"), e.category], e.tags)) {
+			e.creature = true;
+			e.category ??= "creature";
+		}
 		e.pinSize = readPinSize(fm);
 		e.layer = readLayer(fm);
 		const own = (...keys: string[]) => { const v = keys.map((k) => fm[k]).find((x) => typeof x === "string" && x.trim()); return typeof v === "string" ? v.trim() : undefined; };
@@ -623,11 +628,6 @@ export class EntityIndex extends Events {
 				e.cultures = timed("cultures");
 				e.placeHistory = timed("places");
 				e.places = e.placeHistory.map((t) => t.ref);
-				break;
-			case "creature":
-				// Creatures have no timeline: where they live, and the people or groups they belong to.
-				e.places = refs("places");
-				e.cultures = timed("cultures");
 				break;
 			case "map":
 				e.mapImage = this.resolveImage(reader.get("image"), file.path);

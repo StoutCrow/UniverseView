@@ -13,7 +13,7 @@ import { factOnly, isDefaultKind, parseTag, type SchemeTag } from "./tagscheme";
 
 const TYPE_SYNONYMS: Record<EntityType, string[]> = {
 	event: ["event", "events", "happening", "incident", "battle", "war", "treaty", "occurrence", "period", "era"],
-	person: ["person", "people", "character", "characters", "npc", "individual", "figure", "ancestor", "relative", "deity"],
+	person: ["person", "people", "character", "characters", "npc", "individual", "figure", "ancestor", "relative", "deity", "creature", "creatures", "species", "animal", "beast", "monster", "bestiary"],
 	culture: [
 		"culture", "faction", "nation", "kingdom", "empire", "organization", "organisation", "order", "house",
 		"dynasty", "religion", "tribe", "clan", "guild", "group", "state", "polity", "civilization", "civilisation", "ethnicity",
@@ -30,7 +30,6 @@ const TYPE_SYNONYMS: Record<EntityType, string[]> = {
 	],
 	map: ["map", "atlas"],
 	object: ["object", "objects", "item", "items", "artifact", "artefact", "relic", "weapon", "treasure", "heirloom"],
-	creature: ["creature", "creatures", "species", "animal", "beast", "monster", "bestiary"],
 };
 
 /**
@@ -56,8 +55,14 @@ export const TAG_TYPES: Record<string, EntityType> = {
 	province: "place", duchy: "place", county: "place", barony: "place", shire: "place", march: "place", district: "place", territory: "place",
 	map: "map",
 	object: "object", item: "object", artifact: "object", artefact: "object", relic: "object", weapon: "object",
-	creature: "creature", species: "creature", beast: "creature", monster: "creature", animal: "creature",
+	creature: "person", species: "person", beast: "person", monster: "person", animal: "person",
 };
+
+/** Whether a note was marked as a creature (`type: creature`, #Creature_Beast…): such notes read as people of that kind. */
+export function creatureMarked(type: unknown, tags: string[]): boolean {
+	const word = /^(creatures?|species|animals?|beasts?|monsters?|bestiary)$/i;
+	return ([] as unknown[]).concat(type ?? []).some((v) => typeof v === "string" && word.test(v.replace(/^\[\[|\]\]$/g, "").replace(/^#/, "").trim())) || tags.some((t) => /(^|\/)creature(_|$)/i.test(t.replace(/^#/, "")));
+}
 
 export function normalizeType(value: unknown): EntityType | null {
 	const values = Array.isArray(value) ? value : [value];
@@ -82,7 +87,7 @@ export function typeFromTag(tag: string, prefix: string, custom: TypeTags = {}):
 		t = t.slice(p.length + 1);
 	}
 	if (t.includes("/")) return null;
-	for (const [type, own] of Object.entries(custom) as [EntityType, string][]) if (own && own.replace(/^#/, "").toLowerCase() === t) return type;
+	for (const [type, own] of Object.entries(custom) as [EntityType, string][]) if (own && own.replace(/^#/, "").toLowerCase() === t) return (type as string) === "creature" ? "person" : type;
 	// The scheme's kind and fact tags (#Place_County, #Character_Status_Dead) say the note's own type;
 	// a belonging tag (#Group_Nation_United_States on a person) says another note's.
 	const scheme = parseTag(t);

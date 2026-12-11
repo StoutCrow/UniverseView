@@ -136,7 +136,12 @@ export function relPropertyNames(): string[] {
 	return REL_KINDS.filter((k) => k.on.length).flatMap((k) => [k.key, ...k.aliases]);
 }
 
-/** The relationship properties pre-filled on new notes of a type (from the setting, or the defaults). */
+/** Kinds UniverseView works out (family tree, `holders:`, the other side's tie), so the creator does not ask for them. */
+const WORKED_OUT = new Set(["siblings", "half-siblings", "step-siblings", "heirs", "heir-to", "successors", "predecessors", "godchildren", "wards", "students", "employees"]);
+/** Whether a creator asks for the relationship: not the ones UniverseView works out itself. */
+export const askedInCreator = (kind: string): boolean => !WORKED_OUT.has(relKind(kind)?.key ?? kind);
+
+/** The relationships the creator offers for a type (from the setting, or the defaults without the worked-out ones). */
 export function presetKinds(type: "person" | "culture", setting?: string): string[] {
 	const fromSetting = (setting ?? "").split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
 	if (fromSetting.length) return fromSetting;

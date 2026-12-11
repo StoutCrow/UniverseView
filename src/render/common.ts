@@ -122,7 +122,6 @@ export const TYPE_ICONS: Record<EntityType, string> = {
 	place: "map-pin",
 	map: "map",
 	object: "gem",
-	creature: "paw-print",
 };
 
 export const TYPE_LABELS: Record<EntityType, string> = {
@@ -132,7 +131,6 @@ export const TYPE_LABELS: Record<EntityType, string> = {
 	place: "Place",
 	map: "Map",
 	object: "Object",
-	creature: "Creature",
 };
 
 /** Default color per type: a CSS variable Style Settings can override. */

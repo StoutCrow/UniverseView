@@ -12,10 +12,11 @@ import { settingWords } from "../index/worldsetting";
 import { KindSuggest, kindsFor } from "./kindpicker";
 import { el, icon, importanceControl, openEntity, pickerColor } from "../render/common";
 import { ARMS_MODULE, FLAGS_MODULE, armsOf, drawArms, editArms, flagOf, flies } from "./arms";
-import { LinkList } from "./CreateEntityModal";
+import { LinkList, inheritBoxes } from "./CreateEntityModal";
 import { REL_KINDS, presetKinds, relKind, REL_GROUP_ORDER, relGroup } from "../index/relkinds";
 import { DEMONYM_KEYS, RULER_TITLE_KEYS, realmWords } from "../index/realmwords";
-import { ROW_INFO, ROW_ORDER, fitsRow, readMembers, rebuildMembers, splitMembers, type GroupRow, type Wanted } from "../index/membership";
+import { fitsMember } from "../import/quickadd";
+import { ROW_INFO, ROW_ORDER, readMembers, rebuildMembers, splitMembers, type GroupRow, type Wanted } from "../index/membership";
 import { groupKind } from "../render/houses";
 import { asText } from "../index/text";
 import { PARENT_KINDS, PARTNER_KINDS, formatDetails, parseDetails } from "../index/ties";
@@ -185,6 +186,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				const out = row.collect().map((x) => x.value);
 				changes.set(k, single ? out[0] ?? "" : [...row.rich, ...out]);
 			});
+			return row;
 		};
 		/**
 		 * What they belong to, as separate questions (realm, house, culture, faith, organisation: index/membership.ts).
@@ -204,8 +206,9 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				if (!show.includes(row) && !split[row].length) continue;
 				if (row === "group" && !split.group.length) continue;
 				// Notes of that kind; a group of no particular kind only as an organisation.
-				const filter = row === "group" ? undefined : (note: Entity) => fitsRow(row, groupKind(p, note));
-				rows.set(row, linkRow(box, ROW_INFO[row].label, (e.type === "place" && ROW_INFO[row].asksPlace) || ROW_INFO[row].asks, split[row].map((m) => m.raw), { types: ["culture"], tie: "relation", filter, placeholder: row === "group" ? "Add a group…" : `Add a ${ROW_INFO[row].label.toLowerCase()}…` }));
+				const filter = row === "group" ? undefined : (note: Entity) => fitsMember(row, groupKind(p, note));
+				const label = ROW_INFO[row].label;
+				rows.set(row, linkRow(box, label, (e.type === "place" && ROW_INFO[row].asksPlace) || ROW_INFO[row].asks, split[row].map((m) => m.raw), { types: ["culture"], tie: "relation", filter, placeholder: row === "group" ? "Add a group…" : `Add a ${label.toLowerCase()}…` }));
 			}
 			// A realm's people as a culture: under Culture, "+ English" for each realm here that names its people.
 			const culture = rows.get("culture");
@@ -245,7 +248,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		if (e.type === "person") {
 			field("parents", "Parents", ["person"], false, "parent");
 			field("partners", "Partners", ["person"], false, "partner");
-			groupRows(["realm", "house", "culture", "faith", "organisation"]);
+			groupRows(["realm", "house", "race", "culture", "faith", "organisation"]);
 			field("places", "Places", WHERE);
 		} else if (e.type === "event") {
 			field("participants", "People", ["person"]);
@@ -254,7 +257,28 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			chips("Caused by", has(["caused-by", "caused_by"]) ?? "caused-by", ["event"]);
 			chips("Led to", has(["led-to", "led_to"]) ?? "led-to", ["event"]);
 		} else if (e.type === "culture") {
-			field("parentCultures", "Descends from", ["culture"]);
+			const parents = field("parentCultures", "Descends from", ["culture"]);
+			{
+				// With two or more parents: what does it take from them? (`inherits:`)
+				used.add("inherits");
+				const inherits = ([] as unknown[]).concat(fm.inherits ?? []).map((x) => asText(x).trim().toLowerCase()).filter(Boolean);
+				const host = el("div", { cls: "uv-inherits-host" }, box);
+				const paint = () => {
+					host.empty();
+					const n = parents.list.collect(true).length;
+					if (n >= 2) inheritBoxes(host, n, inherits, (v) => {
+						inherits.splice(0, inherits.length, ...v);
+						changes.set("inherits", v.length ? v : "");
+						mark();
+					});
+				};
+				const before = parents.list.onChange;
+				parents.list.onChange = () => {
+					before?.();
+					paint();
+				};
+				paint();
+			}
 			field("places", "Seats", ["place"]);
 			if (groupKind(p, e) === "realm") {
 				// A realm is a land, a people and a crown: say which word goes with each, so none is mistaken for another.

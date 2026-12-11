@@ -72,12 +72,6 @@ const COLUMNS: Record<Exclude<EntityType, never>, Column[]> = {
 		{ id: "places", label: "Kept at", kind: "links", field: "places" },
 		{ id: "summary", label: "Summary", kind: "text", field: "summary", width: 260 },
 	],
-	creature: [
-		{ id: "kind", label: "Kind", kind: "text", prop: "kind", also: ["category"], width: 110 },
-		{ id: "places", label: "Found in", kind: "links", field: "places" },
-		{ id: "cultures", label: "Societies", kind: "links", field: "cultures" },
-		{ id: "summary", label: "Summary", kind: "text", field: "summary", width: 260 },
-	],
 	map: [
 		{ id: "image", label: "Image", kind: "link", field: "image" },
 		{ id: "scale", label: "Scale", kind: "text", prop: "scale" },
@@ -130,6 +124,8 @@ export class TableView extends UniverseViewBase {
 		const s = (state as { table?: Partial<TableState> } | undefined)?.table;
 		if (s) {
 			this.state = { ...this.state, ...s, extra: s.extra ?? this.state.extra };
+			// A saved table of creatures is the table of people now.
+			if ((this.state.type as string) === "creature") this.state.type = "person";
 			if (this.isBuilt) {
 				this.fillToolbar();
 				this.draw();

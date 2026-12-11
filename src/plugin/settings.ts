@@ -25,6 +25,8 @@ export async function loadSettings(plugin: UniverseViewPlugin) {
 			savedViews: Array.isArray(data.savedViews) ? data.savedViews : [],
 			currentDates: { ...(data.currentDates ?? {}) },
 		};
+		// Creatures are people now: the retired type goes from the saved per-type settings.
+		for (const m of [plugin.settings.newNoteFolders, plugin.settings.templates, plugin.settings.typeTags] as Record<string, unknown>[]) delete m.creature;
 		// A renamed theme (Starfield is now Cosmos) keeps its users: the old id, here and in saved themes, becomes the new one.
 		plugin.settings.theme = currentThemeId(plugin.settings.theme);
 		for (const t of plugin.settings.savedThemes ?? []) if (t.look && "theme" in t.look) t.look.theme = currentThemeId(t.look.theme);
