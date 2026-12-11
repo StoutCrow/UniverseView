@@ -18,7 +18,7 @@ import { battlesOf, isBattle, isWar, victorOf, warOf, warTally } from "../index/
 import { ROW_FORMATS } from "../index/periods";
 import { dropTransfer, landChanges } from "../index/borderchange";
 import { BorderChangeModal } from "../ui/BorderChangeModal";
-import { nameRows, writeNames } from "../index/renames";
+import { datedRows, writeDated } from "../index/renames";
 import { formatDay, formatSpan } from "../dates/parser";
 import { kindLabel } from "../index/reader";
 import { ConfirmPrompt } from "../ui/TextPrompt";
@@ -516,25 +516,25 @@ export class InspectorView extends ItemView {
 		if (win) el("div", { cls: "uv-war-sub", text: `${e.sides?.some((x) => /^won/.test(x.outcome ?? "")) ? "Victor" : "Most battles won"}: ${win.name}` }, s);
 	}
 
-	/** What it was called when: a list of names with their dates, written as `names:`. */
-	private renderNames(body: HTMLElement, e: Entity) {
+	/** A list of values with their dates, written as `names:`, `ranks:` or `flags:`: what it was called, ranked or flew when. */
+	private renderNames(body: HTMLElement, e: Entity, o: { prop: string; heading: string; icon: string; tip: string; value: string; add: string } = { prop: "names", heading: "Names over time", icon: "history", tip: "Earlier or later names, each with when it applied. The map shows the name for the time slider's date, and the timeline and lineage show each renaming. Leave a date empty for open-ended. Written as `names:`.", value: "Name", add: "Add a name" }) {
 		const p = this.plugin;
 		const file = this.app.vault.getAbstractFileByPath(e.key);
 		if (!(file instanceof TFile)) return;
 		const s = el("section", { cls: "universeview-insp-section" }, body);
 		const h = el("div", { cls: "universeview-insp-section-head" }, s);
-		icon(el("span", {}, h), "history");
-		el("span", { text: "Names over time" }, h);
-		helpTip(h, "Earlier or later names, each with when it applied. The map shows the name for the time slider's date, and the timeline and lineage show each renaming. Leave a date empty for open-ended. Written as `names:`.");
-		const raw = (this.app.metadataCache.getFileCache(file)?.frontmatter?.names ?? []) as unknown;
-		const rows = nameRows(raw);
+		icon(el("span", {}, h), o.icon);
+		el("span", { text: o.heading }, h);
+		helpTip(h, o.tip);
+		const raw = (this.app.metadataCache.getFileCache(file)?.frontmatter?.[o.prop] ?? []) as unknown;
+		const rows = datedRows(raw);
 		const list = el("div", { cls: "uv-names" }, s);
 		const save = () =>
 			void p.editFrontmatter(file, (fm) => {
 				const clean = rows.filter((r) => r.name.trim());
-				if (clean.length) fm.names = writeNames(clean);
-				else delete fm.names;
-			}, `${e.name}: names over time`);
+				if (clean.length) fm[o.prop] = writeDated(clean);
+				else delete fm[o.prop];
+			}, `${e.name}: ${o.heading.toLowerCase()}`);
 		const draw = () => {
 			list.empty();
 			rows.forEach((r, i) => {
@@ -547,7 +547,7 @@ export class InspectorView extends ItemView {
 						save();
 					});
 				};
-				input("name", "Name");
+				input("name", o.value);
 				input("from", "From");
 				input("to", "To");
 				const x = el("button", { cls: "clickable-icon", attr: { "aria-label": "Remove" } }, row);
@@ -560,7 +560,7 @@ export class InspectorView extends ItemView {
 			});
 			const add = el("button", { cls: "uv-names-add" }, list);
 			icon(el("span", {}, add), "plus");
-			el("span", { text: "Add a name" }, add);
+			el("span", { text: o.add }, add);
 			add.addEventListener("click", () => {
 				rows.push({ name: "", from: "", to: "" });
 				draw();
@@ -708,6 +708,10 @@ export class InspectorView extends ItemView {
 		if (node || e.type === "place") this.renderLand(body, e);
 		if (node || e.type === "place") this.renderBorders(body, e);
 		if (node || e.type === "place" || e.type === "culture") this.renderNames(body, e);
+		if (e.type === "culture") {
+			this.renderNames(body, e, { prop: "ranks", heading: "Rank over time", icon: "crown", tip: "What rank it held when (Kingdom, Duchy, Republic…), each with when it applied. The map and the realm tree use the rank for the time slider's date. Leave a date empty for open-ended. Written as `ranks:`.", value: "Rank", add: "Add a rank" });
+			this.renderNames(body, e, { prop: "flags", heading: "Flag over time", icon: "flag", tip: "Which flag it flew when: a link to the flag's note or an image, each with when it applied. Leave a date empty for open-ended. Written as `flags:`.", value: "Flag", add: "Add a flag" });
+		}
 		// Who held this title when: the map's "held by" follows the time slider, the timeline shows each reign.
 		if (node && node.nature !== "region") this.renderRows(body, e, { title: "Holders over time", icon: "crown", field: "holders", add: "Add a holder", help: "Each person who held this title, with when. The map's held-by, the realm tree and the legend follow the time slider; the timeline shows each one's time holding it, and the lineage marks each change. Written as `holders:`; leave a date empty for open-ended.", cols: [{ key: "holder", ph: "Who", link: ["person"] }, { key: "from", ph: "From" }, { key: "to", ph: "To" }] });
 		// Wars and treaties: lands changing hands on this event's date.
