@@ -4,7 +4,6 @@ import type { Entity, EntityType } from "../types";
 import { formatDate } from "../dates/parser";
 import { EVENT_KINDS } from "../index/eventkinds";
 import { namesOf } from "../index/aliases";
-import { societyKindOf } from "../index/nameforms";
 import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, fitsMember, fullWindowPrefill, groupsOf, parseQuickAdd, quickAddFrontmatter, splitBatch, withFields, type CreatorField, type MemberKey, type QuickAdd } from "../import/quickadd";
 import type { Coa } from "../armoria/types";
 import { presetKinds, relLabel } from "../index/relkinds";
@@ -130,8 +129,8 @@ export class QuickCreator {
 		// A row's own type, changed in the batch, wins.
 		const own = useRow ? this.rowType.get(line) : undefined;
 		if (own) q.type = own;
-		// The name's form says the kind when none was chosen: House Tudor, Kingdom of England, Church of England.
-		const kind = c?.[4] ?? (q.type === "culture" ? societyKindOf(q.name) : undefined);
+		// Only the kind that was chosen: a name such as "Kingdom of England" never says what it is.
+		const kind = c?.[4];
 		return { q, kind };
 	}
 

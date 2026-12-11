@@ -24,7 +24,7 @@ import { askedInCreator, presetKinds, relKind } from "../index/relkinds";
 import { ROW_INFO } from "../index/membership";
 import { tierName } from "../index/realms";
 import { societySpec } from "../index/societies";
-import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, otherKindOf, addForm, applyForms, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe } from "../index/nameforms";
+import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, addForm, applyForms, parseCustomForm, personFull, splitPerson, takesThe } from "../index/nameforms";
 
 /**
  * Names to learn a style from: the members of the chosen groups when there are enough, otherwise
@@ -595,7 +595,7 @@ export class CreateEntityModal extends Modal {
 				isDate: (s) => !!plugin.parseDate(s, this.calendarId()),
 			});
 			if (this.typeLocked) q.type = this.type;
-			const kind = q.type === "culture" ? (this.typeLocked ? (this.groupKind === "nationality" ? "culture" : this.groupKind) : societyKindOf(q.name)) : undefined;
+			const kind = q.type === "culture" ? (this.typeLocked ? (this.groupKind === "nationality" ? "culture" : this.groupKind) : undefined) : undefined;
 			next = fullWindowPrefill(q, kind);
 			unknown = q.unknown;
 		}
@@ -676,16 +676,6 @@ export class CreateEntityModal extends Modal {
 				this.renderFields();
 			});
 			return;
-		}
-		const other = otherKindOf(text, key);
-		if (other) {
-			const target = FORM_TARGET[other.key];
-			suggest(`Reads as a ${target.label}: ${other.base}`, () => {
-				this.groupKind = target.kind;
-				this.setType(target.type as EntityType);
-				this.forms = [other.form];
-				this.setName(other.base);
-			});
 		}
 	}
 

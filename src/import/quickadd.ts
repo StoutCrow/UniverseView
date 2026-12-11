@@ -88,11 +88,7 @@ export interface QuickAddContext {
 	isDate(text: string): boolean;
 }
 
-const EVENT_WORDS = /\b(battle|siege|war|treaty|coronation|founding|foundation|death|birth|marriage|wedding|fall|sack|rebellion|revolt|council|massacre|raid|discovery|election|uprising|invasion|duel|accord|pact|plague|festival|voyage|expedition|crowning|burning|flood|eruption)\b/i;
-const CULTURE_WORDS = /^(house|order|kingdom|empire|guild|clan|church|tribe|company|league|republic|realm|dynasty|faith|cult|brotherhood|sisterhood|council of|federation|commonwealth|corporation|agency|ministry|department of|party|fleet)\b/i;
-const PLACE_WORDS = /\b(city|town|village|keep|castle|fort|fortress|tower|abbey|temple|port|harbou?r|bridge|forest|wood|mountain|river|lake|island|isle|valley|pass|hold|citadel|station|spaceport|airport|base|colony|outpost|habitat|planet|moon)\b/i;
-const OBJECT_WORDS = /\b(sword|blade|dagger|spear|axe|bow|shield|crown|ring|amulet|staff|wand|relic|artefact|artifact|tome|grimoire|scroll|chalice|grail|throne|banner|armou?r|helm|gem|jewel|talisman|orb|key|ship|vessel|probe|satellite|device)\b/i;
-const CREATURE_WORDS = /\b(dragon|wyrm|wolf|beast|monster|giant|troll|ogre|goblin|griffin|phoenix|hound|serpent|spirit|ghost|horse|bear|eagle|raven|drake|kraken|alien|android|robot)\b/i;
+// A note's name never decides its type: only what is written next to it (a type word, dates, people) or the user's pick.
 const TYPE_PREFIX = /^(event|person|character|culture|group|faction|place|location|map|object|item|artefact|artifact|relic|creature|beast|monster|animal)\s*:\s*/i;
 const TYPE_OF: Record<string, EntityType> = {
 	event: "event", person: "person", character: "person", culture: "culture", group: "culture", faction: "culture", place: "place", location: "place", map: "map",
@@ -148,7 +144,7 @@ export function parseQuickAdd(text: string, ctx: QuickAddContext): QuickAdd {
 			personHints += 2;
 		} else if ((m = p.match(/^(?:founded|established|formed)\s+(.+)$/i))) {
 			out.date = m[1].trim();
-			if (!explicitType) explicitType = PLACE_WORDS.test(out.name) ? "place" : "culture";
+			if (!explicitType) explicitType = "culture";
 		} else if ((m = p.match(/^(?:dissolved|fell|ended|until|to)\s+(.+)$/i)) && ctx.isDate(m[1])) out.end = m[1].trim();
 		else if ((m = p.match(/^(?:son|daughter|child|heir)\s+of\s+(.+)$/i))) {
 			out.parents.push(...names(m[1]).map((n) => ctx.find(n)?.name ?? n));
@@ -186,15 +182,8 @@ export function parseQuickAdd(text: string, ctx: QuickAddContext): QuickAdd {
 	if (of && ctx.find(of[1])?.type === "place" && !out.places.includes(ctx.find(of[1])!.name)) out.places.push(ctx.find(of[1])!.name);
 
 	if (explicitType) out.type = explicitType;
-	else if (personHints >= 2 && !EVENT_WORDS.test(out.name)) out.type = "person";
-	else if (CULTURE_WORDS.test(out.name)) out.type = "culture";
-	else if (EVENT_WORDS.test(out.name) || out.participants.length || out.date) out.type = "event";
-	else if (PLACE_WORDS.test(out.name)) out.type = "place";
-	else if (OBJECT_WORDS.test(out.name)) out.type = "object";
-	else if (CREATURE_WORDS.test(out.name)) {
-		out.type = "person";
-		out.kind ??= "creature";
-	}
+	else if (personHints >= 2) out.type = "person";
+	else if (out.participants.length || out.date) out.type = "event";
 	return out;
 }
 

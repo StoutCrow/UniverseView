@@ -41,7 +41,7 @@ import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
 import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
 import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
-import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, otherKindOf, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
+import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, parseCustomForm, personFull, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fitsMember, fullWindowPrefill, memberKeyOf, splitBatch } from "../src/import/quickadd";
 import { buildFieldAliases } from "../src/settings";
@@ -329,8 +329,8 @@ eq([hubText("chronicle-map", "x"), hubText("chronicle-houses", "Houses"), hubTex
 
 // Type detection
 const note = (p: string, body = "", props: Record<string, unknown> = {}) => ({ path: p, name: p.split("/").pop()!.replace(/\.md$/, ""), props, tags: [], body });
-eq(guessType(note("Nature/Diseases/Blights/Blight of 1299.md", "The Blight of 1299 was a massive pestilence that spread.")).type, "event", "event despite concept-ish folders");
-eq(guessType(note("Nature/Diseases/Blights/Blight of 1299.md", "The Blight of 1299 was a massive pestilence.")).suggestions.date, "1299", "year from name");
+eq(guessType(note("Nature/Diseases/Blights/Blight of 1299.md", "The Blight of 1299 was a massive pestilence that spread.", { outcome: "ended" })).type, "event", "event despite concept-ish folders (a property says it, the name does not)");
+eq(guessType(note("Nature/Diseases/Blights/Blight of 1299.md", "The Blight of 1299 was a massive pestilence.", { outcome: "ended" })).suggestions.date, "1299", "year from name");
 eq(guessType(note("Concepts/Society/Noble/Knight.md", "A knight is a mounted warrior.")).type, null, "concept note skipped");
 eq(guessType(note("World/Greenwich.md", "Greenwich is the capital city of the Empire.")).type, "place", "place from description");
 eq(guessType(note("World/North America.md"), { place: 2 }).type, "place", "place from incoming location links");
@@ -2467,9 +2467,6 @@ eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", fait
 }
 // Name forms: dressed names are read back, titles shorten to a full name with the house's surname.
 eq([matchForm(NAME_FORMS.realm, "Kingdom of England"), matchForm(NAME_FORMS.house, "House Whitmore"), matchForm(NAME_FORMS.nationality, "The Whitmore people"), matchForm(NAME_FORMS.realm, "England"), matchForm(NAME_FORMS.group, "The Whitmore")], [{ form: "Kingdom of {name}", base: "England" }, { form: "House {name}", base: "Whitmore" }, { form: "The {name} people", base: "Whitmore" }, undefined, undefined], "name forms: a typed name is split into form and plain name");
-eq([otherKindOf("Kingdom of England", "person")?.key, otherKindOf("Kingdom of England", "realm"), otherKindOf("Henry", "person")], ["realm", undefined, undefined], "name forms: a name that reads as another kind");
-eq([otherKindOf("Order of the Garter", "group")?.key, otherKindOf("Church of England", "group")?.key], ["organisation", "faith"], "name forms: an order is an organisation, a church a faith");
-eq(["House Tudor", "Kingdom of England", "Church of England", "Order of the Garter", "Tudor Dynasty", "Henry"].map(societyKindOf), ["house", "realm", "faith", "organisation", "house", undefined], "name forms: a society's kind from its name");
 eq([personFull(splitPerson("Henry VII of England"), "Tudor"), personFull(splitPerson("Henry VII, King of England"), "Tudor"), personFull(splitPerson("Richard, Duke of York"), "Plantagenet"), splitPerson("Henry VII, King of England").title], ["Henry VII Tudor", "Henry VII Tudor", "Richard Plantagenet", "King"], "name forms: titles after the name come off");
 eq([titleSplit("King Henry I"), titleSplit("Henry I"), withSurname("Henry I", houseSurname("House Whitmore")), withSurname("Henry I Whitmore", "Whitmore"), withSurname("Henry I", undefined)], [{ title: "King", rest: "Henry I" }, undefined, "Henry I Whitmore", "Henry I Whitmore", "Henry I"], "name forms: a title shortens to a full name with the house's surname");
 eq([personFull(splitPerson("King Henry I the Bold"), "Whitmore"), personFull(splitPerson("Henry the Bold of Whitmore"), "Whitmore"), personFull(splitPerson("Queen Mary"), "Tudor"), personFull(splitPerson("John Smith Jr."), "Smith"), splitPerson("Henry II").numeral, splitPerson("Ivan Ivanov").numeral], ["Henry I Whitmore the Bold", "Henry the Bold of Whitmore", "Mary Tudor", "John Smith Jr.", "II", undefined], "name forms: suffixes stay at the end, the surname goes before them");

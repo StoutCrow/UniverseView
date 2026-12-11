@@ -26,12 +26,6 @@ const FOLDER_WORDS: [RegExp, EntityType | "concept", number][] = [
 	[/^(concepts?|dictionary|glossary|nature|fauna|flora|diseases|blights|technology|electronics|templates?|guide|society|government)$/i, "concept", 3],
 ];
 
-const NAME_RULES: [RegExp, EntityType, number, string][] = [
-	[/^(house|clan|order of|kingdom of|empire of|duchy of|republic of|church of|guild of|company of|federation of|ministry of|department of|bureau of)\b/i, "culture", 4, "name looks like a group"],
-	[/\b(battle|siege|war|rebellion|revolt|uprising|treaty|massacre|coronation|founding|sack|blight|plague|pestilence|famine|flood|tourney|tournament|crusade|invasion|assassination|golden age|dark age|election|landings?|launch|missions?|accord|referendum|coup|bombing|pandemic)\b/i, "event", 4, "name looks like an event"],
-	[/\b(city|town|village|keep|castle|fort|fortress|isle|island|river|mountains?|forest|valley|bay|sea|lake|peninsula|spaceport|airport|station|colony|outpost)\b/i, "place", 2, "name looks like a place"],
-];
-
 const PROP_RULES: [string[], EntityType, number][] = [
 	[["born", "died", "father", "mother", "spouse", "birthplace", "deathplace", "reign", "honorific"], "person", 4],
 	[["date", "date_end", "outcome", "participants"], "event", 4],
@@ -74,7 +68,6 @@ export function guessType(n: NoteInfo, incoming: IncomingLinks = {}): TypeGuess 
 		}
 	});
 	for (const [t, [s, f]] of folderBest) add(t as EntityType | "concept", s, `in “${f}” folder`);
-	for (const [re, t, s, why] of NAME_RULES) if (re.test(n.name)) add(t, s, why);
 	const nouns: Record<EntityType, string> = { place: "a place", culture: "a group", person: "a person", event: "an event", map: "a map", object: "an object" };
 	for (const [t, count] of Object.entries(incoming) as [EntityType, number][]) {
 		if (count > 0) add(t, Math.min(4, 2 + count), `linked as ${nouns[t]} from ${count} note${count === 1 ? "" : "s"}`);

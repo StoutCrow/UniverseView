@@ -121,24 +121,6 @@ export function matchForm(forms: string[], text: string): { form: string; base: 
 	return best && { form: best.form, base: best.base };
 }
 
-/** Which other kind of note a typed name reads as ("Kingdom of England" is a realm), skipping the kind already chosen. */
-export function otherKindOf(text: string, current: string): { key: string; form: string; base: string } | undefined {
-	for (const [key, forms] of Object.entries(NAME_FORMS)) {
-		if (key === current) continue;
-		const m = matchForm(forms, text);
-		if (m) return { key, ...m };
-	}
-	return undefined;
-}
-
-/** The kind of society a name is written as ("Kingdom of England" is a realm, "Order of the Garter" an organisation), if any. */
-export function societyKindOf(name: string): string | undefined {
-	for (const [key, target] of Object.entries(FORM_TARGET)) {
-		if (target.type === "culture" && target.kind && matchForm(NAME_FORMS[key], name)) return target.kind;
-	}
-	return undefined;
-}
-
 const TITLE_WORDS = String.raw`king|queen|lord|lady|sir|dame|saint|st\.?|captain|prince|princess|duke|duchess|count|countess|baron|baroness|emperor|empress|pope|archbishop|bishop|dr\.?|doctor|professor|prof\.?|general|admiral|commander|president|mr\.?|mrs\.?|ms\.?`;
 const TITLES = new RegExp(String.raw`^(${TITLE_WORDS})\s+(.+)$`, "i");
 
