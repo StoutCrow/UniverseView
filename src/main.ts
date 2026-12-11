@@ -533,7 +533,7 @@ export default class UniverseViewPlugin extends Plugin {
 	openSettings(tab?: string) {
 		void (async () => {
 			const leaf = this.pickHub() ?? (await this.openHubBeside("tab", { section: "settings" }));
-			if (leaf.view instanceof HubView) leaf.view.showSettings(tab ?? "common");
+			if (leaf.view instanceof HubView) leaf.view.showSettings(tab);
 			await this.app.workspace.revealLeaf(leaf);
 		})();
 	}

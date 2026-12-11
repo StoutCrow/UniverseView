@@ -481,5 +481,6 @@ body.uv-btn-bracket:not(#uv-strong):not(#uv-strong) .uv-strip :is(.universeview-
 	.universeview-map .uv-issues { top: 56px; }
 }/* The four tag tools: two by two, not three and one left over. */
 .uv-tidy-tags .uv-tp-grid.is-rows:not(#uv-strong) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.uv-note-heraldry { position: absolute; top: 8px; right: 18px; z-index: 2; display: flex; gap: 6px; align-items: flex-start; cursor: pointer; opacity: 0.9; }
+/* Among a note's header buttons: the arms and flag, small, side by side. */
+.view-action.uv-note-heraldry { display: inline-flex; gap: 4px; align-items: center; width: auto; padding: 0 4px; }
 .uv-note-heraldry:hover { opacity: 1; }

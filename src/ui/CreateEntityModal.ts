@@ -28,7 +28,7 @@ import { buildFieldAliases, type FieldName } from "../settings";
 import { fieldWidget } from "./fieldwidget";
 import { customFieldControls } from "./customfields";
 import { settingWords } from "../index/worldsetting";
-import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, addForm, applyForms, parseCustomForm, personFull, splitPerson, takesThe } from "../index/nameforms";
+import { NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, addForm, applyForms, parseCustomForm, personFull, splitPerson, takesThe } from "../index/nameforms";
 
 /**
  * Names to learn a style from: the members of the chosen groups when there are enough, otherwise
@@ -631,7 +631,6 @@ export class CreateEntityModal extends Modal {
 			const b = el("button", { text: "Apply" }, line);
 			b.addEventListener("click", apply);
 		};
-		const key = this.formKey();
 		if (this.type === "person") {
 			// Title and suffix come off, the house's surname goes in before any epithet: King Henry I the Bold → Henry I Whitmore the Bold.
 			const full = personFull(splitPerson(text), this.surname());

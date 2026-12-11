@@ -168,7 +168,7 @@ export function showThemeMenu(plugin: UniverseViewPlugin, evt: MouseEvent) {
 			);
 		}
 		menu.addSeparator();
-		menu.addItem((i) => i.setTitle("Colours, motion & more…").setIcon("settings").onClick(() => plugin.openSettings()));
+		menu.addItem((i) => i.setTitle("Colours, motion & more…").setIcon("settings").onClick(() => plugin.openSettings("common")));
 		menu.showAtMouseEvent(evt);
 	}
 

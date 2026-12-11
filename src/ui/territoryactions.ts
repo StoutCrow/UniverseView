@@ -101,7 +101,7 @@ export function deleteAreaFlow(p: UniverseViewPlugin, e: Entity, mapKey: string,
 	const when = areaSpanWords(here?.t.fromText, here?.t.toText);
 	const canEnd = !!pen && !!here && !here.t.to;
 	const options: [string, string][] = [];
-	if (canEnd) options.push(["end", `End it: gone from ${pen!.text}, kept in the history`]);
+	if (canEnd) options.push(["end", `End it: gone from ${pen.text}, kept in the history`]);
 	options.push(["one", `Delete only this area (${n + 1}, ${when}), with its history`]);
 	if (areas.length > 1) options.push(["all", `Delete all ${areas.length} areas on this map, the whole history of its borders`]);
 	toolSheet(p, {

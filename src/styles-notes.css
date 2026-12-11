@@ -42,88 +42,21 @@
 .uv-create-placement .uv-create-link { margin-left: 12px; }
 .uv-create-placement-reset { margin-left: auto; cursor: pointer; font-size: var(--font-ui-smaller); }
 
-/* ---- Quick creator, in the inspector ---- */
-.uv-creator { padding: 8px 4px 24px; }
-.uv-creator-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.uv-creator-head h3 { margin: 0; font-size: var(--font-ui-medium); font-weight: 600; }
-.uv-creator .uv-quickadd-chips { gap: 4px; }
-.uv-creator .uv-quickadd-chip { border-radius: var(--uv-r-md); }
-.uv-creator .uv-quickadd-chip.is-active { background: var(--background-modifier-hover); border-color: var(--background-modifier-border-hover); }
-.uv-creator .universeview-dash-problem:empty, .uv-quickadd-warn:empty, .uv-creator-hint:empty { display: none; }
-.uv-creator-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-.uv-creator-form.is-hidden { display: none; }
-/* Four short sections with hairlines between; fields flow into as many columns as the pane is wide (two from about 250 px, the inspector's narrowest). */
-.uv-creator-section + .uv-creator-section { padding-top: 8px; border-top: 1px solid var(--background-modifier-border); }
-.uv-creator-section-head { margin-bottom: 4px; font-size: var(--font-ui-small); font-weight: 600; color: var(--text-normal); }
-.uv-creator-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 118px), 1fr)); gap: 6px 10px; }
-.uv-creator-value input[type="text"], .uv-creator-value select { min-width: 0; }
-.uv-creator-row.is-wide { grid-column: 1 / -1; }
-/* The chosen type says its name; the others are icon squares. */
-.uv-creator .uv-quickadd-chips { gap: 3px; margin-bottom: 8px; }
-.uv-creator .uv-quickadd-chip.uv-creator-typechip { justify-content: center; min-width: 26px; height: 26px; min-height: 26px; padding: 0 5px; }
-.uv-creator .uv-creator-typechip:not(.is-active) .uv-creator-chip-label { display: none; }
-@media (pointer: coarse) {
-	.uv-creator .uv-quickadd-chip.uv-creator-typechip { min-width: 32px; height: 32px; min-height: 32px; }
-}
-/* Button looks pad chips for words; an icon square keeps its size. */
-body[class*="uv-btn-"]:not(#uv-strong) .uv-creator .uv-quickadd-chip.uv-creator-typechip:not(.is-active):not(.uv-pv *) { padding-inline: 0; }
-.uv-creator-coa { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+/* ---- Field boxes shared by the New note window and the inspector ---- */
 .uv-creator-color { display: flex; align-items: center; gap: 8px; }
 .uv-creator-color input[type="color"] { width: 36px; height: 26px; padding: 0; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-sm); background: none; box-shadow: none; cursor: pointer; }
 .uv-creator-color.is-unset input[type="color"] { opacity: 0.35; }
 .uv-creator-color.is-unset .uv-creator-clear { display: none; }
 button.uv-creator-clear { height: 26px; padding: 0 8px; border: none; border-radius: var(--uv-r-sm); background: transparent; box-shadow: none; font-size: var(--font-ui-smaller); color: var(--text-muted); cursor: pointer; }
 button.uv-creator-clear:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
-.uv-creator .universeview-quickadd-input { min-height: 3.2em; resize: vertical; }
-.uv-creator-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.uv-creator-label, .uv-creator-tags > label { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: var(--font-ui-smaller); color: var(--text-muted); }
-.uv-creator-label > span:first-child { flex: none; }
-.uv-creator-value { min-width: 0; }
-.uv-creator-value input[type="text"], .uv-creator-value select, .uv-creator-value .universeview-linklist { width: 100%; }
-.uv-creator-value .universeview-linklist { box-sizing: border-box; }
-/* How a date reads sits beside its label, cut short with the whole text on hover. */
-.uv-creator-hint { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); }
-.uv-creator-hint.is-bad { color: var(--color-orange); }
-.uv-creator-tags { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--background-modifier-border); }
-.uv-creator-props { margin-top: 8px; font-size: var(--font-ui-smaller); }
-.uv-creator-props > summary { color: var(--text-muted); cursor: pointer; }
-.uv-creator-props-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 1px 10px; margin-top: 4px; padding: 6px 8px; border-radius: var(--uv-r-md); background: var(--background-secondary); font-family: var(--font-monospace); }
-.uv-creator-props-list:empty { display: none; }
-.uv-creator-props-key { color: var(--text-muted); }
-.uv-creator-props-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uv-creator-tag-list { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .uv-creator-tag-list input { flex: 1 1 96px; min-width: 96px; height: 26px; }
 button.uv-creator-tag { height: 26px; padding: 0 8px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-md); background: transparent; box-shadow: none; font-size: var(--font-ui-smaller); color: var(--text-normal); cursor: pointer; }
 button.uv-creator-tag.is-new { border-style: dashed; }
 button.uv-creator-tag:disabled { background: var(--background-modifier-hover); cursor: default; opacity: 1; }
 button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linear-gradient(currentcolor, currentcolor); background-position: 0 55%; background-size: 100% 1px; background-repeat: no-repeat; }
-.uv-creator-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.uv-creator-footer .uv-quickadd-open { flex-basis: 100%; margin-right: 0; }
-.uv-creator-more { font-size: var(--font-ui-smaller); cursor: pointer; }
-
-/* ---- Quick add ---- */
-.uv-quickadd .uv-quickadd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.uv-quickadd-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: var(--uv-r-md); font-size: var(--font-ui-smaller); background: var(--background-secondary); box-shadow: none; border: 1px solid var(--background-modifier-border); }
-.uv-quickadd-chip svg { width: 14px; height: 14px; }
-.uv-quickadd-chip.is-active { background: color-mix(in srgb, var(--interactive-accent) 18%, transparent); border-color: var(--interactive-accent); color: var(--text-normal); }
-.uv-quickadd .universeview-quickadd-input { width: 100%; font-size: 1.05em; }
-.uv-quickadd-card { border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-lg); padding: 10px 12px; background: var(--background-secondary); min-height: 3em; }
-.uv-quickadd-card.is-empty { display: none; }
-.uv-quickadd-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-.uv-quickadd-icon svg { width: 18px; height: 18px; color: var(--interactive-accent); }
-.uv-quickadd-type { font-size: var(--font-ui-smaller); color: var(--text-muted); padding: 1px 8px; border-radius: var(--uv-r-md); background: var(--background-modifier-hover); }
 .uv-quickadd-warn { font-size: var(--font-ui-smaller); color: var(--color-orange); }
-.uv-quickadd-where { margin-top: 10px; }
-.uv-quickadd-open { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; font-size: var(--font-ui-small); color: var(--text-muted); }
-.uv-quickadd-made { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; font-size: var(--font-ui-smaller); }
-.uv-quickadd-made-item { cursor: pointer; }
-.uv-quickadd-keys { margin-top: 8px; font-size: var(--font-ui-smaller); color: var(--text-faint); }
-.uv-quickadd-where .universeview-create-folder { display: flex; align-items: center; gap: 6px; }
-.uv-quickadd-where .universeview-create-folder input { flex: 1; min-width: 0; }
-
-/* ---- Quick add: several at once, completion ---- */
-.uv-quickadd-many { display: flex; align-items: center; gap: 8px; padding: 2px 0; font-size: var(--font-ui-small); }
-.uv-quickadd-keys.has-completion { color: var(--text-accent); }
+.uv-quickadd-warn:empty { display: none; }
 
 /* ---- Guided windows (wizards) ---- */
 .uv-wizard { width: min(520px, 100%); max-width: 100%; }

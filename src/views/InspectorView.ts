@@ -16,7 +16,8 @@ import { readChoice, restandardise, standardFields } from "../ui/tagstandard";
 import { identityHeader } from "../ui/identity";
 import { battlesOf, isBattle, isWar, victorOf, warOf, warTally } from "../index/wars";
 import { ROW_FORMATS } from "../index/periods";
-import { dropTransfer, landChanges } from "../index/borderchange";
+import { landChanges } from "../index/borderchange";
+import { removeBorderChange } from "../ui/borderwrite";
 import { BorderChangeModal } from "../ui/BorderChangeModal";
 import { nationChangesOf, renderNationChanges } from "../ui/nationchanges";
 import { datedRows, writeDated } from "../index/renames";
@@ -634,12 +635,7 @@ export class InspectorView extends ItemView {
 			icon(del, "x");
 			del.addEventListener("click", () => {
 				const file = this.app.vault.getAbstractFileByPath(c.event);
-				if (!(file instanceof TFile)) return;
-				void p.editFrontmatter(file, (fm) => {
-					const rest = dropTransfer(fm.transfers, idx.get(e.key)?.name ?? e.name);
-					if (rest === undefined) delete fm.transfers;
-					else fm.transfers = rest;
-				}, `${e.name}: remove a change of hands`);
+				if (file instanceof TFile) void removeBorderChange(p, file, idx.get(e.key)?.name ?? e.name);
 			});
 		}
 		// A nation: what its lands did (gained, lost), from the same changes, each linked.

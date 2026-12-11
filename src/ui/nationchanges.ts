@@ -1,6 +1,6 @@
 import type UniverseViewPlugin from "../main";
 import { formatDay } from "../dates/parser";
-import { nationChanges, type NationChange } from "../index/landgains";
+import { describeChange, nationChanges, type NationChange } from "../index/landgains";
 import { chainOf } from "../index/realms";
 import { REASON_KINDS } from "../index/borderchange";
 import { settingWords } from "../index/worldsetting";
@@ -41,7 +41,7 @@ export function renderNationChanges(plugin: UniverseViewPlugin, parent: HTMLElem
 	const nameOf = (k: string) => idx.get(k)?.name ?? k;
 	const ul = el("ul", { cls: "uv-nation-changes" }, parent);
 	for (const c of list) {
-		const li = el("li", {}, ul);
+		const li = el("li", { attr: { title: `${formatDay(c.day, cal, "year")}: ${describeChange(c, nameOf)}` } }, ul);
 		el("span", { cls: "uv-nation-day", text: `${formatDay(c.day, cal, "year")}: ` }, li);
 		el("span", { text: c.kind === "gained" ? "gained " : "lost " }, li);
 		el("a", { text: nameOf(c.land), attr: { title: "Open the land" } }, li).addEventListener("click", () => open(c.land));

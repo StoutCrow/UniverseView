@@ -20,7 +20,7 @@ A version of fixes: a full check of the plugin's code, views and words, and ever
 - **The inspector gains what only the creator had.** Its edit tab now also asks a person's gender, occupation, other names, birth and death places, homes and children; an event's leaders and start and end places; a society's independence, species, lifespan and logo; a place's terrain; an object's holders and where it is kept; and every note's picture. The boxes are the creator's own, each with its "?".
 - **Place, region or ruled land, said plainly.** Choosing a kind in the New note window shows one line saying what it is: a place is one spot (a pin), a region an area of land on the map that can hold places, a realm a society that rules land, with ranks and rulers over time. The "?" beside it compares all three, in the world's own words (Country in a modern world).
 - **Fixed: a date read as a founder.** In the inspector, a society's `founded:` date also showed as a "Founded" relationship with the year as a link; a property another row edits is no longer read as a relationship.
-- **Fields of your own.** "Add a field" in the New note window (More about it) and the inspector (Other properties) gives every note of that type a field of your own: a name and a box (text, number, date, words, links, a picture, a colour), written as its own property. Under it, "Found in your notes" offers the properties several notes of that type already use that no field asks; one click adopts one. Manage them all in Settings, Notes & families, Fields of your own.
+- **Fields of your own.** "Add a field" in the New note window (More about it) and the inspector (Other properties) gives every note of that type a field of your own: a name and a box (text, number, date, words, links, a picture, a colour), written as its own property, for every note of a type or only one kind of it (a house, say). Under it, "Found in your notes" offers the properties several notes of that type already use that no field asks; one click adopts one. Manage them all in Settings, Notes & families, Fields of your own.
 
 ### Territory: one window, and changed, ended, deleted
 - **One land window.** The inspector's Borders card, the right-click menu, the Delete key and the Shape panel now use the same forms and the same tool names as the land window (Split, Occupied, New land, New borders, End, Dates, Delete).
@@ -38,7 +38,7 @@ A version of fixes: a full check of the plugin's code, views and words, and ever
 
 ### Heraldry on any note
 - **Any note can have heraldry.** People, events, items and places show their own arms (else flag) wherever a society's do. Commands: Design arms for this note, Design a flag for this note.
-- **A badge on the note.** A note with arms or a flag shows them at the top right of its tab; click to open the forge. Switch it under Settings, Show on notes.
+- **Heraldry on the note.** A note with arms or a flag shows them small among its header buttons (so they never cover the properties or a long title, on phones too); click them to open the forge. Switch it under Settings, Show on notes; the map and card switches redraw every view at once.
 
 ### One home for map tools
 - **The map toolbar's Create menu is gone.** It listed the same tools as the rail's Shape, Paint, Draw, Pins and Travel panels. The rail is the one place; the toolbar keeps a New place button like every other view.

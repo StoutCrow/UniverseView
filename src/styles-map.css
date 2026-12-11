@@ -189,7 +189,7 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 	.universeview-vertex.is-mid { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
 	.universeview-icon-btn, .universeview-toolbar .clickable-icon { min-width: 36px; min-height: 36px; }
 	.universeview-toolbar select, .universeview-toolbar input { min-height: 36px; }
-	.universeview-chip, .uv-lin-chip, .uv-quickadd-chip { min-height: 32px; }
+	.universeview-chip, .uv-lin-chip { min-height: 32px; }
 	.uv-today-row, .uv-tidy-row, .uv-names-row input { min-height: 34px; }
 	.universeview-map-banner button:not(.uv-tp-tile), .uv-notice-actions button { min-height: 36px; padding: 0 12px; }
 	/* No hovering on a touch screen: the timer ring would never show anything useful. */

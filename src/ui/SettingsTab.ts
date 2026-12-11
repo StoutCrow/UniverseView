@@ -38,7 +38,8 @@ import { CALENDAR_PRESETS } from "../dates/calendar-presets";
 import { ConfirmPrompt } from "./TextPrompt";
 import { LANGUAGES, allForms, t as tr, tIf } from "../i18n";
 import { matchesSetting } from "./settingsearch";
-import { CUSTOM_INPUTS, loadCustomFields, parseCustomFields } from "../import/fieldschema";
+import { CUSTOM_INPUTS, customFieldRows, customFieldText, loadCustomFields } from "../import/fieldschema";
+import { kindsFor } from "./kindpicker";
 
 /** The color a CSS variable currently resolves to, for the color pickers. */
 function resolveColor(key: string): string {
@@ -153,19 +154,20 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		helpTip(head.nameEl, "Export a design from the forge (its Export button), or every house's arms or every realm's flag from their pages. Pictures are written into the vault, replacing ones of the same name.");
 		const mapRow = new Setting(containerEl).setName("Show on the map").addToggle((t) => t.setValue(s.heraldryOnMap !== false).onChange(async (v) => {
 			s.heraldryOnMap = v;
-			await this.save(false);
+			// Redraws every view (maps, cards) with or without it.
+			await this.save();
 		}));
 		helpTip(mapRow.nameEl, "A flag (or arms) over its land, and the small mark beside it in the ranking. This is the same as the map's own Flags switch, for every map.");
 		const cardRow = new Setting(containerEl).setName("Show on cards and icons").addToggle((t) => t.setValue(s.heraldryOnCards !== false).onChange(async (v) => {
 			s.heraldryOnCards = v;
-			await this.save(false);
+			await this.save();
 		}));
 		helpTip(cardRow.nameEl, "The small coat of arms or flag beside a name: hover cards, the inspector, the nation bars and the Houses page.");
 		const noteRow = new Setting(containerEl).setName("Show on notes").addToggle((t) => t.setValue(s.heraldryOnNotes !== false).onChange(async (v) => {
 			s.heraldryOnNotes = v;
 			await this.save(true);
 		}));
-		helpTip(noteRow.nameEl, "A note that has arms or a flag shows them as a small badge at the top right of its tab. Click the badge to open the forge. Any kind of note can have them: use the commands Design arms for this note and Design a flag for this note.");
+		helpTip(noteRow.nameEl, "A note that has arms or a flag shows them small among the note's header buttons, top right. Click them to open the forge. Any kind of note can have them: use the commands Design arms for this note and Design a flag for this note.");
 		new Setting(containerEl)
 			.setName("Export folder")
 			.setDesc("Where exported pictures go, with a credits note listing who drew each charge.")
@@ -492,13 +494,26 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			await this.save();
 		}, { blank: () => ({ field: "born", names: "" }), addLabel: "Add property names", empty: "Only the built-in names." });
 		// Fields of your own: asked by the New note window and the inspector for every note of that type.
-		this.rows(containerEl, "Fields of your own", "Extra fields the New note window and the inspector ask for every note of a type, each written as its own property. Add them here, or from the creator and the inspector.", [
-			{ key: "type", label: "Type", kind: "select", options: typeOptions, width: "1fr" },
+		// A type, or one kind of it ("Society: house"), so a field can be asked only of that kind.
+		const fieldRows = customFieldRows(s.customFields ?? "");
+		const forOptions = (): [string, string][] => {
+			const out: [string, string][] = [];
+			for (const t of ENTITY_TYPES) {
+				out.push([t, TYPE_LABELS[t]]);
+				const kinds = t === "culture" ? Object.keys(GROUP_KINDS) : kindsFor(this.plugin, t).map((k) => k.kind);
+				for (const k of kinds) out.push([`${t}/${k}`, `${TYPE_LABELS[t]}: ${k}`]);
+			}
+			// Whatever a line already says stays on offer, so saving never changes it.
+			for (const r of fieldRows) if (!out.some(([v]) => v === r.type)) out.push([r.type, r.type.replace("/", ": ")]);
+			return out;
+		};
+		this.rows(containerEl, "Fields of your own", "Extra fields the New note window and the inspector ask for every note of a type (or of one kind of it), each written as its own property. Add them here, or from the creator and the inspector.", [
+			{ key: "type", label: "For", kind: "select", options: forOptions, width: "1.2fr" },
 			{ key: "prop", label: "Property", kind: "text", width: "1fr", placeholder: "title" },
 			{ key: "label", label: "Label", kind: "text", width: "1.2fr", placeholder: "Title" },
 			{ key: "input", label: "Box", kind: "select", options: () => CUSTOM_INPUTS, width: "1fr" },
-		], parseCustomFields(s.customFields ?? "").map((c) => ({ type: c.kind ? `${c.type}/${c.kind}` : c.type, prop: c.field.prop, label: c.field.label, input: c.field.input })), async (rows) => {
-			s.customFields = rows.filter((r) => String(r.prop ?? "").trim()).map((r) => `${r.type}: ${String(r.prop).trim()} = ${String(r.label ?? "").trim() || String(r.prop).trim()} (${r.input || "text"})`).join("\n");
+		], fieldRows, async (rows) => {
+			s.customFields = customFieldText(rows.map((r) => ({ type: String(r.type ?? "person"), prop: String(r.prop ?? ""), label: String(r.label ?? ""), input: String(r.input ?? "") })));
 			loadCustomFields(s.customFields);
 			await this.save(false);
 		}, { blank: () => ({ type: "person", prop: "", label: "", input: "text" }), addLabel: "Add a field", empty: "No fields of your own yet." });

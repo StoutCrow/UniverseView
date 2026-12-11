@@ -120,6 +120,16 @@ const INPUTS: CreatorField["input"][] = ["date", "text", "links", "link", "words
 /** The boxes a field of your own can have, with their names. */
 export const CUSTOM_INPUTS: [CreatorField["input"], string][] = [["text", "Text"], ["number", "Number"], ["date", "Date"], ["words", "Words, separated by commas"], ["link", "A link to a note"], ["links", "Links to notes"], ["image", "A picture"], ["color", "A colour"]];
 
+/** One field of your own as a settings row: `type` is the type, or `type/kind`. */
+export interface CustomFieldRow { type: string; prop: string; label: string; input: string }
+
+/** The setting's lines as rows, kinds kept (`culture/house`). */
+export const customFieldRows = (text: string): CustomFieldRow[] => parseCustomFields(text).map((c) => ({ type: c.kind ? `${c.type}/${c.kind}` : c.type, prop: c.field.prop, label: c.field.label, input: c.field.input }));
+
+/** Rows back to the setting's lines; rows without a property are dropped, a missing label is the property. */
+export const customFieldText = (rows: CustomFieldRow[]): string =>
+	rows.filter((r) => r.prop.trim()).map((r) => `${r.type || "person"}: ${r.prop.trim()} = ${r.label.trim() || r.prop.trim()} (${r.input || "text"})`).join("\n");
+
 /** Reads the fields of your own from their setting, in place of those read before. */
 export function loadCustomFields(text: string) {
 	clearCustomFields();
@@ -221,8 +231,6 @@ export function fieldsFor(type: EntityType, kind?: string): FieldDef[] {
 	return [...built.filter((f) => !own.some((o) => o.prop === f.prop)), ...own.map(custom)];
 }
 
-/** The help for a label, wherever it is asked. */
-export const helpFor = (label: string): string | undefined => FIELD_HELP[label];
 
 // ---- Reading and writing a value -------------------------------------------------------------------------
 

@@ -125,7 +125,7 @@ export function emblemOf(p: UniverseViewPlugin, e: Entity | undefined, at?: numb
  * their picture (inspector, cards), so you see whose house they are at a glance. Null for anyone else.
  */
 export function crestOf(p: UniverseViewPlugin, e: Entity | undefined): ShownArms | null {
-	if (e?.type !== "person" || !p.moduleOn(ARMS_MODULE)) return null;
+	if (e?.type !== "person" || !p.moduleOn(ARMS_MODULE) || p.settings.heraldryOnCards === false) return null;
 	for (const c of e.cultures) {
 		const g = p.index.get(c.ref.key);
 		if (g?.type !== "culture" || groupKind(p, g) !== "house") continue;

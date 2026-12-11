@@ -842,9 +842,18 @@ export class ItemView extends View {
 		this.containerEl.createDiv("view-header");
 		this.contentEl = this.containerEl.createDiv("view-content");
 	}
+	addAction(_icon: string, title: string, callback: (evt: MouseEvent) => any): HTMLElement {
+		const b = (this.containerEl.querySelector(".view-header") as HTMLElement).createEl("button", { cls: "clickable-icon view-action", attr: { "aria-label": title } });
+		b.addEventListener("click", callback);
+		return b;
+	}
 	async onOpen() {}
 	async onClose() {}
 	onResize() {}
+}
+/** The harness has no Markdown tabs; this only lets `instanceof MarkdownView` run. */
+export class MarkdownView extends ItemView {
+	file: TFile | null = null;
 }
 
 export class WorkspaceLeaf {

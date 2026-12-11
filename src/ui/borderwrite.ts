@@ -18,6 +18,20 @@ export interface BorderWrite {
 }
 
 /**
+ * Takes one land's change of hands out of an event (the inspector's Remove), as one undo step. The event's capital
+ * move goes too when that land was the last one moved.
+ */
+export async function removeBorderChange(p: UniverseViewPlugin, event: TFile, landName: string) {
+	await p.editFrontmatter(event, (fm) => {
+		const rest = dropTransfer(fm.transfers, landName);
+		if (rest === undefined) {
+			delete fm.transfers;
+			delete fm["moves-capital"];
+		} else fm.transfers = rest;
+	}, `${landName}: remove a change of hands`);
+}
+
+/**
  * Writes one change of borders on an event note. Call inside `plugin.undoGroup`, so a note made for it
  * goes again on Undo. Returns the event note.
  */

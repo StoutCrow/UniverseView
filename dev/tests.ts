@@ -47,7 +47,7 @@ import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, parseCustomForm, personFull, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fitsMember, fullWindowPrefill, memberKeyOf, splitBatch } from "../src/import/quickadd";
-import { addCustomFieldLine, clearCustomFields, fieldsFor, loadCustomFields, parseCustomFields, propName, readValue, registerFields, suggestFields, windowKey, writeValue, writtenProp } from "../src/import/fieldschema";
+import { addCustomFieldLine, clearCustomFields, customFieldRows, customFieldText, fieldsFor, loadCustomFields, parseCustomFields, propName, readValue, registerFields, suggestFields, windowKey, writeValue, writtenProp } from "../src/import/fieldschema";
 import { buildFieldAliases } from "../src/settings";
 import { PropReader } from "../src/index/reader";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
@@ -2428,6 +2428,8 @@ eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", fait
 		loadCustomFields(line);
 		eq([line, propName(" Coat colour! "), fieldsFor("person").at(-1)?.label, windowKey("person", "date"), windowKey("place", "places")], ["person: title = Rank (words)", "coat-colour", "Rank", "born", "locatedIn"], "fields: a field of your own added, replaced and read back");
 		loadCustomFields("");
+		const kindLines = "culture/house: motto = Motto (text)\nperson: badge = Badge (image)";
+		eq(customFieldText(customFieldRows(kindLines)), kindLines, "fields: a field for one kind keeps its kind through the settings rows");
 		const vaultNotes = [{ motto: "x", born: "1", house: "[[A]]" }, { motto: "y", titles: ["[[B]]"] }, { motto: "z", titles: ["[[C]]"], weight: 3 }, { titles: ["[[D]]"], weight: 4 }, { weight: 5, territory: { a: 1 } }];
 		eq(suggestFields(vaultNotes, (k) => k === "born" || k === "house").map((s) => [s.prop, s.input, s.count]), [["motto", "text", 3], ["titles", "links", 3], ["weight", "number", 3]], "fields: properties several notes use are offered, with a box guessed from them");
 	}
