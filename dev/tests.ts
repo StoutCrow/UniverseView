@@ -45,6 +45,7 @@ import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, 
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fitsMember, fullWindowPrefill, memberKeyOf, splitBatch } from "../src/import/quickadd";
 import { buildFieldAliases } from "../src/settings";
+import { PropReader } from "../src/index/reader";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
 import { anchorIn, curveBetween, insidePoint, pickAnchor, shortenToEdges, spreadBends, stopAtBox } from "../src/index/relanchor";
 import { isFolded, toggleFolded } from "../src/ui/foldstate";
@@ -2306,6 +2307,7 @@ eq(quickAddFrontmatter({ ...parseQuickAdd("Anne", { find: () => undefined, isDat
 eq(memberKeyOf("race"), "culture", "creator: a race goes with the cultures");
 eq(fitsMember("culture", "race") && !fitsMember("culture", "house"), true, "creator: the culture box takes races, not houses");
 eq(buildFieldAliases("").cultures.includes("race"), true, "fields: `race:` is read as a group");
+eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", faith: "[[D]]", organisations: "[[E]]" }, buildFieldAliases("")).getAll("cultures").map((x) => x.alias), ["culture", "family", "allegiance", "faith", "organisations"], "fields: every membership property fills the groups list the index reads");
 		eq(creatorTieKinds("culture", ["allies", "leader", "liege", "vassals", "rivals"], ["allies", "rivals", "liege"]), ["allies", "rivals"], "creator: a society's ties follow its kind");
 		const sections = new Set(CREATOR_SECTIONS.map((s) => s[0]));
 		const kinds = [undefined, "realm", "house", "faith", "language", "culture", "organisation"];
