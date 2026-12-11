@@ -479,4 +479,5 @@ body.uv-btn-bracket:not(#uv-strong):not(#uv-strong) .uv-strip :is(.universeview-
 	.universeview-map .uv-strip.uv-tp.is-float { left: 56px; right: 8px; width: auto; max-width: none; }
 	.universeview-map .uv-strip.uv-tp.is-float.is-open { width: auto; }
 	.universeview-map .uv-issues { top: 56px; }
-}
+}/* The four tag tools: two by two, not three and one left over. */
+.uv-tidy-tags .uv-tp-grid.is-rows:not(#uv-strong) { grid-template-columns: repeat(2, minmax(0, 1fr)); }

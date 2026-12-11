@@ -710,8 +710,11 @@ export default class UniverseViewPlugin extends Plugin {
 		this.actions.set(command.id, command);
 		// A command with a suggested shortcut (Settings: Suggested shortcuts) goes to Obsidian too: only its commands take hotkeys.
 		if (!PALETTE_COMMANDS.has(command.id) && !command.hotkeys?.length && !command.editorCallback && !command.editorCheckCallback) return command;
-		plainName(command);
-		return super.addCommand(command);
+		// Obsidian rewrites the command it's given (id "universe-view:…", name "UniverseView: …"): it gets a
+		// copy, so the Actions picker and runAction keep the plain id and name.
+		const copy = { ...command };
+		plainName(copy);
+		return super.addCommand(copy);
 	}
 
 	/** Runs an action by id; false when it needs something that isn't there (a current note, say). */

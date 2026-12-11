@@ -7,6 +7,7 @@ import { PropReader } from "../index/reader";
 import { timeChecks } from "../index/timechecks";
 import { Issue, Severity, hierarchyIssues, validate } from "../index/validate";
 import { el, icon, openEntity } from "../render/common";
+import { plural } from "./filetree";
 
 const ICONS: Record<Severity, string> = { error: "circle-x", warning: "triangle-alert", info: "info" };
 
@@ -36,7 +37,7 @@ export class ValidateModal extends Modal {
 		issues.forEach((i) => counts[i.severity]++);
 		const summary = el("div", { cls: "universeview-validate-summary" }, contentEl);
 		const total = this.plugin.index.entities.size;
-		el("span", { text: `${total} notes checked.` }, summary);
+		el("span", { text: `Checked ${plural("note", total)}: notes with no type and templates are left out.` }, summary);
 		const tabs = el("div", { cls: "universeview-validate-tabs" }, contentEl);
 		const tab = (key: Severity | "all" | "where" | "time", label: string) => {
 			const b = el("button", { cls: "universeview-chip" + (this.filter === key ? " is-active" : ""), text: label }, tabs);

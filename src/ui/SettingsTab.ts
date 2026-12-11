@@ -179,12 +179,32 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const pages = PAGES.map((p) => ({ ...p, groups: [] as SettingDefinitionGroup[] }));
 		for (const sec of built.sections) (pages.find((p) => p.heads.some((h) => sec.heading.startsWith(h))) ?? pages[0]).groups.push(sec.group);
 		const pinned = pages.find((p) => p.id === this.pinned);
+		// The dashboard's Settings has a Modules page first: here it's a page with one row that opens it, so
+		// both lists of pages start the same way (the switches need the dashboard's own page to draw).
+		const modules: SettingDefinitionPage = {
+			type: "page",
+			name: "Modules",
+			desc: "Switch off the parts you don't use",
+			items: [{ type: "group", cls: "universeview-settings", items: [{
+				name: "Modules",
+				desc: "Switch off what you don't use: it leaves the dashboard, the ribbon and the actions list. Notes aren't touched.",
+				render: (setting: Setting) => {
+					setting.addButton((b) => b.setButtonText("Open the modules page").setCta().onClick(() => {
+						(this.app as unknown as { setting?: { close?(): void } }).setting?.close?.();
+						void this.plugin.openHubBeside("tab", { section: "settings", tab: "set-modules" });
+					}));
+				},
+			}] }],
+		};
 		return [
 			...(pinned?.groups ?? []),
+			modules,
 			...SETTINGS_GROUPS.map((g): SettingDefinitionPage => {
 				const sub = g.pages.map((id) => pages.find((p) => p.id === id)).filter((p): p is (typeof pages)[number] => !!p && p !== pinned).map((p): SettingDefinitionPage => ({ type: "page", name: pageName(p), desc: PAGE_DESC[p.id] ?? p.heads.join(", "), displayValue: PAGE_VALUES[p.id] ? () => PAGE_VALUES[p.id](this.plugin) : undefined, items: p.groups }));
 				if (!sub.length) return { type: "page", name: groupName(g), items: [] };
-				return sub.length === 1 ? { ...sub[0], name: groupName(g) } : { type: "page", name: groupName(g), desc: sub.map((x) => x.name).join(", "), items: sub };
+				// A section headed with the page's own name ("Common" on Common) would say it twice under Obsidian's back button.
+				const unnamed = (page: SettingDefinitionPage, name: string): SettingDefinitionPage => ({ ...page, name, items: page.items?.map((it) => ((it as SettingDefinitionGroup).type === "group" && (it as SettingDefinitionGroup).heading === name ? { ...(it as SettingDefinitionGroup), heading: undefined } : it)) });
+				return sub.length === 1 ? unnamed(sub[0], groupName(g)) : { type: "page", name: groupName(g), desc: sub.map((x) => x.name).join(", "), items: sub.map((x) => unnamed(x, x.name)) };
 			}).filter((p) => p.items?.length),
 		];
 	}

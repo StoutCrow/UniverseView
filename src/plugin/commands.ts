@@ -86,7 +86,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			name: "Actions…",
 			icon: "list-checks",
 			callback: () => {
-				const list = plugin.availableActions().filter((c) => c.id !== "actions");
+				const list = plugin.availableActions().filter((c) => c.id !== "actions").sort((a, b) => a.name.localeCompare(b.name));
 				const picker = new (class extends FuzzySuggestModal<Command> {
 					getItems() {
 						return list;
@@ -306,7 +306,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 				return !!e;
 			},
 		});
-		plugin.addCommand({ id: "import-gedcom", name: "Import gedcom family tree", icon: "import", callback: () => new GedcomModal(plugin).open() });
+		plugin.addCommand({ id: "import-gedcom", name: "Import GEDCOM family tree", icon: "import", callback: () => new GedcomModal(plugin).open() });
 		plugin.addCommand({
 			id: "insert-view",
 			name: "Insert embedded view",
@@ -421,7 +421,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		plugin.addCommand({ id: "find-duplicates", name: "Find duplicate notes", icon: "copy", callback: () => new DuplicatesModal(plugin).open() });
 		plugin.addCommand({ id: "loose-ends", name: "Loose ends (unlinked notes, places off the map…)", icon: "unlink", callback: () => plugin.pickWorld("Loose ends in which world?", (w) => new OrphansModal(plugin, w).open()) });
 		plugin.addCommand({ id: "make-bases", name: "Make Obsidian bases (.base) for each type", icon: "database", callback: () => void plugin.makeBases() });
-		plugin.addCommand({ id: "tidy-kinds-tags", name: "Tidy kinds and tags", icon: "tags", callback: () => new CleanupModal(plugin).open() });
+		plugin.addCommand({ id: "tidy-kinds-tags", name: "Rename or merge kinds and tags", icon: "tags", callback: () => new CleanupModal(plugin).open() });
 		plugin.addCommand({ id: "completeness", name: "How complete is the world?", icon: "gauge", callback: () => plugin.pickWorld("Which world?", (w) => new CompletenessModal(plugin, w).open()) });
 		plugin.addCommand({ id: "contradictions", name: "Find text that disagrees with properties", icon: "scale", callback: () => new ContradictionsModal(plugin).open() });
 		// The four tag tools behind one entry; their own ids stay for hotkeys and the Actions picker.
@@ -567,7 +567,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		plugin.addCommand({ id: "world-book", name: "Export a world book (web page / PDF)", icon: "book-open", callback: () => plugin.pickWorld("World book of which world?", (w) => void exportWorldBook(plugin, w)) });
 		plugin.addCommand({
 			id: "export-gedcom",
-			name: "Export family tree (gedcom)",
+			name: "Export family tree (GEDCOM)",
 			icon: "file-output",
 			callback: () => plugin.exportGedcomPrompt(),
 		});

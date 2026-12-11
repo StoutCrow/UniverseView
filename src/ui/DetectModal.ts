@@ -5,6 +5,7 @@ import { ENTITY_TYPES, Entity, EntityType } from "../types";
 import { KinFinding, NoteInfo, TypeGuess, findKinship, guessType, incomingLinks } from "../detect/classify";
 import { TAG_TYPES } from "../index/reader";
 import { TYPE_LABELS, el, icon, openEntity } from "../render/common";
+import { plural } from "./filetree";
 
 type TypeStyle = "tag" | "cr_type" | "type";
 
@@ -193,7 +194,7 @@ export class DetectModal extends Modal {
 		if (!this.typeRows.length) el("div", { cls: "universeview-detect-empty", text: "Every note that looks like an entity already has a type." }, list);
 		for (const row of suggested) this.typeRow(list, row);
 		if (skipped.length) {
-			const toggle = el("button", { cls: "universeview-chip", text: `${this.showSkipped ? "Hide" : "Show"} ${skipped.length} notes that look like concepts or articles` }, list);
+			const toggle = el("button", { cls: "universeview-chip", text: `${this.showSkipped ? "Hide" : "Show"} ${plural("note", skipped.length)} that ${skipped.length === 1 ? "looks" : "look"} like concepts or articles` }, list);
 			toggle.addEventListener("click", () => {
 				this.showSkipped = !this.showSkipped;
 				this.render();

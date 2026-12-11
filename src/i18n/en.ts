@@ -312,7 +312,7 @@ export const en = {
 	"action.normalise-tags": "Normalise all tags",
 	"action.tag-scheme": "Fix kinds and tags",
 	"action.standardise-land-tags": "Standardise land tags",
-	"action.tidy-kinds-tags": "Tidy kinds and tags",
+	"action.tidy-kinds-tags": "Rename or merge kinds and tags",
 	"action.tidy-into-folder-notes": "Move into folder notes",
 	"action.undo-history": "Undo history",
 	"action.rebuild-index": "Rebuild index",

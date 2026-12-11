@@ -217,7 +217,7 @@ export class CleanupModal extends Modal {
 	onOpen() {
 		this.containerEl.addClass("universeview-scope-host");
 		this.modalEl.addClass("universeview-scope", "universeview-tool-modal");
-		this.titleEl.setText("Tidy kinds and tags");
+		this.titleEl.setText("Rename or merge kinds and tags");
 		this.render();
 	}
 
