@@ -164,7 +164,7 @@ body.uv-tools-hud .is-tool .uv-ranking { display: none; }
 /* Stamp-style buttons (Woodcut and others) cast a shadow to the right: room for it before the next group's line. */
 body.uv-btn-stamp .universeview-toolbar-group + .universeview-toolbar-group:not(.is-line-start) { margin-left: 3px; }
 
-/* ---- Tool panels (ui/toolpanel.ts): one look for the map's Create panel and every editor ----
+/* ---- Tool panels (ui/toolpanel.ts): one look for every map tool panel and editor ----
    Colours come from the Theme tone (--uv-hud-*, set above under game style) and fall back to the theme's
    own, so Obsidian style looks the same as Theme tone. The surface's shape follows Appearance's edge style
    (styles-looks.css, shape only); tiles take its corner radius, capped, and keep their tone line. */
@@ -256,17 +256,6 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 .is-strip .is-pics > button.uv-tp-tile { flex: none; width: 72px; min-height: 52px; }
 .is-strip .uv-tp-label:not(#uv-strong) { margin: 4px 2px; }
 
-/* The map's Create panel (MapView.toggleCreatePanel): every making tool as a tile, under the Create button. */
-.universeview-view.uv-has-create { position: relative; }
-.uv-create.uv-tp {
-	position: absolute;
-	top: var(--top);
-	right: var(--right);
-	z-index: 1100;
-	width: min(600px, calc(100% - 16px));
-	max-height: 72vh;
-	overflow: auto;
-}
 @media (max-width: 600px) { .uv-tp-grid.is-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---- Flags on the map (Options › Flags on the map): each realm shown whole flies its flag (or arms) above its name ---- */

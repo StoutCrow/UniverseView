@@ -3603,10 +3603,9 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(moveRing(square, 2, -1)[1], [10, -1], "move: every corner by the same step");
 }
 
-// Every tool of the old Create panel and territory editor has a place in the mode panels.
+// Every tool of the territory editor has a place in the mode panels (the map toolbar's old Create menu is gone: the rail's panels are the one home).
 {
 	const read = (p: string) => readFileSync(p, "utf8");
-	const create = [...read("src/views/MapView.ts").matchAll(/section: "(?:Places|Lands|Map making|Lines and notes|Tidy)", mode: [^,]+, icon: "[^"]+", label: "([^"]+)"/g)].map((m) => m[1]);
 	const editor = [...read("src/render/map/territories.ts").matchAll(/\btool\(\w+, "[^"]+", "([^"]+)"/g)].map((m) => m[1]);
 	const panels = [...[read("src/render/map/tools/modes.ts"), read("src/render/map/tools/provinces.ts")].join("\n").matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
 	const HOME: Record<string, string> = {
@@ -3616,8 +3615,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 		Reshape: "Reshape", Simplify: "Simplify", Expand: "Expand", Brush: "Brush", Occupied: "Occupied", Grow: "Grow", "New area": "New area", Dates: "Dates", "New borders": "New borders", End: "End",
 		Split: "Split", "New land": "New land", Import: "Lands from colours", Check: "Check borders", Erase: "Erase", Delete: "Delete",
 	};
-	eq([create.length > 15, editor.length > 15], [true, true], "tool homes: both old toolbars were read");
-	eq([...create, ...editor].filter((label) => !HOME[label] || !panels.includes(HOME[label])), [], "tool homes: nothing is without a place in the mode panels");
+	eq(editor.length > 15, true, "tool homes: the territory editor was read");
+	eq(editor.filter((label) => !HOME[label] || !panels.includes(HOME[label])), [], "tool homes: nothing is without a place in the mode panels");
 }
 // The tool's area follows a dated edit.
 {
