@@ -4,7 +4,7 @@ import { endedTieLabel, tieEnded, type TieRole } from "../index/ties";
 import { makeFolderNote, placementFor, type Placement } from "./foldernotes";
 import { choiceTags, standardFields, type TagChoice } from "./tagstandard";
 import type UniverseViewPlugin from "../main";
-import { EntityType, WHERE } from "../types";
+import { EntityType } from "../types";
 import type { Entity } from "../types";
 import { formatDate, parseDate } from "../dates/parser";
 import { readAliases } from "../index/aliases";
@@ -15,16 +15,16 @@ import type { Coa } from "../armoria/types";
 import { ARMS_MODULE, ArmsModal, FLAGS_MODULE, FLAG_KEY, drawArms } from "./arms";
 import { EntityInputSuggest } from "./suggest";
 import { lightTile, panelTile } from "./toolpanel";
-import { QuickCreator } from "./QuickCreator";
+import { makeBatch } from "./batchcreate";
 import { openWizard } from "./wizardflows";
 import type { WizardId } from "../index/wizards";
-import { INHERIT_OPTIONS, essentialFields, fitsMember, fullWindowPrefill, memberFields, memberKeyOf, parseQuickAdd, splitBatch, type MemberKey } from "../import/quickadd";
+import { INHERIT_OPTIONS, essentialFields, fitsMember, fullWindowPrefill, memberFields, memberKeyOf, parseQuickAdd, quickAddFrontmatter, splitBatch, type MemberKey, type QuickAdd } from "../import/quickadd";
 import { generateNames, givenNames, trainNames } from "../index/names";
 import { askedInCreator, presetKinds, relKind } from "../index/relkinds";
-import { ROW_INFO } from "../index/membership";
 import { tierName } from "../index/realms";
 import { societySpec } from "../index/societies";
-import { FIELD_HELP, fieldsFor, landKinds, writeValue } from "../import/fieldschema";
+import { FIELD_HELP, emptyQuick, fieldsFor, landKinds, windowKey, writeValue, type FieldDef } from "../import/fieldschema";
+import { buildFieldAliases, type FieldName } from "../settings";
 import { fieldWidget } from "./fieldwidget";
 import { settingWords } from "../index/worldsetting";
 import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, addForm, applyForms, parseCustomForm, personFull, splitPerson, takesThe } from "../index/nameforms";
@@ -1040,211 +1040,154 @@ export class CreateEntityModal extends Modal {
 		const more = (this.moreEl = el("details", { cls: "universeview-create-relations uv-create-more" }, this.fieldsEl));
 		el("summary", { text: "More about it" }, more);
 		more.addEventListener("toggle", () => (this.moreOpen = more.open));
-		// The colour (left alone, the note keeps its default).
-		if (this.type !== "map") {
-			new Setting(more).setName("Colour").setDesc("Used on timelines, cards and maps.").addColorPicker((c) => c.setValue(this.extra.color ?? "#7c5cff").onChange((v) => (this.extra.color = v)));
+		// What kind of land it is comes first for realms and places.
+		if (this.type === "culture" && this.groupKind === "realm") this.landFields(true);
+		if (this.type === "place") this.landFields(this.groupKind === "region");
+		// Every field from the one list the inspector also edits (import/fieldschema.ts), the essentials on top.
+		this.schemaFields(keep);
+		if (this.type === "event") {
+			const imp = new Setting(more).setName("Importance").setDesc("Higher stays visible when you filter or zoom out the timeline.");
+			imp.settingEl.addClass("universeview-importance-setting");
+			importanceControl(imp.controlEl, this.importance, (v) => (this.importance = v));
 		}
-		switch (this.type) {
-			case "event":
-				this.dateField("date", "Date", "When it happened. Any precision works.");
-				this.listField("places", "Places", WHERE, keep("places", p.places));
-				this.listField("war", "Part of", ["event"], keep("war"), true);
-				this.listField("participants", "People", ["person"], keep("participants", p.participants));
-				this.dateField("end", "End date", "Optional: makes this a span.");
-				this.listField("startPlace", "Starts at", WHERE, keep("startPlace"));
-				this.listField("endPlace", "Ends at", WHERE, keep("endPlace"));
-				this.listField("leads", "Led by", ["person"], keep("leads"));
-				this.listField("cultures", "Societies", ["culture"], keep("cultures", p.cultures));
-				{
-					const imp = new Setting(more).setName("Importance").setDesc("Higher stays visible when you filter or zoom out the timeline.");
-					imp.settingEl.addClass("universeview-importance-setting");
-					importanceControl(imp.controlEl, this.importance, (v) => (this.importance = v));
-				}
-				break;
-			case "person":
-				this.dateField("born", "Born", "Birth date, if known.");
-				this.dateField("died", "Died", "Leave empty if living or unknown.");
-				this.listField("parents", "Parents", ["person"], keep("parents", p.parents));
-				this.listField("birthPlace", "Born at", WHERE, keep("birthPlace"), true);
-				this.memberLists(false, keep, p.cultures);
-				choiceRow(new Setting(more).setName("Gender").setDesc("Optional; used for card colours.").controlEl, [["", "Not set"], ["female", "Female"], ["male", "Male"], ["other", "Other"]], this.extra.gender ?? "", (v) => (this.extra.gender = v), "Gender");
-				this.listField("partners", "Partners", ["person"], keep("partners"));
-				this.listField("residences", "Lives at", WHERE, keep("residences"));
-				this.relationFields("person", keep);
-				break;
-			case "culture":
-				{
-					// Each kind words its own questions, and drops the ones that don't apply (a language has no ruler).
-					const s = societySpec(this.societyKind());
-					if (this.groupKind === "realm") this.landFields(true);
-					this.dateField("founded", s.dates[0], "When it began.");
-					if (s.leader) this.listField("leaders", s.leader, ["person"], keep("leaders"));
-					this.listField("societyPlaces", s.places, ["place"], keep("societyPlaces"));
-					this.dateField("dissolved", s.dates[1], "Leave empty if it still exists.");
-					if (s.liege) this.listField("liege", "Ruled under", ["culture", "person"], keep("liege"), true);
-					this.listField("parentCultures", s.parent, ["culture"], keep("parentCultures", p.parentCultures));
-					{
-						// With two or more parents: what does the successor take from them?
-						const parents = this.lists.parentCultures;
-						const host = el("div", { cls: "uv-inherits-host" }, this.hostOf("parentCultures"));
-						const paint = () => {
-							host.empty();
-							if (parents.values.length >= 2) inheritBoxes(host, parents.values.length, this.inherits, (v) => (this.inherits = v));
-						};
-						const base = parents.onChange;
-						parents.onChange = () => {
-							base?.();
-							paint();
-						};
-						paint();
-					}
-					// A species says how long it lives; a culture says which species it sits within (Human → Gondorian).
-					// Is it a country of its own? Written as `sovereign:`; a realm is one already.
-					if (["race", "nationality", "language", "faith"].includes(this.groupKind ?? "")) {
-						const s2 = new Setting(this.hostOf("sovereign")).setName("Independent?").setDesc("Does it rule a country of its own, or is it part of something larger? Any land it holds is listed with its places.");
-						choiceRow(s2.controlEl, [["true", "Independent"], ["false", "Part of something larger"]], this.extra.sovereign ?? "", (v) => (this.extra.sovereign = v), "Independent?");
-					}
-					if (this.groupKind === "race") {
-						this.textField("lifespan", "Lifespan (years)", "About how long they live.");
-						this.textField("adultAge", "Adult at (years)", "When they come of age.");
-					} else if (this.groupKind === "nationality") this.listField("race", ROW_INFO.race.label, ["culture"], keep("race"), false, (e) => fitsMember("race", groupKind(this.plugin, e)));
-				}
-				new Setting(more)
-					.setName("Logo")
-					.setDesc("A sigil, crest or flag from your vault: shown on the org chart, map pins and cards.")
-					.addText((t) => {
-						t.setPlaceholder("crest.png").setValue(this.extra.logo ?? "").onChange((v) => (this.extra.logo = v));
-						const images = this.plugin.app.vault.getFiles().filter((f) => /^(png|jpe?g|webp|gif|svg|avif)$/i.test(f.extension));
-						const dl = el("datalist", { attr: { id: "universeview-logos" } }, more);
-						for (const f of images.slice(0, 500)) el("option", { attr: { value: f.name } }, dl);
-						t.inputEl.setAttribute("list", "universeview-logos");
-					});
-				if (this.groupKind === "house" && this.plugin.moduleOn(ARMS_MODULE)) {
-					const row = new Setting(more).setName("Coat of arms").setDesc("Optional: a shield for its bars and cards.");
-					if (this.arms) drawArms(row.controlEl, { coa: this.arms }, { width: 36, cls: "uv-arms-inline" });
-					row.addButton((b) => b.setButtonText(this.arms ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
-						name: this.name.trim() || "New house",
-						coa: this.arms,
-						save: (coa) => {
-							this.arms = coa;
-							this.renderFields();
-						},
-					}).open()));
-				}
-				if (this.groupKind === "realm" && this.plugin.moduleOn(FLAGS_MODULE)) {
-					const row = new Setting(more).setName("Flag").setDesc("Optional: a flag for its bars and cards.");
-					if (this.flag) drawArms(row.controlEl, { coa: this.flag }, { width: 40, height: 40, cls: "uv-arms-inline" });
-					row.addButton((b) => b.setButtonText(this.flag ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
-						name: this.name.trim() || "New realm",
-						kind: "flag",
-						coa: this.flag,
-						save: (coa) => {
-							this.flag = coa;
-							this.renderFields();
-						},
-					}).open()));
-				}
-				this.relationFields("culture", keep);
-				break;
-			case "place": {
-				this.landFields(this.groupKind === "region");
-				this.listField("locatedIn", this.groupKind === "region" ? "Part of" : "Lies in", ["place"], keep("locatedIn", p.locatedIn ? [p.locatedIn] : []), true);
-				const maps = this.plugin.index.all("map");
-				const pickMap = (v: string) => {
-					this.extra.map = v;
+		if (this.type === "culture" && this.groupKind === "house" && this.plugin.moduleOn(ARMS_MODULE)) {
+			const row = new Setting(more).setName("Coat of arms").setDesc("Optional: a shield for its bars and cards.");
+			if (this.arms) drawArms(row.controlEl, { coa: this.arms }, { width: 36, cls: "uv-arms-inline" });
+			row.addButton((b) => b.setButtonText(this.arms ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
+				name: this.name.trim() || "New house",
+				coa: this.arms,
+				save: (coa) => {
+					this.arms = coa;
 					this.renderFields();
-				};
-				// With no image map there is only the world map: nothing to ask.
-				if (maps.length) {
-					const mapRow = new Setting(this.hostOf("map")).setName("Map").setDesc("Real-world coordinates, or a position on one of your image maps.");
-					if (maps.length < 6) choiceRow(mapRow.controlEl, [["", "World map"], ...maps.map((m): [string, string] => [m.name, m.name])], this.extra.map ?? "", pickMap, "Map");
-					else
-						mapRow.addDropdown((d) => {
-							d.addOption("", "World map");
-							for (const m of maps) d.addOption(m.name, m.name);
-							d.setValue(this.extra.map ?? "").onChange(pickMap);
-						});
-				}
-				const imageMap = !!this.extra.map;
-				new Setting(this.hostOf("position"))
-					.setName(imageMap ? "Position (x, y)" : "Coordinates (lat, lng)")
-					.setDesc(imageMap ? "Pixels from the image's top-left. Or leave empty and place it from the map view." : "e.g. 51.507, -0.128. Or leave empty and place it from the map view.")
-					.addText((t) => t.setPlaceholder(imageMap ? "512, 300" : "51.507, -0.128").setValue(this.extra.position ?? "").onChange((v) => (this.extra.position = v)));
-				this.memberLists(true, keep, p.cultures);
-				break;
-			}
-			case "object":
-				this.textField("kind", "Kind", "A crown, a sword, a relic…");
-				this.dateField("made", "Made", "When it was made.");
-				this.dateField("destroyed", "Lost or destroyed", "Leave empty if it still exists.");
-				this.listField("cultures", "Held by", ["person", "culture"], keep("cultures", p.cultures));
-				this.listField("places", "Kept at", WHERE, keep("places", p.places));
-				break;
-			case "map":
-				new Setting(this.topEl)
-					.setName("Image")
-					.setDesc("An image in your vault, e.g. World.png.")
-					.addText((t) => {
-						t.setPlaceholder("world.png").setValue(this.extra.image ?? "").onChange((v) => (this.extra.image = v));
-						const images = this.plugin.app.vault.getFiles().filter((f) => /^(png|jpe?g|webp|gif|svg|avif)$/i.test(f.extension));
-						const dl = el("datalist", { attr: { id: "universeview-images" } }, this.topEl);
-						for (const f of images.slice(0, 500)) el("option", { attr: { value: f.name } }, dl);
-						t.inputEl.setAttribute("list", "universeview-images");
-					});
-				break;
+				},
+			}).open()));
 		}
+		if (this.type === "culture" && this.groupKind === "realm" && this.plugin.moduleOn(FLAGS_MODULE)) {
+			const row = new Setting(more).setName("Flag").setDesc("Optional: a flag for its bars and cards.");
+			if (this.flag) drawArms(row.controlEl, { coa: this.flag }, { width: 40, height: 40, cls: "uv-arms-inline" });
+			row.addButton((b) => b.setButtonText(this.flag ? "Edit…" : "Design…").onClick(() => new ArmsModal(this.plugin, {
+				name: this.name.trim() || "New ruled land",
+				kind: "flag",
+				coa: this.flag,
+				save: (coa) => {
+					this.flag = coa;
+					this.renderFields();
+				},
+			}).open()));
+		}
+		if (this.type === "person" || this.type === "culture") this.relationFields(this.type, keep);
 		this.moreFields(keep);
 		this.addHelp();
 	}
 
+	/** The type's fields for this window: built-in and your own, by the window's own keys (windowKey). */
+	private fieldList(): FieldDef[] {
+		return fieldsFor(this.type, this.type === "culture" ? this.societyKind() : this.groupKind);
+	}
+
+	/**
+	 * Every field of the type, from the one list the inspector also edits, each with the same box: dates with
+	 * how they read, links as chips, and the rest through fieldWidget. The essentials go on top in their order.
+	 */
+	private schemaFields(keep: (k: string, init?: string[]) => string[]) {
+		const p = this.prefill;
+		const at = (f: FieldDef) => {
+			const i = this.essentials.indexOf(f.custom ? f.prop : windowKey(this.type, f.key));
+			return i < 0 ? 1000 : i;
+		};
+		const fields = this.fieldList().map((f, i) => [f, i] as const).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(([f]) => f);
+		const init: Record<string, string[] | undefined> = { places: p.places, participants: p.participants, parents: p.parents, cultures: p.cultures, parentCultures: p.parentCultures, locatedIn: p.locatedIn ? [p.locatedIn] : undefined };
+		const maps = this.plugin.index.all("map");
+		let members = false;
+		for (let f of fields) {
+			if (f.custom) {
+				const s = new Setting(this.moreEl).setName(f.label);
+				if (f.help) helpTip(s.nameEl, f.help);
+				const start = this.custom[f.prop] ?? (f.input === "links" || f.input === "words" ? [] : "");
+				fieldWidget(this.plugin, s.controlEl, f, start, (v) => (this.custom[f.prop] = v), { id: `uv-new-${f.prop}`, calendar: this.calendarId() });
+				continue;
+			}
+			const mk = windowKey(this.type, f.key);
+			// The kind row above says a place's or a society's kind; importance has its own control; no image map, no map question.
+			if (f.key === "importance" || (f.key === "kind" && (this.type === "place" || this.type === "culture")) || (f.input === "map" && !maps.length)) continue;
+			// What a person or place belongs to: one picker per question, asked together.
+			if (f.row && (this.type === "person" || this.type === "place")) {
+				if (!members) this.memberLists(this.type === "place", keep, p.cultures);
+				members = true;
+				continue;
+			}
+			// A society answers to a ruled land (written as under:) or a person (liege:).
+			if (this.type === "culture" && f.key === "liege") f = { ...f, label: "Ruled under", types: ["culture", "person"] };
+			if (f.input === "date") {
+				this.dateField(mk, f.label, f.hint ?? "");
+				continue;
+			}
+			if (f.input === "link" || f.input === "links") {
+				const row = f.row;
+				this.listField(mk, f.label, f.types, keep(mk, init[mk]), f.input === "link", row ? (e) => fitsMember(row, groupKind(this.plugin, e)) : undefined);
+				if (mk === "parentCultures") this.inheritsBox();
+				continue;
+			}
+			if (f.input === "position") {
+				const onImage = !!this.extra.map;
+				f = { ...f, label: onImage ? "Position (x, y)" : "Coordinates (lat, lng)", hint: onImage ? "512, 300" : "51.507, -0.128" };
+			}
+			const s = new Setting(this.hostOf(mk)).setName(f.label);
+			const raw = this.extra[mk] ?? "";
+			const value = f.input === "words" ? raw.split(",").map((x) => x.trim()).filter(Boolean) : raw;
+			fieldWidget(this.plugin, s.controlEl, f, value, (v) => {
+				this.extra[mk] = Array.isArray(v) ? v.join(", ") : v;
+				if (f.input === "map") this.renderFields();
+			}, { id: `uv-new-${mk}`, calendar: this.calendarId() });
+		}
+	}
+
+	/** With two or more parents: what does the successor take from them? */
+	private inheritsBox() {
+		const parents = this.lists.parentCultures;
+		const host = el("div", { cls: "uv-inherits-host" }, this.hostOf("parentCultures"));
+		const paint = () => {
+			host.empty();
+			if (parents.values.length >= 2) inheritBoxes(host, parents.values.length, this.inherits, (v) => (this.inherits = v));
+		};
+		const base = parents.onChange;
+		parents.onChange = () => {
+			base?.();
+			paint();
+		};
+		paint();
+	}
+
+	/** What the form holds, as the creator's own line would read (the one writer, quickAddFrontmatter, turns it into properties). */
+	private toQuick(): QuickAdd {
+		const q = emptyQuick(this.type);
+		const put = q as unknown as Record<string, unknown>;
+		for (const f of this.fieldList()) {
+			if (f.custom) continue;
+			const mk = windowKey(this.type, f.key);
+			const listKey = Array.isArray(put[f.key]);
+			if (f.input === "date") put[f.key] = this.dates[mk]?.trim() || undefined;
+			else if (f.input === "links") put[f.key] = this.lists[mk]?.collect() ?? [];
+			else if (f.input === "link") {
+				const v = this.lists[mk]?.collect() ?? [];
+				put[f.key] = listKey ? v.slice(0, 1) : v[0];
+			} else if (f.input === "words") put[f.key] = (this.extra[mk] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+			else put[f.key] = this.extra[mk]?.trim() || undefined;
+		}
+		// Groups that fit none of the membership questions stay in `cultures:`.
+		if (this.type === "person" || this.type === "place") q.cultures = [...this.leftover];
+		q.inherits = this.inherits;
+		return q;
+	}
+
 	/** "More about it": what the main fields leave out, folded away until asked for (open again if something in it is filled in). */
 	private moreFields(keep: (k: string, init?: string[]) => string[]) {
-		const type = this.type;
 		const box = this.moreEl;
-		const text = (key: string, label: string, desc: string, placeholder = "") => {
-			let input!: HTMLInputElement;
-			new Setting(box).setName(label).setDesc(desc).addText((t) => {
-				input = t.inputEl;
-				t.setPlaceholder(placeholder).setValue(this.extra[key] ?? "").onChange((v) => (this.extra[key] = v));
-			});
-			return input;
-		};
-		text("aliases", "Also called", "Other names it goes by, separated by commas. A link written with one finds this note.", "USA, America");
-		text("summary", "Summary", "One line about it, shown on cards and in the inspector.");
-		if (type === "person") {
-			text("kind", "Kind", "What sort of being: a human, a dragon, an android…", "Human");
-			text("occupation", "Occupation", "What they do or did.");
-			text("number", "Number", "A regnal number or generation.", "II, 3rd");
-			text("nicknames", "Nicknames", "Names others use, separated by commas. A link written with one finds this note.", "The Bold, Red");
-			this.listField("deathPlace", "Died at", WHERE, keep("deathPlace"), true);
-			this.listField("children", "Children", ["person"], keep("children"));
-		}
-		if (type === "event") {
-			this.listField("causes", "Caused by", ["event"], keep("causes"));
-			this.listField("effects", "Led to", ["event"], keep("effects"));
-		}
-		if (type === "place") {
-			text("population", "Population", "How many live there (a number).", "12000");
-			text("terrain", "Terrain", "Mountains, forest, marsh… slows journeys across it.");
-		}
-		if (type === "event" || type === "person" || type === "place" || type === "object") {
-			const picture = text("image", type === "person" ? "Portrait" : "Picture", "An image in your vault, such as portrait.png.", "portrait.png");
-			const dl = el("datalist", { attr: { id: "universeview-more-images" } }, box);
-			for (const f of this.plugin.app.vault.getFiles().filter((x) => /^(png|jpe?g|webp|gif|svg|avif)$/i.test(x.extension)).slice(0, 500)) el("option", { attr: { value: f.name } }, dl);
-			picture.setAttribute("list", "universeview-more-images");
-		}
-		// Fields of your own, from the list the inspector also edits: the same boxes.
-		for (const field of fieldsFor(type, this.groupKind)) {
-			if (!field.custom) continue;
-			const s = new Setting(box).setName(field.label);
-			if (field.help) helpTip(s.nameEl, field.help);
-			const start = this.custom[field.prop] ?? (field.input === "links" || field.input === "words" ? [] : "");
-			fieldWidget(this.plugin, s.controlEl, field, start, (v) => (this.custom[field.prop] = v), { id: `uv-new-${field.prop}`, calendar: this.calendarId() });
-		}
 		// Open when asked for before, or when anything folded in it is already filled in.
 		const folded = (k: string) => !this.essentials.includes(k);
 		box.open =
 			this.moreOpen ||
+			Object.values(this.custom).some((v) => (Array.isArray(v) ? v.length : !!v.trim())) ||
 			Object.keys(this.extra).some((k) => folded(k) && !!this.extra[k]?.trim()) ||
 			Object.keys(this.dates).some((k) => folded(k) && !!this.dates[k]?.trim()) ||
 			Object.keys(this.lists).some((k) => folded(k) && (this.lists[k]?.values.length ?? 0) > 0) ||
@@ -1258,9 +1201,8 @@ export class CreateEntityModal extends Modal {
 		this.submitting = true;
 		try {
 			if (splitBatch(this.lineEl.value).length > 1) {
-				const qc = new QuickCreator(this.plugin, { world: this.prefill.scope, created: () => undefined, close: () => undefined });
 				// A type chosen here applies to every line; otherwise each line is read for itself.
-				const n = await qc.makeBatch(this.lineEl.value, this.typeLocked ? { type: this.type, groupKind: this.groupKind as CreatePrefill["groupKind"] } : {});
+				const n = await makeBatch(this.plugin, this.lineEl.value, { scope: this.prefill.scope, ...(this.typeLocked ? { type: this.type, groupKind: this.groupKind as CreatePrefill["groupKind"] } : {}) });
 				if (n) this.close();
 				return;
 			}
@@ -1282,111 +1224,38 @@ export class CreateEntityModal extends Modal {
 		const links = (k: string) => (this.lists[k]?.collect() ?? []).map((n) => `[[${n}]]`);
 		// The type itself is added by createEntityNote, in the vault's own style (property, tag or cr_type).
 		const fm: Record<string, unknown> = {};
-		const setIf = (key: string, v: unknown) => {
-			if (v === undefined || v === "" || (Array.isArray(v) && !v.length)) return;
-			fm[key] = v;
-		};
 		const cal = this.prefill.calendar;
-		switch (this.type) {
-			case "event":
-				setIf(f("date"), this.dates.date?.trim());
-				setIf(f("end"), this.dates.end?.trim());
-				setIf(f("startPlace"), links("startPlace")[0]);
-				setIf(f("endPlace"), links("endPlace")[0]);
-				setIf(f("leads"), links("leads"));
-				setIf(f("participants"), links("participants"));
-				setIf(f("places"), links("places"));
-				setIf(f("cultures"), links("cultures"));
-				if (this.importance !== 3) fm[f("importance")] = this.importance;
-				break;
-			case "person":
-				setIf(f("born"), this.dates.born?.trim());
-				setIf(f("died"), this.dates.died?.trim());
-				setIf(f("gender"), this.extra.gender);
-				setIf(f("parents"), links("parents"));
-				setIf(f("partners"), links("partners"));
-				setIf(f("residences"), links("residences"));
-				this.writeMembers(fm, links);
-				this.writeRelations(fm, links);
-				break;
-			case "culture":
-				setIf(f("founded"), this.dates.founded?.trim());
-				setIf(f("dissolved"), this.dates.dissolved?.trim());
-				setIf(f("parentCultures"), links("parentCultures"));
-				if (links("parentCultures").length >= 2) setIf("inherits", this.inherits);
-				setIf("leader", links("leaders"));
-				{
-					// A realm it answers to is `under:` (the realm tree reads it); a person stays a `liege:` tie.
-					const liege = (this.lists.liege?.collect() ?? [])[0];
-					const realm = liege ? p.index.findByName(liege) : undefined;
-					setIf(realm && (realm.type === "culture" || realm.type === "place") ? "under" : "liege", links("liege")[0]);
-				}
-				setIf("places", links("societyPlaces"));
-				setIf("race", links("race"));
-				if (this.extra.sovereign === "true" || this.extra.sovereign === "false") fm.sovereign = this.extra.sovereign === "true";
-				for (const [key, v] of [["lifespan", this.extra.lifespan], ["adult-age", this.extra.adultAge]] as const) if (v && Number(v) > 0) fm[key] = Number(v);
-				setIf(f("color"), this.extra.color);
-				if (this.arms && this.groupKind === "house") fm["arms-coa"] = JSON.stringify(this.arms);
-				if (this.flag && this.groupKind === "realm") fm[FLAG_KEY] = JSON.stringify(this.flag);
-				if (this.extra.logo?.trim()) fm.logo = `[[${this.extra.logo.trim().replace(/^\[\[|\]\]$/g, "")}]]`;
-				this.writeRelations(fm, links);
-				break;
-			case "place": {
-				setIf(f("locatedIn"), links("locatedIn")[0]);
-				const pair = (this.extra.position ?? "").split(/[,;\s]+/).map(Number).filter((n) => Number.isFinite(n));
-				if (this.extra.map) {
-					fm[f("map")] = `[[${this.extra.map}]]`;
-					if (pair.length === 2) fm[f("position")] = pair;
-				} else if (pair.length === 2) fm[f("coordinates")] = pair;
-				this.writeMembers(fm, links);
-				break;
-			}
-			case "object":
-				setIf("kind", this.extra.kind?.trim());
-				setIf("made", this.dates.made?.trim());
-				setIf("destroyed", this.dates.destroyed?.trim());
-				setIf(f("cultures"), links("cultures"));
-				setIf(f("places"), links("places"));
-				break;
-			case "map":
-				if (this.extra.image) fm[f("image")] = `[[${this.extra.image.replace(/^\[\[|\]\]$/g, "")}]]`;
-				break;
+		// One writer for every creator: the form read as a QuickAdd, then each property in the vault's own spelling.
+		const q = this.toQuick();
+		const written = quickAddFrontmatter(q);
+		const defaults = buildFieldAliases("");
+		for (const [k, v] of Object.entries(written)) {
+			const field = (Object.keys(defaults) as FieldName[]).find((n) => defaults[n][0] === k);
+			fm[field ? f(field) : k] = v;
 		}
-		const nicks = this.type === "person" ? (this.extra.nicknames ?? "").split(",").map((s) => s.trim()).filter(Boolean) : [];
+		delete fm.aliases;
+		if (this.type === "event" && this.importance !== 3) fm[f("importance")] = this.importance;
+		if (this.type === "culture") {
+			// A ruled land it answers to is `under:` (the hierarchy reads it); a person stays a `liege:` tie.
+			const liege = (this.lists.liege?.collect() ?? [])[0];
+			const ruler = liege ? p.index.findByName(liege) : undefined;
+			if (liege && ruler && (ruler.type === "culture" || ruler.type === "place")) {
+				fm.under = fm.liege;
+				delete fm.liege;
+			}
+			if (this.arms && this.groupKind === "house") fm["arms-coa"] = JSON.stringify(this.arms);
+			if (this.flag && this.groupKind === "realm") fm[FLAG_KEY] = JSON.stringify(this.flag);
+		}
+		if (this.type === "person" || this.type === "culture") this.writeRelations(fm, links);
+		const nicks = this.type === "person" ? q.nicknames ?? [] : [];
 		const aka = readAliases([this.extra.aliases ?? "", ...nicks].filter(Boolean).join(", "), name);
 		// The bare name stays findable when a form dressed it ("England" for "Kingdom of England").
 		const bare = clean(this.name.trim());
 		if ((this.forms.length || this.withThe) && this.alsoBare && bare && bare !== name && !aka.includes(bare)) aka.push(bare);
 		if (aka.length) fm.aliases = aka;
-		// What "More about it" holds.
-		const x = (k: string) => this.extra[k]?.trim();
-		setIf(f("summary"), x("summary"));
-		if (this.type === "person") {
-			setIf("kind", x("kind"));
-			setIf("occupation", x("occupation"));
-			setIf("number", x("number"));
-			setIf("nickname", nicks);
-			setIf(f("birthPlace"), links("birthPlace")[0]);
-			setIf(f("deathPlace"), links("deathPlace")[0]);
-			setIf(f("children"), links("children"));
-		}
-		if (this.type === "event") {
-			setIf("war", links("war")[0]);
-			setIf("caused-by", links("causes"));
-			setIf("led-to", links("effects"));
-		}
-		if (this.type === "place") {
-			const pop = Number((x("population") ?? "").replace(/[,_\s]/g, ""));
-			if (x("population") && Number.isFinite(pop)) fm.population = pop;
-			setIf("terrain", x("terrain")?.toLowerCase());
-		}
-		if (this.type === "event" || this.type === "person" || this.type === "place" || this.type === "object") {
-			setIf(f("color"), this.extra.color);
-			if (x("image")) fm[f("image")] = `[[${x("image").replace(/^!?\[\[|\]\]$/g, "")}]]`;
-		}
 		if (cal && cal !== p.index.calendarFor(this.folder.replace(/\/$/, ""))) fm[f("calendar")] = cal;
 		// Fields of your own (import/fieldschema.ts): written as they are, under their own property.
-		for (const field of fieldsFor(this.type, this.groupKind)) {
+		for (const field of this.fieldList()) {
 			const v = field.custom ? this.custom[field.prop] : undefined;
 			const out = v === undefined ? undefined : writeValue(this.type, field, v);
 			if (out !== undefined) fm[field.prop] = out;

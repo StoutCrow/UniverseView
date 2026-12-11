@@ -139,7 +139,17 @@ export function parseCustomFields(text: string): { type: EntityType; kind?: stri
 
 // ---- The fields of a type ----------------------------------------------------------------------------
 
-const emptyQuick = (type: EntityType): QuickAdd => ({ name: "", type, places: [], participants: [], cultures: [], parents: [], leaders: [], tags: [], unknown: [] });
+export const emptyQuick = (type: EntityType): QuickAdd => ({ name: "", type, places: [], participants: [], cultures: [], parents: [], leaders: [], tags: [], unknown: [] });
+
+/** The New note window's own name for a field (its prefills, essentials and placement use these): `born` for a person's date. */
+const WINDOW_KEYS: Partial<Record<EntityType, Record<string, string>>> = {
+	event: { leaders: "leads" },
+	person: { date: "born", end: "died" },
+	culture: { date: "founded", end: "dissolved", places: "societyPlaces", cultures: "parentCultures" },
+	place: { date: "founded", end: "dissolved", places: "locatedIn" },
+	object: { date: "made", end: "destroyed" },
+};
+export const windowKey = (type: EntityType, key: string): string => WINDOW_KEYS[type]?.[key] ?? key;
 
 const SAMPLE: Record<CreatorField["input"], string | string[]> = { date: "1", text: "x", links: ["X"], link: "X", choice: "x", words: ["x"], image: "x.png", color: "#123456", number: "5", map: "M", position: "1, 2" };
 
