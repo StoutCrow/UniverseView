@@ -4,9 +4,8 @@ import type { EntityType } from "../types";
 import { EVENT_KINDS } from "../index/eventkinds";
 import { namesOf } from "../index/aliases";
 import { CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, fullWindowPrefill, groupsOf, parseQuickAdd, quickAddFrontmatter, splitBatch, withFields, type MemberKey, type QuickAdd } from "../import/quickadd";
-import { fieldsFor, landKinds, writeValue, type FieldDef } from "../import/fieldschema";
+import { fieldsFor, writeValue, type FieldDef } from "../import/fieldschema";
 import { fieldWidget } from "./fieldwidget";
-import { settingWords } from "../index/worldsetting";
 import type { Coa } from "../armoria/types";
 import { presetKinds, relLabel } from "../index/relkinds";
 import { societySpec } from "../index/societies";
@@ -62,8 +61,6 @@ export class QuickCreator {
 	private rowType = new Map<string, EntityType>();
 	/** What's been set by hand in the form. */
 	private fields: Partial<Record<keyof QuickAdd, string | string[]>> = {};
-	/** The line under the type chips saying what a place or a ruled land is. */
-	private landEl?: HTMLElement;
 	/** Fields of your own (import/fieldschema.ts), by property. */
 	private custom: Record<string, string | string[]> = {};
 	private lists = new Map<keyof QuickAdd, LinkList>();
@@ -244,7 +241,6 @@ export class QuickCreator {
 			});
 			this.chipEls.set(id, b);
 		}
-		this.landEl = el("div", { cls: "setting-item-description uv-creator-landnote is-hidden" }, root);
 
 		this.input = el("textarea", { cls: "universeview-quickadd-input", attr: { rows: "2", placeholder: "Name, date, at Place, son of Parent, of House…" } }, root);
 		this.input.value = this.text;
@@ -355,17 +351,6 @@ export class QuickCreator {
 	/** The line or the type changed: the form follows it. */
 	private lineChanged() {
 		for (const [id, b] of this.chipEls) b.toggleClass("is-active", id === this.choice);
-		// A place, a region or a ruled land: one line saying which this is, when the choice is about land.
-		if (this.landEl) {
-			const words = landKinds(settingWords(this.plugin.settingFor()).realm);
-			const line = this.choice === "place" ? `${words.place} For an area of land, say which under What land it is, below.` : this.choice === "realm" ? words.ruled : "";
-			this.landEl.empty();
-			this.landEl.toggleClass("is-hidden", !line);
-			if (line) {
-				el("span", { text: line }, this.landEl);
-				helpTip(this.landEl, words.all);
-			}
-		}
 		const many = this.lines().length > 1;
 		this.formEl.toggleClass("is-hidden", many);
 		this.batchEl.toggleClass("is-empty", !many);

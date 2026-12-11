@@ -76,6 +76,8 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		/** Whether the inspector asks a field here; the sections below own the rest (groups, relationships, look, the map). */
 		const asked = (f: FieldDef) => {
 			if (["kind", "map", "position", "color", "importance"].includes(f.key) && !f.custom) return false;
+			// A battle's war has its own section in the inspector (Part of a war).
+			if (e.type === "event" && f.key === "war" && !f.custom) return false;
 			if (f.row && (e.type === "person" || e.type === "place")) return false;
 			if ((e.type === "person" || e.type === "culture") && (f.input === "link" || f.input === "links") && relKind(f.prop)) return false;
 			if (owned && ["located-in", "population"].includes(f.prop)) return false;
