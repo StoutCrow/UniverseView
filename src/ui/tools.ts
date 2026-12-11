@@ -90,8 +90,11 @@ export const OLD_TOOL_IDS: string[] = [
 /** The six areas, as the Tools menu in a view lists the ones it isn't about. */
 export const AREAS: [keyof typeof TYPE_TOOLS, string, string][] = [["home", "Home", "layout-grid"], ["people", "People", "users"], ["groups", "Societies", "crown"], ["places", "Places", "map"], ["time", "Time", "calendar-range"], ["library", "Library", "folder-tree"]];
 
-/** The settings page each type's Tools page links to. */
-export const SETTINGS_FOR: Record<keyof typeof TYPE_TOOLS, string> = { home: "appearance", people: "notes", groups: "realms", places: "maps", time: "time", library: "notes" };
+/** Every tool whose module is on, once each, in area order, with the name of its area: the one Tools tab. */
+export function allTools(isOn: (module: string) => boolean): { tool: ToolEntry; area: string }[] {
+	const seen = new Set<string>();
+	return AREAS.flatMap(([section, area]) => toolsFor(section, isOn).map((tool) => ({ tool, area }))).filter(({ tool }) => !seen.has(tool.id) && !!seen.add(tool.id));
+}
 
 /** A type's tools whose module is on; those made for `viewType` first, the rest in list order. */
 export function toolsFor(section: string, isOn: (module: string) => boolean, viewType?: string): ToolEntry[] {

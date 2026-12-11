@@ -1,7 +1,7 @@
 import { ItemView, Keymap, Notice, Platform, debounce, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { buildLabel } from "../version";
 import { hubText, t } from "../i18n";
-import { orderSections, toolsFor } from "../ui/tools";
+import { orderSections } from "../ui/tools";
 import { drawToolsPage } from "../ui/toolspage";
 import type UniverseViewPlugin from "../main";
 import { MOD_CLICK, el, icon, uvMenu, retitle } from "../render/common";
@@ -65,18 +65,18 @@ interface HubSection {
 	modules: HubModule[];
 }
 
-/** A type tab's last sub-tab: its tools (`ui/tools.ts`), there only while any of them is. */
-const toolsTab = (section: string): HubModule => ({
-	id: `${section}-tools`,
+/** The one Tools tab: every tool (`ui/tools.ts`) in one page. */
+const TOOLS_TAB = "tools-all";
+const toolsTab: HubModule = {
+	id: TOOLS_TAB,
 	get name() {
 		return hubText("tools", "Tools");
 	},
 	icon: "wrench",
 	desc: "",
 	fixed: true,
-	when: (p) => toolsFor(section, (m) => p.moduleOn(m)).length > 0,
-	draw: (host, hub) => drawToolsPage(host, hub.owner, section, (id) => hub.run(id)),
-});
+	draw: (host, hub) => drawToolsPage(host, hub.owner, (id) => hub.run(id)),
+};
 
 /** What the settings search box holds, kept across the dashboard's settings tabs and redraws. */
 let settingsQuery = "";
@@ -134,7 +134,6 @@ export const HUB_SECTIONS: HubSection[] = [
 		id: "home", name: "Home", icon: "layout-grid", modules: [
 			{ id: VIEW_OVERVIEW, name: "Overview", icon: "library", desc: "A world at a glance, with ways into everything.", view: (l, p) => new OverviewView(l, p) },
 			{ id: "stats", name: "Statistics", icon: "bar-chart-3", desc: "People alive over time, group balance, lifespans, names.", draw: (host, hub) => renderWorldStats(hub.owner, host) },
-			toolsTab("home"),
 		],
 	},
 	{
@@ -142,7 +141,6 @@ export const HUB_SECTIONS: HubSection[] = [
 			{ id: VIEW_FAMILY, name: "Family tree", icon: "git-fork", desc: "Ancestors and descendants of anyone.", view: (l, p) => new FamilyTreeView(l, p), modeOf: VIEW_NETWORK },
 			{ id: VIEW_NETWORK, name: "Relationships", icon: "waypoints", desc: "How people, groups, places and events link.", view: (l, p) => new NetworkView(l, p) },
 			{ id: PORTRAITS_MODULE, name: "Portraits", icon: "image", desc: "Everyone's portrait, and new ones from your portrait app to give out.", draw: (host, hub) => renderPortraits(hub.owner, host) },
-			toolsTab("people"),
 		],
 	},
 	{
@@ -154,14 +152,12 @@ export const HUB_SECTIONS: HubSection[] = [
 			{ id: ARMS_MODULE, name: "Coats of arms", icon: "shield", desc: "Each house's shield, drawn from its properties, on cards, bars and the inspector.", tabless: true },
 			{ id: FLAGS_MODULE, name: "Flags", icon: "flag", desc: "Each realm's flag, designed like its arms, on its bars, cards and the inspector.", tabless: true },
 			{ id: LANGUAGES_MODULE, name: "Languages", icon: "languages", desc: "How each language sounds (an invented one, or like Elven, Nordic…) and names in it.", draw: (host, hub) => renderLanguages(hub.owner, host) },
-			toolsTab("groups"),
 		],
 	},
 	{
 		id: "places", name: "Places", icon: "map", modules: [
 			{ id: VIEW_MAP, name: "Map", icon: "map", desc: "Places, territories and journeys.", view: (l, p) => new MapView(l, p) },
 			{ id: MAPMAKING_MODULE, name: "Map making", icon: "trees", desc: "On image maps: paint land cover (forest, desert, mountains…), name seas and ranges, and place markers for ruins, mines and shrines.", tabless: true },
-			toolsTab("places"),
 		],
 	},
 	{
@@ -171,7 +167,6 @@ export const HUB_SECTIONS: HubSection[] = [
 			{ id: VIEW_CALENDAR, name: "Calendar", icon: "calendar-days", desc: "Months and years in your world's calendar: one of the timeline's modes.", view: (l, p) => new CalendarView(l, p), modeOf: VIEW_TIMELINE },
 			{ id: VIEW_TODAY, name: "Today", icon: "sunrise", desc: "What is happening on the world's current date: opened from the calendar.", view: (l, p) => new TodayView(l, p), modeOf: VIEW_TIMELINE },
 			{ id: VIEW_HOUSES, get name() { return GROUP_KINDS.house.plural; }, get icon() { return GROUP_KINDS.house.icon; }, get desc() { return `${GROUP_KINDS.house.plural} as bands over the generations: the timeline's third mode.`; }, view: (l, p) => new HousesView(l, p), modeOf: VIEW_TIMELINE },
-			toolsTab("time"),
 		],
 	},
 	{
@@ -179,9 +174,9 @@ export const HUB_SECTIONS: HubSection[] = [
 			{ id: VIEW_EXPLORER, name: "Browse", icon: "panels-top-left", desc: "Every folder and note, with details to edit.", view: (l, p) => new ExplorerView(l, p) },
 			{ id: VIEW_TABLE, name: "Table", icon: "table", desc: "Notes as a sortable, editable table: the library's second mode.", view: (l, p) => new TableView(l, p), modeOf: VIEW_EXPLORER },
 			{ id: VIEW_FILES, name: "Files panel", icon: "folder-tree", desc: "The file tree in Obsidian's sidebar, beside Files.", sidebar: true },
-			toolsTab("library"),
 		],
 	},
+	{ id: "tools", name: "Tools", icon: "wrench", modules: [toolsTab] },
 	{
 		id: "settings", name: "Settings", icon: "settings", modules: [
 			{ id: "set-modules", name: "Modules", icon: "toggle-right", desc: "", fixed: true, draw: (host, hub) => hub.modulesInto(host) },
@@ -725,7 +720,7 @@ export class HubView extends ItemView {
 	private refreshTabsOnly() {
 		for (const [id, p] of this.panes) {
 			// Tools pages list only tools whose module is on: drawn afresh.
-			if (!id.endsWith("-tools") && (this.plugin.moduleOn(id) || p.module.fixed)) continue;
+			if (id !== TOOLS_TAB && (this.plugin.moduleOn(id) || p.module.fixed)) continue;
 			void p.view?.unmount();
 			p.el.remove();
 			this.panes.delete(id);

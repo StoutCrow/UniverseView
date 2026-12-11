@@ -106,7 +106,7 @@ import { BUILT_IN_PRESETS, applyLook, currentLook, matchingPreset } from "../src
 import { occupationsAt, occupationsByLand, sidesOf } from "../src/index/wars";
 import { MAX_UNDO, addBodyToStep, addToStep, changesBetween, readHistory, remember, renameInSteps, restoreFront, splitBody, writeHistory, type UndoStep } from "../src/index/undo";
 import { clearInferred, noteSignature } from "../src/index/derived";
-import { OLD_TOOL_IDS, TYPE_TOOLS, orderSections, toolsFor } from "../src/ui/tools";
+import { OLD_TOOL_IDS, TYPE_TOOLS, allTools, orderSections, toolsFor } from "../src/ui/tools";
 import { resourcePaths, splitSpan } from "../src/index/text";
 import { followPath, moveTarget } from "../src/index/moves";
 import { isKindTag, kindLabel, markedType, readCategory, typeFromTag } from "../src/index/reader";
@@ -2586,6 +2586,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(toolsFor("groups", (m) => m === "flags").some((t) => t.id === "open-heraldry"), true, "tools: heraldry shows while flags alone are on");
 	eq(toolsFor("people", () => true, "chronicle-family")[0].id, "add-relatives", "tools: the view's own tools come first");
 	eq(toolsFor("nowhere", () => true), [], "tools: an unknown tab has none");
+	eq([allTools(() => true).length, new Set(allTools(() => true).map((x) => x.tool.id)).size], [Object.values(TYPE_TOOLS).flat().length, Object.values(TYPE_TOOLS).flat().length], "tools: the one Tools tab lists every tool once");
+	eq(allTools(() => false).some((x) => x.tool.module && x.tool.module !== "heraldry"), false, "tools: the one Tools tab hides tools whose module is off");
 	eq(orderSections(["home", "tools", "people"], ["home", "people", "groups"]), ["home", "people", "groups"], "hub: an old saved Tools tab is ignored");
 	eq([orderSections(undefined, ["a", "b"]), orderSections(["b", "b", "x"], ["a", "b"])], [["a", "b"], ["b", "a"]], "hub: no saved order keeps the first; repeats and unknown ids dropped");
 }

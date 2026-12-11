@@ -8,9 +8,8 @@ import { stepBy, type TimeUnit } from "../dates/calendars";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
 import { renameInState } from "../index/mapmaking";
-import { addSubmenu, dropdown, el, icon, setPressed, uvMenu } from "../render/common";
+import { dropdown, el, icon, setPressed, uvMenu } from "../render/common";
 import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
-import { AREAS, toolsFor } from "../ui/tools";
 import { foldArrow } from "../ui/fold";
 import { isFolded, toggleFolded } from "../ui/foldstate";
 import { openSettingsFrom, setOptionsSettingsOpener } from "../render/optionsmenu";
@@ -179,13 +178,8 @@ export abstract class UniverseViewBase extends ItemView {
 			for (const x of items) add(x.name, x.icon, () => this.plugin.runAction(x.id));
 		}
 		menu.addSeparator();
-		heading("Everything else");
-		const listed = new Set(own.map((x) => x.id));
-		for (const [section, label, areaIcon] of AREAS) {
-			const rest = toolsFor(section, (m) => this.plugin.moduleOn(m)).filter((x) => !listed.has(x.id));
-			if (rest.length) addSubmenu(menu, label, areaIcon, (m) => rest.forEach((x) => add(x.name, x.icon, () => this.plugin.runAction(x.id), m)));
-		}
-		if (!listed.has("undo-history")) add("Undo history", "history", () => new UndoHistoryModal(this.plugin).open());
+		add("All tools…", "wrench", () => void this.plugin.openHubBeside("tab", { section: "tools", tab: "tools-all" }));
+		if (!own.some((x) => x.id === "undo-history")) add("Undo history", "history", () => new UndoHistoryModal(this.plugin).open());
 		add("Shortcuts…", "keyboard", () => new ShortcutsModal(this.plugin).open());
 	}
 	private keysWatched = false;

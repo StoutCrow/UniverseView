@@ -1,21 +1,29 @@
-import { hubText, t, tIf } from "../i18n";
+import { el } from "../render/common";
+import { tIf } from "../i18n";
 import type UniverseViewPlugin from "../main";
-import { pageLabel } from "./SettingsTab";
 import { panelSection, panelTile, toolPanel } from "./toolpanel";
-import { GROUP_LABELS, SETTINGS_FOR, TYPE_TOOLS, toolsFor, type ToolGroup } from "./tools";
+import { GROUP_LABELS, allTools, type ToolGroup } from "./tools";
 
-/** A type tab's Tools page: its tools as tiles in titled sections, then a way to the type's settings. */
-export function drawToolsPage(host: HTMLElement, plugin: UniverseViewPlugin, section: string, run: (id: string) => void): void {
+/** The Tools tab: every tool in one place, in titled groups (Make, Ask, Check, Tidy, Share), each tile naming its area, with a search box. */
+export function drawToolsPage(host: HTMLElement, plugin: UniverseViewPlugin, run: (id: string) => void): void {
+	const box = el("input", { cls: "uv-settings-search", attr: { type: "search", placeholder: "Search tools", "aria-label": "Search tools" } }, host);
 	const panel = toolPanel(host, { cls: "uv-tools-page" });
-	const tools = toolsFor(section, (m) => plugin.moduleOn(m));
-	for (const group of Object.keys(GROUP_LABELS) as ToolGroup[]) {
-		const list = tools.filter((t) => t.group === group);
-		if (!list.length) continue;
-		const grid = panelSection(panel, GROUP_LABELS[group], "rows");
-		for (const t of list) panelTile(grid, { icon: t.icon, label: tIf(`action.${t.id}`, t.name), run: () => run(t.id) });
-	}
-	const page = SETTINGS_FOR[section as keyof typeof TYPE_TOOLS];
-	if (!page) return;
-	const grid = panelSection(panel, "Settings", "rows");
-	panelTile(grid, { icon: "settings", label: t("settings.for", { name: hubText(section, section) }), hint: pageLabel(page), run: () => plugin.openSettings(page) });
+	const all = allTools((m) => plugin.moduleOn(m));
+	const draw = () => {
+		panel.empty();
+		const q = box.value.trim().toLowerCase();
+		const shown = all.filter(({ tool, area }) => !q || `${tIf(`action.${tool.id}`, tool.name)} ${area}`.toLowerCase().includes(q));
+		for (const group of Object.keys(GROUP_LABELS) as ToolGroup[]) {
+			const list = shown.filter((x) => x.tool.group === group);
+			if (!list.length) continue;
+			const grid = panelSection(panel, GROUP_LABELS[group], "rows");
+			for (const { tool, area } of list) panelTile(grid, { icon: tool.icon, label: tIf(`action.${tool.id}`, tool.name), hint: area, run: () => run(tool.id) });
+		}
+		if (!shown.length) el("p", { cls: "uv-hub-lead", text: `No tool matches “${box.value.trim()}”.` }, panel);
+		if (q) return;
+		const grid = panelSection(panel, "Settings", "rows");
+		panelTile(grid, { icon: "settings", label: "All settings", run: () => plugin.openSettings() });
+	};
+	box.addEventListener("input", draw);
+	draw();
 }
