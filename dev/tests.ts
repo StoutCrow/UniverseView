@@ -997,6 +997,18 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	const tree = realmTree(src, () => false);
 	eq(["Kingdom.md", "Realm.md", "Duchy.md"].map((k) => [tree.nodes.get(k)!.under?.replace(".md", ""), tree.nodes.get(k)!.rank]), [[undefined, 2], ["Kingdom", 3], ["Kingdom", 3]], "ranks: a realm under a kingdom is a duchy; a province already is one");
 }
+// ---- A lord's `vassals:` list is read as the vassal's "answers to" ----
+{
+	const mk = (path: string, type: string, extra: Record<string, unknown> = {}) => ({ key: path, path, name: path.replace(/\.md$/, ""), type, folder: "", tags: [], props: {}, cultures: [], relations: [], parentCultures: [], places: [], territories: [], ...extra }) as never;
+	const run = (ents: never[]) => {
+		const src = { all: () => ents, get: (k?: string) => ents.find((e) => (e as { key: string }).key === k) as never, findByName: (n: string) => ents.find((e) => (e as { name: string }).name === n) as never };
+		return realmTree(src, () => false);
+	};
+	const lord = run([mk("England.md", "culture", { tags: ["Kingdom"], props: { vassals: "[[Wales]]" } }), mk("Wales.md", "culture", { tags: ["Duchy"] })]);
+	eq([lord.nodes.get("Wales.md")?.under, lord.nodes.get("Wales.md")?.source], ["England.md", "liege"], "vassals: on the lord puts the vassal under it");
+	const clash = run([mk("England.md", "culture", { tags: ["Kingdom"], props: { vassals: "[[Wales]]" } }), mk("France.md", "culture", { tags: ["Kingdom"] }), mk("Wales.md", "culture", { tags: ["Duchy"], props: { under: "[[France]]" } })]);
+	eq([clash.nodes.get("Wales.md")?.under, clash.nodes.get("Wales.md")?.others?.map((o) => o.key)], ["France.md", ["England.md"]], "vassals: against the vassal's own under: shows as a conflict, the vassal's own word wins");
+}
 // ---- A defunct predecessor does not stand over its successor ----
 {
 	const d = (n: number) => ({ start: n, end: n, precision: "year" }) as never;

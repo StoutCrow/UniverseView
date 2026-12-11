@@ -292,6 +292,8 @@ function ownFolder(e: Entity): string | undefined {
 
 /** A group's `liege:` names the realm it answers to; on a person it is a tie, and `lord:` is a holder. */
 const GROUP_LIEGE_KEYS = ["liege"];
+/** The lord's side of the same tie: `vassals:` and its spellings (the Relationships form writes it there). */
+const VASSAL_KEYS = ["vassals", "vassal", "subjects", "tributaries", "tributary", "clients"];
 
 /**
  * Builds the tree of titles. `isHouse` tells families apart (they hold titles, they aren't titles);
@@ -389,6 +391,14 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		const liege = e.type === "culture" ? find(GROUP_LIEGE_KEYS) : undefined;
 		return liege ? ["liege", liege] : undefined;
 	};
+	// The same tie written from the other side: a lord's `vassals:` list says each of them answers to it.
+	const lordOf = new Map<string, Entity>();
+	for (const lord of titles) {
+		for (const k of VASSAL_KEYS) for (const n of asNames(lord.props[k])) {
+			const v = src.findByName(n);
+			if (isTitle(v) && v.key !== lord.key && !lordOf.has(v.key)) lordOf.set(v.key, lord);
+		}
+	}
 
 	// A candidate inside another's folder, or a smaller tier, is the more specific liege.
 	const inside = (a: Entity, b: Entity) => {
@@ -422,6 +432,9 @@ export function realmTree(src: RealmSource, isHouse: (e: Entity) => boolean, at?
 		const answers: { source: UnderSource; key: string }[] = [];
 		const written = writtenOf(t);
 		if (written) answers.push({ source: written[0], key: written[1].key });
+		// A lord that lists it among its `vassals:` is a written answer too; if it disagrees with the note's own, the conflicts report shows both.
+		const listed = lordOf.get(t.key);
+		if (listed && listed.key !== written?.[1].key) answers.push({ source: "liege", key: listed.key });
 		for (const [from, list] of lists) {
 			// A realm answers only to a realm: a kingdom lying in a sub-continent is still sovereign. A liege is
 			// never a smaller tier than its vassal (when both say what they are and are the same kind of thing;
