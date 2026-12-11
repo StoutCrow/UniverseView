@@ -6,12 +6,13 @@ import { REASON_KINDS } from "../index/borderchange";
 import { settingWords } from "../index/worldsetting";
 import { el } from "../render/common";
 
-let cache: { version: number; by: Map<string, NationChange[]> } | undefined;
+let cache: { version: number; setting?: string; by: Map<string, NationChange[]> } | undefined;
 
 /** Every nation's land changes, worked out once per index version (one realm tree per change day, not per land). */
 export function nationChangesOf(plugin: UniverseViewPlugin, nation: string): NationChange[] {
 	const idx = plugin.index;
-	if (cache?.version !== idx.version) {
+	// The reasons are worded in the world's setting: switching it words them again.
+	if (cache?.version !== idx.version || cache.setting !== plugin.settingFor()) {
 		const reasons = settingWords(plugin.settingFor()).reasons;
 		const moves = idx.all("event").flatMap((ev) => {
 			if (!ev.start || !ev.transfers?.length) return [];
@@ -27,7 +28,7 @@ export function nationChangesOf(plugin: UniverseViewPlugin, nation: string): Nat
 				return top === land ? undefined : top;
 			};
 		});
-		cache = { version: idx.version, by };
+		cache = { version: idx.version, setting: plugin.settingFor(), by };
 	}
 	return cache.by.get(nation) ?? [];
 }
