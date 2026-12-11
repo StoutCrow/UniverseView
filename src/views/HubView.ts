@@ -545,7 +545,14 @@ export class HubView extends ItemView {
 
 	/** The big tabs in the order they've been put in. */
 	private ordered(): HubSection[] {
-		return orderSections(this.plugin.settings.hubOrder, HUB_SECTIONS.map((s) => s.id)).map((id) => HUB_SECTIONS.find((s) => s.id === id)!);
+		const saved = this.plugin.settings.hubOrder;
+		const ids = orderSections(saved, HUB_SECTIONS.map((s) => s.id));
+		// A saved order from before the Tools tab would put it after Settings: it goes just before.
+		if (saved && !saved.includes("tools")) {
+			ids.splice(ids.indexOf("tools"), 1);
+			ids.splice(Math.max(0, ids.indexOf("settings")), 0, "tools");
+		}
+		return ids.map((id) => HUB_SECTIONS.find((s) => s.id === id)!);
 	}
 
 	private hiddenTab(id: string): boolean {
@@ -592,6 +599,11 @@ export class HubView extends ItemView {
 		if (!this.narrow) menu.addItem((i) => i.setTitle(compact ? "Show names" : "Icons only").setIcon("panel-left").onClick(() => this.saveRail(this.setRail(compact ? 208 : 64))));
 		menu.addItem((i) => i.setTitle("Reset tabs").setIcon("rotate-ccw").onClick(() => void this.resetTabs()));
 		menu.showAtMouseEvent(evt);
+	}
+
+	/** Moves this dashboard to a page (a link from a view's Tools menu). */
+	goTo(section: string, tab?: string) {
+		this.go(section, tab);
 	}
 
 	private go(section: string, tab?: string) {

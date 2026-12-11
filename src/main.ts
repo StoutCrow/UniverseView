@@ -392,6 +392,15 @@ export default class UniverseViewPlugin extends Plugin {
 		return leaf;
 	}
 
+	/** The Tools tab, in the dashboard you are in (or used last); a new one only when none is open. */
+	async openTools() {
+		const leaf = this.pickHub();
+		if (leaf?.view instanceof HubView) {
+			leaf.view.goTo("tools", "tools-all");
+			await this.app.workspace.revealLeaf(leaf);
+		} else await this.openHubBeside("tab", { section: "tools", tab: "tools-all" });
+	}
+
 	activateView(type: string, state: Record<string, unknown> = {}, where: false | "tab" | "split" = false): Promise<WorkspaceLeaf> { return Views.activateView(this, type, state, where); }
 
 	async openTimeline(opts: { focus?: string; filter?: EntityFilter } = {}) {

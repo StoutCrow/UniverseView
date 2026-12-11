@@ -178,7 +178,7 @@ export abstract class UniverseViewBase extends ItemView {
 			for (const x of items) add(x.name, x.icon, () => this.plugin.runAction(x.id));
 		}
 		menu.addSeparator();
-		add("All tools…", "wrench", () => void this.plugin.openHubBeside("tab", { section: "tools", tab: "tools-all" }));
+		add("All tools…", "wrench", () => void this.plugin.openTools());
 		if (!own.some((x) => x.id === "undo-history")) add("Undo history", "history", () => new UndoHistoryModal(this.plugin).open());
 		add("Shortcuts…", "keyboard", () => new ShortcutsModal(this.plugin).open());
 	}
