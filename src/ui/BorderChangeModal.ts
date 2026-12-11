@@ -4,7 +4,8 @@ import { formatDay } from "../dates/parser";
 import { settingWords } from "../index/worldsetting";
 import { REASON_KINDS, beforeAfter, changeRows, changeTitle, checkChange, type ReasonKind } from "../index/borderchange";
 import { EntityInputSuggest } from "./suggest";
-import { el, icon } from "../render/common";
+import { el, helpTip, icon } from "../render/common";
+import { landKinds } from "../import/fieldschema";
 import { pickLandsOnMap } from "./landpicker";
 import { writeBorderChange } from "./borderwrite";
 
@@ -84,6 +85,9 @@ export class BorderChangeModal extends Modal {
 		this.containerEl.addClass("universeview-scope-host");
 		this.modalEl.addClass("universeview-scope", "uv-border-modal");
 		this.titleEl.setText(this.opts.edit ? "Edit a change of hands" : "Change hands");
+		// What a land is here: the holder is a ruled land; regions and places go with the land they lie in.
+		const ruled = settingWords(this.plugin.settingFor()).realm;
+		helpTip(this.titleEl, `The lands are areas drawn on the map; the new holder is a ruled land. ${landKinds(ruled).all}`);
 		const box = this.contentEl;
 		box.createEl("p", { cls: "universeview-dash-muted", text: "Hands lands to a new holder, from a date. The outline stays as drawn; the land window has tools to redraw it or end it." });
 		const field = (label: string) => {

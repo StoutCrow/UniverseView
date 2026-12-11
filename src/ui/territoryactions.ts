@@ -7,6 +7,8 @@ import { placeNameDice } from "./languages";
 import { areaSpanWords } from "../index/outlines";
 import { penOf } from "../plugin/mapedit";
 import { keyNote } from "../render/common";
+import { landKinds } from "../import/fieldschema";
+import { settingWords } from "../index/worldsetting";
 
 /**
  * The territory tools, each as one form, the same whether you start from a right-click on the map or
@@ -121,10 +123,11 @@ export function deleteAreaFlow(p: UniverseViewPlugin, e: Entity, mapKey: string,
 }
 /** A new land under this one, named, with its tier one below; then drawn. */
 export function newLandSheet(p: UniverseViewPlugin, e: Entity, draw: (file: TFile) => void) {
+	const ruled = settingWords(p.settingFor()).realm;
 	toolSheet(p, {
 		title: `A new land inside ${e.name}`,
 		icon: "plus-square",
-		intro: "Makes a note for the land, a tier below this one and filed inside its folder note, then lets you draw its borders. Zoomed out it shows as part of this one.",
+		intro: `Makes a note for the land, a tier below this one and filed inside its folder note, then lets you draw its borders. Zoomed out it shows as part of this one.\n\n${landKinds(ruled).all}`,
 		fields: [{ key: "name", kind: "text", label: "Name", placeholder: "e.g. Los Angeles County", dice: placeNameDice(p, () => e) }],
 		check: (v) => (!v.name.trim() ? "Name the land." : p.index.findByName(v.name.trim()) ? `There's already a note called ${v.name.trim()}.` : undefined),
 		preview: (v) => `${v.name.trim()} will sit under ${e.name}.`,

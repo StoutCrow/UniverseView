@@ -1,3 +1,4 @@
+import { landKinds } from "../../../import/fieldschema";
 /** Paint mode (spec 6): give whole lands to a holder, at the story clock's date, one undo step a stroke. */
 import * as L from "leaflet";
 import { Notice, TFile } from "obsidian";
@@ -656,7 +657,9 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		const list = el("div", { cls: "uv-painter-list" }, box);
 		find.addEventListener("input", () => fillList(list, find.value));
 		fillList(list, "");
-		panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New…", hint: "A new one to paint for", run: () => new TextPrompt(plugin, "Name of the new one", "", (name) => void (async () => {
+		const ruled = settingWords(plugin.settingFor()).realm;
+		const newTip = () => `A new ${ruled.toLowerCase()} to paint for. ${landKinds(ruled).all}`;
+		panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New…", hint: "A new one to paint for", tip: newTip(), run: () => new TextPrompt(plugin, "Name of the new one", "", (name) => void (async () => {
 			const file = await plugin.createLand(name, nextLandColour(plugin.index.all().map((e) => e.color ?? "")));
 			if (!file) return;
 			for (let i = 0; i < 40 && !plugin.index.get(file.path); i++) await new Promise((r) => window.setTimeout(r, 100));

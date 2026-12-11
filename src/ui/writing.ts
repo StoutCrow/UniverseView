@@ -20,7 +20,7 @@ import { groupKind } from "../render/houses";
 import { asText } from "../index/text";
 import { PARENT_KINDS, PARTNER_KINDS, formatDetails, parseDetails } from "../index/ties";
 import type { TieEdit } from "./TieModal";
-import { fieldsFor, readValue, writeValue, type FieldDef } from "../import/fieldschema";
+import { FIELD_HELP, fieldsFor, readValue, writeValue, type FieldDef } from "../import/fieldschema";
 import { fieldWidget } from "./fieldwidget";
 import { customFieldControls } from "./customfields";
 
@@ -469,6 +469,14 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		}));
 		// Fields of your own for this type, and the ones your notes already use: added here, asked everywhere.
 		customFieldControls(p, other, e.type, () => void p.inspect(e.key, "edit"));
+		// Every row says what it means: rows drawn here (not from the field list) take the same help by their name.
+		const own: Record<string, string> = { Places: "Places tied to them besides where they were born, lived and died." };
+		for (const s of Array.from(box.querySelectorAll<HTMLElement>(".setting-item:not(.setting-item-heading)"))) {
+			const name = s.querySelector<HTMLElement>(".setting-item-name");
+			const text = name?.textContent?.trim() ?? "";
+			const help = (e.type === "person" ? own[text] : undefined) ?? FIELD_HELP[text];
+			if (name && help && !name.querySelector(".universeview-help")) helpTip(name, help);
+		}
 		// Any input or chip change marks the form as changed.
 		let touched = false;
 		const mark = () => {
