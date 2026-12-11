@@ -496,7 +496,7 @@ export class HubView extends ItemView {
 	}
 
 	/** Shows the Settings tab on the group holding a settings page (a page id such as "maps"). */
-	private showSettings(page: string) {
+	showSettings(page: string) {
 		const g = SETTINGS_GROUPS.find((x) => x.pages.includes(page)) ?? SETTINGS_GROUPS[0];
 		subTab.set(g.id, g.pages.includes(page) ? page : g.pages[0]);
 		// An open settings tab is kept as it was left: draw it again so it lands on the page.

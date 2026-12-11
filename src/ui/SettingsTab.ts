@@ -1,7 +1,7 @@
 import { pluginEnabled } from "../internals";
 import { buildLabel } from "../version";
 import { readerChanged } from "./storyblocks";
-import { App, Component, Notice, PluginSettingTab, Setting, debounce, type SettingDefinition, type SettingDefinitionGroup, type SettingDefinitionItem, type SettingDefinitionPage } from "obsidian";
+import { App, Component, Notice, PluginSettingTab, Setting, debounce, type SettingDefinitionItem } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { ENTITY_TYPES } from "../types";
 import type { CalendarDef } from "../types";
@@ -10,7 +10,7 @@ import { DEFAULT_FIELD_ALIASES, DEFAULT_SETTINGS, parseMapCategories, parseMappi
 import { CustomCalendar } from "../dates/calendars";
 import { formatDay } from "../dates/parser";
 import { tileSet } from "./tileset";
-import { TYPE_LABELS, el, glyph, helpTip, icon, keyNote, tuckDescriptions } from "../render/common";
+import { TYPE_LABELS, el, glyph, helpTip, icon, keyNote } from "../render/common";
 import { GROUP_KINDS } from "../render/houses";
 import { WORD_OVERRIDES, builtInWords } from "../index/worldsetting";
 import { PLACE_GROUPS, defaultRoles, defaultStatuses, groupOfKind, normaliseKind } from "../index/placekinds";
@@ -89,44 +89,11 @@ export const SETTINGS_GROUPS: { id: string; label: string; icon: string; pages: 
 ];
 
 const pageName = (p: { id: string; label: string }) => tIf(`settings.page.${p.id}`, p.label);
-const groupName = (g: { id: string; label: string }) => tIf(`settings.group.${g.id}`, g.label);
 
 export const pageLabel = (id: string) => { const p = PAGES.find((x) => x.id === id); return p ? pageName(p) : id; };
 
-const PAGE_DESC: Record<string, string> = {
-	common: "The settings changed most: theme, colours, motion, sounds, calendar",
-	appearance: "World setting, theme cards, colours, fonts",
-	surface: "The selected theme's buttons, tabs, edges, icons, headings, surface, motion and density",
-	views: "Timeline and family tree sizes, the inspector, icons and hover cards",
-	notes: "How notes are recognised, created and filed, and how people and relationships are written",
-	time: "Timeline and calendars",
-	maps: "Maps and how they look",
-	realms: "Realm tiers, territory styles, coats of arms and flags",
-	tools: "Drawing, snapping, fill and border tools",
-	about: "Version and what's new",
-};
-
-/** What a page's entry shows beside its name, so the current choice is visible without opening it. */
-const PAGE_VALUES: Record<string, (p: UniverseViewPlugin) => string> = {
-	appearance: (p) => THEMES.find((t) => t.id === p.settings.theme)?.name ?? "",
-	surface: (p) => THEMES.find((t) => t.id === p.settings.theme)?.name ?? "",
-	about: (p) => buildLabel(p.manifest.version).short,
-};
-
 /** Sections that fold shut under their heading (shut until opened). */
 const FOLD_SECTIONS = ["Buttons, tabs and edges", "Icons and headings", "Fonts", "Roundness", "Surface and tactile", "Motion and density", "Sounds", "My themes"];
-
-/** A built row (or block), the blocks that go with it, and whether it has been shown yet. */
-interface Entry {
-	el: HTMLElement;
-	extras: HTMLElement[];
-	used?: boolean;
-}
-
-interface Section {
-	heading: string;
-	group: SettingDefinitionGroup;
-}
 
 export class UniverseViewSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: UniverseViewPlugin) {
@@ -137,9 +104,6 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		await this.plugin.saveSettings();
 		if (reindex) this.plugin.index.requestRebuild();
 	}
-
-	/** The page opened from a view's settings button, shown first until the settings close. */
-	private pinned?: string;
 
 	/** Owns the rendered version history while the settings are open. */
 	private history = new Component();
@@ -156,136 +120,30 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 	private foldHeading(containerEl: HTMLElement, name: string) {
 		new Setting(containerEl).setName(name).setHeading().addExtraButton((b) => b.setIcon(this.open.has(name) ? "chevron-down" : "chevron-right").setTooltip(this.open.has(name) ? "Fold up" : "Open").onClick(() => this.toggleFold(name)));
 	}
-	/** The rows built for the current definitions, each shown once (see show()). */
-	private entries: Entry[] = [];
-
 	/**
-	 * Obsidian's declarative settings: one page per topic, a group per section, an item per row (so
-	 * Obsidian's settings search finds every setting). The rows themselves are built as before and
-	 * moved into the rows Obsidian makes for them.
+	 * Obsidian's own settings page for the plugin: a short intro and one button. Every setting lives in the
+	 * dashboard's Settings tab (pages, sub-pages and a search of its own), so there is one place to look.
 	 */
 	getSettingDefinitions(): SettingDefinitionItem[] {
-		if (this.plugin.settingsTabRequest) {
-			this.pinned = this.plugin.settingsTabRequest;
-			this.plugin.settingsTabRequest = undefined;
-		}
-		let built: { entries: Entry[]; sections: Section[] };
-		try {
-			built = this.collect();
-		} catch (err) {
-			console.error("UniverseView: couldn't build the settings", err);
-			return [];
-		}
-		this.entries = built.entries;
-		const pages = PAGES.map((p) => ({ ...p, groups: [] as SettingDefinitionGroup[] }));
-		for (const sec of built.sections) (pages.find((p) => p.heads.some((h) => sec.heading.startsWith(h))) ?? pages[0]).groups.push(sec.group);
-		const pinned = pages.find((p) => p.id === this.pinned);
-		// The dashboard's Settings has a Modules page first: here it's a page with one row that opens it, so
-		// both lists of pages start the same way (the switches need the dashboard's own page to draw).
-		const modules: SettingDefinitionPage = {
-			type: "page",
-			name: "Modules",
-			desc: "Switch off the parts you don't use",
-			items: [{ type: "group", cls: "universeview-settings", items: [{
-				name: "Modules",
-				desc: "Switch off what you don't use: it leaves the dashboard, the ribbon and the actions list. Notes aren't touched.",
+		return [{
+			type: "group",
+			cls: "universeview-settings",
+			items: [{
+				name: "UniverseView settings",
+				desc: "Every setting (themes, notes, calendars, maps, fields of your own, modules) is in the Settings tab of the UniverseView dashboard, with a search of its own.",
 				render: (setting: Setting) => {
-					setting.addButton((b) => b.setButtonText("Open the modules page").setCta().onClick(() => {
+					setting.addButton((b) => b.setButtonText("Open UniverseView settings").setCta().onClick(() => {
 						(this.app as unknown as { setting?: { close?(): void } }).setting?.close?.();
-						void this.plugin.openHubBeside("tab", { section: "settings", tab: "set-modules" });
+						this.plugin.openSettings();
 					}));
 				},
-			}] }],
-		};
-		return [
-			...(pinned?.groups ?? []),
-			modules,
-			...SETTINGS_GROUPS.map((g): SettingDefinitionPage => {
-				const sub = g.pages.map((id) => pages.find((p) => p.id === id)).filter((p): p is (typeof pages)[number] => !!p && p !== pinned).map((p): SettingDefinitionPage => ({ type: "page", name: pageName(p), desc: PAGE_DESC[p.id] ?? p.heads.join(", "), displayValue: PAGE_VALUES[p.id] ? () => PAGE_VALUES[p.id](this.plugin) : undefined, items: p.groups }));
-				if (!sub.length) return { type: "page", name: groupName(g), items: [] };
-				// A section headed with the page's own name ("Common" on Common) would say it twice under Obsidian's back button.
-				const unnamed = (page: SettingDefinitionPage, name: string): SettingDefinitionPage => ({ ...page, name, items: page.items?.map((it) => ((it as SettingDefinitionGroup).type === "group" && (it as SettingDefinitionGroup).heading === name ? { ...(it as SettingDefinitionGroup), heading: undefined } : it)) });
-				return sub.length === 1 ? unnamed(sub[0], groupName(g)) : { type: "page", name: groupName(g), desc: sub.map((x) => x.name).join(", "), items: sub.map((x) => unnamed(x, x.name)) };
-			}).filter((p) => p.items?.length),
-		];
+			}],
+		}];
 	}
 
 	hide() {
-		this.pinned = undefined;
 		this.history.unload();
 		super.hide();
-	}
-
-	/** Builds every row into a box off the page and sorts them into sections by heading. */
-	private collect(): { entries: Entry[]; sections: Section[] } {
-		const box = createDiv({ cls: "universeview-settings" });
-		this.build(box);
-		const entries: Entry[] = [];
-		const sections: Section[] = [];
-		let items: SettingDefinition[] | undefined;
-		let last: Entry | undefined;
-		const text = rowText;
-		// No folding here: a row that isn't visible is left out of Obsidian's settings search, so every section stays open in its window (the dashboard folds its own).
-		// The Common page repeats rows found elsewhere, so Obsidian's search lists only the originals.
-		let repeated = false;
-		const section = (heading: string, help?: string) => {
-			items = [];
-			last = undefined;
-			repeated = heading === "Common";
-			const buttons: NonNullable<SettingDefinitionGroup["extraButtons"]> = [];
-			if (help) buttons.push((b) => b.setIcon("info").setTooltip(help));
-			sections.push({
-				heading,
-				group: { type: "group", heading: heading || undefined, cls: "universeview-settings", items, extraButtons: buttons.length ? buttons : undefined },
-			});
-		};
-		for (const child of Array.from(box.children) as HTMLElement[]) {
-			if (child.hasClass("setting-item-heading")) {
-				section(text(child.querySelector(".setting-item-name")), child.querySelector<HTMLElement>(".universeview-help")?.dataset.help);
-				continue;
-			}
-			if (!items) section("");
-			// A row, or a block with a row of its own (a list editor); anything else belongs to the row above.
-			const row = child.hasClass("setting-item") ? child : child.querySelector<HTMLElement>(".setting-item");
-			if (!row && last) {
-				last.extras.push(child);
-				continue;
-			}
-			const i = entries.length;
-			last = { el: child, extras: [] };
-			entries.push(last);
-			items!.push({
-				name: text(row?.querySelector(".setting-item-name")),
-				desc: text(row?.querySelector(".setting-item-description")) || undefined,
-				searchable: !!row && !repeated,
-				render: (setting) => this.show(i, setting),
-			});
-		}
-		return { entries, sections };
-	}
-
-	/** Moves a built row into the row Obsidian made for it. */
-	private show(i: number, setting: Setting) {
-		// Every built row can be shown once: showing the page again builds them afresh.
-		if (!this.entries[i] || this.entries[i].used) this.entries = this.collect().entries;
-		const e = this.entries[i];
-		if (!e) return;
-		e.used = true;
-		const row = setting.settingEl;
-		row.empty();
-		if (e.el.hasClass("setting-item")) {
-			row.addClass(...Array.from(e.el.classList));
-			row.append(...Array.from(e.el.childNodes));
-		} else {
-			row.addClass("uv-setting-block");
-			row.append(e.el);
-		}
-		if (e.extras.length) {
-			row.addClass("uv-setting-with-extra");
-			row.append(...e.extras);
-		}
-		// Long explanations wait behind a "?" (and the name) instead of filling the page.
-		tuckDescriptions(row);
 	}
 
 	/** Coats of arms and flags: where exported pictures go, and how big. */

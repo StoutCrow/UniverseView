@@ -529,15 +529,13 @@ export default class UniverseViewPlugin extends Plugin {
 
 	openFilesPanel(reveal = true) { return Views.openFilesPanel(this, reveal); }
 
-	/** The settings tab to show next time UniverseView's settings open. */
-	settingsTabRequest?: string;
-
-	/** Opens UniverseView's settings, on one of its tabs (appearance, notes, time, maps). */
+	/** Opens UniverseView's settings: the dashboard's Settings tab, on one of its pages (appearance, notes, time, maps…). */
 	openSettings(tab?: string) {
-		this.settingsTabRequest = tab;
-		const setting = (this.app as unknown as { setting?: { open?(): void; openTabById?(id: string): void } }).setting;
-		setting?.open?.();
-		setting?.openTabById?.(this.manifest.id);
+		void (async () => {
+			const leaf = this.pickHub() ?? (await this.openHubBeside("tab", { section: "settings" }));
+			if (leaf.view instanceof HubView) leaf.view.showSettings(tab ?? "common");
+			await this.app.workspace.revealLeaf(leaf);
+		})();
 	}
 
 	/**

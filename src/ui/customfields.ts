@@ -60,6 +60,6 @@ export function customFieldControls(p: UniverseViewPlugin, parent: HTMLElement, 
 	const manage = el("a", { cls: "uv-create-link", text: "Manage fields…" }, el("div", { cls: "setting-item-description" }, parent));
 	manage.addEventListener("click", () => {
 		beforeLeaving?.();
-		void p.openSettings("notes");
+		p.openSettings("notes");
 	});
 }
