@@ -47,6 +47,7 @@ import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, parseCustomForm, personFull, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fitsMember, fullWindowPrefill, memberKeyOf, splitBatch } from "../src/import/quickadd";
+import { clearCustomFields, fieldsFor, parseCustomFields, readValue, registerFields, writeValue, writtenProp } from "../src/import/fieldschema";
 import { buildFieldAliases } from "../src/settings";
 import { PropReader } from "../src/index/reader";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
@@ -2409,6 +2410,20 @@ eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", fait
 		const kinds = [undefined, "realm", "house", "faith", "language", "culture", "organisation"];
 		const loose = (Object.keys(CREATOR_FIELDS) as (keyof typeof CREATOR_FIELDS)[]).flatMap((t) => kinds.flatMap((k) => creatorFieldsFor(t, k))).filter((f) => !sections.has(f.section)).map((f) => f.key);
 		eq(loose, [], "creator: every field of every type and kind sits in a section");
+		// One field list for the creator and the inspector: each field's property is what the creator writes, and reads back the same.
+		const types = Object.keys(CREATOR_FIELDS) as (keyof typeof CREATOR_FIELDS)[];
+		const all = types.flatMap((t) => kinds.flatMap((k) => fieldsFor(t, k).map((f) => [t, f] as const)));
+		eq(all.filter(([t, f]) => !writtenProp(t, { ...f, key: f.key as never })).map(([t, f]) => `${t}.${f.key}`), [], "fields: every field knows the property it writes");
+		eq([fieldsFor("person").find((f) => f.key === "date")?.prop, fieldsFor("object").find((f) => f.key === "end")?.prop, fieldsFor("event").find((f) => f.key === "leaders")?.prop, fieldsFor("place").find((f) => f.key === "places")?.prop, fieldsFor("person").find((f) => f.key === "nicknames")?.prop], ["born", "destroyed", "lead", "located-in", "nickname"], "fields: properties come from the creator's writer");
+		const sample: Record<string, string | string[]> = { date: "1066", text: "a note", number: "1200", words: ["The Bold"], link: "York", links: ["York", "Kent"], image: "a.png", color: "#336699" };
+		const bad = all.filter(([, f]) => sample[f.input] !== undefined).filter(([t, f]) => JSON.stringify(readValue(f, writeValue(t, f, sample[f.input]))) !== JSON.stringify(sample[f.input])).map(([t, f]) => `${t}.${f.key}`);
+		eq(bad, [], "fields: what is written reads back the same");
+		eq([creatorFieldsFor("place").some((f) => f.key === "sovereign"), creatorFieldsFor("culture", "culture").some((f) => f.key === "sovereign"), creatorFieldsFor("culture", "realm").some((f) => f.key === "sovereign")], [false, true, false], "fields: independence is asked of a people, not of a place or ruled land");
+		registerFields("object", [{ prop: "owner", label: "Owner", input: "link", section: "ties" }]);
+		for (const c of parseCustomFields("place/city: walls = Walls (number)\nnonsense: x = Y")) registerFields(c.type, [c.field], c.kind);
+		eq([fieldsFor("object").at(-1)?.prop, fieldsFor("place", "city").at(-1)?.label, fieldsFor("place").some((f) => f.prop === "walls"), writeValue("object", fieldsFor("object").at(-1)!, "Sword"), writeValue("place", fieldsFor("place", "city").at(-1)!, "1,200")], ["owner", "Walls", false, "[[Sword]]", 1200], "fields: your own fields join a type, or one kind of it");
+		clearCustomFields();
+		eq(fieldsFor("object").some((f) => f.custom), false, "fields: your own fields can be cleared");
 	}
 	// ---- The place hierarchy (index/placepath.ts) ----
 	{

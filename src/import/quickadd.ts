@@ -292,6 +292,8 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 		colour,
 	],
 	culture: [
+		// Only a people, species, language or faith is asked (creatorFieldsFor): a realm rules itself already.
+		{ key: "sovereign", label: "Independent?", input: "choice", options: [["true", "Independent"], ["false", "Part of something larger"]], section: "identity" },
 		aliases,
 		summary,
 		{ key: "date", label: "Founded", input: "date", section: "when" },
@@ -307,7 +309,6 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 	place: [
 		{ key: "kind", label: "Kind", input: "text", section: "identity" },
 		{ key: "population", label: "Population", input: "number", section: "identity" },
-		{ key: "sovereign", label: "Independent?", input: "choice", options: [["true", "Independent"], ["false", "Part of something larger"]], section: "identity" },
 		{ key: "terrain", label: "Terrain", input: "text", hint: "Mountains, marsh…", section: "identity" },
 		aliases,
 		summary,
