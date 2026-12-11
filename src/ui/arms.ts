@@ -17,6 +17,7 @@ import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./arms
 import { panelSection, panelTile } from "./toolpanel";
 import { LIGHTS, LIGHT_NAMES, emblemStyle, onEmblemStyle, setEmblemTheme, type EmblemRender, type EmblemStyle } from "../armoria/themes";
 import { allDocuments } from "./windows";
+import { EntityPickerModal } from "./suggest";
 
 // A theme change redraws every shield on screen in the new colours.
 onEmblemStyle(() => {
@@ -948,11 +949,11 @@ function emblemGroups(p: UniverseViewPlugin, host: HTMLElement, list: Entity[], 
 			without.push(e);
 			continue;
 		}
-		const k = e.type === "culture" ? groupKind(p, e) : "place";
+		const k = e.type === "culture" ? groupKind(p, e) : e.type;
 		groups.set(k, [...(groups.get(k) ?? []), e]);
 	}
-	const keys = [...groups.keys()].sort((a, b) => (a === "place" ? 1 : 0) - (b === "place" ? 1 : 0) || ((ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9)) || a.localeCompare(b));
-	const title = (k: string) => (k === "place" ? "Places" : GROUP_KINDS[k as keyof typeof GROUP_KINDS]?.plural ?? "Other societies");
+	const keys = [...groups.keys()].sort((a, b) => (a in GROUP_KINDS ? 0 : 1) - (b in GROUP_KINDS ? 0 : 1) || ((ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9)) || a.localeCompare(b));
+	const title = (k: string) => GROUP_KINDS[k as keyof typeof GROUP_KINDS]?.plural ?? (k === "place" ? "Places" : `${k.charAt(0).toUpperCase()}${k.slice(1)}s`);
 	const section = (heading: string, items: Entity[], empty: boolean) => {
 		const box = el("section", { cls: "uv-emblem-group" + (empty ? " is-without" : "") }, host);
 		el("h3", { cls: "universeview-module-title uv-emblem-group-head", text: heading }, box);
@@ -981,7 +982,7 @@ function emblemGroups(p: UniverseViewPlugin, host: HTMLElement, list: Entity[], 
 /** The module's page: every house's shield (and any society with arms), grouped by kind. A click edits them. */
 export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 	host.empty();
-	const houses = p.index.all("culture").filter((c) => groupKind(p, c) === "house" || readArms(c.props) || c.props[ARMORIA_KEYS.coa]).sort((a, b) => a.name.localeCompare(b.name));
+	const houses = p.index.all().filter((c) => (c.type === "culture" && groupKind(p, c) === "house") || readArms(c.props) || c.props[ARMORIA_KEYS.coa]).sort((a, b) => a.name.localeCompare(b.name));
 	if (!houses.length) {
 		emptyState(host, "shield", "No houses yet", "Houses (and any society with a coat of arms) show their shields here.");
 		return;
@@ -996,7 +997,7 @@ export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
 	// Societies that are realms, the top lands of the realm tree, and anything that already has a flag.
 	const tree = p.realms();
 	const tops = [...tree.nodes.values()].filter((n) => n.depth === 0 && n.nature === "realm").map((n) => p.index.get(n.key));
-	const realms = [...new Set([...p.index.all("culture").filter((c) => flies(p, c)), ...tops, ...p.index.all("place").filter((x) => x.props[FLAG_KEY])])]
+	const realms = [...new Set([...p.index.all("culture").filter((c) => flies(p, c)), ...tops, ...p.index.all().filter((x) => x.type !== "culture" && x.props[FLAG_KEY])])]
 		.filter((x): x is Entity => !!x)
 		.sort((a, b) => a.name.localeCompare(b.name));
 	if (!realms.length) {
@@ -1035,6 +1036,9 @@ export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
 	const finish = el("button", { cls: "clickable-icon uv-heraldry-finish", attr: { "aria-label": "Heraldry finish: light and outline" } }, host);
 	setIcon(finish, "sun");
 	finish.addEventListener("click", () => new FinishModal(p).open());
+	// Heraldry for anything: pick any note (a person, an event, an item, a place) and design its arms or flag.
+	const another = el("button", { cls: "uv-heraldry-another", text: heraldryTab === "flag" ? "Design a flag for another note…" : "Design arms for another note…" }, host);
+	another.addEventListener("click", () => new EntityPickerModal(p, undefined, (e) => editArms(p, e, () => host.isConnected && renderHeraldry(p, host), heraldryTab), "Which note?").open());
 	const page = el("div", { cls: "uv-heraldry-page" }, host);
 	if (heraldryTab === "flag") renderFlagsGallery(p, page);
 	else renderArmsGallery(p, page);

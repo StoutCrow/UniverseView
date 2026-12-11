@@ -139,7 +139,6 @@ export class MapRenderer {
 	modes?: { mode: string; gather: (key: string) => void; picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void; selected: (key: string | undefined) => void; closeMany: () => void; show: (id: "select") => void };
 	/** The open territory editor's land and area, and how to drop its keys. */
 	/** @internal */ editing?: { key: string; n: number; sig: string };
-	/** @internal */ editorClose?: () => void;
 	/** The map has just been drawn again. */
 	onDrawn?: () => void;
 	/** Set by the view: the user panned or zoomed (for keeping two maps side by side in step). */

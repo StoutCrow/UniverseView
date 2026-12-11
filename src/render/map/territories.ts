@@ -22,9 +22,9 @@ import { nameAt } from "../../index/renames";
 import { isDimmed } from "../../index/mapmodes";
 import { ancestry, landSide, landStanding, SIDE_COLORS, standingMap, STANDING_COLORS, warSides } from "../../index/dipmap";
 import { settingWords } from "../../index/worldsetting";
-import { areaDatesSheet, bordersFromSheet, deleteAreaFlow, endAreaSheet, newLandSheet } from "../../ui/territoryactions";
+import { bordersFromSheet, deleteAreaFlow } from "../../ui/territoryactions";
 import { areaSpanWords, areaState } from "../../index/outlines";
-import { panelHead, panelSection, panelTile, toolPanel } from "../../ui/toolpanel";
+import { panelHead, panelTile, toolPanel } from "../../ui/toolpanel";
 import { foldState } from "../../ui/foldstate";
 import { realmStats, statValue } from "../../index/realmstats";
 import { drawRelationLines } from "./relations";
@@ -586,16 +586,10 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 	if (!find()) mr.selectRealm(e.key);
 	const bar = find();
 	if (!bar) return;
-	mr.editorClose?.();
 	bar.empty();
 	const card = bar.closest<HTMLElement>(".uv-land-window")!;
 	if (show) showLandTab(card, "borders");
 	mr.editing = { key: e.key, n, sig: editorSig(mr, e, n) };
-	const area = mr.areasHere(e).find((a) => a.n === n);
-		const shut = () => {
-		mr.root.doc.removeEventListener("keydown", onKey, true);
-		mr.selectRealm(undefined);
-	};
 	// Which area the tools work on: a vassal's own, under its realm's window, says whose.
 	const whose = mr.selectedRealm && mr.selectedRealm !== e.key ? `${e.name}, ` : "";
 	// Every area on this map, each with where it stands on the shown date: changed (a newer outline), ended, or live.
@@ -609,62 +603,10 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 		el("span", { cls: "uv-lw-area-state", text: STATE_WORDS[state] }, row);
 		row.addEventListener("click", () => openTerritoryEditor(mr, e, a.n, false));
 	}
-	// One-key shortcuts for the panel's tools while it's open and no tool is running (shown on each button's tip).
-	const SHORTCUTS: Record<string, string> = { Reshape: "r", Simplify: "s", Expand: "e", Brush: "b", Grow: "g", Fill: "f", Split: "x", Route: "t", Check: "c", Dates: "d", Erase: "u", End: "n" };
-	const keys = new Map<string, () => void>();
-	const onKey = (evt: KeyboardEvent) => {
-		// Replaced by another area's panel (it now opens on every click): this one's listener goes too.
-		if (!bar.isConnected) {
-			mr.root.doc.removeEventListener("keydown", onKey, true);
-			return;
-		}
-		if (mr.mode !== "none" || mr.root.doc.querySelector(".modal-container")) return;
-		const target = evt.target as HTMLElement | null;
-		if (bar.hidden || evt.ctrlKey || evt.metaKey || evt.altKey || target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
-		const run = keys.get(evt.key.toLowerCase());
-		if (!run) return;
-		evt.preventDefault();
-		evt.stopPropagation();
-		run();
-	};
-	mr.root.doc.addEventListener("keydown", onKey, true);
-	mr.editorClose = () => mr.root.doc.removeEventListener("keydown", onKey, true);
-	const tabs = el("div", { cls: "uv-tp-across" }, bar);
-	const group = (label: string) => panelSection(tabs, label, "pics");
-	const tool = (parent: HTMLElement, ic: string, label: string, tip: string, run: () => void, cls = "") => {
-		const key = SHORTCUTS[label];
-		if (key) keys.set(key, run);
-		// Icons only, like a strategy game's: the tip says the name, what it does and its key.
-		panelTile(parent, { icon: ic, label, tip: `${label}: ${tip}${key ? ` (${key.toUpperCase()})` : ""}`, danger: cls === "is-danger", run });
-	};
-	const shape = group("Shape");
-	tool(shape, "pencil", "Reshape", "Drag its corners; shared corners move both borders", () => mr.startEdit(e.key, n));
-	tool(shape, "spline", "Simplify", "Fewer corners where they make little difference; real detail such as a coast stays", () => mr.startSimplify(e.key, n));
-	tool(shape, "lasso", "Expand", "Circle new land and it joins this same area", () => mr.startExpand(e.key, n));
-	tool(shape, "brush", "Brush", "Paint land onto this same area, push a neighbour back, or rub it out", () => mr.startBrush(e.key, n));
-	tool(shape, "flag", "Occupied", "Paint ground this land holds for a while, with dates; its real borders stay", () => mr.startPaint(e.key, true));
-	tool(shape, "expand", "Grow", "Grow it out to its neighbours, filling the gaps between (tried on first)", () => mr.startGrow(e.key, n));
-	tool(shape, "square-plus", "New area", "Paint another, separate area for it (an island, an exclave)", () => mr.startPaint(e.key));
-	if (mr.isImageMap) tool(shape, "paint-bucket", "Fill", "Fill land up to the picture's coasts, rivers and borders, joining this same area", () => void mr.startFill(e.key, n));
-	const time = group("Over time");
-	tool(time, "history", "New borders", "From a date on, different borders (the old ones stay in the history)", () => mr.bordersFrom(e, n));
-	tool(time, "calendar-x", "End", "From a date on, this land stops existing here (hidden after, kept in the history)", () => endAreaSheet(mr.plugin, e, mr.options.map, n, area?.t));
-	tool(time, "calendar-range", "Dates", "When this area applies: from, to, or always", () => areaDatesSheet(mr.plugin, e, mr.options.map, n, area?.t));
-	const lands = group("Lands");
-	tool(lands, "scissors", "Split", "Cut a land off it along a line", () => mr.startSplit(e.key));
-	tool(lands, "plus-square", "New land", "Make a land inside it and draw its borders", () => newLandSheet(mr.plugin, e, (file) => mr.startPaint(file.path)));
-	// The rest of the top toolbar's Draw menu, here too, so drawing work is all in one place.
-	const more = group("Draw");
-	tool(more, "route", "Route", "Draw a road, river or sea lane belonging to it", () => mr.startRoute(e.key));
-	tool(more, "sticky-note", "Map notes", "Sticky notes, arrows and lines on the map", () => mr.startAnnotate());
-	if (mr.isImageMap) tool(more, "palette", "Import", "Import borders from a coloured political map", () => void mr.importColours());
-	tool(more, "shield-check", "Check", "Check borders: overlaps, gaps, stray pieces…", () => void mr.checkBorders(!mr.checkingBorders));
-	const remove = group("Remove");
-	tool(remove, "eraser", "Erase", "Take land out of this area, with a brush or a lasso (switch on the bar at the top)", () => mr.startBrush(e.key, n, true));
-	tool(remove, "box-select", "Erase in a box", "Erase everything in a box you drag: lines, notes, areas", () => mr.startErase());
-	tool(remove, "trash-2", "Delete", "Takes this area off the map for good, with its dates and history, as if never drawn (Undo puts it back). To keep the history, End or New borders instead", () => deleteAreaFlow(mr.plugin, e, mr.options.map, n, areas, shut), "is-danger");
+	// The tools live in the rail's Shape panel (one home): this window is the overview, holders and history.
+	const go = el("button", { cls: "mod-cta uv-lw-tools", text: "Shape tools…", attr: { title: "Reshape, split, grow, end or delete this area: the Shape tools on the left" } }, bar);
+	go.addEventListener("click", () => mr.modes?.shape(e.key, n));
 }
-
 /** New borders from a date: the form, then the map moves to that date and the copy opens for reshaping. */
 export function bordersFrom(mr: MapRenderer, e: Entity, n: number) {
 	bordersFromSheet(mr.plugin, e, mr.options.map, n, mr.options.at, (m, day) => {
@@ -710,8 +652,6 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 		const shown = (tiers && shownAs(a.chain, tiers)) || a.owner;
 		path?.toggleClass("is-picked", !!key && (shown === key || a.owner === key));
 	}
-	mr.editorClose?.();
-	mr.editorClose = undefined;
 	mr.editing = undefined;
 	const e = key ? mr.plugin.index.get(key) : undefined;
 	// In Paint, Shape or another mode, that mode's panel holds the left slot: one window at a time.

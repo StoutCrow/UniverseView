@@ -31,6 +31,10 @@ A version of fixes: a full check of the plugin's code, views and words, and ever
 ### One home for map tools
 - **The map toolbar's Create menu is gone.** It listed the same tools as the rail's Shape, Paint, Draw, Pins and Travel panels. The rail is the one place; the toolbar keeps a New place button like every other view.
 
+### One home for land tools, heraldry for any note
+- **The land window no longer repeats the Shape tools.** It shows the areas, Holders and History, with a Shape tools button that opens the rail's Shape panel on that land.
+- **The Heraldry page covers any note.** Its galleries list every note that has arms or a flag, grouped by type, and a button designs one for any other note.
+
 ### Houses: continues as### Houses: continues as, and branch of
 - **A house that carries on another is drawn as a continuation.** In Houses, Lineage, Connections and the Org chart (Dynasties), a house whose predecessor ended (or that writes `predecessors:` / `successors:` / `inherits:`) shows a solid line titled "X continues as Y", apart from a cadet branch of a house that goes on. Two predecessors (a merger) draw both links.
 
