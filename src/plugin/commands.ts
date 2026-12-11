@@ -131,6 +131,8 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		for (const t of types) {
 			plugin.addCommand({ id: `new-${t}`, name: `New ${t}`, icon: TYPE_ICONS[t], callback: () => plugin.createEntityPrompt({ type: t }) });
 		}
+		// Creatures are people of the creature kind; the id stays so hotkeys bound to it keep working.
+		plugin.addCommand({ id: "new-creature", name: "New creature", icon: TYPE_ICONS.person, callback: () => plugin.createEntityPrompt({ type: "person", extra: { kind: "creature" } }) });
 		plugin.addCommand({
 			id: "show-on-timeline",
 			name: "Show current note on timeline",

@@ -1,4 +1,4 @@
-import { relKind } from "../index/relkinds";
+import { askedInCreator, relKind } from "../index/relkinds";
 import { societySpec } from "../index/societies";
 import { ROW_INFO, fitsRow, type GroupRow } from "../index/membership";
 import { WHERE, type EntityType } from "../types";
@@ -340,7 +340,7 @@ const TIES_COVERED: Partial<Record<EntityType, string[]>> = {
  */
 export function creatorTieKinds(type: EntityType, presets: string[], fits?: string[]): string[] {
 	const covered = new Set((TIES_COVERED[type] ?? []).map((k) => relKind(k)?.key ?? k));
-	return presets.filter((k) => !covered.has(relKind(k)?.key ?? k) && (!fits || fits.includes(relKind(k)?.key ?? k)));
+	return presets.filter((k) => askedInCreator(k) && !covered.has(relKind(k)?.key ?? k) && (!fits || fits.includes(relKind(k)?.key ?? k)));
 }
 
 /** The questions for one kind of note; a society's own kind (language, house, faith…) words them, and drops the ones that do not apply (a language has no ruler). */
@@ -539,7 +539,10 @@ export function fullWindowPrefill(q: QuickAdd, kind?: string): CreatePrefill {
 	if (q.type === "culture") {
 		add("parentCultures", q.cultures);
 		add("societyPlaces", q.places);
-	} else add("cultures", groupsOf(q));
+	} else {
+		add("cultures", q.cultures);
+		for (const m of MEMBER_ROWS) add(m.key, q[m.key]);
+	}
 	if (q.type === "place") add("locatedIn", q.places.slice(0, 1));
 	for (const [k, v] of Object.entries(q.relations ?? {})) add(`rel:${k}`, v);
 	return {

@@ -111,6 +111,7 @@ export class ExplorerView extends UniverseViewBase {
 			if (Array.isArray(s.explorer.expanded)) seedShared(shared, s.explorer);
 			else fillShared(shared, s.explorer);
 			this.state = { ...ownPart(this.state), ...ownPart(s.explorer) } as ExplorerState;
+			if ((this.state.typeFilter as string) === "creature") this.state.typeFilter = "person";
 			this.link();
 		}
 		if (s?.select) this.select(s.select, !!s.isFolder, false);

@@ -105,6 +105,7 @@ export class QuickCreator {
 			if (Array.isArray(v) ? v.length : v) this.fields[k] = v;
 		};
 		set("date", p.date);
+		set("kind", p.extra?.kind);
 		set("places", p.places);
 		set("participants", p.participants);
 		set("parents", p.parents);

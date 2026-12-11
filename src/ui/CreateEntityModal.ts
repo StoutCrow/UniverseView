@@ -20,7 +20,7 @@ import { openWizard } from "./wizardflows";
 import type { WizardId } from "../index/wizards";
 import { essentialFields, fitsMember, fullWindowPrefill, memberFields, memberKeyOf, parseQuickAdd, splitBatch, type MemberKey } from "../import/quickadd";
 import { generateNames, givenNames, trainNames } from "../index/names";
-import { presetKinds, relKind } from "../index/relkinds";
+import { askedInCreator, presetKinds, relKind } from "../index/relkinds";
 import { tierName } from "../index/realms";
 import { societySpec } from "../index/societies";
 import { FORM_TARGET, NAME_FORMS, NAME_GROUPS, houseSurname, matchForm, otherKindOf, addForm, applyForms, parseCustomForm, personFull, societyKindOf, splitPerson, takesThe } from "../index/nameforms";
@@ -987,6 +987,7 @@ export class CreateEntityModal extends Modal {
 		let kinds = presetKinds(type, this.plugin.settings.relationPresets[type]);
 		// Only the ties that make sense for this kind of society (a language has no enemies).
 		const fits = type === "culture" ? societySpec(this.societyKind()).relations : undefined;
+		kinds = kinds.filter(askedInCreator);
 		if (fits) kinds = kinds.filter((k) => fits.includes(relKind(k)?.key ?? k));
 		if (!kinds.length) return;
 		const box = el("details", { cls: "universeview-create-relations" }, this.moreEl);

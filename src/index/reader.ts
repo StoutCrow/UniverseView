@@ -87,7 +87,7 @@ export function typeFromTag(tag: string, prefix: string, custom: TypeTags = {}):
 		t = t.slice(p.length + 1);
 	}
 	if (t.includes("/")) return null;
-	for (const [type, own] of Object.entries(custom) as [EntityType, string][]) if (own && own.replace(/^#/, "").toLowerCase() === t) return type;
+	for (const [type, own] of Object.entries(custom) as [EntityType, string][]) if (own && own.replace(/^#/, "").toLowerCase() === t) return (type as string) === "creature" ? "person" : type;
 	// The scheme's kind and fact tags (#Place_County, #Character_Status_Dead) say the note's own type;
 	// a belonging tag (#Group_Nation_United_States on a person) says another note's.
 	const scheme = parseTag(t);

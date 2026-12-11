@@ -124,6 +124,8 @@ export class TableView extends UniverseViewBase {
 		const s = (state as { table?: Partial<TableState> } | undefined)?.table;
 		if (s) {
 			this.state = { ...this.state, ...s, extra: s.extra ?? this.state.extra };
+			// A saved table of creatures is the table of people now.
+			if ((this.state.type as string) === "creature") this.state.type = "person";
 			if (this.isBuilt) {
 				this.fillToolbar();
 				this.draw();
