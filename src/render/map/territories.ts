@@ -25,6 +25,7 @@ import { settingWords } from "../../index/worldsetting";
 import { bordersFromSheet, deleteAreaFlow } from "../../ui/territoryactions";
 import { areaSpanWords, areaState } from "../../index/outlines";
 import { panelHead, panelTile, toolPanel } from "../../ui/toolpanel";
+import { SHAPE_TOOLS } from "../../index/mapkeys";
 import { foldState } from "../../ui/foldstate";
 import { realmStats, statValue } from "../../index/realmstats";
 import { drawRelationLines } from "./relations";
@@ -191,7 +192,7 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 		const above = mr.tiersOn ? chain.slice(0, -1).reverse().filter((k) => mr.plugin.index.get(k) && mr.tierBounds.has(k)) : [];
 		showEntityMenu(mr.plugin, e.key, evt.originalEvent, {
 			// Every territory tool lives in one editor bar, rather than a long menu.
-			top: (menu) => menu.addItem((it) => it.setTitle("Edit territory…").setIcon("pencil-ruler").onClick(() => mr.openTerritoryEditor(e, n))),
+			top: (menu) => menu.addItem((it) => it.setTitle(`${SHAPE_TOOLS.tools.label}…`).setIcon(SHAPE_TOOLS.tools.icon).onClick(() => (mr.modes ? mr.modes.shape(e.key, n) : mr.openTerritoryEditor(e, n)))),
 			extra: above.length
 				? (menu) => {
 						for (const k of above) menu.addItem((it) => it.setTitle(`Show ${mr.plugin.index.get(k)!.name} whole`).setIcon("crown").onClick(() => mr.showWhole(k)));
@@ -605,7 +606,7 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 		row.addEventListener("click", () => openTerritoryEditor(mr, e, a.n, false));
 	}
 	// The tools live in the rail's Shape panel (one home): this window is the overview, holders and history.
-	const go = el("button", { cls: "mod-cta uv-lw-tools", text: "Shape tools…", attr: { title: "Reshape, split, grow, end or delete this area: the Shape tools on the left" } }, bar);
+	const go = el("button", { cls: "mod-cta uv-lw-tools", text: `${SHAPE_TOOLS.tools.label}…`, attr: { title: SHAPE_TOOLS.tools.hint } }, bar);
 	go.addEventListener("click", () => mr.modes?.shape(e.key, n));
 }
 /** New borders from a date: the form, then the map moves to that date and the copy opens for reshaping. */

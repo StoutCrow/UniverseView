@@ -16,6 +16,45 @@ export type MapKeyId = (typeof MAP_KEYS)[number]["id"];
 /** Taken by Paint's own tools and the brush size: they win inside Paint. */
 const PAINT_KEYS = ["b", "f", "l", "e", "i", "[", "]"];
 
+/** One land tool: the same name, icon, tip and key wherever it shows (the Shape panel, the inspector, menus). */
+export interface LandTool { label: string; icon: string; hint: string; key?: string }
+
+/**
+ * The Shape tools, in one place. Keys work while Shape is the mode and match Paint's where the tool is alike
+ * (B brush, F fill, L lasso, E erase); none is a mode's letter except R, Shape's own.
+ */
+export const SHAPE_TOOLS = {
+	tools: { label: "Shape tools", icon: "pencil-ruler", hint: "Every tool that changes this area's outline, in the Shape panel" },
+	reshape: { label: "Reshape", icon: "pencil", hint: "Drag its corners; shared corners move both borders", key: "r" },
+	simplify: { label: "Simplify", icon: "spline", hint: "Fewer corners where they make little difference", key: "s" },
+	split: { label: "Split", icon: "scissors", hint: "Cut a land off along a line", key: "x" },
+	cut: { label: "Cut into lands", icon: "layout-grid", hint: "Several lines, then name each piece", key: "k" },
+	grow: { label: "Grow", icon: "expand", hint: "Out to its neighbours, filling the gaps between", key: "g" },
+	expand: { label: "Expand", icon: "lasso", hint: "Circle new ground into it", key: "l" },
+	brush: { label: "Brush", icon: "brush", hint: "Add ground, push a neighbour back, or rub it out", key: "b" },
+	erase: { label: "Erase", icon: "eraser", hint: "Brush or lasso land out of it", key: "e" },
+	newArea: { label: "New area", icon: "square-plus", hint: "Another, separate area for it: an island or exclave", key: "a" },
+	fill: { label: "Fill", icon: "paint-bucket", hint: "Up to the picture's coasts, rivers and borders", key: "f" },
+	occupied: { label: "Occupied", icon: "flag", hint: "Paint ground this land holds for a while, with dates" },
+	newLand: { label: "New land", icon: "plus-square", hint: "A land inside it: name it, then draw it" },
+	takeIn: { label: "Take in a neighbour", icon: "git-merge", hint: "Click an area touching this one: it joins" },
+	move: { label: "Move area", icon: "move", hint: "Drag the whole outline", key: "m" },
+	smooth: { label: "Smooth", icon: "wand-sparkles", hint: "Round the corners no neighbour shares" },
+	borders: { label: "New borders", icon: "history", hint: "From a date on, different borders (the old ones stay in the history)" },
+	end: { label: "End", icon: "calendar-x", hint: "From a date on, this land stops existing here (kept in the history)" },
+	dates: { label: "Dates", icon: "calendar-range", hint: "When this area applies: from, to, or always" },
+	remove: { label: "Delete", icon: "trash-2", hint: "Off the map for good, with its history (Undo puts it back); End or New borders keep it" },
+	box: { label: "Erase in a box", icon: "box-select", hint: "Lines, notes, areas" },
+	check: { label: "Check borders", icon: "shield-check", hint: "Overlaps, gaps, stray pieces", key: "c" },
+} as const satisfies Record<string, LandTool>;
+
+/** A tool's tip: its name, its key and what it does. */
+export function toolTip(t: LandTool): string {
+	return `${t.label}${t.key ? ` (${t.key.toUpperCase()})` : ""}: ${t.hint}`;
+}
+
+const SHAPE_KEYS: string[] = Object.values(SHAPE_TOOLS as Record<string, LandTool>).flatMap((t) => (t.key && t.key !== "r" ? [t.key] : []));
+
 export function keyFor(own: Record<string, string> | undefined, id: MapKeyId): string {
 	return own?.[id] || MAP_KEYS.find((k) => k.id === id)!.key;
 }
@@ -25,6 +64,7 @@ export function keyProblem(own: Record<string, string> | undefined, id: MapKeyId
 	const k = key.toLowerCase();
 	if (k.length !== 1 || !k.trim()) return "One letter, number or sign.";
 	if (PAINT_KEYS.includes(k)) return `Paint already uses ${k.toUpperCase()}.`;
+	if (SHAPE_KEYS.includes(k)) return `Shape already uses ${k.toUpperCase()}.`;
 	const other = MAP_KEYS.find((x) => x.id !== id && keyFor(own, x.id) === k);
 	return other ? `${other.label} already uses ${k.toUpperCase()}.` : undefined;
 }

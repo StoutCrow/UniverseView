@@ -18,6 +18,7 @@ import { areaDatesSheet, deleteAreaFlow, endAreaSheet, newLandSheet } from "./te
 import { STAT_NAMES, realmStats, statText } from "../index/realmstats";
 import { folderNoteOf, isFolderNote, makeFolderNote, placementFor } from "./foldernotes";
 import { entityLinks } from "./tidy";
+import { SHAPE_TOOLS as S, type LandTool } from "../index/mapkeys";
 
 /** The inspector's extra tabs: what happened, where it is on the map, what links here, and how UniverseView reads the note. */
 export type InspectorTab = "about" | "edit" | "timeline" | "map" | "seen" | "links" | "note";
@@ -184,19 +185,20 @@ function bordersCard(p: UniverseViewPlugin, body: HTMLElement, e: Entity) {
 			el("div", { cls: "uv-border-when", text: t.name ? `${t.name} · ${when}` : when }, info);
 			el("div", { cls: "uv-border-sub", text: `${t.points.length} corners${t.from && !t.to ? " · current from then on" : t.to ? " · ended" : ""}` }, info);
 			const tools = el("div", { cls: "uv-border-tools" }, row);
-			const tool = (ic: string, label: string, run: () => void, cls = "") => {
-				const b = el("button", { cls: `clickable-icon ${cls}`.trim(), attr: { "aria-label": label } }, tools);
-				icon(b, ic);
+			// The Shape tools' own names, icons and tips, as on the map.
+			const tool = (t: LandTool, run: () => void, cls = "") => {
+				const b = el("button", { cls: `clickable-icon ${cls}`.trim(), attr: { "aria-label": `${t.label}: ${t.hint}` } }, tools);
+				icon(b, t.icon);
 				b.addEventListener("click", run);
 			};
 			const onAMap = m !== "*";
-			if (onAMap) tool("pencil-ruler", "Open this area's tools on the map", () => void p.drawOnMap(e.key, "shape", n, m));
-			if (onAMap) tool("pencil", "Reshape it on the map", () => void p.drawOnMap(e.key, "edit", n, m));
-			tool("calendar-range", "When it applies…", () => areaDatesSheet(p, e, onAMap ? m : (e.map?.key ?? "world"), n, t));
-			if (onAMap) tool("history", "New borders from a date…", () => void p.drawOnMap(e.key, "borders", n, m));
-			if (onAMap) tool("expand", "Grow to fill gaps with neighbours…", () => void p.drawOnMap(e.key, "grow", n, m));
-			tool("calendar-x", "End it from a date…", () => endAreaSheet(p, e, onAMap ? m : (e.map?.key ?? "world"), n, t));
-			tool("trash-2", "Delete this area…", () => deleteAreaFlow(p, e, onAMap ? m : (e.map?.key ?? "world"), n, list), "is-danger");
+			if (onAMap) tool(S.tools, () => void p.drawOnMap(e.key, "shape", n, m));
+			if (onAMap) tool(S.reshape, () => void p.drawOnMap(e.key, "edit", n, m));
+			tool(S.dates, () => areaDatesSheet(p, e, onAMap ? m : (e.map?.key ?? "world"), n, t));
+			if (onAMap) tool(S.borders, () => void p.drawOnMap(e.key, "borders", n, m));
+			if (onAMap) tool(S.grow, () => void p.drawOnMap(e.key, "grow", n, m));
+			tool(S.end, () => endAreaSheet(p, e, onAMap ? m : (e.map?.key ?? "world"), n, t));
+			tool(S.remove, () => deleteAreaFlow(p, e, onAMap ? m : (e.map?.key ?? "world"), n, list), "is-danger");
 		}
 	}
 	// New land: more borders, a land split off, or a new land inside.
@@ -207,9 +209,9 @@ function bordersCard(p: UniverseViewPlugin, body: HTMLElement, e: Entity) {
 		el("span", { text: label }, b);
 		b.addEventListener("click", run);
 	};
-	big("paintbrush", e.territories.length ? "Draw another area" : "Draw its borders", () => void p.drawOnMap(e.key, "paint"));
-	if (e.territories.length) big("scissors", "Split a land off", () => void p.drawOnMap(e.key, "split"));
-	big("plus-square", "New land inside", () => newLandSheet(p, e, (file) => void p.drawOnMap(file.path, "paint")));
+	big(S.newArea.icon, e.territories.length ? S.newArea.label : "Draw its borders", () => void p.drawOnMap(e.key, "paint"));
+	if (e.territories.length) big(S.split.icon, S.split.label, () => void p.drawOnMap(e.key, "split"));
+	big(S.newLand.icon, S.newLand.label, () => newLandSheet(p, e, (file) => void p.drawOnMap(file.path, "paint")));
 	big("paint-bucket", "Paint lands to it", () => void p.drawOnMap(e.key, "paint-for"));
 	big("map", "Show on the map", () => void p.openMap(e.key));
 }

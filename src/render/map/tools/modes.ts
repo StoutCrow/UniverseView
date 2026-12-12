@@ -11,79 +11,96 @@ import type { MapTool, ModeHost, ModeId } from "../modehost";
 import type { MapRenderer } from "../renderer";
 import { cutSeveral, moveArea, smoothArea, takeIn } from "./areaedit";
 import { WORLD_MAP } from "../shared";
+import { SHAPE_TOOLS as S, toolTip } from "../../../index/mapkeys";
 
 /** Select is the map at rest: a click picks a land and shows its card (territories' selectRealm). */
 export function selectTool(): MapTool {
 	return { id: "select", letter: "v", icon: "mouse-pointer-2", label: "Select", open: () => undefined };
 }
 
-interface Tile { icon: string; label: string; hint: string; run: (mr: MapRenderer, e: Entity | undefined, n: number) => void; on?: boolean; section?: string; image?: boolean; making?: boolean; needsLand?: boolean }
+interface Tile { icon: string; label: string; hint: string; key?: string; run: (mr: MapRenderer, e: Entity | undefined, n: number) => void; on?: boolean; section?: string; image?: boolean; making?: boolean; needsLand?: boolean }
 
 export function tileTools(host: ModeHost): MapTool[] {
 	const { env } = host;
 	const plugin = env.plugin;
 	const picker = (types: ("place" | "culture" | "person")[] | undefined, title: string, run: (e: Entity) => void) => new EntityPickerModal(plugin, types, run, title).open();
 
-	const mode = (id: ModeId, letter: string, icon: string, label: string, tiles: () => Tile[], dated = false): MapTool => ({
-		id,
-		dated,
-		letter,
-		icon,
-		label,
-		open(panel) {
+	const mode = (id: ModeId, letter: string, icon: string, label: string, tiles: () => Tile[], dated = false): MapTool => {
+		// The tiles this map offers now, and the land they work on.
+		const shown = () => {
 			const image = env.options().map !== WORLD_MAP;
 			const making = plugin.moduleOn(MAPMAKING_MODULE);
 			const picked = host.land;
 			const e = picked ? plugin.index.get(picked.key) : undefined;
-			const list = tiles().filter((t) => (!t.image || image) && (!t.making || making));
-			if (list.some((t) => t.needsLand)) el("div", { cls: "uv-tp-sub", text: e ? e.name : "Pick a land first: Select (V), then click it." }, panel);
-			for (const section of [...new Set(list.map((t) => t.section))]) {
-				const grid = panelSection(panel, section, "rows");
-				for (const t of list.filter((x) => x.section === section)) {
-					const b = panelTile(grid, { icon: t.icon, label: t.label, hint: t.hint, on: t.on, run: () => {
-						const mr = env.renderer();
-						if (!mr) return;
-						mr.endMode();
-						env.setPlacing(false);
-						t.run(mr, e, picked?.n ?? 0);
-					} });
-					if (t.needsLand && !e) b.disabled = true;
-				}
-			}
-		},
-		close: () => {
+			return { list: tiles().filter((t) => (!t.image || image) && (!t.making || making)), e, picked };
+		};
+		const runTile = (t: Tile, e: Entity | undefined, n: number) => {
+			const mr = env.renderer();
+			if (!mr) return;
+			mr.endMode();
 			env.setPlacing(false);
-			env.renderer()?.endMode();
-		},
-	});
+			t.run(mr, e, n);
+		};
+		return {
+			id,
+			dated,
+			letter,
+			icon,
+			label,
+			open(panel) {
+				const { list, e, picked } = shown();
+				if (list.some((t) => t.needsLand)) el("div", { cls: "uv-tp-sub", text: e ? e.name : "Pick a land first: Select (V), then click it." }, panel);
+				for (const section of [...new Set(list.map((t) => t.section))]) {
+					const grid = panelSection(panel, section, "rows");
+					for (const t of list.filter((x) => x.section === section)) {
+						const b = panelTile(grid, { icon: t.icon, label: t.label, hint: t.hint, tip: toolTip(t), on: t.on, run: () => runTile(t, e, picked?.n ?? 0) });
+						if (t.needsLand && !e) b.disabled = true;
+					}
+				}
+			},
+			// A tool's key (on its tip) runs it while this is the mode and no tool is running.
+			onKey(key) {
+				const { list, e, picked } = shown();
+				const t = list.find((x) => x.key === key);
+				const mr = env.renderer();
+				if (!t || !mr || mr.mode !== "none" || (t.needsLand && !e) || mr.root.doc.querySelector(".modal-container")) return false;
+				runTile(t, e, picked?.n ?? 0);
+				return true;
+			},
+			close: () => {
+				env.setPlacing(false);
+				env.renderer()?.endMode();
+			},
+		};
+	};
 
 	return [
 		mode("shape", "r", "pencil-ruler", "Shape", () => [
-			{ icon: "pencil", label: "Reshape", hint: "Drag its corners", needsLand: true, run: (mr, e, n) => mr.startEdit(e!.key, n) },
-			{ icon: "spline", label: "Simplify", hint: "Fewer corners", needsLand: true, run: (mr, e, n) => mr.startSimplify(e!.key, n) },
-			{ icon: "scissors", label: "Split", hint: "Cut a land off along a line", needsLand: true, run: (mr, e) => mr.startSplit(e!.key) },
-			{ icon: "layout-grid", label: "Cut into lands", hint: "Several lines, then name each piece", needsLand: true, run: (mr, e, n) => cutSeveral(mr, e!, n) },
-			{ icon: "expand", label: "Grow", hint: "Out to its neighbours", needsLand: true, run: (mr, e, n) => mr.startGrow(e!.key, n) },
-			{ icon: "lasso", label: "Expand", hint: "Circle new ground into it", needsLand: true, run: (mr, e, n) => mr.startExpand(e!.key, n) },
-			{ section: "More ground", icon: "brush", label: "Brush", hint: "Add, push or rub out", needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n) },
-			{ section: "Less ground", icon: "eraser", label: "Erase", hint: "Brush or lasso land out of it", needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n, true) },
-			{ section: "More ground", icon: "square-plus", label: "New area", hint: "An island or exclave", needsLand: true, run: (mr, e) => mr.startPaint(e!.key) },
-			{ section: "More ground", icon: "paint-bucket", label: "Fill", hint: "Up to the picture's borders", needsLand: true, image: true, run: (mr, e, n) => void mr.startFill(e!.key, n) },
-			{ section: "More ground", icon: "flag", label: "Occupied", hint: "Paint ground this land holds for a while, with dates", needsLand: true, run: (mr, e) => mr.startPaint(e!.key, true) },
-			{ section: "More ground", icon: "square-plus", label: "New land", hint: "Name it, then draw it", needsLand: true, run: (mr, e) => newLandSheet(plugin, e!, (file) => mr.startPaint(file.path)) },
-			{ section: "Tidy the outline", icon: "git-merge", label: "Take in a neighbour", hint: "Click an area touching this one: it joins", needsLand: true, run: (mr, e, n) => takeIn(mr, e!, n) },
-			{ section: "Tidy the outline", icon: "move", label: "Move area", hint: "Drag the whole outline", needsLand: true, run: (mr, e, n) => moveArea(mr, e!, n) },
-			{ section: "Tidy the outline", icon: "wand-sparkles", label: "Smooth", hint: "Round the corners no neighbour shares", needsLand: true, run: (mr, e, n) => void smoothArea(mr, e!, n) },
-			{ section: "Over time", icon: "history", label: "New borders", hint: "From a date on, different borders (the old ones stay in the history)", needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
-			{ section: "Over time", icon: "calendar-x", label: "End", hint: "From a date on, this land stops existing here (kept in the history)", needsLand: true, run: (mr, e, n) => endAreaSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
-			{ section: "Over time", icon: "calendar-range", label: "Dates", hint: "When this area applies: from, to, or always", needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
-			{ section: "Remove", icon: "trash-2", label: "Delete", hint: "Off the map for good, with its history (Undo puts it back); End or New borders keep it", needsLand: true, run: (mr, e, n) => {
+			{ ...S.reshape, needsLand: true, run: (mr, e, n) => mr.startEdit(e!.key, n) },
+			{ ...S.simplify, needsLand: true, run: (mr, e, n) => mr.startSimplify(e!.key, n) },
+			{ ...S.split, needsLand: true, run: (mr, e) => mr.startSplit(e!.key) },
+			{ ...S.cut, needsLand: true, run: (mr, e, n) => cutSeveral(mr, e!, n) },
+			{ ...S.grow, needsLand: true, run: (mr, e, n) => mr.startGrow(e!.key, n) },
+			{ ...S.expand, needsLand: true, run: (mr, e, n) => mr.startExpand(e!.key, n) },
+			{ section: "More ground", ...S.brush, needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n) },
+			{ section: "Less ground", ...S.erase, needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n, true) },
+			{ section: "More ground", ...S.newArea, needsLand: true, run: (mr, e) => mr.startPaint(e!.key) },
+			{ section: "More ground", ...S.fill, needsLand: true, image: true, run: (mr, e, n) => void mr.startFill(e!.key, n) },
+			{ section: "More ground", ...S.occupied, needsLand: true, run: (mr, e) => mr.startPaint(e!.key, true) },
+			{ section: "More ground", ...S.newLand, needsLand: true, run: (mr, e) => newLandSheet(plugin, e!, (file) => mr.startPaint(file.path)) },
+			{ section: "Tidy the outline", ...S.takeIn, needsLand: true, run: (mr, e, n) => takeIn(mr, e!, n) },
+			{ section: "Tidy the outline", ...S.move, needsLand: true, run: (mr, e, n) => moveArea(mr, e!, n) },
+			{ section: "Tidy the outline", ...S.smooth, needsLand: true, run: (mr, e, n) => void smoothArea(mr, e!, n) },
+			{ section: "Over time", ...S.borders, needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
+			{ section: "Over time", ...S.end, needsLand: true, run: (mr, e, n) => endAreaSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
+			{ section: "Over time", ...S.dates, needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
+			{ section: "Remove", ...S.remove, needsLand: true, run: (mr, e, n) => {
 				host.land = undefined;
 				deleteAreaFlow(plugin, e!, mr.options.map, n, mr.areasHere(e!));
 				host.show("shape");
 			} },
-			{ icon: "box-select", label: "Erase in a box", hint: "Lines, notes, areas", run: (mr) => mr.startErase() },
-			{ icon: "shield-check", label: "Check borders", hint: "Overlaps, gaps, stray pieces", run: (mr) => void mr.checkBorders(!mr.checkingBorders) },
+			{ ...S.box, run: (mr) => mr.startErase() },
+			{ ...S.check, run: (mr) => void mr.checkBorders(!mr.checkingBorders) },
 		], true),
 		mode("draw", "d", "pen-line", "Draw", () => [
 			{ icon: "route", label: "Route", hint: "A road, river or sea lane", run: (mr) => picker(undefined, "Whose route?", (x) => mr.startRoute(x.key)) },

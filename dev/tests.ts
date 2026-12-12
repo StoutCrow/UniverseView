@@ -5,7 +5,7 @@ import { periodAt } from "../src/index/eratheme";
 import { familyTrees } from "../src/index/sitetree";
 import { frameNote } from "../src/index/timelapse";
 import { moveRing, smoothRing } from "../src/index/areatools";
-import { keyFor, keyProblem } from "../src/index/mapkeys";
+import { keyFor, keyProblem, MAP_KEYS, SHAPE_TOOLS, toolTip } from "../src/index/mapkeys";
 import { cutPieces } from "../src/index/cut";
 import { nextChange } from "../src/index/timesteps";
 import { applyPen, liveArea, areaAt, areaState, areaSpanWords, endedNotReplaced, penStep, settleHandovers } from "../src/index/outlines";
@@ -3635,7 +3635,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 // Every tool of the old Create menu and land window is in the rail's mode panels, their one home.
 {
 	const read = (p: string) => readFileSync(p, "utf8");
-	const panels = [...[read("src/render/map/tools/modes.ts"), read("src/render/map/tools/provinces.ts")].join("\n").matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
+	const panels = [...[read("src/render/map/tools/modes.ts"), read("src/render/map/tools/provinces.ts"), read("src/index/mapkeys.ts")].join("\n").matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
 	const HOME: Record<string, string> = {
 		"Place a pin": "Place a pin", "New place": "New place", "Move pins": "Move pins", Paint: "Brush", "Change hands": "Change hands", "Draw an area": "Lasso", Fill: "Fill",
 		"From colours": "Lands from colours", "From seats": "Lands from seats", "Land cover": "Land cover", Names: "Names", Markers: "Markers", "Cover from colours": "Cover from colours",
@@ -3662,6 +3662,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 {
 	eq([keyFor(undefined, "paint"), keyFor({ paint: "q" }, "paint")], ["p", "q"], "map keys: a chosen key replaces the usual one");
 	eq([!!keyProblem(undefined, "paint", "v"), !!keyProblem(undefined, "paint", "b"), keyProblem(undefined, "paint", "q"), keyProblem({ select: "q" }, "paint", "v")], [true, true, undefined, undefined], "map keys: no key twice, none of Paint's; a freed key can be used");
+	{ const tools = Object.values(SHAPE_TOOLS) as { label: string; key?: string }[]; const keys = tools.flatMap((t) => (t.key ? [t.key] : [])); eq([new Set(tools.map((t) => t.label)).size === tools.length, new Set(keys).size === keys.length, keys.filter((k) => k !== "r" && MAP_KEYS.some((m) => m.key === k)), keyProblem(undefined, "draw", "s"), toolTip(SHAPE_TOOLS.reshape).startsWith("Reshape (R): ")], [true, true, [], "Shape already uses S.", true], "map tools: one name and one key each; Shape keys never take a mode letter, and a mode can't be moved onto one"); }
 }
 // Era themes, website family trees, time-lapse captions.
 {
