@@ -48,7 +48,7 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 		label.setText(clockText(plugin, day));
 		chip.toggleClass("is-set", day !== undefined);
 		// The ages that date falls in, the world's and each society's, under the tip.
-		const ages = day === undefined ? [] : agesAt(day, plugin.index.ages());
+		const ages = day === undefined ? [] : agesAt(day, plugin.agesInPlay());
 		chip.setAttribute("title", ages.length ? `${tip}\n${ages.map((a) => `${a.name}${a.societies.length ? ` (${a.societies.map((k) => plugin.index.get(k)?.name ?? k).join(", ")})` : ""}`).join("\n")}` : tip);
 	};
 	paint(plugin.clock.get());

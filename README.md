@@ -70,6 +70,8 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md), or how it got 
 
 **Making and finding things.** The New note window, the inspector and the Library ask the same boxes for each kind of note, coats of arms go on any note, and the forge does what Armoria does. The calendar's month and *Coming up* pages are redrawn.
 
+**5.3.1: events, eclipses and ages.** Events repeat every few years, weeks or full moons and can last several days, eclipses are total or partial, and ages such as a society's golden age show on the calendar and timeline, each with its own look if you like. See *Calendars* below.
+
 A full check of the code, views and words fixed what it found. See the [changelog](CHANGELOG.md) and [what's new in 5.3](docs/whats-new/5.3.0.md).
 
 ## New in 5.2
@@ -624,7 +626,7 @@ A note uses its `calendar:`, then its world's calendar, then the per-folder mapp
 
 **Sky events.** Eclipses are drawn on their days as *Total* or *Partial*, and the panel for a day says when the next one comes, with a button to go there. With two or more moons, nights when they are all full or all new are marked. A note of kind `comet`, `meteor shower`, `conjunction`, `aurora` and the like is drawn as a sky event; give it `repeat: every 76 years` for a comet that comes back.
 
-**Ages.** A note with `type: age` (or `era`, `epoch`, `period`), or an event with `kind: golden age`, `dark age`, `heroic age`, `regime` or any kind ending in *age* or *era*, names a stretch of history, like *The Golden Age of the River Towns*. Link it to a society (`culture: "[[River Towns]]"`, or `faction:` or `nation:`) and it is that society's age; with no society it is the whole world's. Give it a start and an end, `end: present` for one still going, or a start only and it lasts until that society's next age begins. Ages show in the calendar's header and day panel, as bands on the timeline, on the society's page and in the clock's tooltip. Give an age note `theme: Manuscript` and the look changes to that theme while the clock is in it, like an era theme.
+**Ages.** A note with `type: age` (or `era`, `epoch`, `period`), or an event with `kind: golden age`, `dark age`, `heroic age`, `regime` or any kind ending in *age* or *era*, names a stretch of history, like *The Golden Age of the River Towns*. Link it to a society (`culture: "[[River Towns]]"`, or `faction:` or `nation:`) and it is that society's age; with no society it is the whole world's. Give it a start and an end, `end: present` for one still going, or a start only and it lasts until that society's next age begins. Ages show in the calendar's header and day panel, as bands on the timeline, on the society's page and in the clock's tooltip. Give an age note `theme: Manuscript` and the look changes to that theme while the clock is in it. Era themes in Settings → Look & cards work the same way, and a row there can now have an end date.
 
 ## World notes
 

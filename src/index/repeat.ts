@@ -57,12 +57,15 @@ export function repeatText(r: Repeat): string {
 	return `Every ${r.every} ${r.unit}s`;
 }
 
-/** `lasts: 3 days`, `duration: 2 weeks` or a bare number of days, as days (1 or more). */
-export function parseLasts(value: unknown): number | undefined {
-	if (typeof value === "number") return value >= 1 ? Math.round(value) : undefined;
+/**
+ * `lasts: 3 days`, `lasts: 2 weeks` or a bare number of days, as days (1 or more). With `unitNeeded` (for
+ * `duration:`, which may be in minutes or hours) only a value that says days or weeks counts.
+ */
+export function parseLasts(value: unknown, unitNeeded = false): number | undefined {
+	if (typeof value === "number") return value >= 1 && !unitNeeded ? Math.round(value) : undefined;
 	if (typeof value !== "string") return undefined;
 	const m = /^\s*(\d+(?:\.\d+)?)\s*(days?|d|weeks?|w|nights?)?\s*$/i.exec(value);
-	if (!m) return undefined;
+	if (!m || (unitNeeded && !m[2])) return undefined;
 	const n = Number(m[1]) * (/^w/i.test(m[2] ?? "") ? 7 : 1);
 	return n >= 1 ? Math.round(n) : undefined;
 }

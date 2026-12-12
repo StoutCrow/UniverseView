@@ -47,6 +47,8 @@ export const FIELD_HELP: Record<string, string> = {
 	"Places": "Where it happened. These show as pins on the map.",
 	"Where": "Where it happened. These show as pins on the map.",
 	"Societies": "The societies it involved or belongs to: houses, faiths, peoples and others.",
+	"Repeats": "For an event that comes round again: yearly, monthly, every 4 years, every other week, every full moon (or every new moon of a moon you name). The calendar shows it each time; its End is the last time.",
+	"Lasts": "How long it runs each time it comes round, such as 3 days or 2 weeks. Leave it empty for a single day.",
 	"Importance": "Higher importance stays visible when you filter the timeline down. Most events are a 3.",
 	"Born": "Birth date, written as `born`. The family tree and ages are worked out from it.",
 	"Died": "Death date, written as `died`. Leave it empty for someone living or unknown. Where a house keeps a dead folder, a death date offers the move.",

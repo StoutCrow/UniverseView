@@ -375,7 +375,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const now = this.plugin.eraNow();
 		new Setting(containerEl)
 			.setName("Looks follow the story clock")
-			.setDesc(now ? `Showing ${THEMES.find((t) => t.id === now.theme)?.name ?? now.theme} for ${now.name || now.from}${now.note ? " (from its note's theme)" : ""}. Your own theme returns outside your periods.` : "Give a period of your history its own theme. It shows while the story clock is in that period, until it ends or the next one begins. Your own theme is not changed. An age note can carry its own too: give a note of kind age, era or golden age a theme, such as `theme: Manuscript`.")
+			.setDesc(now ? `Showing ${THEMES.find((t) => t.id === now.theme)?.name ?? now.theme} for ${now.name || now.from}${now.note ? " (from its note's theme)" : ""}. Your own theme returns outside your periods.` : "Give a period of your history its own theme. It shows while the story clock is in that period, until it ends or the next one begins. Your own theme is not changed. An age note can carry its own too: give an age note (type age or era, or kind golden age) a line such as theme: Manuscript.")
 			.addToggle((t) => t.setValue(!s.eraThemesOff).onChange(async (v) => {
 				s.eraThemesOff = v ? undefined : true;
 				await keep(true);

@@ -36,6 +36,8 @@ export interface AgeInput {
 	open?: boolean;
 	/** Keys of the societies it is an age of. */
 	societies: string[];
+	/** The folder of the world it belongs to ("" for the whole vault): one world's ages never end another's. */
+	world?: string;
 	theme?: string;
 	color?: string;
 }
@@ -48,7 +50,7 @@ export interface Age extends AgeInput {
 	untilNext: boolean;
 }
 
-const scope = (a: AgeInput) => [...a.societies].sort().join("|");
+const scope = (a: AgeInput) => `${a.world ?? ""}>${[...a.societies].sort().join("|")}`;
 
 /**
  * Each age's last day. One with only a start runs until the next age of the same society begins (as a

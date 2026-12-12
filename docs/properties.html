@@ -82,6 +82,12 @@ importance: 5                       # 1 to 5</code></pre>
 transfers: "[[Texas]]: [[Mexico]] &gt; [[United States]]"
 occupied: "[[Virginia]] by [[United States]] (1861 – 1865)"</code></pre>
 <p>A journey, march or voyage takes <code>start-place:</code> and <code>end-place:</code>, and the map draws its path along your roads, rivers and sea lanes.</p>
+<p>An event that comes round again takes <code>repeat:</code>, and an age of history takes a society and, if you like, a look:</p>
+<pre><code>repeat: every 4 years             # yearly, monthly, every other week, every full moon…
+lasts: 3 days                       # each time; end: is the last time
+type: age                           # or era, epoch; kind: golden age, dark age…
+culture: "[[River Towns]]"          # whose age; none for the whole world's
+theme: Manuscript                   # the look while the clock is in it</code></pre>
 
 <h2>Relationships</h2>
 <p>Write one side; the other note shows the inverse. Add dates with <code>- { name: "[[House of Tudor]]", from: 1485, to: 1603 }</code>.</p>

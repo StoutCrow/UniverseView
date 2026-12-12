@@ -69,6 +69,9 @@ export interface QuickAdd {
 	summary?: string;
 	gender?: string;
 	occupation?: string;
+	/** On an event: how often it comes round (`yearly`, `every 4 years`, `every full moon`), and how many days each time. */
+	repeat?: string;
+	lasts?: string;
 	birthPlace?: string;
 	/** The war an event was part of. */
 	war?: string;
@@ -264,6 +267,8 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 		summary,
 		{ key: "date", label: "Date", input: "date", section: "when" },
 		{ key: "end", label: "End", input: "date", section: "when" },
+		{ key: "repeat", label: "Repeats", input: "text", hint: "yearly, every 4 years, every full moon…", section: "when" },
+		{ key: "lasts", label: "Lasts", input: "text", hint: "3 days", section: "when" },
 		{ key: "places", label: "Where", input: "links", types: WHERE, section: "when" },
 		{ key: "startPlace", label: "Starts at", input: "link", types: WHERE, section: "when" },
 		{ key: "endPlace", label: "Ends at", input: "link", types: WHERE, section: "when" },
@@ -416,6 +421,8 @@ export function quickAddFrontmatter(q: QuickAdd, link = (n: string) => `[[${n}]]
 			if (q.importance) fm.importance = Number(q.importance);
 			if (q.causes?.length) fm["caused-by"] = list(q.causes);
 			if (q.effects?.length) fm["led-to"] = list(q.effects);
+			if (q.repeat?.trim()) fm.repeat = q.repeat.trim();
+			if (q.lasts?.trim()) fm.lasts = q.lasts.trim();
 			break;
 		case "person":
 			if (q.date) fm.born = q.date;

@@ -97,6 +97,7 @@ export class EntityIndex extends Events {
 				key: e.key, name: e.name, start: e.start!.start,
 				end: e.end ? e.end.end : undefined, open: !!e.openEnd,
 				societies: e.cultures.map((c) => c.ref.key).filter((k) => this.get(k)?.type === "culture"),
+				world: this.worldFor(e.path)?.folder ?? "",
 				...(theme ? { theme } : {}), ...(e.color ? { color: e.color } : {}),
 			};
 		});
@@ -539,7 +540,7 @@ export class EntityIndex extends Events {
 		// `every: 4 years` reads as `repeat: every 4 years`.
 		const rep = fm.repeat ?? fm.repeats ?? fm.recurring ?? fm.recurs ?? (fm.every !== undefined && fm.every !== null && fm.every !== "" ? `every ${asText(fm.every)}` : undefined) ?? (fm.annual === true ? "yearly" : undefined);
 		e.repeat = parseRepeat(rep === true ? rep : asText(rep ?? ""));
-		if (e.repeat) e.lasts = parseLasts(fm.lasts ?? fm.duration ?? fm.length);
+		if (e.repeat) e.lasts = parseLasts(fm.lasts) ?? parseLasts(fm.duration, true);
 		// Cause and effect between events, written on either side.
 		const linksOf = (...keys: string[]) => readRefs(keys.flatMap((k) => (fm[k] === undefined || fm[k] === null || fm[k] === "" ? [] : Array.isArray(fm[k]) ? (fm[k] as unknown[]) : [fm[k]])), resolve);
 		e.causes = linksOf("caused-by", "caused_by", "because-of", "triggered-by");

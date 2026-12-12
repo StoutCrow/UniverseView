@@ -832,7 +832,7 @@ export class CalendarRenderer {
 		if (next) {
 			const r = el("div", { cls: "universeview-cal-side-row universeview-cal-side-moon" }, side);
 			icon(el("span", { cls: "universeview-cal-side-icon" }, r), next.eclipse.kind === "solar" ? "sun" : "moon");
-			const go = el("button", { cls: "universeview-cal-side-next", text: `Next: ${eclipseName(next.eclipse, next.moon, cal.moons.length).toLowerCase()}, ${formatDay(next.day, cal)}`, attr: { title: "Show that day" } }, r);
+			const go = el("button", { cls: "universeview-cal-side-next", text: `Next: ${lowerFirst(eclipseName(next.eclipse, next.moon, cal.moons.length))}, ${formatDay(next.day, cal)}`, attr: { title: "Show that day" } }, r);
 			go.addEventListener("click", () => this.goTo(next.day));
 		}
 		const items = (this.itemsBetween(day, day).get(day) ?? []).filter((i) => i.kind !== "season");
@@ -879,4 +879,9 @@ export class CalendarRenderer {
 		}, `Move ${e.name}`);
 		new Notice(`Moved ${e.name} to ${formatDay(day, cal)}. Undo puts it back.`);
 	}
+}
+
+/** "Total solar eclipse (Blue)" to "total solar eclipse (Blue)": only the first letter, so a moon keeps its name. */
+function lowerFirst(text: string): string {
+	return text.charAt(0).toLowerCase() + text.slice(1);
 }

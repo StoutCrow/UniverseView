@@ -2466,6 +2466,7 @@ eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", fait
 		const all = types.flatMap((t) => kinds.flatMap((k) => fieldsFor(t, k).map((f) => [t, f] as const)));
 		eq(all.filter(([t, f]) => !writtenProp(t, { ...f, key: f.key as never })).map(([t, f]) => `${t}.${f.key}`), [], "fields: every field knows the property it writes");
 		eq([fieldsFor("person").find((f) => f.key === "date")?.prop, fieldsFor("object").find((f) => f.key === "end")?.prop, fieldsFor("event").find((f) => f.key === "leaders")?.prop, fieldsFor("place").find((f) => f.key === "places")?.prop, fieldsFor("person").find((f) => f.key === "nicknames")?.prop], ["born", "destroyed", "lead", "located-in", "nickname"], "fields: properties come from the creator's writer");
+		eq([fieldsFor("event").find((f) => f.key === "repeat")?.prop, fieldsFor("event").find((f) => f.key === "lasts")?.prop], ["repeat", "lasts"], "fields: an event can be made to repeat, for days at a time");
 		const sample: Record<string, string | string[]> = { date: "1066", text: "a note", number: "1200", words: ["The Bold"], link: "York", links: ["York", "Kent"], image: "a.png", color: "#336699" };
 		const bad = all.filter(([, f]) => sample[f.input] !== undefined).filter(([t, f]) => JSON.stringify(readValue(f, writeValue(t, f, sample[f.input]))) !== JSON.stringify(sample[f.input])).map(([t, f]) => `${t}.${f.key}`);
 		eq(bad, [], "fields: what is written reads back the same");
@@ -3860,6 +3861,9 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([agesAt(400, ages).map((a) => a.key), agesAt(400, ages, "other").map((a) => a.key), agesAt(1200, ages, "realm").map((a) => a.key), agesOf("realm", ages).map((a) => a.key)], [["first", "gold"], ["first"], ["second", "dark"], ["gold", "dark"]], "ages: the world's first, then a society's; another society's left out");
 	const rows = [{ day: 100, end: 199, theme: "a" }, { day: 150, end: 160, theme: "b" }];
 	eq([120, 155, 170, 250].map((d) => periodAt(d, rows)?.theme), ["a", "b", "a", undefined], "era themes: an age inside an age has its look, and the outer one's returns after it");
+	const worlds = ageSpans([{ key: "a1", name: "A1", start: 0, societies: [], world: "A" }, { key: "b1", name: "B1", start: 50, societies: [], world: "B" }, { key: "a2", name: "A2", start: 100, societies: [], world: "A" }]);
+	eq(worlds.map((a) => [a.key, a.last]), [["a1", 99], ["b1", Infinity], ["a2", Infinity]], "ages: one world's age never ends another world's");
+	eq([parseLasts(90, true), parseLasts("90", true), parseLasts("2 days", true), parseLasts("1 week", true)], [undefined, undefined, 2, 7], "repeat: duration counts only when it says days or weeks");
 }
 // Who else knows: what is asked once someone learns of a note.
 {

@@ -238,11 +238,13 @@ export default class UniverseViewPlugin extends Plugin {
 		}));
 
 		// The world in play follows the view (its folder) or note in front, and the notes that name a world's choices.
-		const follow = () => this.activateWorld(this.worldInPlay());
+		const follow = () => {
+			this.activateWorld(this.worldInPlay());
+			this.followEra();
+		};
 		this.registerEvent(this.app.workspace.on("active-leaf-change", follow));
+		// Also follows an age note's own theme (`theme:`) as notes change.
 		this.registerEvent(this.index.on("changed", follow));
-		// An age note's own theme (`theme:`) can change as notes do.
-		this.registerEvent(this.index.on("changed", () => this.followEra()));
 
 		this.app.workspace.onLayoutReady(() => {
 			this.index.rebuild();
@@ -518,11 +520,18 @@ export default class UniverseViewPlugin extends Plugin {
 			if (r.end === undefined && next) r.end = next.day! - 1;
 		}
 		const cal = this.calendars.get(calId);
-		const notes = this.index.ages().flatMap((a) => {
+		const notes = this.agesInPlay().flatMap((a) => {
 			const theme = themeFromWord(a.theme);
 			return theme ? [{ name: a.name, from: formatDay(a.start, cal, "year"), theme, day: a.start, end: a.last === Infinity ? undefined : a.last, note: a.key }] : [];
 		});
 		return periodAt(this.clock.get(), [...rows, ...notes]);
+	}
+
+	/** The ages of the world on screen, and of no world in particular (all of them when nothing is open). */
+	agesInPlay() {
+		const play = this.worldInPlay();
+		const world = play === undefined ? undefined : (this.index.worldFor(play)?.folder ?? "");
+		return this.index.ages().filter((a) => world === undefined || !a.world || a.world === world);
 	}
 
 	/** After you pick a theme: says so when a period's own theme is covering it. */
