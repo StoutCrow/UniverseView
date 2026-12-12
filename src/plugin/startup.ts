@@ -1,4 +1,4 @@
-import { mainBody, mainDocument, onEachDocument } from "../ui/windows";
+import { mainBody, mainDocument, onEachDocument, isA } from "../ui/windows";
 import { Notice } from "obsidian";
 import { WhatsNewModal } from "../ui/WhatsNew";
 import { WelcomeVideoModal } from "../ui/Welcome";
@@ -119,7 +119,7 @@ export function keepNewModalsOnTop(plugin: UniverseViewPlugin) {
 		const observer = new MutationObserver((records) => {
 			for (const r of records) {
 				for (const node of Array.from(r.addedNodes)) {
-					if (!(node.instanceOf(HTMLElement)) || !node.classList.contains("modal-container")) continue;
+					if (!isA(node, HTMLElement) || !node.classList.contains("modal-container")) continue;
 					const others = Array.from(node.doc.body.querySelectorAll(":scope > .modal-container")).filter((c) => c !== node);
 					if (!others.length) continue;
 					// Themes may raise the container or the window inside it: beat both.

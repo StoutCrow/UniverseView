@@ -1,3 +1,4 @@
+import { isA } from "./windows";
 import type UniverseViewPlugin from "../main";
 import { formatDate, formatDay, parseDate } from "../dates/parser";
 import { guidedEventKinds, guidedPlaceKinds, settingWords } from "../index/worldsetting";
@@ -79,7 +80,7 @@ export function openWizard(plugin: UniverseViewPlugin, id: WizardId, scope?: str
 export function wizardMenu(plugin: UniverseViewPlugin, evt: MouseEvent, scope?: string) {
 	// Plain buttons in a popover under the button that was pressed: it works the same by mouse, touch and keyboard.
 	const target = evt.currentTarget as HTMLElement | null;
-	const anchor = target?.instanceOf(HTMLElement) ? target : undefined;
+	const anchor = isA(target, HTMLElement) ? target : undefined;
 	const doc = anchor?.doc ?? activeDocument;
 	doc.querySelector(".uv-guided-pop")?.remove();
 	const pop = el("div", { cls: "uv-guided-pop universeview-scope", attr: { role: "group", "aria-label": "Guided windows" } }, doc.body);

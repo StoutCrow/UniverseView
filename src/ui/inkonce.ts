@@ -1,5 +1,5 @@
 import type UniverseViewPlugin from "../main";
-import { mainBody, onEachDocument } from "./windows";
+import { mainBody, onEachDocument, isA } from "./windows";
 
 /** The headings the hand-writing animations write out (the same list as styles-ink.css). */
 const HEADINGS = ".universeview-ov-title, .universeview-ov-panel-head h3, .universeview-module-title, .uv-id-name, .universeview-ov-tile-title, .universeview-tl-lane-label, .universeview-insp-section-head span:last-child, .universeview-ep-section-head span:last-child";
@@ -20,7 +20,7 @@ export function keepWrittenOnce(plugin: UniverseViewPlugin) {
 		else written.set(key, now);
 	};
 	const visit = (node: Node) => {
-		if (!node.instanceOf(HTMLElement)) return;
+		if (!isA(node, HTMLElement)) return;
 		if (node.matches(HEADINGS)) seen(node);
 		node.querySelectorAll<HTMLElement>(HEADINGS).forEach(seen);
 	};

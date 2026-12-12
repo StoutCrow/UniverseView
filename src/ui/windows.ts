@@ -60,3 +60,14 @@ export function trackWindows(plugin: Plugin) {
 		forEachNew.length = 0;
 	});
 }
+
+/**
+ * Whether a node is of a DOM class, in the main window or a popout (each has its own classes). Obsidian's
+ * `instanceOf` did this but is deprecated from 1.16, where plain `instanceof` is enough; we still run on 1.13.
+ */
+export function isA<T>(node: unknown, type: { new (): T; prototype: T; name: string }): node is T {
+	if (node instanceof type) return true;
+	const own = (node as Node | null | undefined)?.ownerDocument?.defaultView as unknown as Record<string, unknown> | null | undefined;
+	const there = own?.[type.name];
+	return typeof there === "function" && node instanceof there;
+}

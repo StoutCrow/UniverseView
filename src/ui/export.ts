@@ -1,5 +1,5 @@
 import { Menu, Notice, TFile, normalizePath, requestUrl, type App } from "obsidian";
-import { mainBody } from "./windows";
+import { mainBody, isA } from "./windows";
 import { clickNotice, uvMenu } from "../render/common";
 import type UniverseViewPlugin from "../main";
 import { resourcePaths } from "../index/text";
@@ -21,7 +21,7 @@ const SVG_PROPS = [
  */
 function inlineStyles(src: Element, dst: Element, inHtml = false) {
 	const cs = getComputedStyle(src);
-	const html = inHtml || !(src.instanceOf(SVGElement));
+	const html = inHtml || !isA(src, SVGElement);
 	let text = "";
 	if (html) {
 		for (let i = 0; i < cs.length; i++) {

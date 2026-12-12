@@ -1,5 +1,5 @@
 /** Hand-drawn edges, each one different: every frame the Hand-drawn edge style draws gets its own random wobble. */
-import { allDocuments, onEachDocument } from "./windows";
+import { allDocuments, onEachDocument, isA } from "./windows";
 const SEL = ".universeview-module, .universeview-ov-panel, button.universeview-ov-tile, .universeview-dash-card, .uv-options, .universeview-hovercard";
 const rnd = (lo: number, hi: number) => Math.round((lo + Math.random() * (hi - lo)) * 10) / 10;
 
@@ -25,7 +25,7 @@ export function setRoughEdges(on: boolean) {
 		if (observer) return;
 		allDocuments().forEach((doc) => scan(doc.body));
 		observer = new MutationObserver((changes) => {
-			for (const c of changes) c.addedNodes.forEach((n) => n.instanceOf(Element) && waiting.add(n));
+			for (const c of changes) c.addedNodes.forEach((n) => isA(n, Element) && waiting.add(n));
 			if (queued) return;
 			queued = true;
 			window.requestAnimationFrame(() => {

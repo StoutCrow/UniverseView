@@ -1,5 +1,5 @@
 import { journeyOf } from "../index/journey";
-import { onEachDocument } from "./windows";
+import { onEachDocument, isA } from "./windows";
 import { partnersInOrder } from "../index/ties";
 import { Keymap, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
@@ -91,7 +91,7 @@ export class HoverCards {
 		// Alt+click on anything with a hover card (a card, a pin, a bar, a row…) opens it in the inspector: one way in, everywhere.
 		onEachDocument((doc) => plugin.registerDomEvent(doc, "click", (evt) => {
 			if (!evt.altKey || evt.ctrlKey || evt.metaKey || evt.shiftKey) return;
-			let node = (evt.target as Node | null)?.instanceOf(Element) ? (evt.target as Element) : null;
+			let node = isA(evt.target, Element) ? evt.target : null;
 			if (node?.closest(".is-tool, .universeview-hovercard, input, textarea, select")) return;
 			while (node) {
 				const key = this.keys.get(node)?.();
