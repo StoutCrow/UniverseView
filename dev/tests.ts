@@ -8,7 +8,7 @@ import { moveRing, smoothRing } from "../src/index/areatools";
 import { keyFor, keyProblem, MAP_KEYS, SHAPE_TOOLS, shapeKey, shapeKeyProblem, toolTip } from "../src/index/mapkeys";
 import { cutPieces } from "../src/index/cut";
 import { nextChange } from "../src/index/timesteps";
-import { applyPen, liveArea, areaAt, areaState, areaSpanWords, endedNotReplaced, penStep, settleHandovers } from "../src/index/outlines";
+import { applyPen, liveArea, areaAt, areaState, areaSpanWords, changedBorders, endedNotReplaced, penStep, settleHandovers } from "../src/index/outlines";
 import { nationChanges, describeChange } from "../src/index/landgains";
 import { valueLink } from "../src/index/renames";
 import { descentKind, descentOf, houseTies, continues as housesContinue } from "../src/index/lineage";
@@ -3837,6 +3837,9 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const d = (start: number, end = start) => ({ start, end });
 	eq([areaState({}, 5), areaState({ from: d(6) }, 5), areaState({ to: d(4) }, 5), areaState({ from: d(1), to: d(5) }, 5), areaState({ to: d(4) }, undefined)], ["live", "before", "ended", "live", "live"], "area state: live, before, ended; no day is live");
 	eq([areaSpanWords(), areaSpanWords("1400"), areaSpanWords(undefined, "1500"), areaSpanWords("1400", "1500")], ["always", "from 1400", "until 1500", "1400 \u2013 1500"], "area words");
+	eq(changedBorders({ points: "a", from: "1000" }, "1200"), { kept: { points: "a", from: "1000", to: "1200" }, next: { points: "a", from: "1200" } }, "new borders from a date");
+	eq(changedBorders({ points: "a", to: "1500" }, "1200", "1300"), { kept: { points: "a", to: "1200" }, next: { points: "a", to: "1300", from: "1200" }, back: { points: "a", to: "1500", from: "1300" } }, "new borders between two dates, the old ones back after");
+	eq(changedBorders({ points: "a" }, "1200", "1300", false).back, undefined, "nothing comes back once the area has ended");
 	const old = { from: d(1), to: d(9) }, next = { from: d(10) }, gone = { from: d(1), to: d(20) };
 	eq([endedNotReplaced([old, next], 0), endedNotReplaced([gone], 0), endedNotReplaced([next], 0)], [false, true, false], "ended: an outline replaced by a new one is changed, not ended");
 	// Ending writes `to:` (the area stays); deleting removes the row.

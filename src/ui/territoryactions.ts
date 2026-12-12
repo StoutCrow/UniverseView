@@ -21,28 +21,32 @@ const dateOf = (p: UniverseViewPlugin, v: string, cal: string) => (v.trim() ? p.
 /** Why a new land's name can't be a note's file name; undefined when it can. */
 const landNameProblem = (name: string): string | undefined => (/[\\/:*?"<>|#^[\]]/.test(name) ? "A name can't hold \\ / : * ? \" < > | # ^ [ or ]." : undefined);
 
-/** From a date on, new borders: the area as it is ends then, and a copy from then is reshaped. */
+/** New borders from a date (or between two): the area as it is ends then, and a copy from then is reshaped. */
 export function bordersFromSheet(p: UniverseViewPlugin, e: Entity, mapKey: string, n: number, at: number | undefined, reshape: (newN: number, day: number) => void, t?: Territory) {
 	const cal = p.calendars.get(e.calendar);
 	toolSheet(p, {
 		title: `New borders for ${e.name}`,
 		icon: "history",
-		intro: "Borders that change over time. The area as it is now ends on this date, and a copy starts then for you to reshape. The time slider shows whichever applies.",
-		fields: [{ key: "date", kind: "date", label: "From", value: at !== undefined ? formatDay(at, cal, "year") : "", calendar: cal.id, hint: "The first day of the new borders" }],
+		intro: "Borders that change over time. The area as it is now ends on this date, and a copy starts then for you to reshape. Give an end date too and today's borders come back after it. The time slider shows whichever applies.",
+		fields: [{ key: "date", kind: "date", label: "From", value: at !== undefined ? formatDay(at, cal, "year") : "", calendar: cal.id, hint: "The first day of the new borders" }, { key: "until", kind: "date", label: "To", value: "", calendar: cal.id, optional: true, hint: "Leave empty if the change is for good" }],
 		check: (v) => {
 			const d = dateOf(p, v.date, cal.id);
 			if (!d) return "Give the date the borders change.";
 			// Inside the area's own time, or the copy would start before it began or after it ended.
 			if (t?.from && d.start <= t.from.start) return "That is not after the area begins.";
-			return t?.to && d.start > t.to.end ? "That is after the area ends." : undefined;
+			if (t?.to && d.start > t.to.end) return "That is after the area ends.";
+			if (!v.until.trim()) return undefined;
+			const u = dateOf(p, v.until, cal.id);
+			if (!u) return "To isn't a date yet.";
+			return u.start <= d.start ? "To must come after From." : undefined;
 		},
-		preview: (v) => `${e.name}'s current borders end ${v.date.trim()}; new ones start then, ready to reshape.`,
+		preview: (v) => (v.until.trim() ? `New borders from ${v.date.trim()} to ${v.until.trim()}, ready to reshape; the current ones hold before and after.` : `${e.name}'s current borders end ${v.date.trim()}; new ones start then, ready to reshape.`),
 		submit: "Change the borders",
 		run: async (v) => {
-			const m = await p.shapeDates(e.key, mapKey, n, { change: v.date.trim() });
+			const m = await p.shapeDates(e.key, mapKey, n, { change: v.date.trim(), until: v.until.trim() || undefined });
 			const d = dateOf(p, v.date, cal.id);
 			if (m !== undefined && d) {
-				new Notice(`New borders for ${e.name} from ${v.date.trim()}: reshape them now.`);
+				new Notice(`New borders for ${e.name} from ${v.date.trim()}${v.until.trim() ? ` to ${v.until.trim()}` : ""}: reshape them now.`);
 				reshape(m, d.start);
 			}
 		},

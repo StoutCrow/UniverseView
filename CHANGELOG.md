@@ -6,6 +6,10 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 5.3.1 — not released yet
+
+- **Borders between two dates.** *New borders* has an optional **To** date: the land takes the new shape from one date to the other, and the old borders come back after it. Each stretch is listed in the land window and can be edited on its own.
+
 ## 5.3.0 — 2026-12-12
 
 Fixes and polish: a full check of the plugin's code, views and words, everything it found put right, and with it one field list for making and editing notes, one land window, and creatures and objects on the map.

@@ -40,7 +40,7 @@ export const SHAPE_TOOLS = {
 	takeIn: { label: "Take in a neighbour", icon: "git-merge", hint: "Click an area touching this one: it joins" },
 	move: { label: "Move area", icon: "move", hint: "Drag the whole outline", key: "m" },
 	smooth: { label: "Smooth", icon: "wand-sparkles", hint: "Round the corners no neighbour shares" },
-	borders: { label: "New borders", icon: "history", hint: "From a date on, different borders (the old ones stay in the history)" },
+	borders: { label: "New borders", icon: "history", hint: "Different borders from a date, or between two dates (the old ones stay in the history)" },
 	end: { label: "End", icon: "calendar-x", hint: "From a date on, this land stops existing here (kept in the history)" },
 	dates: { label: "Dates", icon: "calendar-range", hint: "When this area applies: from, to, or always" },
 	remove: { label: "Delete", icon: "trash-2", hint: "Off the map for good, with its history (Undo puts it back); End or New borders keep it" },

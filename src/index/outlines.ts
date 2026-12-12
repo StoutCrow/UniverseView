@@ -106,6 +106,17 @@ export function endedNotReplaced(areas: { from?: { start: number }; to?: { end: 
 	return !areas.some((s, j) => j !== i && s.from && s.from.start <= t.to!.end + 1 && (!s.to || s.to.end > t.to!.end));
 }
 
+/**
+ * New borders from `from` on, or only until `until`: the area ends at `from`, `next` holds the new shape, and with
+ * `until` the old shape comes back then (`back`), unless the area had already ended by that time.
+ */
+export function changedBorders<T extends Record<string, unknown>>(area: T, from: string, until?: string, ranPast = true): { kept: T; next: T; back?: T } {
+	const kept = { ...area, to: from };
+	const next = { ...area, from };
+	if (!until) return { kept, next };
+	return { kept, next: { ...next, to: until }, back: ranPast ? { ...area, from: until } : undefined };
+}
+
 /** Whether a dated area is drawn on a day (no day: always). */
 export function areaAt(t: { from?: { start: number }; to?: { end: number } }, day: number | undefined): boolean {
 	if (day === undefined) return true;
