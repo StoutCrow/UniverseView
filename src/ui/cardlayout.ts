@@ -206,8 +206,20 @@ export class CardLayout {
 			});
 		}
 		el("span", { cls: "uv-cards-gap" }, bar);
-		el("button", { text: "Reset" }, bar).addEventListener("click", () => {
-			delete this.plugin.settings.cardLayouts?.[this.id];
+		// A page of one type began as a copy of the shared page: say so, and offer it back.
+		const base = this.id.split(":")[0];
+		if (base !== this.id) {
+			el("span", { cls: "uv-cards-label", text: "This type's own layout" }, bar);
+			el("button", { text: "Reset to shared layout", attr: { title: "Use the layout shared by every type again (your changes here are dropped)" } }, bar).addEventListener("click", () => {
+				const all = (this.plugin.settings.cardLayouts ??= {});
+				all[this.id] = all[base] ? (JSON.parse(JSON.stringify(all[base])) as CardPrefs) : {};
+				this.save();
+			});
+		}
+		el("button", { text: base !== this.id ? "Reset to default" : "Reset" }, bar).addEventListener("click", () => {
+			// A type's page keeps an empty layout (the page's own), so it doesn't copy the shared one again.
+			if (base !== this.id) (this.plugin.settings.cardLayouts ??= {})[this.id] = {};
+			else delete this.plugin.settings.cardLayouts?.[this.id];
 			this.save();
 		});
 		el("button", { cls: "mod-cta", text: "Done" }, bar).addEventListener("click", () => this.toggle());

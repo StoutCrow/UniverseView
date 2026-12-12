@@ -101,7 +101,9 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				},
 			});
 		};
-		for (const f of fields) if (f.section !== "look" && f.input !== "link" && f.input !== "links" && asked(f)) fieldRow(f, box);
+		// Fields the writer left out for this type (the Library's Details button) stay out here too.
+		const off = new Set(p.settings.fieldsOff?.[e.type] ?? []);
+		for (const f of fields) if (f.section !== "look" && f.input !== "link" && f.input !== "links" && !off.has(f.prop) && asked(f)) fieldRow(f, box);
 
 		// ---- Links, as chips
 		const names = (v: unknown): string[] => ([] as unknown[]).concat(v ?? []).map((x) => (x && typeof x === "object" ? linkTarget(Object.values(x).find((y) => typeof y === "string" && /\[\[/.test(y))) : linkTarget(x)) ?? "").filter(Boolean);

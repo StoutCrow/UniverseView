@@ -1082,7 +1082,9 @@ export class CreateEntityModal extends Modal {
 
 	/** The type's fields for this window: built-in and your own, by the window's own keys (windowKey). */
 	private fieldList(): FieldDef[] {
-		return fieldsFor(this.type, this.type === "culture" ? this.societyKind() : this.groupKind);
+		// Fields the writer left out for this type (the Library's Details button) stay out here too.
+		const off = new Set(this.plugin.settings.fieldsOff?.[this.type] ?? []);
+		return fieldsFor(this.type, this.type === "culture" ? this.societyKind() : this.groupKind).filter((f) => !off.has(f.prop));
 	}
 
 	/**

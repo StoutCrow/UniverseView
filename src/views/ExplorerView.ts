@@ -698,15 +698,15 @@ export class ExplorerView extends UniverseViewBase {
 		const all = fieldsFor(e.type, e.type === "culture" ? groupKind(this.plugin, e) : e.category).filter((f) =>
 			(f.custom || !SHOWN.has(f.key)) && f.section !== "look" && f.input !== "link" && f.input !== "links" && (f.custom || f.input !== "date") && !(f.row && (e.type === "person" || e.type === "place")));
 		if (!all.length) return;
-		const off = new Set(this.plugin.settings.libraryFieldsOff?.[e.type] ?? []);
+		const off = new Set(this.plugin.settings.fieldsOff?.[e.type] ?? []);
 		const head = el("div", { cls: "uv-detail-head" }, body);
 		el("span", { cls: "uv-identity-label", text: "Details" }, head);
-		iconButton(head, "list-checks", "Fields shown here for every note of this type", (evt) => {
+		iconButton(head, "list-checks", "Fields shown for every note of this type: here, in the inspector and in the New note window", (evt) => {
 			const menu = uvMenu();
 			for (const f of all) menu.addItem((i: MenuItem) => i.setTitle(f.label).setChecked(!off.has(f.prop)).onClick(() => {
-				const list = new Set(this.plugin.settings.libraryFieldsOff?.[e.type] ?? []);
+				const list = new Set(this.plugin.settings.fieldsOff?.[e.type] ?? []);
 				if (!list.delete(f.prop)) list.add(f.prop);
-				(this.plugin.settings.libraryFieldsOff ??= {})[e.type] = [...list];
+				(this.plugin.settings.fieldsOff ??= {})[e.type] = [...list];
 				void this.plugin.saveSettings().then(() => this.redraw());
 			}));
 			menu.showAtMouseEvent(evt);

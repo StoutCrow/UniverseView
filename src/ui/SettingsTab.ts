@@ -262,7 +262,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				await this.save(false);
 			}));
 		// The Shape panel's keys, one row each with its own reset; each tool's tip shows the key set here.
-		const keysHead = new Setting(containerEl).setName("Shape tool keys").setDesc("While Shape is the map's mode.");
+		const keysHead = new Setting(containerEl).setName("Shape tool keys").setDesc("Each runs its tool in the map's shape mode.");
 		helpTip(keysHead.nameEl, "Keys that run a Shape tool while Shape is the map's mode. A key can't be a mode's own key; the mode keys are under Map shortcut keys in Tools.");
 		shapeKeyRows(containerEl, this.plugin);
 	}
