@@ -3,13 +3,13 @@ import { GROUP_KINDS, groupKind } from "../render/houses";
 import { journeyOf } from "../index/journey";
 import { partnersInOrder, partnerWord } from "../index/ties";
 import { whyNote } from "../index/deduce";
-import { Keymap, Notice, Setting, TFile, ViewStateResult, debounce } from "obsidian";
+import { Keymap, type MenuItem, Notice, Setting, TFile, ViewStateResult, debounce } from "obsidian";
 import { ENTITY_TYPES, PIN_SIZES, WHERE, type ChronDate, type Entity, type EntityType } from "../types";
 import { buildFieldAliases, findMapping, setMapping, type FieldName } from "../settings";
 import { settingWords } from "../index/worldsetting";
 import { formatDate, formatSpan } from "../dates/parser";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, entityColor, helpTip, icon, keyNote, pickerColor, iconButton, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, uvMenu, entityColor, helpTip, icon, keyNote, pickerColor, iconButton, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
 import { subOrgs } from "../render/orgchart";
 import { placeStyleFields, placeKinds, LAYER_NAMES, kindDefaults } from "../ui/PlaceStyleModal";
 import { TextPrompt } from "../ui/TextPrompt";
@@ -30,7 +30,7 @@ import { TimeSlider, UniverseViewBase } from "./base";
 import { asText } from "../index/text";
 import { kindLabel } from "../index/reader";
 import { KindSuggest, kindsFor } from "../ui/kindpicker";
-import { FIELD_HELP, writeValue } from "../import/fieldschema";
+import { FIELD_HELP, fieldsFor, readValue, writeValue, type FieldDef } from "../import/fieldschema";
 import { COLOUR_FIELD, IMPORTANCE_FIELD, fieldWidget } from "../ui/fieldwidget";
 import { FileTree, TREE_OPTIONS_CHANGED, folderViews, plural, treeOptionEntries, type TreeState } from "../ui/filetree";
 import { TREE_SHARED_CHANGED, fillShared, linkTreeState, ownPart, seedShared, sharedKey, treeStateOf } from "../ui/treestate";
@@ -440,7 +440,9 @@ export class ExplorerView extends UniverseViewBase {
 		else if (this.state.isFolder) this.renderFolder(box, sel);
 		else this.renderNote(box, sel);
 		const grid = box.querySelector<HTMLElement>(":scope > .universeview-dash-grid");
-		if (grid) this.layout.apply(grid, !sel ? "library-home" : this.state.isFolder ? "library-folder" : "library-note");
+		// A note's page is arranged per type (a person's cards apart from a place's), starting from the shared one.
+		const type = sel && !this.state.isFolder ? this.plugin.index.get(sel)?.type : undefined;
+		if (grid) this.layout.apply(grid, !sel ? "library-home" : this.state.isFolder ? "library-folder" : type ? `library-note:${type}` : "library-note");
 		box.scrollTop = scroll;
 	}
 
@@ -683,6 +685,43 @@ export class ExplorerView extends UniverseViewBase {
 			t.inputEl.rows = 2;
 			t.inputEl.addEventListener("change", () => void write(keyFor("summary"), t.getValue().trim() || null));
 		});
+		this.detailFields(body, file, e, fm, write);
+	}
+
+	/**
+	 * The type's own fields (the same list the inspector and the New note window ask, from fieldsFor), each in the
+	 * same box, written when left. Links, looks and the rows above stay in their own cards; the "Fields" button
+	 * picks which show for this type.
+	 */
+	private detailFields(body: HTMLElement, file: TFile, e: Entity, fm: Record<string, unknown>, write: (key: string, value: unknown, label?: string) => Promise<unknown>) {
+		const SHOWN = new Set(["kind", "map", "position", "color", "importance", "summary", "icon", "name", "image"]);
+		const all = fieldsFor(e.type, e.type === "culture" ? groupKind(this.plugin, e) : e.category).filter((f) =>
+			(f.custom || !SHOWN.has(f.key)) && f.section !== "look" && f.input !== "link" && f.input !== "links" && (f.custom || f.input !== "date") && !(f.row && (e.type === "person" || e.type === "place")));
+		if (!all.length) return;
+		const off = new Set(this.plugin.settings.libraryFieldsOff?.[e.type] ?? []);
+		const head = el("div", { cls: "uv-detail-head" }, body);
+		el("span", { cls: "uv-identity-label", text: "Details" }, head);
+		iconButton(head, "list-checks", "Fields shown here for every note of this type", (evt) => {
+			const menu = uvMenu();
+			for (const f of all) menu.addItem((i: MenuItem) => i.setTitle(f.label).setChecked(!off.has(f.prop)).onClick(() => {
+				const list = new Set(this.plugin.settings.libraryFieldsOff?.[e.type] ?? []);
+				if (!list.delete(f.prop)) list.add(f.prop);
+				(this.plugin.settings.libraryFieldsOff ??= {})[e.type] = [...list];
+				void this.plugin.saveSettings().then(() => this.redraw());
+			}));
+			menu.showAtMouseEvent(evt);
+		});
+		const keyOf = (f: FieldDef) => Object.keys(fm).find((k) => k.toLowerCase() === f.prop || k.toLowerCase() === f.prop.replace(/-/g, "_")) ?? f.prop;
+		for (const f of all) {
+			if (off.has(f.prop)) continue;
+			const k = keyOf(f);
+			const s = new Setting(body).setName(f.label);
+			if (f.help) helpTip(s.nameEl, f.help);
+			fieldWidget(this.plugin, s.controlEl, f, readValue(f, fm[k]), (v) => {
+				const out = writeValue(e.type, f, v);
+				void write(k, out === undefined ? null : out, `Edit ${f.label.toLowerCase()}`);
+			}, { id: `uv-lib-f-${f.key}`, onCommit: true });
+		}
 	}
 
 	private propertiesCard(grid: HTMLElement, file: TFile) {

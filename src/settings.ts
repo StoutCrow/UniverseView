@@ -138,6 +138,8 @@ export interface UniverseViewSettings {
 	moments?: { name: string; day: number }[];
 	/** How each page's cards are arranged, by page. */
 	cardLayouts?: Record<string, CardPrefs>;
+	/** Fields the Library's Basics card leaves out, by type ("person", "culture"…). */
+	libraryFieldsOff?: Record<string, string[]>;
 	/** The dashboard's big tabs: their order, and those hidden. */
 	hubOrder?: string[];
 	hubHidden?: string[];

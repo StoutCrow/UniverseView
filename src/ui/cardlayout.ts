@@ -108,7 +108,9 @@ export class CardLayout {
 
 	private get prefs(): CardPrefs {
 		const all = (this.plugin.settings.cardLayouts ??= {});
-		return (all[this.id] ??= {});
+		// A page of one type (`library-note:person`) starts from the page shared by all types.
+		const base = this.id.split(":")[0];
+		return (all[this.id] ??= base !== this.id && all[base] ? (JSON.parse(JSON.stringify(all[base])) as CardPrefs) : {});
 	}
 
 	private save() {

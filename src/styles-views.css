@@ -504,6 +504,15 @@ button.universeview-dash-stat.is-active {
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 }
+/* The Basics card's own fields: a quiet heading with the "which fields" button at its end. */
+.uv-detail-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: var(--size-4-3);
+	padding-top: var(--size-4-2);
+	border-top: 1px solid var(--background-modifier-border);
+}
 .uv-identity-field select,
 .uv-identity-field input {
 	width: 100%;
