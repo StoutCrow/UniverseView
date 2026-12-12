@@ -39,27 +39,83 @@ function isLeap(y: number): boolean {
 
 const mod = (a: number, n: number) => ((a % n) + n) % n;
 
-/** How far through its cycle a moon is on a day: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter. */
+/**
+ * How far through its cycle a moon is at a moment: 0 new, 0.25 first quarter, 0.5 full, 0.75 last quarter.
+ * A whole day number is the day's start; add 0.5 for its middle, as the calendar does.
+ */
 export function moonPhase(days: number, moon: MoonDef): number {
 	return moon.cycle > 0 ? mod((days - moon.offset) / moon.cycle, 1) : 0;
 }
 
+/** An eclipse: which body is darkened, and whether the shadow falls near the middle (total) or only grazes (partial). */
+export interface Eclipse {
+	kind: "solar" | "lunar";
+	total: boolean;
+}
+
 /** A solar or lunar eclipse on this day, from the moon's two cycles; undefined when there is none. */
-export function eclipseOn(day: number, moon: MoonDef): "solar" | "lunar" | undefined {
+export function eclipseDetail(day: number, moon: MoonDef): Eclipse | undefined {
 	if (!moon.nodes || !(moon.cycle > 1)) return undefined;
-	const p = moonPhase(day, moon);
-	const near = 0.5 / moon.cycle;
-	const fresh = p < near || p >= 1 - near;
-	const full = !fresh && Math.abs(p - 0.5) < near;
-	if (!fresh && !full) return undefined;
+	// A day runs from its start to the next: the new or full moon falls on it when its exact moment does.
+	const start = Math.floor(day);
+	const toNew = untilPhase(start, moon, 0);
+	const toFull = untilPhase(start, moon, 0.5);
+	const fresh = toNew < 1;
+	if (!fresh && !(toFull < 1)) return undefined;
 	// The exact time of that new or full moon, and how far it falls from a crossing.
-	const at = day - (fresh ? (p > 0.5 ? p - 1 : p) : p - 0.5) * moon.cycle;
+	const at = start + (fresh ? toNew : toFull);
 	const half = moon.nodes / 2;
 	const past = mod(at - (moon.node ?? moon.offset), half);
 	const off = Math.min(past, half - past);
 	// Our own moon's limits (about 17 degrees for the sun, 11 for the moon), in days.
 	const limit = (fresh ? 1.3 : 0.85) * (moon.nodes / 27.212);
-	return off <= limit ? (fresh ? "solar" : "lunar") : undefined;
+	if (off > limit) return undefined;
+	// Close to a crossing the shadow falls across the middle: our own total eclipses sit within about half the limit.
+	return { kind: fresh ? "solar" : "lunar", total: off <= limit * 0.53 };
+}
+
+/** Days from a moment until a moon next reaches a phase (0 when it is exactly there). */
+function untilPhase(from: number, moon: MoonDef, phase: number): number {
+	return mod(phase - moonPhase(from, moon), 1) * moon.cycle;
+}
+
+/** A solar or lunar eclipse on this day, from the moon's two cycles; undefined when there is none. */
+export function eclipseOn(day: number, moon: MoonDef): "solar" | "lunar" | undefined {
+	return eclipseDetail(day, moon)?.kind;
+}
+
+/** An eclipse in words: "Total solar eclipse", "Partial lunar eclipse (Red Moon)". */
+export function eclipseName(e: Eclipse, moon: MoonDef, moons = 1): string {
+	// A moon that is sometimes too far to cover the sun makes a ring instead: our own can't tell which from its mean cycles.
+	const total = e.kind === "solar" && moon.annular ? "Total or annular" : "Total";
+	return `${e.total ? total : "Partial"} ${e.kind} eclipse${moons > 1 ? ` (${moon.name})` : ""}`;
+}
+
+/** The next eclipse after `from` (up to `within` days on), across all the moons. */
+export function nextEclipse(from: number, moons: MoonDef[], within = 3660): { day: number; moon: MoonDef; eclipse: Eclipse } | undefined {
+	const withNodes = moons.filter((m) => m.nodes && m.cycle > 1);
+	if (!withNodes.length) return undefined;
+	for (let day = Math.floor(from) + 1; day <= from + within; day++) {
+		for (const moon of withNodes) {
+			const eclipse = eclipseDetail(day, moon);
+			if (eclipse) return { day, moon, eclipse };
+		}
+	}
+	return undefined;
+}
+
+/** Whether a moon reaches a phase (0 new, 0.5 full…) on this day: the day its exact moment falls in. */
+export function phaseDay(day: number, moon: MoonDef, phase: number): boolean {
+	if (!(moon.cycle > 0)) return false;
+	return untilPhase(Math.floor(day), moon, phase) < 1;
+}
+
+/** With two or more moons: "full" or "new" when every one of them is full (or new) on this day. */
+export function moonsTogether(day: number, moons: MoonDef[]): "full" | "new" | undefined {
+	if (moons.length < 2) return undefined;
+	if (moons.every((m) => phaseDay(day, m, 0.5))) return "full";
+	if (moons.every((m) => phaseDay(day, m, 0))) return "new";
+	return undefined;
 }
 
 /** A name for a moon phase. */
@@ -127,7 +183,7 @@ export class GregorianCalendar implements Calendar {
 	monthNames = GREGORIAN_MONTHS;
 	weekdays = GREGORIAN_WEEKDAYS;
 	// A new moon on 6 January 2000 at 18:14 UTC, and the mean synodic month.
-	moons: MoonDef[] = [{ name: "Moon", cycle: 29.530588853, offset: daysFromCivil(2000, 1, 6) + 0.76, nodes: 27.212220817, node: daysFromCivil(2024, 4, 8) + 0.76 }];
+	moons: MoonDef[] = [{ name: "Moon", cycle: 29.530588853, offset: daysFromCivil(2000, 1, 6) + 0.76, nodes: 27.212220817, node: daysFromCivil(2024, 4, 8) + 0.76, annular: true }];
 	seasons: SeasonDef[] = [
 		{ name: "Spring", month: 3, day: 20, color: "#6abf69" },
 		{ name: "Summer", month: 6, day: 21, color: "#f2b134" },

@@ -1,7 +1,9 @@
 import { Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity, MoonDef } from "../types";
-import { type Calendar, eclipseOn, holidaysOn, moonPhase, phaseName, seasonOf } from "../dates/calendars";
+import { type Calendar, eclipseDetail, eclipseName, holidaysOn, moonPhase, moonsTogether, nextEclipse, phaseDay, phaseName, seasonOf } from "../dates/calendars";
+import { type Age, agesAt, isAgeKind } from "../index/ages";
+import { occurrences } from "../index/repeat";
 import { formatDay, formatSpan } from "../dates/parser";
 import { buildFieldAliases } from "../settings";
 import { bindHover, el, emptyState, entityColor, icon, openEntity, showEntityMenu, svg, uvMenu } from "./common";
@@ -27,10 +29,15 @@ export interface CalendarOptions {
 
 export const DEFAULT_CALENDAR_OPTIONS: CalendarOptions = { mode: "month", moons: true, birthdays: true, holidays: true, story: true };
 
+/** Kinds of event in the sky, drawn with a sparkle: a comet, a meteor shower, an eclipse written as a note. */
+const SKY_KINDS = /\b(comet|meteors?|meteor shower|shooting stars|eclipse|conjunction|alignment|transit|nova|supernova|aurora|star)\b/i;
+
 /** Something on a day of the calendar. */
 interface DayItem {
-	kind: "event" | "repeat" | "birthday" | "anniversary" | "holiday" | "story" | "season";
+	kind: "event" | "repeat" | "birthday" | "anniversary" | "holiday" | "story" | "season" | "sky";
 	label: string;
+	/** An icon of its own: the sun or moon for an eclipse, a sparkle for a comet or a meteor shower. */
+	glyph?: string;
 	key?: string;
 	color?: string;
 	/** For events lasting several days: whether this day is the first or last of them. */
@@ -151,9 +158,21 @@ export class CalendarRenderer {
 		return days.length ? Math.max(...days) : undefined;
 	}
 
+	/** Dated events in scope. Ages (a golden age, an era) are not days on the calendar: they show above it. */
 	private events(): Entity[] {
 		const f = this.options.folder;
-		return this.plugin.index.all("event").filter((e) => e.start && (!f || e.path.startsWith(f + "/")));
+		return this.plugin.index.all("event").filter((e) => e.start && (!f || e.path.startsWith(f + "/")) && !isAgeKind(e.category));
+	}
+
+	/** The ages a day falls in, the world's and each society's, for this world. */
+	private agesOn(day: number): Age[] {
+		const f = this.options.folder;
+		return agesAt(day, this.plugin.index.ages().filter((a) => !f || a.key.startsWith(f + "/")));
+	}
+
+	/** Events dated only to a month (or a year) whose span touches the days `a` to `b`. */
+	private looseEvents(precision: "month" | "year", a: number, b: number): Entity[] {
+		return this.events().filter((e) => !e.repeat && e.start!.precision === precision && e.start!.start <= b && (e.end?.end ?? e.start!.end) >= a).sort((x, y) => x.start!.start - y.start!.start || x.name.localeCompare(y.name));
 	}
 
 	goTo(day: number) {
@@ -231,6 +250,7 @@ export class CalendarRenderer {
 			const s = el("span", { cls: "universeview-cal-season", text: season.name }, this.head);
 			if (season.color) s.style.setProperty("--season", season.color);
 		}
+		this.agesHead(mode === "year" ? cal.toDays(y, 1, 1) : anchor);
 		this.goToBox();
 		if (this.options.mode === "year") this.drawYear(y);
 		else if (this.options.mode === "week") this.drawWeek();
@@ -257,15 +277,15 @@ export class CalendarRenderer {
 		for (const e of this.events()) {
 			const s = e.start!;
 			const color = entityColor(this.plugin, e);
+			const glyph = SKY_KINDS.test(e.category ?? "") ? "sparkles" : undefined;
 			if (e.repeat) {
-				// Every year (month, week) from the first time on, until it ends.
-				const first = cal.fromDays(s.start);
+				// Each time it comes round (from the first time on, until it ends), for as many days as it lasts.
+				const lasts = Math.max(1, e.lasts ?? 1);
 				const until = e.end ? e.end.end : Infinity;
-				for (let day = a; day <= b; day++) {
-					if (day < s.start || day > until) continue;
-					const d = cal.fromDays(day);
-					const hit = e.repeat === "yearly" ? d.m === first.m && d.d === first.d : e.repeat === "monthly" ? d.d === first.d : cal.weekdays.length ? cal.weekdayOf(day) === cal.weekdayOf(s.start) : (day - s.start) % 7 === 0;
-					if (hit) put(day, { kind: day === s.start ? "event" : "repeat", label: e.name, key: e.key, color, sort: 1 });
+				for (const at of occurrences(s.start, e.repeat, cal, a, b, until, lasts)) {
+					for (let day = at; day < at + lasts; day++) {
+						put(day, { kind: at === s.start ? "event" : "repeat", label: e.name, key: e.key, color, glyph, first: day === at, last: day === at + lasts - 1, movable: day === s.start, sort: lasts > 1 ? 0 : 1 });
+					}
 				}
 				continue;
 			}
@@ -273,7 +293,7 @@ export class CalendarRenderer {
 			if (this.options.anniversaries !== false) this.anniversaries(a, b, s.start, (day, years) => put(day, { kind: "anniversary", label: `${e.name} · ${years} year${years === 1 ? "" : "s"} ago`, key: e.key, color, sort: 6 }));
 			const end = e.end && e.end.precision === "day" ? e.end.start : s.start;
 			for (let day = Math.max(a, s.start); day <= Math.min(b, end, s.start + 400); day++) {
-				put(day, { kind: "event", label: e.name, key: e.key, color, first: day === s.start, last: day === end, movable: day === s.start, sort: end > s.start ? 0 : 2 });
+				put(day, { kind: "event", label: e.name, key: e.key, color, glyph, first: day === s.start, last: day === end, movable: day === s.start, sort: end > s.start ? 0 : 2 });
 			}
 		}
 		if (this.options.birthdays) {
@@ -306,9 +326,14 @@ export class CalendarRenderer {
 		}
 		for (let day = a; day <= b; day++) {
 			if (this.options.holidays) for (const h of holidaysOn(cal, day)) put(day, { kind: "holiday", label: h.name, color: h.color, sort: -1 });
-			if (this.options.moons) for (const mo of cal.moons) {
-				const dark = eclipseOn(day, mo);
-				if (dark) put(day, { kind: "holiday", label: `${dark === "solar" ? "Solar" : "Lunar"} eclipse${cal.moons.length > 1 ? ` (${mo.name})` : ""}`, color: mo.color, sort: -1 });
+			if (this.options.moons) {
+				for (const mo of cal.moons) {
+					const dark = eclipseDetail(day, mo);
+					if (dark) put(day, { kind: "sky", glyph: dark.kind === "solar" ? "sun" : "moon", label: eclipseName(dark, mo, cal.moons.length), color: mo.color, sort: -1 });
+				}
+				// Every moon full (or new) on the same night.
+				const together = moonsTogether(day, cal.moons);
+				if (together) put(day, { kind: "sky", glyph: "moon-star", label: together === "full" ? `${cal.moons.length === 2 ? "Both" : "All"} moons full` : `${cal.moons.length === 2 ? "Both" : "All"} moons new`, sort: -1 });
 			}
 			// The first day of each season.
 			const s = seasonOf(cal, day);
@@ -345,13 +370,16 @@ export class CalendarRenderer {
 		const first = cal.toDays(y, m, 1);
 		const len = cal.monthDays(y, m);
 		const items = this.itemsBetween(first, first + len - 1);
-		// Events dated only to this month (no day) sit above the grid.
-		const loose = this.events().filter((e) => e.start!.precision === "month" && cal.fromDays(e.start!.start).y === y && cal.fromDays(e.start!.start).m === m);
-		if (loose.length) {
-			const strip = el("div", { cls: "universeview-cal-loose" }, this.body);
-			el("span", { cls: "universeview-cal-loose-label", text: "This month:" }, strip);
-			for (const e of loose) this.chip(strip, { kind: "event", label: e.name, key: e.key, color: entityColor(this.plugin, e), sort: 0 }, first);
-		}
+		// Events dated only to this month (no day), or running through it month by month, sit above the grid;
+		// events dated only to the year, under them, so the month still shows what its year holds.
+		const loose = this.looseEvents("month", first, first + len - 1);
+		this.looseStrip("This month:", loose, first);
+		const yearStart = cal.toDays(y, 1, 1);
+		const ofYear = this.looseEvents("year", yearStart, yearStart + cal.yearDays(y) - 1);
+		this.looseStrip("This year:", ofYear, first, () => {
+			this.options.mode = "year";
+			this.changed();
+		});
 		if (cal.isIntercalary(y, m)) {
 			// Festival days stand outside the weeks: drawn as a row of their own.
 			el("div", { cls: "universeview-cal-festival-note", text: "Festival days, outside the weeks" }, this.body);
@@ -374,7 +402,7 @@ export class CalendarRenderer {
 		for (let d = 1; d <= len; d++) this.dayCell(grid, first + d - 1, d, items);
 		const trail = (lead + len) % cols;
 		if (trail) for (let i = trail; i < cols; i++) el("div", { cls: "universeview-cal-day is-blank" }, grid);
-		if (!loose.length && ![...items.values()].some((l) => l.some((i) => i.kind !== "season"))) {
+		if (!loose.length && !ofYear.length && ![...items.values()].some((l) => l.some((i) => i.kind !== "season"))) {
 			el("div", { cls: "universeview-cal-hint", text: "Nothing on these days yet. Double-click a day, or pick it and press N, to add an event." }, this.body);
 		}
 	}
@@ -398,7 +426,7 @@ export class CalendarRenderer {
 				const p = moonPhase(day, mo);
 				const ic = moonIcon(p, 12, mo.color);
 				// New, quarter and full moons stand out; the days between stay quiet.
-				if (this.isQuarter(day, mo, p)) ic.addClass("is-key");
+				if (this.isQuarter(day, mo)) ic.addClass("is-key");
 				ic.appendChild(svg("title", {})).textContent = `${mo.name}: ${phaseName(p).toLowerCase()}`;
 				moons.appendChild(ic);
 			}
@@ -498,7 +526,7 @@ export class CalendarRenderer {
 		const c = el("div", { cls: `universeview-cal-chip kind-${it.kind}` + (it.first === false ? " is-cont" : "") + (it.last === false ? " is-open" : "") + (bar ? " is-bar" : "") + (extra ? " is-extra" : "") }, parent);
 		if (it.color) c.style.setProperty("--chip", it.color);
 		if (it.key) c.dataset.key = it.key;
-		const glyph = it.kind === "anniversary" ? "history" : it.kind === "birthday" ? "cake" : it.kind === "holiday" ? "party-popper" : it.kind === "story" ? "book-open" : it.kind === "repeat" ? "repeat" : "";
+		const glyph = it.glyph ?? (it.kind === "anniversary" ? "history" : it.kind === "birthday" ? "cake" : it.kind === "holiday" ? "party-popper" : it.kind === "story" ? "book-open" : it.kind === "repeat" ? "repeat" : "");
 		// What kind of thing it is: an icon for the special kinds, else a dot in its own colour. Bars carry their colour as a band.
 		if (glyph) icon(el("span", { cls: "universeview-cal-chip-icon" }, c), glyph);
 		else if (!bar) el("span", { cls: "universeview-cal-dot" }, c);
@@ -549,6 +577,55 @@ export class CalendarRenderer {
 			if (d0.m > cal.monthCount(y)) continue;
 			put(cal.toDays(y, d0.m, Math.min(d0.d, cal.monthDays(y, d0.m))), y - d0.y);
 		}
+	}
+
+	/** A strip above the grid of events dated only to the month or year; past `max`, a "+N more" that `more` opens. */
+	private looseStrip(label: string, list: Entity[], day: number, more?: () => void, max = 6) {
+		if (!list.length) return;
+		const strip = el("div", { cls: "universeview-cal-loose" }, this.body);
+		el("span", { cls: "universeview-cal-loose-label", text: label }, strip);
+		for (const e of list.slice(0, max)) {
+			const c = this.chip(strip, { kind: "event", label: e.name, key: e.key, color: entityColor(this.plugin, e), glyph: SKY_KINDS.test(e.category ?? "") ? "sparkles" : undefined, sort: 0 }, day);
+			// One that runs over several months or years says when.
+			if (e.end && e.end.end > e.start!.end) el("span", { cls: "universeview-cal-chip-detail", text: formatSpan(e.start, e.end, this.cal()) }, c);
+		}
+		if (list.length > max) {
+			const b = el("button", { cls: "universeview-cal-more", text: `+${list.length - max} more`, attr: { title: list.slice(max).map((e) => e.name).join("\n") } }, strip);
+			if (more) b.addEventListener("click", more);
+		}
+	}
+
+	/** The ages the page falls in, beside the month's name: the world's first, then each society's. */
+	private agesHead(day: number) {
+		const ages = this.agesOn(day);
+		if (!ages.length) return;
+		const box = el("span", { cls: "universeview-cal-ages", attr: { "aria-label": "Ages" } }, this.head);
+		for (const a of ages.slice(0, 3)) this.ageLink(box, a, true);
+		if (ages.length > 3) el("span", { cls: "universeview-cal-age-more", text: `+${ages.length - 3}`, attr: { title: ages.slice(3).map((a) => this.ageTitle(a)).join("\n") } }, box);
+	}
+
+	private societyNames(a: Age): string {
+		return a.societies.map((k) => this.plugin.index.get(k)?.name ?? k).join(", ");
+	}
+
+	private ageTitle(a: Age): string {
+		const cal = this.cal();
+		const when = a.last === Infinity ? `from ${formatDay(a.start, cal, "year")}` : `${formatDay(a.start, cal, "year")} – ${formatDay(a.last, cal, "year")}`;
+		return `${a.name}${a.societies.length ? ` (${this.societyNames(a)})` : ""}, ${when}`;
+	}
+
+	/** An age by name, coloured as its note (or its society), opening the note. */
+	private ageLink(parent: HTMLElement, a: Age, chip = false) {
+		const e = this.plugin.index.get(a.key);
+		const society = a.societies.length ? this.plugin.index.get(a.societies[0]) : undefined;
+		const b = el("span", { cls: chip ? "universeview-cal-age" + (a.societies.length ? " is-society" : "") : "universeview-cal-age-link", text: a.name, attr: { role: "button", tabindex: "0", title: this.ageTitle(a) } }, parent);
+		const colour = e?.color ?? (society ? entityColor(this.plugin, society) : undefined);
+		if (colour) b.style.setProperty("--age", colour);
+		b.addEventListener("click", (evt) => openEntity(this.plugin, a.key, evt));
+		b.addEventListener("keydown", (evt) => {
+			if (evt.key === "Enter") openEntity(this.plugin, a.key, evt);
+		});
+		bindHover(this.plugin, b, a.key, this.hoverParent);
 	}
 
 	// ---- Week -------------------------------------------------------------------------------------
@@ -627,12 +704,7 @@ export class CalendarRenderer {
 		const start = cal.toDays(y, 1, 1);
 		const end = start + cal.yearDays(y) - 1;
 		const items = this.itemsBetween(start, end);
-		const yearly = this.events().filter((e) => e.start!.precision === "year" && cal.fromDays(e.start!.start).y === y);
-		if (yearly.length) {
-			const strip = el("div", { cls: "universeview-cal-loose" }, this.body);
-			el("span", { cls: "universeview-cal-loose-label", text: "This year:" }, strip);
-			for (const e of yearly) this.chip(strip, { kind: "event", label: e.name, key: e.key, color: entityColor(this.plugin, e), sort: 0 }, start);
-		}
+		this.looseStrip("This year:", this.looseEvents("year", start, end), start, undefined, 24);
 		const grid = el("div", { cls: "universeview-cal-year-grid" }, this.body);
 		const today = this.today();
 		for (let m = 1; m <= cal.monthCount(y); m++) {
@@ -645,6 +717,12 @@ export class CalendarRenderer {
 				this.changed();
 			});
 			const first = cal.toDays(y, m, 1);
+			// Events dated only to this month: a count beside its name, named in the tooltip.
+			const ofMonth = this.looseEvents("month", first, first + cal.monthDays(y, m) - 1);
+			if (ofMonth.length) {
+				const n = el("span", { cls: "universeview-cal-mini-loose", text: String(ofMonth.length), attr: { title: `This month: ${ofMonth.map((e) => e.name).join(", ")}` } }, head);
+				n.setAttribute("aria-label", `${ofMonth.length} event${ofMonth.length === 1 ? "" : "s"} dated to this month`);
+			}
 			const cols = cal.isIntercalary(y, m) ? Math.min(7, cal.monthDays(y, m)) : cal.weekdays.length || 7;
 			const g = el("div", { cls: "universeview-cal-mini-grid" }, box);
 			g.style.setProperty("--cols", String(cols));
@@ -659,6 +737,7 @@ export class CalendarRenderer {
 				if (busy) c.style.setProperty("--heat", String(Math.min(1, 0.25 + busy * 0.25)));
 				const hol = list.find((i) => i.kind === "holiday");
 				if (hol) c.addClass("is-holiday");
+				if (list.some((i) => i.kind === "sky")) c.addClass("is-sky");
 				if (list.length) c.setAttribute("title", list.map((i) => i.label).join("\n"));
 				c.addEventListener("click", () => this.goTo(day));
 			}
@@ -679,7 +758,7 @@ export class CalendarRenderer {
 		for (let day = from; day <= from + 120 && shown < 60; day++) {
 			// An event lasting several days is listed once, where it starts (or on the first day, if already running).
 			const its = (items.get(day) ?? []).filter((i) => i.first !== false || day === from);
-			const moonNotes = this.options.moons ? cal.moons.map((mo) => ({ mo, p: moonPhase(day, mo) })).filter(({ mo, p }) => this.isQuarter(day, mo, p)) : [];
+			const moonNotes = this.options.moons ? cal.moons.map((mo) => ({ mo, p: moonPhase(day, mo) })).filter(({ mo }) => this.isQuarter(day, mo)) : [];
 			if (!its.length && !moonNotes.length) continue;
 			shown++;
 			const d = cal.fromDays(day);
@@ -713,10 +792,9 @@ export class CalendarRenderer {
 		if (!shown) emptyState(list, "calendar", "Nothing in the next 120 days", `Nothing is dated from ${formatDay(from, cal)} to ${formatDay(from + 120, cal)}. Add an event, or go to another date.`, { label: "New event", onClick: () => this.newEvent(from) });
 	}
 
-	/** Whether a moon reaches new, quarter or full on this day (the day nearest the exact phase). */
-	private isQuarter(day: number, mo: MoonDef, p: number): boolean {
-		const step = 1 / mo.cycle;
-		return [0, 0.25, 0.5, 0.75, 1].some((q) => Math.abs(p - q) < step / 2);
+	/** Whether a moon reaches new, quarter or full on this day (the day its exact moment falls in, as repeats count it). */
+	private isQuarter(day: number, mo: MoonDef): boolean {
+		return [0, 0.25, 0.5, 0.75].some((q) => phaseDay(day, mo, q));
 	}
 
 	// ---- The day picked -------------------------------------------------------------------------
@@ -738,11 +816,24 @@ export class CalendarRenderer {
 		} else if (today === day) el("div", { cls: "universeview-cal-side-today", text: "Today in the world" }, side);
 		const season = seasonOf(cal, day);
 		if (season) el("div", { cls: "universeview-cal-side-row", text: `Season: ${season.name}` }, side);
+		for (const a of this.agesOn(day)) {
+			const r = el("div", { cls: "universeview-cal-side-row universeview-cal-side-age" }, side);
+			el("span", { text: a.societies.length ? `${this.societyNames(a)}: ` : "Age: " }, r);
+			this.ageLink(r, a);
+		}
 		for (const mo of cal.moons) {
 			const p = moonPhase(day, mo);
 			const r = el("div", { cls: "universeview-cal-side-row universeview-cal-side-moon" }, side);
 			r.appendChild(moonIcon(p, 16, mo.color));
 			el("span", { text: `${mo.name}: ${phaseName(p).toLowerCase()}` }, r);
+		}
+		// The next eclipse, a click away.
+		const next = nextEclipse(day, cal.moons);
+		if (next) {
+			const r = el("div", { cls: "universeview-cal-side-row universeview-cal-side-moon" }, side);
+			icon(el("span", { cls: "universeview-cal-side-icon" }, r), next.eclipse.kind === "solar" ? "sun" : "moon");
+			const go = el("button", { cls: "universeview-cal-side-next", text: `Next: ${eclipseName(next.eclipse, next.moon, cal.moons.length).toLowerCase()}, ${formatDay(next.day, cal)}`, attr: { title: "Show that day" } }, r);
+			go.addEventListener("click", () => this.goTo(next.day));
 		}
 		const items = (this.itemsBetween(day, day).get(day) ?? []).filter((i) => i.kind !== "season");
 		const list = el("div", { cls: "universeview-cal-side-list" }, side);

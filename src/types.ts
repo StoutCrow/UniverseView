@@ -82,7 +82,8 @@ export interface TimedRef {
 	role?: string;
 	/** Custom text for this tie, shown as written ((spouse, ""a secret wedding"")). */
 	label?: string;
-	/** How it ended, when it did (eason: divorce). */
+	/** How it ended, when it did (
+eason: divorce). */
 	reason?: string;
 	/** For a deduced tie: what it was worked out from ("the sides of the Wars of the Roses"). */
 	why?: string;
@@ -173,8 +174,10 @@ export interface Entity {
 	endAtLeast?: number;
 	/** "max age: 750": how many years a person can live, so one born within it counts as alive. */
 	maxAge?: number;
-	/** Events that come round again (`repeat: yearly`): festivals, anniversaries, market days. */
-	repeat?: "yearly" | "monthly" | "weekly";
+	/** Events that come round again (`repeat: yearly`, `every 4 years`, `full moon`): festivals, anniversaries, market days. */
+	repeat?: import("./index/repeat").Repeat;
+	/** How many days each time of a repeating event runs (`lasts: 3 days`). */
+	lasts?: number;
 	/** Events that led to this one (`caused-by:`), and that this one led to (`led-to:`). */
 	causes: Ref[];
 	effects: Ref[];
@@ -301,6 +304,8 @@ export interface MoonDef {
 	nodes?: number;
 	/** A day it crosses (counted as `offset` is; unset: the first new moon). */
 	node?: number;
+	/** Sometimes too far away to cover the sun whole, so a central eclipse may leave a ring (our own moon). */
+	annular?: boolean;
 	color?: string;
 }
 

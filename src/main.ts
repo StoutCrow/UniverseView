@@ -12,9 +12,9 @@ if (typeof window.structuredClone !== "function") {
 	(window as { structuredClone?: <T>(v: T) => T }).structuredClone = <T>(v: T): T => (v === undefined ? v : (JSON.parse(JSON.stringify(v)) as T));
 }
 import { type ChronDate, type Entity, type EntityType } from "./types";
-import { UniverseViewSettings, FieldName, buildFieldAliases } from "./settings";
+import { UniverseViewSettings, FieldName, buildFieldAliases, type ThemeId } from "./settings";
 import { CalendarRegistry } from "./dates/calendars";
-import { formatDate, parseDate } from "./dates/parser";
+import { formatDate, formatDay, parseDate } from "./dates/parser";
 import { EntityIndex } from "./index/EntityIndex";
 import { StoryClock } from "./index/clock";
 import { deduceTies } from "./index/deduce";
@@ -58,7 +58,7 @@ import { FilesPanelView, VIEW_FILES, explorerButton } from "./views/FilesPanelVi
 import { KinshipModal, SuccessionModal } from "./ui/people";
 import { LiveSuggestions, inlineHelpers } from "./ui/writing";
 import { HoverCards } from "./ui/HoverCard";
-import { applyAppearance, clearAppearance, currentThemeId, setEraTheme } from "./appearance";
+import { applyAppearance, clearAppearance, currentThemeId, setEraTheme, themeFromWord } from "./appearance";
 import { stopLapse } from "./ui/clockchip";
 import { stopEncoder } from "./render/bigimage";
 import { periodAt } from "./index/eratheme";
@@ -241,6 +241,8 @@ export default class UniverseViewPlugin extends Plugin {
 		const follow = () => this.activateWorld(this.worldInPlay());
 		this.registerEvent(this.app.workspace.on("active-leaf-change", follow));
 		this.registerEvent(this.index.on("changed", follow));
+		// An age note's own theme (`theme:`) can change as notes do.
+		this.registerEvent(this.index.on("changed", () => this.followEra()));
 
 		this.app.workspace.onLayoutReady(() => {
 			this.index.rebuild();
@@ -502,11 +504,25 @@ export default class UniverseViewPlugin extends Plugin {
 
 	lookSettings(): UniverseViewSettings { return this.lookOverlay ?? this.settings; }
 
-	/** The period of Era themes the story clock is in, if any. */
-	eraNow() {
+	/**
+	 * The period of Era themes the story clock is in, if any: a row in the settings (it lasts until its end, or until
+	 * the next row begins), or an age note with `theme:` (a golden age with its own look). Inside two, the one begun last.
+	 */
+	eraNow(): { name: string; from: string; theme: ThemeId; day?: number; end?: number; note?: string } | undefined {
 		if (this.settings.eraThemesOff) return undefined;
-		const rows = (this.settings.eraThemes ?? []).map((r) => ({ ...r, day: this.parseDate(r.from, this.settings.defaultCalendar)?.start }));
-		return periodAt(this.clock.get(), rows);
+		const calId = this.settings.defaultCalendar;
+		const rows = (this.settings.eraThemes ?? []).map((r) => ({ ...r, day: this.parseDate(r.from, calId)?.start, end: r.to ? this.parseDate(r.to, calId)?.end : undefined }));
+		const begun = rows.filter((r) => r.day !== undefined).sort((a, b) => a.day! - b.day!);
+		for (const r of begun) {
+			const next = begun.find((o) => o.day! > r.day!);
+			if (r.end === undefined && next) r.end = next.day! - 1;
+		}
+		const cal = this.calendars.get(calId);
+		const notes = this.index.ages().flatMap((a) => {
+			const theme = themeFromWord(a.theme);
+			return theme ? [{ name: a.name, from: formatDay(a.start, cal, "year"), theme, day: a.start, end: a.last === Infinity ? undefined : a.last, note: a.key }] : [];
+		});
+		return periodAt(this.clock.get(), [...rows, ...notes]);
 	}
 
 	/** After you pick a theme: says so when a period's own theme is covering it. */

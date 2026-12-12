@@ -11,6 +11,8 @@ import { relInverse } from "./relkinds";
 import { RULE_NAMES, lineOfSuccession, type SuccessionRule } from "./succession";
 import { SOLE_ROLE } from "./validate";
 import { readNames } from "./renames";
+import { parseLasts, parseRepeat } from "./repeat";
+import { type Age, ageSpans, isAgeKind } from "./ages";
 import { holdersProperty, readHolders, readMoves, readOccupied, readSides, readTransfers } from "./periods";
 import { settleHandovers } from "./outlines";
 import { readWorld, type WorldSettings } from "./world";
@@ -79,6 +81,28 @@ export class EntityIndex extends Events {
 	timeStep(at: number | undefined): number {
 		if (this.steps?.version !== this.version) this.steps = { version: this.version, bounds: timeBoundaries(this.all()) };
 		return timeStep(this.steps.bounds, at);
+	}
+
+	private agesCache?: { version: number; ages: Age[] };
+
+	/**
+	 * Every age (event notes of kind age, era, golden age…) with the days it covers; an age linked to a
+	 * society (`culture:`, `realm:`…) is that society's, the rest the world's.
+	 */
+	ages(): Age[] {
+		if (this.agesCache?.version === this.version) return this.agesCache.ages;
+		const list = this.all("event").filter((e) => e.start && isAgeKind(e.category)).map((e) => {
+			const theme = typeof e.props.theme === "string" ? e.props.theme.trim() : undefined;
+			return {
+				key: e.key, name: e.name, start: e.start!.start,
+				end: e.end ? e.end.end : undefined, open: !!e.openEnd,
+				societies: e.cultures.map((c) => c.ref.key).filter((k) => this.get(k)?.type === "culture"),
+				...(theme ? { theme } : {}), ...(e.color ? { color: e.color } : {}),
+			};
+		});
+		const ages = ageSpans(list);
+		this.agesCache = { version: this.version, ages };
+		return ages;
 	}
 
 	private mapSteps?: { version: number; bounds: number[] };
@@ -512,8 +536,10 @@ export class EntityIndex extends Events {
 		const popN = typeof pop === "number" ? pop : typeof pop === "string" ? Number(pop.replace(/[,_\s]/g, "").replace(/^~|^c\.?/i, "")) : NaN;
 		if (Number.isFinite(popN) && popN >= 0) e.population = popN;
 		if (typeof fm.terrain === "string") e.terrain = fm.terrain.trim().toLowerCase();
-		const rep = asText(fm.repeat ?? fm.repeats ?? fm.recurring ?? fm.recurs ?? (fm.annual === true ? "yearly" : "")).toLowerCase();
-		e.repeat = /year|annual/.test(rep) ? "yearly" : /month/.test(rep) ? "monthly" : /week/.test(rep) ? "weekly" : undefined;
+		// `every: 4 years` reads as `repeat: every 4 years`.
+		const rep = fm.repeat ?? fm.repeats ?? fm.recurring ?? fm.recurs ?? (fm.every !== undefined && fm.every !== null && fm.every !== "" ? `every ${asText(fm.every)}` : undefined) ?? (fm.annual === true ? "yearly" : undefined);
+		e.repeat = parseRepeat(rep === true ? rep : asText(rep ?? ""));
+		if (e.repeat) e.lasts = parseLasts(fm.lasts ?? fm.duration ?? fm.length);
 		// Cause and effect between events, written on either side.
 		const linksOf = (...keys: string[]) => readRefs(keys.flatMap((k) => (fm[k] === undefined || fm[k] === null || fm[k] === "" ? [] : Array.isArray(fm[k]) ? (fm[k] as unknown[]) : [fm[k]])), resolve);
 		e.causes = linksOf("caused-by", "caused_by", "because-of", "triggered-by");

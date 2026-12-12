@@ -375,14 +375,14 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		const now = this.plugin.eraNow();
 		new Setting(containerEl)
 			.setName("Looks follow the story clock")
-			.setDesc(now ? `Showing ${THEMES.find((t) => t.id === now.theme)?.name ?? now.theme} for ${now.name || now.from}. Your own theme returns outside your periods.` : "Give a period of your history its own theme. It shows while the story clock is in that period, until the next one begins. Your own theme is not changed.")
+			.setDesc(now ? `Showing ${THEMES.find((t) => t.id === now.theme)?.name ?? now.theme} for ${now.name || now.from}${now.note ? " (from its note's theme)" : ""}. Your own theme returns outside your periods.` : "Give a period of your history its own theme. It shows while the story clock is in that period, until it ends or the next one begins. Your own theme is not changed. An age note can carry its own too: give a note of kind age, era or golden age a theme, such as `theme: Manuscript`.")
 			.addToggle((t) => t.setValue(!s.eraThemesOff).onChange(async (v) => {
 				s.eraThemesOff = v ? undefined : true;
 				await keep(true);
 			}));
 		rows.forEach((r, i) => {
 			const row = new Setting(containerEl).setName(r.name || `Period ${i + 1}`);
-			const check = () => row.setDesc(this.plugin.parseDate(r.from, s.defaultCalendar) ? "" : "Type the date it begins, such as 1485.");
+			const check = () => row.setDesc(!this.plugin.parseDate(r.from, s.defaultCalendar) ? "Type the date it begins, such as 1485." : r.to && !this.plugin.parseDate(r.to, s.defaultCalendar) ? "Couldn't read the end. Type a date, such as 1603, or leave it empty to run until the next period." : "");
 			check();
 			row
 				.addText((t) => t.setPlaceholder("Name").setValue(r.name).onChange(async (v) => {
@@ -395,6 +395,15 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					check();
 					await keep(false);
 				}))
+				.addText((t) => {
+					t.setPlaceholder("Ends (optional)").setValue(r.to ?? "").onChange(async (v) => {
+						if (v.trim()) r.to = v.trim();
+						else delete r.to;
+						check();
+						await keep(false);
+					});
+					t.inputEl.setAttr("aria-label", "Ends (leave empty to run until the next period)");
+				})
 				.addDropdown((d) => d.addOptions(Object.fromEntries(THEMES.map((t) => [t.id, t.name]))).setValue(currentThemeId(r.theme)).onChange(async (v) => {
 					r.theme = v as typeof r.theme;
 					await keep(false);

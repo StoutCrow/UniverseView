@@ -4,6 +4,7 @@ import type UniverseViewPlugin from "../main";
 import { el, icon, uvMenu } from "../render/common";
 import { TextPrompt } from "./TextPrompt";
 import { forgetMoment, momentOn, saveMoment, type Moment } from "../index/moments";
+import { agesAt } from "../index/ages";
 
 const YEAR = 365.25;
 
@@ -42,9 +43,13 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 	const chip = el("button", { cls: "universeview-chip uv-clock-chip", attr: { "aria-haspopup": "menu", title: "The story clock: the date every view shows (map, Library, inspector…)", "aria-label": "Story clock" } }, parent);
 	icon(el("span", { cls: "universeview-chip-icon" }, chip), "clock");
 	const label = el("span", {}, chip);
+	const tip = "The story clock: the date every view shows (map, Library, inspector…)";
 	const paint = (day: number | undefined) => {
 		label.setText(clockText(plugin, day));
 		chip.toggleClass("is-set", day !== undefined);
+		// The ages that date falls in, the world's and each society's, under the tip.
+		const ages = day === undefined ? [] : agesAt(day, plugin.index.ages());
+		chip.setAttribute("title", ages.length ? `${tip}\n${ages.map((a) => `${a.name}${a.societies.length ? ` (${a.societies.map((k) => plugin.index.get(k)?.name ?? k).join(", ")})` : ""}`).join("\n")}` : tip);
 	};
 	paint(plugin.clock.get());
 	const off = plugin.clock.on((day) => (chip.isConnected ? paint(day) : off()));

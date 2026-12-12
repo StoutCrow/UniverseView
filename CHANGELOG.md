@@ -8,7 +8,14 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.3.1 — development build
 
-New borders between two dates, every Settings page open again, map edits made in quick succession kept, and a round of smaller fixes from a second check of the code.
+New borders between two dates, events that repeat in more ways, eclipses and named ages, every Settings page open again, map edits made in quick succession kept, and a round of smaller fixes from a second check of the code.
+
+- **Events that come round again.** `repeat:` now takes `every 4 years`, `every other month`, `fortnightly`, `daily`, `every full moon` (of any moon) and more, and `lasts: 3 days` for an event that runs on. Old `repeat: yearly`, `monthly` and `weekly` notes work as before.
+- **Events dated only to a month or a year** are listed above the month (*This month*, *This year*) and counted on the year view, instead of missing.
+- **Eclipses** are total or partial, named as such, and the day panel shows the next one. Nights when all your moons are full or new together are marked, and sky events (comets, meteor showers, conjunctions…) get their own mark.
+- **Moon days line up**: a moon's full, new and quarter days, its eclipses and events that repeat with it now all fall on the day its exact moment falls in.
+- **Ages beyond the current era.** Notes of type `age`, `era` or `epoch`, or events of kind `golden age`, `dark age` and similar, name a stretch of history, for the whole world or for one society. They show in the calendar, as timeline bands (a start alone lasts until that society's next age), on the society's page and in the clock's tooltip.
+- **Era themes by age, with an end.** An age note's `theme:` changes the look while the clock is in that age, and an era theme row in Settings can have an end date.
 
 - **Borders between two dates.** *New borders* has an optional **To** date: the land takes the new shape from one date to the other, and the old borders come back after it. Each stretch is listed in the land window and can be edited on its own.
 - **New borders keeps to your From date.** With the time slider on a later year, saving the reshaped outline split the new stretch at the slider's year. The slider now moves to From.

@@ -365,6 +365,14 @@ export const RENAMED_THEMES: Record<string, ThemeId> = { starfield: "cosmos" };
 /** A theme id as it is today: a renamed theme's old id becomes its new one; anything else comes back as it was. */
 export const currentThemeId = <T>(id: T): T | ThemeId => (typeof id === "string" && RENAMED_THEMES[id]) || id;
 
+/** A theme named in a note (`theme: Parchment`, `theme: parchment`): its id, or undefined when no theme goes by that name. */
+export function themeFromWord(word: string | undefined): ThemeId | undefined {
+	const w = word?.trim().toLowerCase();
+	if (!w) return undefined;
+	const id = currentThemeId(w);
+	return THEMES.find((t) => t.id === id || t.name.toLowerCase() === w)?.id;
+}
+
 /** The settings a copied or saved look carries. */
 export const LOOK_KEYS = ["theme", "colors", "fontUi", "fontDisplay", "fontMap", "themeStyles", "buttonStyle", "tabStyle", "edgeStyle", "fontStyle", "iconStyle", "headingStyle", "sketchRandom", "surfaceStyle", "tactileOff", "tactileOwn", "tactileStrength", "themeMap", "themeScope", "inkAnimation", "motion", "density", "radius"] as const;
 

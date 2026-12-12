@@ -12,7 +12,7 @@ const TIE_KINDS: string[] = [...PARTNER_KINDS, ...PARENT_KINDS, ...REL_KINDS.map
 import { factOnly, isDefaultKind, parseTag, type SchemeTag } from "./tagscheme";
 
 const TYPE_SYNONYMS: Record<EntityType, string[]> = {
-	event: ["event", "events", "happening", "incident", "battle", "war", "treaty", "occurrence", "period", "era"],
+	event: ["event", "events", "happening", "incident", "battle", "war", "treaty", "occurrence", "period", "era", "age", "epoch"],
 	person: ["person", "people", "character", "characters", "npc", "individual", "figure", "ancestor", "relative", "deity", "creature", "creatures", "species", "animal", "beast", "monster", "bestiary"],
 	culture: [
 		"culture", "faction", "nation", "kingdom", "empire", "organization", "organisation", "order", "house",

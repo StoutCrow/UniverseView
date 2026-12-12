@@ -15,6 +15,9 @@ import { locate, peopleAmong, placesBeen } from "../index/whereabouts";
 import { branchesOf, eventsOfGroup, groupChain, membersWithin } from "../index/grouppath";
 import { ancestorOfKind, eventsWithin, kindsAlong, placeChain, placeLine, placesInside } from "../index/placepath";
 import { isMovement } from "../index/eventkinds";
+import { type Age, agesOf } from "../index/ages";
+import { repeatText } from "../index/repeat";
+import type { Calendar } from "../dates/calendars";
 import { chainOf, holdingsOf , tierLabel } from "../index/realms";
 import { splitChildren } from "../index/realmoutline";
 import { connectionHeading, groupConnections } from "../index/connections";
@@ -428,6 +431,8 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	const stamp = (day?: number) => (day === undefined ? undefined : { start: day, end: day, precision: "day" as const, approx: false, calendar: e.calendar, raw: "" });
 	const nameOf = (k: string) => idx.get(k)?.name ?? k;
 	list("Story", "scroll-text", (storyOf.get(e.key) ?? []).map((c) => ({ key: c.others[0] ?? e.key, name: changeSentence(c, nameOf), sub: [c.event ? nameOf(c.event) : "", formatSpan(stamp(c.day), stamp(c.day), cal), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
+	// A society's ages (its golden age, its dark age), and the world's ages an age note sits in.
+	if (e.type === "culture") list("Ages", "hourglass", agesOf(e.key, idx.ages()).map((a) => ({ key: a.key, name: a.name, sub: ageSpanText(a, cal) })));
 	list("What changed", "git-compare", (eventChanges.get(e.key) ?? []).map(({ group, change: c }) => ({ key: group, name: nameOf(group), sub: [changeSentence(c, nameOf), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
 	// How this group stands with each other group on the story clock's date, with a mini timeline (index/diplomacy.ts).
 	if (e.type === "culture") {
@@ -492,7 +497,12 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	if (e.birthPlace) facts.push(["Born at", e.birthPlace.name]);
 	if (e.deathPlace) facts.push(["Died at", e.deathPlace.name]);
 	if (e.terrain) facts.push(["Terrain", cap(e.terrain)]);
-	if (e.repeat) facts.push(["Repeats", cap(e.repeat)]);
+	if (e.repeat) facts.push(["Repeats", repeatText(e.repeat) + (e.lasts && e.lasts > 1 ? `, for ${e.lasts} days each time` : "")]);
+	{
+		const age = idx.ages().find((a) => a.key === e.key);
+		if (age) facts.push(["Age of", age.societies.length ? age.societies.map((k) => idx.get(k)?.name ?? k).join(", ") : "The whole world"]);
+		if (age?.untilNext) facts.push(["Lasts", age.last === Infinity ? "Until another age begins" : `Until ${formatDay(age.last + 1, cal)}, when the next age begins`]);
+	}
 	facts.push(...otherProperties(p, e));
 	if (facts.length) {
 		const s = el("section", { cls: "universeview-ep-section", attr: { "data-uv-phase": "notes" } }, root);
@@ -567,9 +577,16 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 }
 
 /** Properties that are shown elsewhere, or are for the plugin rather than the reader. */
-const NOT_FACTS = /^(tags?|descent|aliases|cssclass(es)?|position|map-position|pos|xy|coordinates?|coords|latlng|lat-lng|custom_coordinates.*|coordinates_.*|territor(y|ies)|borders|routes?|roads|occupied-areas|occupied|sides|transfers|holders|names|image|logo|sigil|crest|emblem|shown-emblem|flag-coa|flags|ranks|icon|color|colour|arms[-_].*|cr_type|type|map|maps|war|victor|defeated|outcome|importance|calendar|summary|description|kind|category|parent|parents|father|mother|children|spouse|partner|caused[-_]by|because-of|triggered-by|led[-_]to|leads-to|causes|consequences|resulted-in)$/i;
+const NOT_FACTS = /^(tags?|repeats?|recurring|recurs|every|lasts|descent|aliases|cssclass(es)?|position|map-position|pos|xy|coordinates?|coords|latlng|lat-lng|custom_coordinates.*|coordinates_.*|territor(y|ies)|borders|routes?|roads|occupied-areas|occupied|sides|transfers|holders|names|image|logo|sigil|crest|emblem|shown-emblem|flag-coa|flags|ranks|icon|color|colour|arms[-_].*|cr_type|type|map|maps|war|victor|defeated|outcome|importance|calendar|summary|description|kind|category|parent|parents|father|mother|children|spouse|partner|caused[-_]by|because-of|triggered-by|led[-_]to|leads-to|causes|consequences|resulted-in)$/i;
 
 /** What else the note's properties say, in plain words: nothing written is left out of sight. */
+/** When an age ran: "1450 – 1520", "from 1450", "1450 until the next age". */
+function ageSpanText(a: Age, cal: Calendar): string {
+	const from = formatDay(a.start, cal, "year");
+	if (a.last === Infinity) return `from ${from}`;
+	return `${from} – ${formatDay(a.last, cal, "year")}`;
+}
+
 function otherProperties(p: UniverseViewPlugin, e: Entity): [string, string][] {
 	const f = p.app.vault.getAbstractFileByPath(e.key);
 	const front: Record<string, unknown> | undefined = f instanceof TFile ? p.app.metadataCache.getFileCache(f)?.frontmatter : undefined;

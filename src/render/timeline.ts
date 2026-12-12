@@ -1,4 +1,5 @@
-import { eclipseOn, moonPhase, phaseName, seasonOf } from "../dates/calendars";
+import { eclipseDetail, eclipseName, moonPhase, phaseName, seasonOf } from "../dates/calendars";
+import { isBandKind } from "../index/ages";
 import { moonIcon } from "./calendar";
 import { canonOf } from "../index/canon";
 import { TFile } from "obsidian";
@@ -77,11 +78,11 @@ export const DEFAULT_TIMELINE_OPTIONS: TimelineOptions = {
 	eras: true,
 };
 
-/** Kinds of event note drawn as a band behind the timeline. */
 /** How far past each edge of the view items are drawn, in pixels; long bars stop here (see drawnSpan). */
 const SPAN_MARGIN = 400;
 
-export const ERA_KINDS = new Set(["era", "age", "epoch", "period", "reign", "dynasty", "war", "golden age", "dark age", "administration", "presidency", "regime", "decade", "century"]);
+/** Kinds of event note drawn as a band behind the timeline (any age or era, war, reign…): see index/ages. */
+export { ERA_KINDS } from "../index/ages";
 
 
 interface Item {
@@ -1370,10 +1371,20 @@ export class TimelineRenderer {
 				bands.push({ a, b, label: era.name || era.abbr, calendarEra: true });
 			});
 		}
+		// An age with only a start runs until the next age of its society (or the world's) begins.
+		const ages = new Map(this.plugin.index.ages().map((a) => [a.key, a]));
 		for (const e of this.plugin.index.all("event")) {
-			if (!e.start || !e.end || !e.category || !ERA_KINDS.has(e.category)) continue;
+			if (!e.start || !isBandKind(e.category)) continue;
+			const age = ages.get(e.key);
+			let b = age ? age.last : e.end?.end;
+			if (b === undefined) continue;
+			// One still going is drawn up to the world's today, as other open spans are.
+			if (b === Infinity) b = Math.max(e.start.start, this.plugin.todayFor(e.folder, e.calendar) ?? Infinity);
 			if (!this.plugin.index.matches(e, { folder: this.options.filter.folder })) continue;
-			bands.push({ a: e.start.start, b: e.end.end, label: e.name, key: e.key, color: entityColor(this.plugin, e) });
+			// A society's age says whose, unless its name already does ("Golden Age of Venice").
+			const whose = (age?.societies ?? []).map((k) => this.plugin.index.get(k)?.name).filter((n): n is string => !!n && !e.name.includes(n));
+			const society = age?.societies.length ? this.plugin.index.get(age.societies[0]) : undefined;
+			bands.push({ a: e.start.start, b, label: whose.length ? `${e.name} · ${whose.join(", ")}` : e.name, key: e.key, color: e.color ?? (society ? entityColor(this.plugin, society) : entityColor(this.plugin, e)) });
 		}
 		let alt = 0;
 		// Eras inside eras (a reign inside an age) get their own row of labels, one step lower.
@@ -1436,8 +1447,8 @@ export class TimelineRenderer {
 		}
 		for (const mo of cal.moons) {
 			for (let day = d0; day <= d1; day++) {
-				const dark = eclipseOn(day, mo);
-				if (dark) mark(day, `is-eclipse is-${dark}`, `${dark === "solar" ? "Solar" : "Lunar"} eclipse, ${formatDay(day, cal)}`);
+				const dark = eclipseDetail(day, mo);
+				if (dark) mark(day, `is-eclipse is-${dark.kind}${dark.total ? " is-total" : ""}`, `${eclipseName(dark, mo, cal.moons.length)}, ${formatDay(day, cal)}`);
 				else if (span <= 150) {
 					const p = moonPhase(day, mo);
 					if ([0, 0.25, 0.5, 0.75, 1].some((q) => Math.abs(p - q) < 0.5 / mo.cycle)) mark(day, "is-moon", `${mo.name}: ${phaseName(p).toLowerCase()}`).appendChild(moonIcon(p, 11, mo.color));

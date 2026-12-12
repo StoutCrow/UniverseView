@@ -1,5 +1,7 @@
 import { GregorianCalendar } from "../src/dates/calendars";
-import { eclipseOn, stepBy } from "../src/dates/calendars";
+import { eclipseDetail, eclipseName, eclipseOn, moonsTogether, nextEclipse, stepBy } from "../src/dates/calendars";
+import { moonOccurrences, occurrences, parseLasts, parseRepeat, repeatText } from "../src/index/repeat";
+import { ageSpans, agesAt, agesOf, isAgeKind, isBandKind } from "../src/index/ages";
 import { paintBelief, sharesAt } from "../src/index/belief";
 import { periodAt } from "../src/index/eratheme";
 import { familyTrees } from "../src/index/sitetree";
@@ -3817,6 +3819,47 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	}
 	const found = (month: number) => { const out: string[] = []; for (let d = 1; d <= 31; d++) { const k = eclipseOn(cal.toDays(2025, month, d), cal.moons[0]); if (k) out.push(k); } return out; };
 	eq([found(3), found(6), found(9)], [["lunar", "solar"], [], ["lunar", "solar"]], "eclipses: 2025 had them in March and September, none in June");
+}
+// Events that come round again, eclipses and the sky, ages of the world and of societies.
+{
+	eq(["yearly", "every 4 years", "every other week", "fortnightly", "every 3rd month", "every seven years", "daily", "full moon", "every new moon of the Red Moon", "annual fair", "none", "x"].map((t) => parseRepeat(t)), [
+		{ unit: "year", every: 1 }, { unit: "year", every: 4 }, { unit: "week", every: 2 }, { unit: "week", every: 2 }, { unit: "month", every: 3 }, { unit: "year", every: 7 },
+		{ unit: "day", every: 1 }, { unit: "moon", every: 1, phase: "full" }, { unit: "moon", every: 1, phase: "new", moon: "red moon" }, { unit: "year", every: 1 }, undefined, undefined,
+	], "repeat: written how people say it, older words still read");
+	eq([repeatText({ unit: "year", every: 1 }), repeatText({ unit: "year", every: 2 }), repeatText({ unit: "month", every: 6 }), repeatText({ unit: "moon", every: 1, phase: "full" })], ["Every year", "Every other year", "Every 6 months", "Every full moon"], "repeat: said back in words");
+	eq([parseLasts("3 days"), parseLasts("2 weeks"), parseLasts(5), parseLasts("soon"), parseLasts(0)], [3, 14, 5, undefined, undefined], "repeat: how long each time");
+	const cal = new GregorianCalendar();
+	const at = (y: number, m: number, d: number) => cal.toDays(y, m, d);
+	const fmt = (days: number[]) => days.map((x) => { const c = cal.fromDays(x); return `${c.y}-${c.m}-${c.d}`; });
+	eq(fmt(occurrences(at(2000, 2, 29), { unit: "year", every: 1 }, cal, at(2000, 1, 1), at(2004, 12, 31))), ["2000-2-29", "2001-2-28", "2002-2-28", "2003-2-28", "2004-2-29"], "repeat: a leap day comes round on the month's last day in other years");
+	eq(fmt(occurrences(at(1500, 6, 1), { unit: "year", every: 4 }, cal, at(1500, 1, 1), at(1512, 12, 31))), ["1500-6-1", "1504-6-1", "1508-6-1", "1512-6-1"], "repeat: every 4 years");
+	eq(fmt(occurrences(at(1500, 1, 31), { unit: "month", every: 1 }, cal, at(1500, 1, 1), at(1500, 4, 30))), ["1500-1-31", "1500-2-28", "1500-3-31", "1500-4-30"], "repeat: monthly on the 31st falls on short months' last day");
+	eq(fmt(occurrences(at(2024, 1, 1), { unit: "week", every: 2 }, cal, at(2024, 1, 1), at(2024, 2, 1))), ["2024-1-1", "2024-1-15", "2024-1-29"], "repeat: every other week");
+	eq(fmt(occurrences(at(1500, 7, 10), { unit: "year", every: 1 }, cal, at(1501, 7, 12), at(1501, 7, 20), Infinity, 3)), ["1501-7-10"], "repeat: a three-day festival that began before the page still shows");
+	eq(occurrences(at(1500, 7, 10), { unit: "year", every: 1 }, cal, at(1499, 1, 1), at(1503, 12, 31), at(1502, 1, 1)).length, 2, "repeat: none before the first time or after the end");
+	eq(fmt(occurrences(at(2024, 1, 1), { unit: "moon", every: 1, phase: "full" }, cal, at(2024, 1, 1), at(2024, 4, 30))), ["2024-1-26", "2024-2-24", "2024-3-25", "2024-4-23"], "repeat: every full moon, within a day of our real ones (Jan 25, Feb 24, Mar 25, Apr 23)");
+	eq(moonOccurrences(at(2024, 1, 1), { unit: "moon", every: 2, phase: "full" }, cal.moons[0], at(2024, 1, 1), at(2024, 4, 30)).length, 2, "repeat: every second full moon");
+	const e = (y: number, m: number, d: number) => eclipseDetail(at(y, m, d), cal.moons[0]);
+	eq([e(2024, 4, 8), e(2022, 10, 25), e(2025, 9, 7), e(2024, 9, 18), e(2024, 6, 1)], [{ kind: "solar", total: true }, { kind: "solar", total: false }, { kind: "lunar", total: true }, { kind: "lunar", total: false }, undefined], "eclipses: total and partial, as our own were");
+	eq([eclipseName({ kind: "solar", total: true }, cal.moons[0]), eclipseName({ kind: "lunar", total: false }, { name: "Red", cycle: 20, offset: 0 }, 2)], ["Total or annular solar eclipse", "Partial lunar eclipse (Red)"], "eclipses: named, our moon's central ones may be rings");
+	eq(fmt([nextEclipse(at(2024, 1, 1), cal.moons)!.day]), ["2024-4-8"], "eclipses: the next one after a day");
+	eq(nextEclipse(0, [{ name: "Moon", cycle: 29.5, offset: 0 }]), undefined, "eclipses: none for a moon with no eclipse cycle");
+	const two = [{ name: "A", cycle: 10, offset: 0 }, { name: "B", cycle: 20, offset: 5 }];
+	eq([moonsTogether(15, two), moonsTogether(5, two), moonsTogether(0, two), moonsTogether(15, two.slice(0, 1))], ["full", undefined, undefined, undefined], "sky: both moons full on one night");
+	eq([isAgeKind("golden age"), isAgeKind("Age of Sail"), isAgeKind("heroic era"), isAgeKind("war"), isAgeKind("battle"), isBandKind("war"), isBandKind("silver age")], [true, true, true, false, false, true, true], "ages: which kinds name an age");
+	eq([normalizeType("age"), normalizeType("Epoch"), readCategory({ type: "age" }, [], "event"), readCategory({ type: "event", kind: "Golden Age" }, [], "event")], ["event", "event", "age", "golden age"], "ages: type: age is an event whose kind is an age");
+	const ages = ageSpans([
+		{ key: "first", name: "First Age", start: 0, societies: [] },
+		{ key: "second", name: "Second Age", start: 1000, societies: [] },
+		{ key: "gold", name: "Golden Age", start: 300, end: 500, societies: ["realm"] },
+		{ key: "dark", name: "Dark Age", start: 600, societies: ["realm"] },
+		{ key: "now", name: "Now", start: 1500, open: true, end: 1600, societies: ["other"] },
+	]);
+	const span = (k: string) => ages.find((a) => a.key === k)!.last;
+	eq([span("first"), span("second"), span("gold"), span("dark"), span("now")], [999, Infinity, 500, Infinity, Infinity], "ages: one with only a start lasts until its society's next age, or on");
+	eq([agesAt(400, ages).map((a) => a.key), agesAt(400, ages, "other").map((a) => a.key), agesAt(1200, ages, "realm").map((a) => a.key), agesOf("realm", ages).map((a) => a.key)], [["first", "gold"], ["first"], ["second", "dark"], ["gold", "dark"]], "ages: the world's first, then a society's; another society's left out");
+	const rows = [{ day: 100, end: 199, theme: "a" }, { day: 150, end: 160, theme: "b" }];
+	eq([120, 155, 170, 250].map((d) => periodAt(d, rows)?.theme), ["a", "b", "a", undefined], "era themes: an age inside an age has its look, and the outer one's returns after it");
 }
 // Who else knows: what is asked once someone learns of a note.
 {
