@@ -9,7 +9,7 @@ import type { Entity } from "../types";
 import { formatDate, parseDate } from "../dates/parser";
 import { readAliases } from "../index/aliases";
 import { Calendar, GREGORIAN_ID } from "../dates/calendars";
-import { MOD_KEY, TYPE_ICONS, TYPE_LABELS, el, helpTip, icon } from "../render/common";
+import { MOD_KEY, TYPE_ICONS, TYPE_LABELS, el, helpTip, icon, pressWithKeys } from "../render/common";
 import { GROUP_KINDS, groupKind, realmWord } from "../render/houses";
 import type { Coa } from "../armoria/types";
 import { ArmsModal, EMBLEM_CHOICE_KEY, FLAG_KEY } from "./arms";
@@ -697,7 +697,7 @@ export class CreateEntityModal extends Modal {
 			this.renderForms();
 		});
 		if (custom) {
-			const x = el("span", { cls: "universeview-chip-x", attr: { role: "button", "aria-label": "Remove this form" } }, b);
+			const x = pressWithKeys(el("span", { cls: "universeview-chip-x", attr: { role: "button", "aria-label": "Remove this form" } }, b));
 			icon(x, "x");
 			x.addEventListener("click", (evt) => {
 				evt.stopPropagation();

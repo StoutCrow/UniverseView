@@ -283,7 +283,8 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 .universeview-map.is-space-panning .uv-brush-cursor { display: none; }
 .uv-grow-lasso { stroke-dasharray: 5 5; }
 /* ---- Phones: Obsidian's bar floats over the bottom of the view (--uv-bottom-inset, measured in main.ts) ---- */
-body.is-mobile .leaflet-bottom { bottom: var(--uv-bottom-inset, 0px); }
+/* Only UniverseView's own maps: another plugin's Leaflet map is left as it is. */
+body.is-mobile .universeview-map .leaflet-bottom { bottom: var(--uv-bottom-inset, 0px); }
 /* While the tools are open the legend steps aside: there's no room for both on a phone. */
 body.is-mobile .uv-shade-legend { bottom: calc(var(--uv-bottom-inset, 0px) + 64px); }
 body.is-mobile .uv-modebar { bottom: calc(var(--uv-bottom-inset, 0px) + 26px); }

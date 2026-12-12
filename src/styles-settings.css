@@ -1,15 +1,5 @@
 /* Settings page */
 
-/* ---- Settings: rows UniverseView builds, moved into Obsidian's own rows (see SettingsTab.show) ---- */
-.setting-item.uv-setting-block {
-	display: block;
-}
-.setting-item.uv-setting-with-extra {
-	flex-wrap: wrap;
-}
-.setting-item.uv-setting-with-extra > :not(.setting-item-info):not(.setting-item-control) {
-	flex: 1 0 100%;
-}
 .universeview-calendar-inline {
 	margin: 8px 0 16px;
 	padding: 12px 0 0;

@@ -241,16 +241,6 @@ body.uv-tools-hud .modal.uv-sheet .uv-sheet-label { color: inherit; }
 .uv-sheet-field.has-tiles { align-items: start; }
 .uv-sheet-field.has-tiles .uv-sheet-control { display: block; }
 
-/* Sections side by side in one strip (the territory editor's dock): small tiles, a line between sections. */
-.uv-tp-across { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
-.uv-tp-across > .uv-tp-section { padding: 0 6px; border-left: 1px solid var(--uv-tp-line); }
-.uv-tp-across > .uv-tp-section:first-child { padding-left: 0; border-left: none; }
-.uv-tp-across .uv-tp-label:not(#uv-strong) { margin: 0 2px 3px; }
-.uv-tp-across .uv-tp-grid.is-pics { display: flex; gap: 3px; }
-.uv-tp-across .is-pics > button.uv-tp-tile { width: 64px; height: 54px; min-height: 0; padding: 4px 2px; gap: 3px; }
-.uv-tp-across .is-pics .uv-tp-name { font-size: 11px; white-space: nowrap; }
-.uv-tp-across .uv-tp-icon svg { width: 18px; height: 18px; }
-
 /* Several pickers over the map (Find all like this): each a single strip of tiles that scrolls sideways. */
 .is-strip .uv-tp-grid.is-pics { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; }
 .is-strip .is-pics > button.uv-tp-tile { flex: none; width: 72px; min-height: 52px; }
@@ -397,9 +387,6 @@ body.uv-tools-hud button.uv-lw-tab { font-family: var(--uv-hud-font); }
 .uv-nation-changes { margin: 4px 0 8px; padding-left: 18px; font-size: var(--font-ui-smaller); }
 .uv-nation-changes a { cursor: pointer; }
 .uv-lw-empty { margin: 4px 0; color: var(--uv-tp-muted); font-size: var(--font-ui-small); }
-/* The Borders tab: one section per row, its name above its icons. */
-.uv-lw-borders .uv-tp-across { flex-direction: column; gap: 6px; overflow: visible; }
-.uv-lw-borders .uv-tp-across > .uv-tp-section:not(#uv-strong) { padding: 0; border-left: none; }
 .uv-lw-holders, .uv-lw-history { font-size: var(--font-ui-small); }
 
 /* The story clock: a small plate, top right. Date, previous and next change, play, speed; the slider, Before and Every era unfold from the arrows. */

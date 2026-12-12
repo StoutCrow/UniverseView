@@ -1,6 +1,6 @@
 import type { SavedTheme, ThemeId } from "../settings";
 import { mainBody } from "./windows";
-import { el, icon } from "../render/common";
+import { el, icon, pressWithKeys } from "../render/common";
 import { THEMES, THEME_FONTS, THEME_GROUPS, THEME_SELECT, savedLooks, themeRadius, type ThemeInfo } from "../appearance";
 
 
@@ -158,7 +158,7 @@ function themeCard(row: HTMLElement, grid: HTMLElement, o: CardOptions) {
 	el("div", { cls: "universeview-theme-for", text: o.sub }, card);
 	card.setAttribute("aria-label", o.name);
 	if (o.remove) {
-		const del = el("span", { cls: "uv-tc-del", title: "Delete this theme", attr: { role: "button", "aria-label": "Delete this theme" } }, card);
+		const del = pressWithKeys(el("span", { cls: "uv-tc-del", title: "Delete this theme", attr: { role: "button", "aria-label": "Delete this theme" } }, card));
 		icon(del, "x");
 		del.addEventListener("click", (evt) => {
 			evt.stopPropagation();

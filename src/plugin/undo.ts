@@ -27,15 +27,18 @@ export function historyChanged(plugin: UniverseViewPlugin, fromHistory = false) 
 
 /** Every UniverseView edit to a note's properties goes through here, so it can be undone. */
 export async function editFrontmatter(plugin: UniverseViewPlugin, file: TFile, fn: (front: Record<string, unknown>) => void, label = "Edit") {
+		let changed = false;
 		await plugin.app.fileManager.processFrontMatter(file, (front: Record<string, unknown>) => {
 			const before = structuredClone(front);
 			fn(front);
 			const changes = changesBetween(before, front);
 			if (!Object.keys(changes).length) return;
+			changed = true;
 			if (plugin.openStep) addToStep(plugin.openStep, file.path, changes);
 			else remember(plugin.history, { label, at: Date.now(), notes: [{ path: file.path, before: changes }] });
 		});
-		historyChanged(plugin);
+		// An edit that changed nothing keeps Redo as it was.
+		if (changed) historyChanged(plugin);
 	}
 
 /** An edit to a note's text below its properties (tags written in the text), undoable like the rest. */

@@ -224,9 +224,12 @@ export class CustomCalendar implements Calendar {
 	private leapCount(l: LeapRule, n: number): number {
 		const off = l.offset ?? 0;
 		const f = (m: number) => Math.floor((n - off) / m) - Math.floor((0 - off) / m);
+		// Years that are both, so a rule like "every 4, except every 6" counts the same years `applies` does.
+		const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : Math.abs(a));
+		const lcm = (a: number, b: number) => (a / gcd(a, b)) * b;
 		let c = f(l.every);
-		if (l.except) c -= f(l.except);
-		if (l.except && l.unless) c += f(l.unless);
+		if (l.except) c -= f(lcm(l.every, l.except));
+		if (l.except && l.unless) c += f(lcm(lcm(l.every, l.except), l.unless));
 		return c * (l.days ?? 1);
 	}
 

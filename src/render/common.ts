@@ -591,13 +591,35 @@ export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: Mou
 	if (ownFile && !opts.danger) warningItem(menu, "Delete note…", "trash-2", () => deletePrompt(plugin, key));
 	menu.showAtMouseEvent(evt);
 }
+/** Makes a clickable element that isn't a real button reachable with Tab and pressed with Enter or Space. */
+export function pressWithKeys(b: HTMLElement): HTMLElement {
+	b.tabIndex = 0;
+	if (!b.getAttribute("role")) b.setAttribute("role", "button");
+	b.addEventListener("keydown", (evt) => {
+		if (evt.key !== "Enter" && evt.key !== " ") return;
+		evt.preventDefault();
+		evt.stopPropagation();
+		b.click();
+	});
+	return b;
+}
+
 export function iconButton(parent: HTMLElement, iconName: string, label: string, onClick: (evt: MouseEvent) => void, cls = ""): HTMLElement {
 	const b = el("div", { cls: `clickable-icon universeview-icon-btn ${cls}`.trim(), title: label }, parent);
 	b.setAttribute("aria-label", label);
+	// Reachable with Tab and pressed with Enter or Space, like a real button; a menu it opens shows under it.
+	b.setAttribute("role", "button");
+	b.tabIndex = 0;
 	icon(b, iconName);
 	b.addEventListener("click", (evt) => {
 		evt.preventDefault();
 		onClick(evt);
+	});
+	b.addEventListener("keydown", (evt) => {
+		if (evt.key !== "Enter" && evt.key !== " ") return;
+		evt.preventDefault();
+		const r = b.getBoundingClientRect();
+		onClick(new MouseEvent("click", { clientX: r.left, clientY: r.bottom }));
 	});
 	return b;
 }

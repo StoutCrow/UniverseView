@@ -828,6 +828,10 @@ eq(creatorTieKinds("person", presetKinds("person")).length < 20, true, "relation
 		}
 	}
 	eq(ok, true, "calendar: every date converts to days and back, around leap years and before year 1");
+	const odd = new CustomCalendar({ id: "o", name: "Odd", epoch: 0, eras: [], months: [{ name: "One", days: 10 }], weekdays: ["A"], leaps: [{ month: 1, every: 4, except: 6 }] });
+	let total = 0;
+	for (let y = 1; y < 40; y++) total += odd.yearDays(y);
+	eq(odd.toDays(40, 1, 1) - odd.toDays(1, 1, 1), total, "calendar: a leap rule whose exception isn't a multiple still adds up");
 	eq(leap.toDays(2, 1, 1) - leap.toDays(1, 1, 1), 62, "calendar: a common year is 62 days");
 	eq(leap.weekdayOf(leap.toDays(1, 1, 1)), 0, "calendar: year 1 starts on the first weekday");
 	eq(leap.weekdayOf(leap.toDays(1, 2, 1)), -1, "calendar: festival days are outside the week");
@@ -2890,6 +2894,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq([aliveAt(born(1491), 1491 * Y + 400), aliveAt(born(1491), 1560 * Y), aliveAt(born(1491), 1580 * Y), aliveAt(born(1491), 1603 * Y)], ["yes", "yes", "maybe", "no"], "aliveAt: no death date is yes to 80, maybe to 110, then no");
 	eq([aliveAt(born(1491, { maxAge: 120 }), 1610 * Y), aliveAt(born(1491, { end: yr(1547) }), 1548 * Y + 10), aliveAt(born(1491, { end: yr(1547, { openEnded: true }) }), 1560 * Y)], ["maybe", "no", "yes"], "aliveAt: max-age, a written death, and an open end");
 	eq([ageAt(born(1491), 1520 * Y)?.text, ageAt(born(1491, {}), 1520 * Y + 100)?.min, ageAt({ start: yr(1491, { approx: true }) }, 1520 * Y)?.text, ageAt({ start: yr(1491, { qualifier: "before" }) }, 1520 * Y)?.text, ageAt(born(1491), 1480 * Y)], ["28 or 29", 28, "about 29", "at least 28", undefined], "ageAt: a range, never a false exact age");
+	eq([ageAt({ start: dt(0) }, 364)?.text, ageAt({ start: dt(0) }, 365)?.text, ageAt({ start: dt(0) }, 4 * 365)?.text, ageAt({ start: dt(0) }, 4 * 365 + 1)?.text], ["0", "1", "3", "4"], "ageAt: the birthday itself is a year on");
 }
 {
 	// Changes over time (spec time-polities): merge, absorb, split, break away, rename-not-merge, conquest, union, and no change from nothing.

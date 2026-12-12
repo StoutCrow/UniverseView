@@ -57,6 +57,19 @@ export class MergeSocietiesModal extends Modal {
 	}
 
 	private async merge() {
+		// A second click while the first merge is still writing would make the society twice.
+		if (this.busy) return;
+		this.busy = true;
+		try {
+			await this.mergeOnce();
+		} finally {
+			this.busy = false;
+		}
+	}
+
+	private busy = false;
+
+	private async mergeOnce() {
 		const p = this.plugin;
 		const names = this.parents.values;
 		const name = this.name.trim();

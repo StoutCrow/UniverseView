@@ -53,7 +53,9 @@ export interface AgeAt { min: number; max: number; text: string }
 export function ageAt(e: { start?: ChronDate }, d: number): AgeAt | undefined {
 	const b = e.start;
 	if (!b || d < b.start) return undefined;
-	const min = Math.floor((d - b.end) / YEAR_DAYS), max = Math.floor((d - b.start) / YEAR_DAYS);
+	// Whole years, counted so the birthday itself is a year on (a year of 365 days is short of 365.25 by up to ¾ day).
+	const years = (days: number) => Math.floor((days + 0.75) / YEAR_DAYS);
+	const min = years(d - b.end), max = years(d - b.start);
 	const lo = Math.max(0, min);
 	if (b.qualifier === "before") return { min: lo, max: Infinity, text: `at least ${lo}` };
 	if (b.qualifier === "after") return { min: 0, max, text: `at most ${max}` };

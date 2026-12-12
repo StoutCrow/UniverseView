@@ -42,6 +42,7 @@ export function setRoughEdges(on: boolean) {
 	waiting.clear();
 	allDocuments().flatMap((doc) => Array.from(doc.querySelectorAll<HTMLElement>("[data-uv-rough]"))).forEach((node) => {
 		delete node.dataset.uvRough;
-		node.setCssProps({ "--uve-bimg": "" });
+		// Each frame's own wobble goes, so the edge style chosen next shows on it at once.
+		node.setCssProps({ "--uve-r": "", "--uve-bw": "", "--uve-bimg": "" });
 	});
 }

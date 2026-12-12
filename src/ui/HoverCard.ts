@@ -53,12 +53,14 @@ export class HoverCards {
 
 	constructor(private plugin: UniverseViewPlugin) {
 		const hideNow = () => this.hide(true);
-		plugin.registerDomEvent(window, "wheel", (evt) => {
+		// Heard in every window, popouts too: a card there closes on Escape, a scroll or a click the same way.
+		const onEvery = <K extends keyof DocumentEventMap>(type: K, fn: (evt: DocumentEventMap[K]) => void, opts?: AddEventListenerOptions) => onEachDocument((doc) => plugin.registerDomEvent(doc, type, fn, opts));
+		onEvery("wheel", (evt) => {
 			// Only an open card closes on a scroll. A card still on its way is left alone: a trackpad keeps sending
 			// small scroll events after you stop, and they would cancel it just as the ring fills.
 			if (this.card && !(evt.target as Element)?.closest?.(".universeview-hovercard")) hideNow();
 		}, { passive: true });
-		plugin.registerDomEvent(window, "keydown", (evt) => {
+		onEvery("keydown", (evt) => {
 			if (evt.key === "Escape") {
 				if (this.card) hideNow();
 				else this.unpin(this.pinned[this.pinned.length - 1]);
@@ -82,10 +84,10 @@ export class HoverCards {
 			f();
 		});
 		// A context menu wins: right-clicking cancels a card that's on its way and closes one that's open.
-		plugin.registerDomEvent(window, "contextmenu", (evt) => {
+		onEvery("contextmenu", (evt) => {
 			if (!this.card?.contains(evt.target as Node)) hideNow();
 		}, { capture: true });
-		plugin.registerDomEvent(window, "pointerdown", (evt) => {
+		onEvery("pointerdown", (evt) => {
 			if (!this.card?.contains(evt.target as Node)) hideNow();
 		});
 		// Alt+click on anything with a hover card (a card, a pin, a bar, a row…) opens it in the inspector: one way in, everywhere.
@@ -150,16 +152,18 @@ export class HoverCards {
 					this.pin(card);
 					card.addClass("is-dragging");
 				}
-				card.style.left = `${Math.max(0, Math.min(window.innerWidth - 60, m.clientX - x0))}px`;
-				card.style.top = `${Math.max(0, Math.min(window.innerHeight - 40, m.clientY - y0))}px`;
+				const win = card.ownerDocument.defaultView ?? window;
+				card.style.left = `${Math.max(0, Math.min(win.innerWidth - 60, m.clientX - x0))}px`;
+				card.style.top = `${Math.max(0, Math.min(win.innerHeight - 40, m.clientY - y0))}px`;
 			};
 			const up = () => {
 				card.removeClass("is-dragging");
-				activeWindow.removeEventListener("pointermove", move);
-				activeWindow.removeEventListener("pointerup", up);
+				dragWin.removeEventListener("pointermove", move);
+				dragWin.removeEventListener("pointerup", up);
 			};
-			activeWindow.addEventListener("pointermove", move);
-			activeWindow.addEventListener("pointerup", up);
+			const dragWin = card.ownerDocument.defaultView ?? activeWindow;
+			dragWin.addEventListener("pointermove", move);
+			dragWin.addEventListener("pointerup", up);
 		});
 	}
 
@@ -242,7 +246,7 @@ export class HoverCards {
 	private startRing(target: Element, evt: MouseEvent, delay: number) {
 		this.stopRing();
 		if (delay < 200 || this.plugin.settings.hoverRing === false) return;
-		const ring = activeDocument.body.createDiv({ cls: "universeview-hover-ring" });
+		const ring = (target.ownerDocument ?? activeDocument).body.createDiv({ cls: "universeview-hover-ring" });
 		const ringSvg = svg("svg", { viewBox: "0 0 20 20" }, ring);
 		svg("circle", { class: "universeview-hover-ring-track", cx: 10, cy: 10, r: 7 }, ringSvg);
 		svg("circle", { class: "universeview-hover-ring-fill", cx: 10, cy: 10, r: 7 }, ringSvg);
@@ -343,7 +347,7 @@ export class HoverCards {
 		this.hide(true);
 		this.anchor = target;
 		this.key = key;
-		const card = el("div", { cls: "universeview-hovercard universeview-scope" }, activeDocument.body);
+		const card = el("div", { cls: "universeview-hovercard universeview-scope" }, (target.ownerDocument ?? activeDocument).body);
 		card.style.setProperty("--card-accent", entityColor(this.plugin, e));
 		this.card = card;
 		try {
@@ -401,8 +405,9 @@ export class HoverCards {
 		}
 		const cw = card.offsetWidth || 320;
 		const ch = card.offsetHeight || 200;
-		const vw = window.innerWidth;
-		const vh = window.innerHeight;
+		const win = card.ownerDocument.defaultView ?? window;
+		const vw = win.innerWidth;
+		const vh = win.innerHeight;
 		const gap = 10;
 		let top = r.bottom + gap;
 		let placement = "below";

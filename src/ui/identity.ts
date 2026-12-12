@@ -8,7 +8,7 @@ import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { formatSpan } from "../dates/parser";
 import { tierLabel } from "../index/realms";
-import { TYPE_ICONS, TYPE_LABELS, copyLink, el, entityColor, glyph, icon, openEntity, resourceUrl } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, copyLink, el, entityColor, glyph, icon, openEntity, pressWithKeys, resourceUrl } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { isFolderNote } from "./foldernotes";
 import { addCrest, drawArms, editArms, emblemOf } from "./arms";
@@ -37,7 +37,7 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 	// Picture, else its icons; click it to give the note an icon of its own.
 	// A coat of arms wins over a picture; click it to change the arms.
 	const arms = p.settings.heraldryOnCards === false ? null : emblemOf(p, e, p.clock.get());
-	const pic = el("div", { cls: "uv-id-pic" + (arms ? " has-arms" : ""), attr: { "aria-label": arms ? "Change its coat of arms" : "Change its icon", role: "button" } }, box);
+	const pic = pressWithKeys(el("div", { cls: "uv-id-pic" + (arms ? " has-arms" : ""), attr: { "aria-label": arms ? "Change its coat of arms" : "Change its icon", role: "button" } }, box));
 	pic.addEventListener("click", () => {
 		if (arms) return editArms(p, e, undefined, arms.kind);
 		const f = p.app.vault.getAbstractFileByPath(e.path);

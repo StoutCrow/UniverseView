@@ -65,6 +65,8 @@ class UniverseViewBlock extends MarkdownRenderChild {
 				// Blocks that size to their content drop the fixed height.
 				if (host.hasClass("is-auto-height")) host.style.removeProperty("height");
 			} catch (err) {
+				// It tries again each time the index changes: one message, not one per try.
+				this.containerEl.querySelector(".universeview-block-error")?.remove();
 				showError(this.containerEl, (err as Error).message);
 			}
 		};
@@ -73,6 +75,7 @@ class UniverseViewBlock extends MarkdownRenderChild {
 		else this.registerEvent(this.plugin.index.on("changed", () => !this.renderer && mount()));
 		const refresh = debounce(() => void this.renderer?.refresh(), 300, true);
 		this.registerEvent(this.plugin.index.on("changed", refresh));
+		this.register(() => refresh.cancel());
 	}
 
 	onunload() {

@@ -10,7 +10,7 @@ import { stepBy, type TimeUnit } from "../dates/calendars";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
 import { renameInState } from "../index/mapmaking";
-import { dropdown, el, icon, iconButton, keyNote, setPressed, uvMenu } from "../render/common";
+import { dropdown, el, icon, iconButton, keyNote, pressWithKeys, setPressed, uvMenu } from "../render/common";
 import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
 import { foldArrow } from "../ui/fold";
 import { isFolded, toggleFolded } from "../ui/foldstate";
@@ -474,7 +474,7 @@ export class TimeSlider {
 		// The arrows jump from one change to the next (a view with its own arrows hides these).
 		for (const dir of [-1, 1] as const) {
 			const b = el("div", { cls: "clickable-icon universeview-icon-btn uv-time-jump", attr: { "aria-label": dir > 0 ? "Next change" : "Previous change", role: "button" } }, box);
-			icon(b, dir > 0 ? "chevron-right" : "chevron-left");
+			icon(pressWithKeys(b), dir > 0 ? "chevron-right" : "chevron-left");
 			b.addEventListener("click", () => {
 				const day = nextChange(this.changeDays.length ? this.changeDays : this.eventDays, this.enabled ? this.value : undefined, dir);
 				if (day !== undefined) this.set(day);
@@ -488,7 +488,7 @@ export class TimeSlider {
 		this.watchSize = new ResizeObserver(() => this.drawScale());
 		this.watchSize.observe(wrap);
 		this.playBtn = el("div", { cls: "clickable-icon universeview-icon-btn", attr: { "aria-label": "Play through time", role: "button" } }, box);
-		icon(this.playBtn, "play");
+		icon(pressWithKeys(this.playBtn), "play");
 		// Step: how far each beat of play and each wheel notch moves. Takes effect at once, even while playing.
 		const units: [TimeUnit, string][] = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"], ["decade", "Decade"]];
 		const speedBtn = el("button", { cls: "universeview-chip uv-speed", text: "Year", attr: { "aria-label": "Step: a year at a time. Click to change" } }, box);

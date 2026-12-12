@@ -2124,8 +2124,6 @@ body.uv-t-panels .uv-options {
 	color: var(--text-muted);
 }
 .uv-options-heading:first-child { margin-top: 2px; }
-.uv-chip-caret { display: inline-flex; margin-left: -2px; opacity: 0.6; }
-.uv-chip-caret svg { width: 12px; height: 12px; }
 /* Shortcuts window and the tidy-empty window */
 .uv-shortcuts-head { margin: 14px 0 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
 .uv-shortcuts-head:first-of-type { margin-top: 0; }
