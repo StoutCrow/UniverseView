@@ -408,6 +408,8 @@ export function surfaceOf(s: UniverseViewSettings): { tactile: boolean; off: Tac
 /** The theme of the period the story clock is in (Era themes), drawn over your own. Never saved. */
 let eraTheme: ThemeId | undefined;
 /** Sets it, and says whether the look has to be drawn again. */
+/** The era's theme drawn now, if any. */
+export const currentEraTheme = (): ThemeId | undefined => eraTheme;
 export function setEraTheme(id: ThemeId | undefined): boolean {
 	if (id === eraTheme) return false;
 	eraTheme = id;

@@ -21,7 +21,7 @@ import { HubView, LOGO_ICON, VIEW_HUB, hostedInHub } from "../views/HubView";
 import { VIEW_FILES } from "../views/FilesPanelView";
 import { TextPrompt } from "../ui/TextPrompt";
 import type { SavedView } from "../settings";
-import { THEMES } from "../appearance";
+import { THEMES, currentEraTheme } from "../appearance";
 import type { ModuleKind } from "../settings";
 import { ValidateModal } from "../ui/ValidateModal";
 import { DetectModal } from "../ui/DetectModal";
@@ -156,6 +156,10 @@ export function showViewMenu(plugin: UniverseViewPlugin, evt?: MouseEvent, pos?:
 
 export function showThemeMenu(plugin: UniverseViewPlugin, evt: MouseEvent) {
 		const menu = uvMenu();
+		// An era's theme is drawn over your own while the story clock is in that era: say so, or a pick seems to do nothing.
+		const era = currentEraTheme();
+		const eraName = era ? THEMES.find((x) => x.id === era)?.name ?? era : undefined;
+		if (eraName) menu.addItem((i) => i.setTitle(`Showing ${eraName}, the theme of this era`).setIcon("history").setDisabled(true));
 		for (const t of THEMES) {
 			menu.addItem((i) =>
 				i
@@ -164,6 +168,7 @@ export function showThemeMenu(plugin: UniverseViewPlugin, evt: MouseEvent) {
 					.onClick(async () => {
 						plugin.settings.theme = t.id;
 						await plugin.saveSettings();
+						if (eraName && era !== t.id) new Notice(`Saved. ${eraName} stays while the story clock is in its era; Era themes can be turned off in Settings.`);
 					}),
 			);
 		}
