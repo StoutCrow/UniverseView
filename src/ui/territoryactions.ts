@@ -18,15 +18,24 @@ import { settingWords } from "../index/worldsetting";
 
 const dateOf = (p: UniverseViewPlugin, v: string, cal: string) => (v.trim() ? p.parseDate(v.trim(), cal) : null);
 
+/** Why a new land's name can't be a note's file name; undefined when it can. */
+const landNameProblem = (name: string): string | undefined => (/[\\/:*?"<>|#^[\]]/.test(name) ? "A name can't hold \\ / : * ? \" < > | # ^ [ or ]." : undefined);
+
 /** From a date on, new borders: the area as it is ends then, and a copy from then is reshaped. */
-export function bordersFromSheet(p: UniverseViewPlugin, e: Entity, mapKey: string, n: number, at: number | undefined, reshape: (newN: number, day: number) => void) {
+export function bordersFromSheet(p: UniverseViewPlugin, e: Entity, mapKey: string, n: number, at: number | undefined, reshape: (newN: number, day: number) => void, t?: Territory) {
 	const cal = p.calendars.get(e.calendar);
 	toolSheet(p, {
 		title: `New borders for ${e.name}`,
 		icon: "history",
 		intro: "Borders that change over time. The area as it is now ends on this date, and a copy starts then for you to reshape. The time slider shows whichever applies.",
 		fields: [{ key: "date", kind: "date", label: "From", value: at !== undefined ? formatDay(at, cal, "year") : "", calendar: cal.id, hint: "The first day of the new borders" }],
-		check: (v) => (!dateOf(p, v.date, cal.id) ? "Give the date the borders change." : undefined),
+		check: (v) => {
+			const d = dateOf(p, v.date, cal.id);
+			if (!d) return "Give the date the borders change.";
+			// Inside the area's own time, or the copy would start before it began or after it ended.
+			if (t?.from && d.start <= t.from.start) return "That is not after the area begins.";
+			return t?.to && d.start > t.to.end ? "That is after the area ends." : undefined;
+		},
 		preview: (v) => `${e.name}'s current borders end ${v.date.trim()}; new ones start then, ready to reshape.`,
 		submit: "Change the borders",
 		run: async (v) => {
@@ -101,7 +110,8 @@ export function deleteAreaFlow(p: UniverseViewPlugin, e: Entity, mapKey: string,
 		return;
 	}
 	const when = areaSpanWords(here?.t.fromText, here?.t.toText);
-	const canEnd = !!pen && !!here && !here.t.to;
+	// End needs the clock inside the area's time: after it begins.
+	const canEnd = !!pen && !!here && !here.t.to && (!here.t.from || pen.day > here.t.from.start);
 	const options: [string, string][] = [];
 	if (canEnd) options.push(["end", `End it: gone from ${pen.text}, kept in the history`]);
 	options.push(["one", `Delete only this area (${n + 1}, ${when}), with its history`]);
@@ -129,7 +139,7 @@ export function newLandSheet(p: UniverseViewPlugin, e: Entity, draw: (file: TFil
 		icon: "plus-square",
 		intro: `Makes a note for the land, a tier below this one and filed inside its folder note, then lets you draw its borders. Zoomed out it shows as part of this one.\n\n${landKinds(ruled).all}`,
 		fields: [{ key: "name", kind: "text", label: "Name", placeholder: "e.g. Los Angeles County", dice: placeNameDice(p, () => e) }],
-		check: (v) => (!v.name.trim() ? "Name the land." : p.index.findByName(v.name.trim()) ? `There's already a note called ${v.name.trim()}.` : undefined),
+		check: (v) => (!v.name.trim() ? "Name the land." : landNameProblem(v.name) ?? (p.index.findByName(v.name.trim()) ? `There's already a note called ${v.name.trim()}.` : undefined)),
 		preview: (v) => `${v.name.trim()} will sit under ${e.name}.`,
 		submit: "Make it and draw",
 		run: async (v) => {
@@ -146,7 +156,7 @@ export function splitNameSheet(p: UniverseViewPlugin, owner: Entity, done: (name
 		icon: "scissors",
 		intro: `The part you picked becomes a land of its own, under ${owner.name}, which keeps the rest.`,
 		fields: [{ key: "name", kind: "text", label: "Name", placeholder: "e.g. the March of England" }],
-		check: (v) => (!v.name.trim() ? "Name the land." : p.index.findByName(v.name.trim()) ? `There's already a note called ${v.name.trim()}.` : undefined),
+		check: (v) => (!v.name.trim() ? "Name the land." : landNameProblem(v.name) ?? (p.index.findByName(v.name.trim()) ? `There's already a note called ${v.name.trim()}.` : undefined)),
 		preview: (v) => `${v.name.trim()} takes the picked part; ${owner.name} keeps the other.`,
 		submit: "Split it",
 		run: (v) => done(v.name.trim()),

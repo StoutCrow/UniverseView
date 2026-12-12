@@ -617,7 +617,7 @@ export function bordersFrom(mr: MapRenderer, e: Entity, n: number) {
 			void mr.refresh();
 			mr.startEdit(e.key, m);
 		}, 700);
-	});
+	}, mr.areasHere(e).find((a) => a.n === n)?.t);
 }
 
 export function shade(mr: MapRenderer, key: string): string | undefined {
