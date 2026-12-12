@@ -31,7 +31,12 @@ export function nationChanges(moves: LandMove[], topAt: TopAt): Map<string, Nati
 	};
 	const out = new Map<string, NationChange[]>();
 	const add = (nation: string, c: NationChange) => out.set(nation, [...(out.get(nation) ?? []), c]);
+	// One land named twice on one day (two events, or twice in one) is one change.
+	const seen = new Set<string>();
 	for (const m of [...moves].sort((a, b) => a.day - b.day)) {
+		const once = `${m.land}|${m.day}`;
+		if (seen.has(once)) continue;
+		seen.add(once);
 		const before = lookup(m.day - 1)(m.land);
 		const after = lookup(m.day)(m.land);
 		if (before === after) continue;

@@ -219,7 +219,8 @@ function drawEndedGhosts(mr: MapRenderer, layer: L.LayerGroup) {
 	const windowDays = mr.plugin.settings.mapChangeDays ?? 365;
 	if (at === undefined || windowDays <= 0 || mr.plugin.settings.ghostBorders === false || !mr.options.showTerritories) return;
 	for (const e of mr.plugin.index.all()) {
-		if (!e.territories.length || !mr.seen(e.key)) continue;
+		// The same notes the areas are drawn for: a map limited to a folder shows only that folder's ghosts.
+		if (!e.territories.length || !mr.seen(e.key) || (mr.options.folder && !e.path.startsWith(mr.options.folder + "/"))) continue;
 		const areas = mr.areasHere(e);
 		areas.forEach((a, i) => {
 			if (areaState(a.t, at) !== "ended" || !a.t.to || at - a.t.to.end > windowDays || !endedNotReplaced(areas.map((x) => x.t), i) || a.t.points.length < 3) return;

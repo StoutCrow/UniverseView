@@ -101,6 +101,12 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
+	/** A heraldry switch: views draw again from the index as it is (nothing is read again). */
+	private async redrawHeraldry() {
+		await this.plugin.saveSettings();
+		this.plugin.index.trigger("changed");
+	}
+
 	private async save(reindex = true) {
 		await this.plugin.saveSettings();
 		if (reindex) this.plugin.index.requestRebuild();
@@ -154,18 +160,17 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		helpTip(head.nameEl, "Export a design from the forge (its Export button), or every house's arms or every realm's flag from their pages. Pictures are written into the vault, replacing ones of the same name.");
 		const mapRow = new Setting(containerEl).setName("Show on the map").addToggle((t) => t.setValue(s.heraldryOnMap !== false).onChange(async (v) => {
 			s.heraldryOnMap = v;
-			// Redraws every view (maps, cards) with or without it.
-			await this.save();
+			await this.redrawHeraldry();
 		}));
 		helpTip(mapRow.nameEl, "A flag (or arms) over its land, and the small mark beside it in the ranking. This is the same as the map's own Flags switch, for every map.");
 		const cardRow = new Setting(containerEl).setName("Show on cards and icons").addToggle((t) => t.setValue(s.heraldryOnCards !== false).onChange(async (v) => {
 			s.heraldryOnCards = v;
-			await this.save();
+			await this.redrawHeraldry();
 		}));
 		helpTip(cardRow.nameEl, "The small coat of arms or flag beside a name: hover cards, the inspector, the nation bars and the Houses page.");
 		const noteRow = new Setting(containerEl).setName("Show on notes").addToggle((t) => t.setValue(s.heraldryOnNotes !== false).onChange(async (v) => {
 			s.heraldryOnNotes = v;
-			await this.save(true);
+			await this.redrawHeraldry();
 		}));
 		helpTip(noteRow.nameEl, "A note that has arms or a flag shows them small among the note's header buttons, top right. Click them to open the forge. Any kind of note can have them: use the commands Design arms for this note and Design a flag for this note.");
 		new Setting(containerEl)

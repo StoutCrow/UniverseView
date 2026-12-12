@@ -2568,6 +2568,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 {
 	// Armoria's drawing, built in: designs from notes are read strictly, and what is drawn refers only to what it defines.
 	eq([normalizeCoa('{"t1":"gules"}'), normalizeCoa({ t1: "nope" }), normalizeCoa("not json"), normalizeCoa({ t1: "chequy-or-azure-small" })?.t1], [{ t1: "gules" }, null, null, "chequy-or-azure-small"], "armoria: a field must be a tincture");
+	{ const full = normalizeCoa({ t1: "semy_of_mullet-azure-or", zoom: 1.5, ordinaries: [{ ordinary: "fess", t: "or", stroke: "#112233", strokeWidth: 3 }], charges: [{ charge: "mullet", t: "gules", p: "e", stretch: 0.4, outside: "around", layered: 1, stroke: "#445566" }] }); eq([full?.t1, full?.zoom, full?.ordinaries?.[0].stroke, full?.ordinaries?.[0].strokeWidth, full?.charges?.[0].stretch, full?.charges?.[0].outside, !!full?.charges?.[0].layered, full?.charges?.[0].stroke, renderCoa(full!).includes("semy")], ["semy_of_mullet-azure-or", 1.5, "#112233", 3, 0.4, "around", true, "#445566", true], "forge: every option the forge now offers survives normalising and draws"); }
 	const hostile = normalizeCoa({
 		t1: "or", shield: "x\"><script>",
 		division: { division: "perPale", t: "url(javascript:alert(1))", line: "wavy" },
@@ -3750,6 +3751,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	], topAt);
 	eq([r.get("England")?.map((c) => `${c.kind} ${c.land}`), r.get("Wessex")?.map((c) => `${c.kind} ${c.land}`)], [["gained Kent", "lost Sussex"], ["lost Kent", "gained Sussex"]], "nation changes: gained and lost; a land staying in its nation is no change");
 	eq(built, 2, "nation changes: one tree for the day before and one for the day, not one per land");
+	eq(nationChanges([{ day: 100, land: "Kent", event: "War" }, { day: 100, land: "Kent", event: "Treaty" }], topAt).get("England")?.length, 1, "nation changes: a land named by two events on one day is one change");
 	eq(describeChange(r.get("England")![0], (k) => k), "gained Kent from Wessex (conquest)", "nation change words");
 	const free = nationChanges([{ day: 100, land: "Kent", event: "Revolt" }], (day) => (l) => (day < 100 ? "England" : undefined));
 	eq([free.get("England")?.[0].kind, free.get("England")?.[0].other], ["lost", undefined], "nation changes: independence is a loss to no one");

@@ -19,7 +19,7 @@ import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./arms
 import { panelSection, panelTile } from "./toolpanel";
 import { LIGHTS, LIGHT_NAMES, emblemStyle, onEmblemStyle, setEmblemTheme, type EmblemRender, type EmblemStyle } from "../armoria/themes";
 import { allDocuments } from "./windows";
-import { EntityPickerModal } from "./suggest";
+import { EntityPickerModal, pickLogo } from "./suggest";
 
 // A theme change redraws every shield on screen in the new colours.
 onEmblemStyle(() => {
@@ -345,7 +345,7 @@ const TINCTURE_GROUPS: [string, string[]][] = [
  * A tincture as swatches (metals, colours, stains, the rest, and your own colour), and for a field the
  * patterns as tiles (ermine, vair, chequy…); a pattern then takes its two tinctures and a size.
  */
-function tincturePicker(parent: HTMLElement, value: string, onChange: (v: string) => void, allowPatterns = true) {
+function tincturePicker(parent: HTMLElement, value: string, onChange: (v: string) => void, allowPatterns = true, pickCharge?: (done: (charge: string) => void) => void) {
 	const box = el("div", { cls: "uv-forge-tincture" }, parent);
 	const isPattern = value.includes("-");
 	const [kind, t1 = "argent", t2 = "azure", size = ""] = isPattern ? value.split("-") : [value];
@@ -378,6 +378,11 @@ function tincturePicker(parent: HTMLElement, value: string, onChange: (v: string
 	box.prepend(mode);
 	const pats = el("div", { cls: "uv-forge-patterns" + (isPattern ? "" : " is-hidden") }, box);
 	tiles(pats, names.map((n) => ({ value: n, label: nameLabel(n), picture: () => armsUrl({ t1: `${n}-${t1}-${t2}`, shield: "square" }, false) })), isPattern ? kind : "", (n) => onChange(`${n}-${t1}-${t2}${size ? "-" + size : ""}`), "is-small");
+	// Semy (powdered): a small charge strewn over the field, any charge.
+	if (pickCharge) {
+		const semy = /^semy_of_(\w+)$/.exec(kind)?.[1];
+		chips(pats, [["semy", semy ? `Semy of ${nameLabel(semy).toLowerCase()} (another charge…)` : "Semy: strewn with a charge…"]], semy ? "semy" : "", () => pickCharge((ch) => onChange(`semy_of_${ch}-${t1}-${t2}${size ? "-" + size : ""}`)));
+	}
 	if (isPattern) {
 		const join = (a: string, b: string, s: string) => onChange(`${kind}-${a}-${b}${s ? "-" + s : ""}`);
 		el("div", { cls: "uv-forge-sub", text: "First tincture" }, pats);
@@ -765,6 +770,33 @@ export class ArmsModal extends Modal {
 			return tools;
 		};
 		const sub = (text: string) => el("div", { cls: "uv-forge-sub", text }, p);
+		// A slider: live while sliding, one Undo step when let go.
+		const slider = (label: string, min: number, max: number, step: number, value: number, put: (v: number) => void) => {
+			sub(label);
+			const s = el("input", { cls: "slider", attr: { type: "range", min: String(min), max: String(max), step: String(step), "aria-label": label } }, p);
+			s.value = String(value);
+			let before = "";
+			s.addEventListener("pointerdown", () => (before = JSON.stringify(this.coa)));
+			s.addEventListener("input", () => {
+				put(Number(s.value));
+				this.drawLive();
+			});
+			s.addEventListener("change", () => {
+				if (before) this.history.push(before);
+				before = "";
+				this.draw();
+			});
+		};
+		// An outline colour, or the usual one.
+		const outline = (label: string, current: string | undefined, usual: string, put: (v: string | undefined) => void) => {
+			sub(label);
+			const row = el("div", { cls: "uv-forge-chips" }, p);
+			const pick = el("input", { cls: "uv-forge-own", attr: { type: "color", "aria-label": label } }, row);
+			pick.value = current ?? (usual.startsWith("#") ? usual : "#000000");
+			pick.addEventListener("change", () => this.change(() => put(pick.value)));
+			const reset = el("button", { cls: "uv-forge-chip" + (current ? "" : " is-on"), text: usual.startsWith("#") ? "Usual" : "None" }, row);
+			reset.addEventListener("click", () => this.change(() => put(undefined)));
+		};
 		const lineTiles = (current: string | undefined, apply: (v: string) => void, base: Coa) => {
 			sub("Line");
 			tiles(p, Object.keys(lines.data).map((ln) => ({ value: ln, label: nameLabel(ln), picture: () => armsUrl({ ...base, ...(base.division ? { division: { ...base.division, line: ln } } : {}), ...(base.ordinaries ? { ordinaries: base.ordinaries.map((o) => ({ ...o, line: ln })) } : {}) }, false) })), current ?? "straight", (v) => this.change(() => apply(v)), "is-small");
@@ -783,7 +815,9 @@ export class ArmsModal extends Modal {
 		}
 		if (l.kind === "field") {
 			head("Field");
-			tincturePicker(p, coa.t1, (v) => this.change(() => (coa.t1 = v)));
+			tincturePicker(p, coa.t1, (v) => this.change(() => (coa.t1 = v)), true, (done) => new ChargePickModal(this.plugin, done).open());
+			// Zoom: the whole design drawn larger or smaller inside its shape.
+			slider("Zoom", 0.5, 2, 0.05, coa.zoom ?? 1, (v) => (coa.zoom = v === 1 ? undefined : v));
 			return;
 		}
 		if (l.kind === "division" && coa.division) {
@@ -791,7 +825,7 @@ export class ArmsModal extends Modal {
 			head("Division", () => (coa.division = undefined));
 			tiles(p, Object.keys(divisions.data).map((dv) => ({ value: dv, label: nameLabel(dv), picture: () => armsUrl({ t1: coa.t1, shield, division: { division: dv, t: d.t } }, false) })), d.division, (v) => this.change(() => (d.division = v)));
 			sub("Tincture");
-			tincturePicker(p, d.t, (v) => this.change(() => (d.t = v)));
+			tincturePicker(p, d.t, (v) => this.change(() => (d.t = v)), true, (done) => new ChargePickModal(this.plugin, done).open());
 			if (divisions.data[d.division]?.templateLined) lineTiles(d.line, (v) => (d.line = v), { t1: coa.t1, shield, division: d });
 			return;
 		}
@@ -801,13 +835,15 @@ export class ArmsModal extends Modal {
 			head(nameLabel(o.ordinary), () => coa.ordinaries?.splice(l.i, 1));
 			tiles(p, Object.keys(ordinaries.data).map((n) => ({ value: n, label: nameLabel(n), picture: () => armsUrl({ t1: coa.t1, shield, ordinaries: [{ ordinary: n, t: o.t }] }, false) })), o.ordinary, (v) => this.change(() => (o.ordinary = v)));
 			sub("Tincture");
-			tincturePicker(p, o.t, (v) => this.change(() => (o.t = v)));
+			tincturePicker(p, o.t, (v) => this.change(() => (o.t = v)), true, (done) => new ChargePickModal(this.plugin, done).open());
 			if (ordinaries.data[o.ordinary]?.templateLined) lineTiles(o.line, (v) => (o.line = v), { t1: coa.t1, shield, ordinaries: [o] });
 			if (coa.division) {
 				sub("Lies on");
 				chips(p, ON_CHOICES, o.divided ?? "", (v) => this.change(() => (o.divided = (v || undefined) as Ordinary["divided"])));
 			}
 			chips(p, [["below", "Below the charges"], ["above", "Above the charges"]], o.above ? "above" : "below", (v) => this.change(() => (o.above = v === "above" ? 1 : undefined)));
+			outline("Outline", o.stroke, "none", (v) => (o.stroke = v));
+			if (o.stroke) slider("Outline width", 0.5, 6, 0.5, o.strokeWidth ?? 1, (v) => (o.strokeWidth = v === 1 ? undefined : v));
 			return;
 		}
 		if (l.kind === "charge") {
@@ -866,6 +902,12 @@ export class ArmsModal extends Modal {
 				sub("Lies on");
 				chips(p, ON_CHOICES, c.divided ?? "", (v) => this.change(() => (c.divided = (v || undefined) as Charge["divided"])));
 			}
+			// Narrower (left) or taller (right) than it is drawn.
+			slider("Stretch", -1, 1, 0.05, c.stretch ?? 0, (v) => (c.stretch = v === 0 ? undefined : v));
+			sub("Placed");
+			chips(p, [["", "On the shield"], ["above", "Over the edge"], ["below", "Behind the shield"], ["around", "Around it"]], c.outside ?? "", (v) => this.change(() => (c.outside = (v || undefined) as Charge["outside"])));
+			if (charges.data[c.charge]?.layered || c.layered) chips(p, [["layered", "Drawn in layers (lines over the colours)"]], c.layered ? "layered" : "", () => this.change(() => (c.layered = c.layered ? undefined : 1)));
+			outline("Outline", c.stroke, "#000000", (v) => (c.stroke = v));
 		}
 	}
 }
@@ -1050,18 +1092,52 @@ export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
 	// Heraldry for anything: pick any note (a person, an event, an item, a place) and design its arms or flag.
 	const tab = heraldryTab;
 	const another = el("button", { cls: "uv-heraldry-another", text: tab === "flag" ? "Design a flag for another note…" : tab === "logo" ? "Give another note a logo…" : "Design arms for another note…" }, host);
-	another.addEventListener("click", () => new EntityPickerModal(p, undefined, (e) => (tab === "logo" ? void p.inspect(e.key, "edit") : editArms(p, e, () => host.isConnected && renderHeraldry(p, host), tab)), "Which note?").open());
+	another.addEventListener("click", () => new EntityPickerModal(p, undefined, (e) => (tab === "logo" ? logoMenu(p, e, another, () => host.isConnected && renderHeraldry(p, host)) : editArms(p, e, () => host.isConnected && renderHeraldry(p, host), tab)), "Which note?").open());
 	const page = el("div", { cls: "uv-heraldry-page" }, host);
 	if (tab === "flag") renderFlagsGallery(p, page);
 	else if (tab === "logo") renderLogos(p, page);
 	else renderArmsGallery(p, page);
 }
 
-/** Every note with a logo picture; a click opens it in the inspector, where its Emblems tabs change it. */
+/**
+ * A logo for a note: a picture from the vault, or one drawn in the forge (saved as a picture in the export folder
+ * and linked as its logo, so it draws the same everywhere a logo does).
+ */
+function logoMenu(p: UniverseViewPlugin, e: Entity, at: HTMLElement, done: () => void) {
+	const menu = uvMenu();
+	menu.addItem((i) => i.setTitle("Choose a picture…").setIcon("image").onClick(() => {
+		afterIndexed(p, done);
+		pickLogo(p, e.key);
+	}));
+	menu.addItem((i) => i.setTitle("Draw it in the forge…").setIcon("pencil-ruler").onClick(() => new ArmsModal(p, {
+		name: `${e.name} logo`,
+		coa: null,
+		save: async (coa) => {
+			if (!coa) return;
+			const file = await exportEmblem(p, `${e.name} logo`, coa, "arms", "svg", creditLine);
+			const note = p.app.vault.getAbstractFileByPath(e.path);
+			if (!file || !(note instanceof TFile)) return;
+			afterIndexed(p, done);
+			await p.editFrontmatter(note, (f) => {
+				const key = LOGO_KEYS.find((k) => k in f) ?? "logo";
+				f[key] = `[[${p.app.metadataCache.fileToLinktext(file, note.path, false)}]]`;
+			}, `Logo for ${e.name}`);
+		},
+	}).open()));
+	const r = at.getBoundingClientRect();
+	menu.showAtPosition({ x: r.left, y: r.bottom });
+}
+
+/** Every note with a logo picture; a click changes it (a picture from the vault, or drawn in the forge). */
 function renderLogos(p: UniverseViewPlugin, host: HTMLElement) {
 	const list = p.index.all().filter((e) => logoOf(p, e)).sort((a, b) => a.name.localeCompare(b.name));
+	const redraw = () => {
+		if (!host.isConnected) return;
+		host.empty();
+		renderLogos(p, host);
+	};
 	if (!list.length) {
-		el("div", { cls: "universeview-dash-muted", text: "No note has a logo yet. Give one a logo in its Emblems (the inspector's edit tab, or the New note window)." }, host);
+		el("div", { cls: "universeview-dash-muted", text: "No note has a logo yet: Give another note a logo, above." }, host);
 		return;
 	}
 	const grid = el("div", { cls: "uv-arms-gallery" }, host);
@@ -1069,7 +1145,7 @@ function renderLogos(p: UniverseViewPlugin, host: HTMLElement) {
 		const card = el("div", { cls: "uv-arms-card", attr: { role: "button", tabindex: "0", title: `Change the logo of ${e.name}` } }, grid);
 		drawArms(el("div", { cls: "uv-arms-card-pic" }, card), logoOf(p, e)!, { width: 88 });
 		el("span", { cls: "uv-arms-card-name", text: e.name }, card);
-		const open = () => void p.inspect(e.key, "edit");
+		const open = () => logoMenu(p, e, card, redraw);
 		card.addEventListener("click", open);
 		card.addEventListener("keydown", (evt) => evt.key === "Enter" && open());
 	}
