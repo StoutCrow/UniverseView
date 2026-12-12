@@ -613,6 +613,8 @@ button.universeview-dash-rel.is-warning .universeview-dash-rel-name {
 	white-space: nowrap;
 }
 .universeview-dash-rel-note {
+	/* The short type or note keeps its room; a long name gives way first ("Mary Tudor, Que…  Person", not "Per…"). */
+	flex-shrink: 0;
 	margin-left: auto;
 	padding-left: 8px;
 	font-size: var(--font-ui-smaller);

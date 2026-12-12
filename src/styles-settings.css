@@ -112,6 +112,8 @@
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
+	/* Obsidian centres a button's content: a card with less text sat lower than the cards beside it. */
+	justify-content: flex-start;
 	gap: 4px;
 	height: auto;
 	padding: 10px 12px;

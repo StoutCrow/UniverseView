@@ -6,6 +6,14 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## Unreleased — development build
+
+Small fixes after 5.3.1.
+
+- **Settings open again.** Every page of UniverseView's Settings tab (Common, Look & cards, Notes & families…) said it "couldn't open here": the built-in note-type icons were copied before they existed, so the icon rows had nothing to draw. The pages draw again, and the type icons you choose in Views & panels are used again.
+- **Recently edited keeps the type readable**: a long name is cut first ("Mary Tudor, …  Person", not "Per…").
+- **World setting cards line up**: the picked card's text sat lower than the cards beside it.
+
 ## 5.3.0 — 2026-12-12
 
 Fixes and polish: a full check of the plugin's code, views and words, everything it found put right, and with it one field list for making and editing notes, one land window, and creatures and objects on the map.
