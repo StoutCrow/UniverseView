@@ -9,6 +9,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 ## 5.3.1 — not released yet
 
 - **Borders between two dates.** *New borders* has an optional **To** date: the land takes the new shape from one date to the other, and the old borders come back after it. Each stretch is listed in the land window and can be edited on its own.
+- **New borders keeps to your From date.** With the time slider on a later year, saving the reshaped outline split the new stretch at the slider's year. The slider now moves to From.
 
 ## 5.3.0 — 2026-12-12
 

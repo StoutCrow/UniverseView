@@ -613,6 +613,8 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 export function bordersFrom(mr: MapRenderer, e: Entity, n: number) {
 	bordersFromSheet(mr.plugin, e, mr.options.map, n, mr.options.at, (m, day) => {
 		mr.options.at = day;
+		// The clock too: a saved outline is dated from the clock, so one set to another date would split the new stretch there.
+		mr.plugin.clock.set(day);
 		window.setTimeout(() => {
 			void mr.refresh();
 			mr.startEdit(e.key, m);

@@ -38,6 +38,7 @@ export function bordersFromSheet(p: UniverseViewPlugin, e: Entity, mapKey: strin
 			if (!v.until.trim()) return undefined;
 			const u = dateOf(p, v.until, cal.id);
 			if (!u) return "To isn't a date yet.";
+			if (t?.to && u.start > t.to.end) return "That is after the area ends.";
 			return u.start <= d.start ? "To must come after From." : undefined;
 		},
 		preview: (v) => (v.until.trim() ? `New borders from ${v.date.trim()} to ${v.until.trim()}, ready to reshape; the current ones hold before and after.` : `${e.name}'s current borders end ${v.date.trim()}; new ones start then, ready to reshape.`),
