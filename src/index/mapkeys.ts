@@ -48,12 +48,41 @@ export const SHAPE_TOOLS = {
 	check: { label: "Check borders", icon: "shield-check", hint: "Overlaps, gaps, stray pieces", key: "c" },
 } as const satisfies Record<string, LandTool>;
 
-/** A tool's tip: its name, its key and what it does. */
-export function toolTip(t: LandTool): string {
-	return `${t.label}${t.key ? ` (${t.key.toUpperCase()})` : ""}: ${t.hint}`;
+export type ShapeToolId = keyof typeof SHAPE_TOOLS;
+/** The Shape tools that have a key, in the panel's order. */
+export const SHAPE_KEYED = (Object.keys(SHAPE_TOOLS) as ShapeToolId[]).filter((id) => (SHAPE_TOOLS[id] as LandTool).key);
+
+/** A tool's tip: its name, its key (the writer's own, when given) and what it does. */
+export function toolTip(t: LandTool, key = t.key): string {
+	return `${t.label}${key ? ` (${key.toUpperCase()})` : ""}: ${t.hint}`;
 }
 
-const SHAPE_KEYS: string[] = Object.values(SHAPE_TOOLS as Record<string, LandTool>).flatMap((t) => (t.key && t.key !== "r" ? [t.key] : []));
+/** A Shape tool's key: the writer's own choice (saved as `shape:<tool>` beside the mode keys), else its own. */
+export function shapeKey(own: Record<string, string> | undefined, id: ShapeToolId): string | undefined {
+	return own?.[`shape:${id}`] || (SHAPE_TOOLS[id] as LandTool).key;
+}
+
+/** The Shape tool with this label (the panel's tiles carry labels), for its key now. */
+export function shapeKeyOfLabel(own: Record<string, string> | undefined, label: string): string | undefined {
+	const id = (Object.keys(SHAPE_TOOLS) as ShapeToolId[]).find((x) => SHAPE_TOOLS[x].label === label);
+	return id ? shapeKey(own, id) : undefined;
+}
+
+/** Keys Shape's tools take now, but for Shape's own letter (pressing it in Shape runs Reshape). */
+function shapeKeysNow(own: Record<string, string> | undefined): string[] {
+	const letter = keyFor(own, "shape");
+	return SHAPE_KEYED.map((id) => shapeKey(own, id) ?? "").filter((k) => k && k !== letter);
+}
+
+/** Why this key can't be used for this Shape tool; undefined when it can. */
+export function shapeKeyProblem(own: Record<string, string> | undefined, id: ShapeToolId, key: string): string | undefined {
+	const k = key.toLowerCase();
+	if (k.length !== 1 || !k.trim()) return "One letter, number or sign.";
+	const mode = MAP_KEYS.find((x) => keyFor(own, x.id) === k && x.id !== "shape");
+	if (mode) return `${mode.label} already uses ${k.toUpperCase()}.`;
+	const other = SHAPE_KEYED.find((x) => x !== id && shapeKey(own, x) === k);
+	return other ? `${SHAPE_TOOLS[other].label} already uses ${k.toUpperCase()}.` : undefined;
+}
 
 export function keyFor(own: Record<string, string> | undefined, id: MapKeyId): string {
 	return own?.[id] || MAP_KEYS.find((k) => k.id === id)!.key;
@@ -64,7 +93,7 @@ export function keyProblem(own: Record<string, string> | undefined, id: MapKeyId
 	const k = key.toLowerCase();
 	if (k.length !== 1 || !k.trim()) return "One letter, number or sign.";
 	if (PAINT_KEYS.includes(k)) return `Paint already uses ${k.toUpperCase()}.`;
-	if (SHAPE_KEYS.includes(k)) return `Shape already uses ${k.toUpperCase()}.`;
+	if (id !== "shape" && shapeKeysNow(own).includes(k)) return `Shape already uses ${k.toUpperCase()}.`;
 	const other = MAP_KEYS.find((x) => x.id !== id && keyFor(own, x.id) === k);
 	return other ? `${other.label} already uses ${k.toUpperCase()}.` : undefined;
 }

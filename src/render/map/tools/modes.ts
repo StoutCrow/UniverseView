@@ -11,7 +11,7 @@ import type { MapTool, ModeHost, ModeId } from "../modehost";
 import type { MapRenderer } from "../renderer";
 import { cutSeveral, moveArea, smoothArea, takeIn } from "./areaedit";
 import { WORLD_MAP } from "../shared";
-import { SHAPE_TOOLS as S, toolTip } from "../../../index/mapkeys";
+import { SHAPE_TOOLS as S, shapeKeyOfLabel, toolTip } from "../../../index/mapkeys";
 
 /** Select is the map at rest: a click picks a land and shows its card (territories' selectRealm). */
 export function selectTool(): MapTool {
@@ -32,7 +32,10 @@ export function tileTools(host: ModeHost): MapTool[] {
 			const making = plugin.moduleOn(MAPMAKING_MODULE);
 			const picked = host.land;
 			const e = picked ? plugin.index.get(picked.key) : undefined;
-			return { list: tiles().filter((t) => (!t.image || image) && (!t.making || making)), e, picked };
+			// Each key as the writer set it (Settings, or Map shortcut keys).
+			const own = plugin.settings.mapKeys;
+			const list = tiles().filter((t) => (!t.image || image) && (!t.making || making)).map((t) => (t.key ? { ...t, key: shapeKeyOfLabel(own, t.label) ?? t.key } : t));
+			return { list, e, picked };
 		};
 		const runTile = (t: Tile, e: Entity | undefined, n: number) => {
 			const mr = env.renderer();
