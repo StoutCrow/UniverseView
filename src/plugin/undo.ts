@@ -68,7 +68,10 @@ export async function renameFile(plugin: UniverseViewPlugin, file: TAbstractFile
 /** Moves a note to the trash the user chose, keeping its text so Undo can bring it back. */
 export async function trashNote(plugin: UniverseViewPlugin, file: TFile, label = "Delete") {
 		// Only text can be kept for Undo; a picture or other file just goes to the trash.
-		if (!["md", "canvas", "txt", "base"].includes(file.extension)) return plugin.app.fileManager.trashFile(file);
+		if (!["md", "canvas", "txt", "base"].includes(file.extension)) {
+			await plugin.app.fileManager.trashFile(file);
+			return;
+		}
 		const text = await plugin.app.vault.read(file);
 		const path = file.path;
 		await plugin.app.fileManager.trashFile(file);

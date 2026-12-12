@@ -554,7 +554,7 @@ export class LineageRenderer {
 				const cx = x(a);
 				const d = `M${px},${py} C${px},${(py + cy) / 2} ${px},${cy} ${cx},${cy}`;
 				const path = svg("path", { d, class: "universeview-lineage-link" + (pp.continues ? " is-continues" : ""), "data-from": pp.key, "data-to": c.key }, links);
-				if (pp.continues) svg("title", {}, path).textContent = `${pe?.name ?? pp.key} continues as ${c.name}`;
+				svg("title", {}, path).textContent = pp.continues ? `${pe?.name ?? pp.key} continues as ${c.name}` : `${c.name}, branch of ${pe?.name ?? pp.key}`;
 				path.setAttribute("style", `--item-color: ${color}`);
 				svg("circle", { cx: px, cy: py, r: 3, class: "universeview-lineage-fork" }, links).setAttribute("style", `--item-color: ${color}`);
 			}

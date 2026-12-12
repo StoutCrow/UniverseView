@@ -9,7 +9,7 @@ import { CUSTOM_INPUTS, addCustomFieldLine, fieldsFor, loadCustomFields, propNam
 import type { CreatorField } from "../import/quickadd";
 
 /** Properties UniverseView reads or writes itself, besides the fields: never offered as fields of your own. */
-const OWN = ["tags", "tag", "type", "aliases", "alias", "cssclasses", "cssclass", "publish", "icon", "pin-size", "layer", "territory", "territories", "routes", "annotations", "names", "ranks", "flags", "holders", "transfers", "sides", "images", "image-size", "inherits", "under", "polity", "demonym", "ruler-title", "nickname", "land-cover", "map-labels", "markers", "occupied", "occupied-areas", "kind", "created", "updated", "modified", "shown-emblem", "flag-coa", "logo", "sigil", "crest", "emblem"];
+const OWN = ["tags", "descent", "tag", "type", "aliases", "alias", "cssclasses", "cssclass", "publish", "icon", "pin-size", "layer", "territory", "territories", "routes", "annotations", "names", "ranks", "flags", "holders", "transfers", "sides", "images", "image-size", "inherits", "under", "polity", "demonym", "ruler-title", "nickname", "land-cover", "map-labels", "markers", "occupied", "occupied-areas", "kind", "created", "updated", "modified", "shown-emblem", "flag-coa", "logo", "sigil", "crest", "emblem"];
 
 /** Whether something in UniverseView already reads a property on this type. */
 export function knownProp(p: UniverseViewPlugin, type: EntityType): (prop: string) => boolean {

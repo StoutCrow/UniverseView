@@ -31,7 +31,7 @@ import { asText } from "../index/text";
 import { kindLabel } from "../index/reader";
 import { KindSuggest, kindsFor } from "../ui/kindpicker";
 import { FIELD_HELP, fieldsFor, noteKeyOf, readValue, writeValue, type FieldDef } from "../import/fieldschema";
-import { COLOUR_FIELD, IMPORTANCE_FIELD, fieldWidget } from "../ui/fieldwidget";
+import { COLOUR_FIELD, IMPORTANCE_FIELD, descentGuess, fieldWidget } from "../ui/fieldwidget";
 import { FileTree, TREE_OPTIONS_CHANGED, folderViews, plural, treeOptionEntries, type TreeState } from "../ui/filetree";
 import { TREE_SHARED_CHANGED, fillShared, linkTreeState, ownPart, seedShared, sharedKey, treeStateOf } from "../ui/treestate";
 import { optionsButton } from "../render/optionsmenu";
@@ -722,6 +722,7 @@ export class ExplorerView extends UniverseViewBase {
 				const out = writeValue(e.type, f, v);
 				void write(k, out === undefined ? null : out, `Edit ${f.label.toLowerCase()}`);
 			}, { id: `uv-lib-f-${f.key}`, onCommit: true });
+			if (f.key === "descent" && !fm[k]) descentGuess(this.plugin, e, s);
 		}
 	}
 

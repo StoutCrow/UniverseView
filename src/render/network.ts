@@ -213,7 +213,7 @@ export class NetworkRenderer {
 			for (const p of e.participants) link(e.key, p.key, "participant");
 			for (const p of e.places) link(e.key, p.key, "at");
 			if (e.locatedIn) link(e.key, e.locatedIn.key, "in");
-			for (const p of houseTies(e, sx)) link(p.key, e.key, "descends", p.continues ? "continues as" : undefined);
+			for (const p of houseTies(e, sx)) link(p.key, e.key, "descends", p.continues ? "continues as" : "branch of");
 			for (const r of e.relatedCultures) link(e.key, r.ref.key, "culture-relation", r.kind, r);
 		}
 

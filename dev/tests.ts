@@ -11,7 +11,7 @@ import { nextChange } from "../src/index/timesteps";
 import { applyPen, liveArea, areaAt, areaState, areaSpanWords, endedNotReplaced, penStep, settleHandovers } from "../src/index/outlines";
 import { nationChanges, describeChange } from "../src/index/landgains";
 import { valueLink } from "../src/index/renames";
-import { houseTies, continues as housesContinue } from "../src/index/lineage";
+import { descentKind, descentOf, houseTies, continues as housesContinue } from "../src/index/lineage";
 import { addReigns, fixReign, parseReignList } from "../src/index/reigns";
 import { nextHeir } from "../src/index/succession";
 import { peaceDefault, peacePlan, warTicks } from "../src/index/peace";
@@ -1070,6 +1070,32 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	eq([under(opt(["lands"]), "A.md"), under(opt(["vassals"]), "A.md")], ["North.md", "Union.md"], "inherits: only the named options pass on");
 	const m = treeOf(merge);
 	eq([under(m, "A.md"), under(m, "B.md")], ["Union.md", "Union.md"], "merger: both predecessors' vassals go to the successor");
+	// `descent:` says it outright. "continues" with an undated parent that goes on: still a succession (vassals pass, not under it).
+	const said = (descent: string | undefined, parentEnd?: number) => treeOf([
+		mk("Wessex.md", "culture", { tags: ["Kingdom"], start: d(500), ...(parentEnd ? { end: d(parentEnd) } : {}) }),
+		mk("England.md", "culture", { tags: ["Kingdom"], start: d(900), parentCultures: [ref("Wessex.md")], props: descent ? { descent } : {} }),
+		mk("Kent.md", "culture", { tags: ["Duchy"], props: { under: "[[Wessex]]" } }),
+	], 950);
+	eq([under(said("continues"), "Kent.md"), under(said("continues"), "England.md")], ["England.md", undefined], "descent continues: takes over the vassals even with no dates saying so");
+	// "splits off" with a parent that ended before it began: the old guess (a succession) is overruled.
+	eq(under(said("splits off", 900), "Kent.md"), "Wessex.md", "descent splits off: no takeover, whatever the dates say");
+	// An old note with no `descent:` keeps the guess from the dates.
+	eq([under(said(undefined, 900), "Kent.md"), under(said(undefined), "England.md")], ["England.md", "Wessex.md"], "descent unset: guessed from the dates, as before");
+	// Two parents that it continues: a merger, both hand over.
+	const two = treeOf([
+		mk("North.md", "culture", { tags: ["Kingdom"] }),
+		mk("South.md", "culture", { tags: ["Kingdom"] }),
+		mk("Union.md", "culture", { tags: ["Kingdom"], parentCultures: [ref("North.md"), ref("South.md")], props: { descent: "continues" } }),
+		mk("A.md", "culture", { tags: ["Duchy"], props: { under: "[[North]]" } }),
+		mk("B.md", "culture", { tags: ["Duchy"], props: { under: "[[South]]" } }),
+	]);
+	eq([under(two, "A.md"), under(two, "B.md")], ["Union.md", "Union.md"], "descent continues from two parents: a merger");
+	const find = (ents: never[]) => (n: string) => ents.find((e) => (e as { name: string }).name === n) as never;
+	const pair = (props: Record<string, unknown>, parentEnd?: number) => [mk("Wessex.md", "culture", { start: d(500), ...(parentEnd ? { end: d(parentEnd) } : {}) }), mk("England.md", "culture", { start: d(900), parentCultures: [ref("Wessex.md")], props })] as never[];
+	const p1 = pair({}, 900);
+	const p2 = pair({});
+	const p3 = pair({ descent: "offshoot" }, 900);
+	eq([descentOf(p1[1], find(p1)), descentOf(p2[1], find(p2)), descentOf(p3[1], find(p3)), descentOf(p1[0], find(p1)), descentKind("Splits off")], [{ kind: "continues", guessed: true }, { kind: "splits-off", guessed: true }, { kind: "splits-off", guessed: false }, undefined, "splits-off"], "descent: guessed from the dates until written; a society with no parents has none");
 }
 // ---- A lord's `vassals:` list is read as the vassal's "answers to" ----
 {
@@ -1901,6 +1927,7 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	}
 	eq(quickAddFrontmatter(withFields({ ...typedLine, name: "Siege", type: "event" }, { date: "1200", war: "The War", importance: "5" })), { date: "1200", war: "[[The War]]", importance: 5 }, "creator: an event's form");
 	eq(quickAddFrontmatter(withFields({ ...typedLine, name: "Guild", type: "culture" }, { cultures: ["Crown"] })), { "parent-cultures": ["[[Crown]]"] }, "creator: a group's parent");
+	eq(quickAddFrontmatter(withFields({ ...typedLine, name: "Guild", type: "culture" }, { cultures: ["Crown"], descent: "splits-off" })), { "parent-cultures": ["[[Crown]]"], descent: "splits-off" }, "creator: how a group descends is written as descent:");
 
 	// Timeline rows don't depend on the zoom, and nothing in a row overlaps at or above the scale they're packed at.
 	const tlItems = [

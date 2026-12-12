@@ -6,6 +6,8 @@ import { groupKind } from "../render/houses";
 import { fitsMember } from "../import/quickadd";
 import { FIELD_HELP, type FieldDef } from "../import/fieldschema";
 import { LinkList, choiceRow } from "./CreateEntityModal";
+import { TFile, type Setting } from "obsidian";
+import { descentOf } from "../index/lineage";
 
 /** How a host lays a field out around the box this draws. */
 export interface WidgetHost {
@@ -127,4 +129,20 @@ export function fieldWidget(p: UniverseViewPlugin, cell: HTMLElement, f: Pick<Fi
 	input.addEventListener("input", check);
 	input.addEventListener(report, () => set(input.value));
 	return;
+}
+
+/**
+ * Under the "How it descends" row of a society with parents and no `descent:`: UniverseView's guess from the dates,
+ * and one click to write it, so the guess becomes the note's own word.
+ */
+export function descentGuess(p: UniverseViewPlugin, e: Entity, row: Setting) {
+	const d = descentOf(e, (n) => p.index.findByName(n));
+	if (!d?.guessed) return;
+	const parents = e.parentCultures.map((x) => x.name).join(" and ");
+	row.setDesc(d.kind === "continues" ? `Guess: continues ${parents} (it had ended when this began)` : `Guess: splits off ${parents}, which goes on`);
+	const ok = row.descEl.createEl("button", { cls: "uv-descent-confirm", text: "Confirm", attr: { "aria-label": "Write this guess into the note" } });
+	ok.addEventListener("click", () => {
+		const file = p.app.vault.getAbstractFileByPath(e.path);
+		if (file instanceof TFile) void p.editFrontmatter(file, (f) => (f.descent = d.kind), `${e.name}: ${d.kind === "continues" ? "continues" : "splits off"}`);
+	});
 }

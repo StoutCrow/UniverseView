@@ -22,7 +22,7 @@ import { asText } from "../index/text";
 import { PARENT_KINDS, PARTNER_KINDS, formatDetails, parseDetails } from "../index/ties";
 import type { TieEdit } from "./TieModal";
 import { FIELD_HELP, fieldsFor, noteKeyOf, readValue, writeValue, type FieldDef } from "../import/fieldschema";
-import { COLOUR_FIELD, IMPORTANCE_FIELD, fieldWidget } from "./fieldwidget";
+import { COLOUR_FIELD, IMPORTANCE_FIELD, descentGuess, fieldWidget } from "./fieldwidget";
 import { customFieldControls } from "./customfields";
 
 const YEAR = 365.25;
@@ -100,6 +100,7 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 					s.descEl.toggleClass("mod-warning", bad);
 				},
 			});
+			if (f.key === "descent" && !fm[k]) descentGuess(p, e, s);
 		};
 		// Fields the writer left out for this type (the Library's Details button) stay out here too.
 		const off = new Set(p.settings.fieldsOff?.[e.type] ?? []);

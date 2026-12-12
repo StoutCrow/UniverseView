@@ -54,6 +54,8 @@ export interface QuickAdd {
 	lifespan?: string;
 	/** On a people, species, language or faith: "true" if it is independent (a country of its own), "false" if not; written as `sovereign:`. */
 	sovereign?: string;
+	/** On a society with parents: "continues" (the old one ended, this carries on) or "splits-off" (the parent goes on); written as `descent:`. */
+	descent?: string;
 	adultAge?: string;
 	terrain?: string;
 	/** A colour for its pins, bars and cards ("#8844cc"). */
@@ -206,6 +208,9 @@ export interface CreatorField {
 	row?: GroupRow;
 }
 
+/** How a society descends from its parents (`descent:`): blank lets UniverseView guess from the dates. */
+export const DESCENT_CHOICES: [string, string][] = [["", "Guess from the dates"], ["continues", "Continues it (the old one ended)"], ["splits-off", "Splits off (the parent goes on)"]];
+
 /** What a successor can take from the societies it descends from: each is a key in `inherits:`. Add an option only when something reads it. */
 export const INHERIT_OPTIONS: { key: string; label: (n: number) => string; hint: string }[] = [
 	{ key: "lands", label: (n) => `Inherits ${n === 2 ? "both societies'" : `all ${n} societies'`} lands`, hint: "Their territory on the map passes to it from its founding date." },
@@ -302,6 +307,7 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 		{ key: "leaders", label: "Led by", input: "links", types: ["person"], section: "ties" },
 		{ key: "liege", label: "Liege", input: "link", types: ["culture"], section: "ties" },
 		{ key: "cultures", label: "Descends from", input: "links", types: ["culture"], section: "ties" },
+		{ key: "descent", label: "How it descends", input: "choice", options: DESCENT_CHOICES, section: "ties" },
 		{ key: "logo", label: "Logo", input: "image", section: "look" },
 		picture(),
 		colour,
@@ -439,6 +445,7 @@ export function quickAddFrontmatter(q: QuickAdd, link = (n: string) => `[[${n}]]
 			if (q.race?.length) fm.race = list(q.race);
 			if (q.sovereign === "true" || q.sovereign === "false") fm.sovereign = q.sovereign === "true";
 			if (q.inherits?.length && q.cultures.length >= 2) fm.inherits = q.inherits;
+		if (q.descent === "continues" || q.descent === "splits-off") fm.descent = q.descent;
 			for (const [key, v] of [["lifespan", q.lifespan], ["adult-age", q.adultAge]] as const) if (v && Number.isFinite(Number(v)) && Number(v) > 0) fm[key] = Number(v);
 			break;
 		case "place": {

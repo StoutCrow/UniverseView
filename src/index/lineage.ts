@@ -28,6 +28,35 @@ export function passes(s: Succession, option: string): boolean {
 	return !s.inherits || s.inherits.includes(option);
 }
 
+export type Descent = "continues" | "splits-off";
+
+/** A `descent:` value as one of the two kinds ("continues", "splits off", "successor", "offshoot"…); undefined when unset. */
+export function descentKind(v: unknown): Descent | undefined {
+	const s = typeof v === "string" ? v.trim().toLowerCase().replace(/[\s_]+/g, "-") : "";
+	if (["continues", "continue", "successor", "succession", "carries-on"].includes(s)) return "continues";
+	if (["splits-off", "split-off", "splits", "offshoot", "branch"].includes(s)) return "splits-off";
+	return undefined;
+}
+
+/** The guess for a note with no `descent:`: it carries on from a parent that had ended by the time it began, or one it says it inherits from. */
+function guessContinues(e: Entity, parent: Entity | undefined): boolean {
+	if (!parent) return false;
+	if (asNames(e.props.inherits).length > 0) return true;
+	return !!(parent.end && !parent.end.openEnded && e.start && parent.end.end <= e.start.start);
+}
+
+/**
+ * How a society descends from its parents: written in `descent:`, or guessed from the dates (`guessed`, which the
+ * inspector and the Library show with a one-click confirm). Undefined when it has no parents.
+ */
+export function descentOf(e: Entity, findByName: (name: string) => Entity | undefined): { kind: Descent; guessed: boolean } | undefined {
+	if (!e.parentCultures.length) return undefined;
+	const said = descentKind(e.props.descent);
+	if (said) return { kind: said, guessed: false };
+	const parents = e.parentCultures.map((p) => (p.resolved ? findByName(p.name) : undefined));
+	return { kind: parents.some((p) => guessContinues(e, p)) ? "continues" : "splits-off", guessed: true };
+}
+
 const PREDECESSOR_KEYS = ["predecessors", "predecessor", "preceded-by"];
 const SUCCESSOR_KEYS = ["successors", "successor", "succeeded-by", "succeeded"];
 
@@ -46,11 +75,13 @@ export function successions(all: Entity[], findByName: (name: string) => Entity 
 		if (e.type === "person") continue;
 		for (const k of PREDECESSOR_KEYS) for (const n of asNames(e.props[k])) add(findByName(n), e, true);
 		for (const k of SUCCESSOR_KEYS) for (const n of asNames(e.props[k])) add(e, findByName(n), true);
-		// A parent that had ended before the child began, or one the child says it inherits from: carried on, not split off.
-		const says = asNames(e.props.inherits).length > 0;
+		// `descent:` says outright how it comes from its parents; with none, UniverseView guesses (descentOf).
+		const kind = descentKind(e.props.descent);
+		if (kind === "splits-off") continue;
 		for (const p of e.parentCultures) {
 			const parent = p.resolved ? findByName(p.name) : undefined;
-			if (says || (parent?.end && !parent.end.openEnded && e.start && parent.end.end <= e.start.start)) add(parent, e, says);
+			if (kind === "continues") add(parent, e, true);
+			else if (guessContinues(e, parent)) add(parent, e, asNames(e.props.inherits).length > 0);
 		}
 	}
 	return [...seen.values()].sort((a, b) => (a.day ?? -Infinity) - (b.day ?? -Infinity));
