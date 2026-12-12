@@ -108,6 +108,8 @@ export function icon(target: HTMLElement, name: string) {
 
 /** A Lucide icon by name, or the text itself for emoji and other symbols. Returns false if nothing rendered. */
 export function glyph(target: HTMLElement, name: string): boolean {
+	// No name draws nothing (Obsidian's setIcon throws on one, and that took a whole settings page with it).
+	if (!name) return false;
 	if (!/^[a-z0-9-]+$/.test(name)) {
 		target.setText(name);
 		target.addClass("is-text-glyph");
@@ -117,14 +119,18 @@ export function glyph(target: HTMLElement, name: string): boolean {
 	return !!target.querySelector("svg");
 }
 
-export const TYPE_ICONS: Record<EntityType, string> = {
+/** The built-in icon of each type, never changed: a setting that's cleared goes back to it. */
+export const BUILT_IN_TYPE_ICONS: Readonly<Record<EntityType, string>> = Object.freeze({
 	event: "calendar-clock",
 	person: "user-round",
 	culture: "flag",
 	place: "map-pin",
 	map: "map",
 	object: "gem",
-};
+});
+
+/** The icon each type shows: the built-in one, or the one chosen in the settings. */
+export const TYPE_ICONS: Record<EntityType, string> = { ...BUILT_IN_TYPE_ICONS };
 
 export const TYPE_LABELS: Record<EntityType, string> = {
 	event: "Event",

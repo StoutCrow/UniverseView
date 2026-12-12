@@ -2,7 +2,7 @@ import { SuggestModal, TFile, debounce, getIconIds } from "obsidian";
 import { allDocuments } from "./windows";
 import type UniverseViewPlugin from "../main";
 import type { EntityType } from "../types";
-import { TYPE_ICONS, el, entityColor, glyph, icon } from "../render/common";
+import { BUILT_IN_TYPE_ICONS, TYPE_ICONS, el, entityColor, glyph, icon } from "../render/common";
 import { chainOf, setSizeNames, tierName } from "../index/realms";
 import { GROUP_KINDS, groupKind, type GroupKind } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
@@ -12,7 +12,6 @@ import { setRankWords } from "../index/relkinds";
 import { styleKeyOf } from "../index/placekinds";
 
 /** The built-in icons, kept so a cleared setting goes back to them. */
-const DEFAULT_TYPE_ICONS = { ...TYPE_ICONS };
 const DEFAULT_GROUP_ICONS = Object.fromEntries(Object.entries(GROUP_KINDS).map(([k, v]) => [k, v.icon])) as Record<GroupKind, string>;
 
 /** Puts the icons chosen in the settings (per type, per kind of group) in place of the built-in ones. */
@@ -27,11 +26,13 @@ export function applyIconSettings(plugin: UniverseViewPlugin) {
 	setRankWords(w);
 	setSizeNames(s.sizeNames);
 	const builtIn = { ...DEFAULT_GROUP_ICONS, house: w.houseIcon };
-	for (const t of Object.keys(DEFAULT_TYPE_ICONS) as EntityType[]) TYPE_ICONS[t] = s.typeIcons?.[t]?.trim() || DEFAULT_TYPE_ICONS[t];
+	for (const t of Object.keys(BUILT_IN_TYPE_ICONS) as EntityType[]) TYPE_ICONS[t] = s.typeIcons?.[t]?.trim() || BUILT_IN_TYPE_ICONS[t];
 	for (const k of Object.keys(DEFAULT_GROUP_ICONS) as GroupKind[]) GROUP_KINDS[k].icon = s.groupIcons?.[k]?.trim() || builtIn[k];
 }
 
-export { DEFAULT_GROUP_ICONS, DEFAULT_TYPE_ICONS };
+// The type icons are re-exported, not copied: this file can load before render/common, and a copy taken then was
+// empty, so every settings page failed to draw ("couldn't open here") and chosen type icons were never used.
+export { DEFAULT_GROUP_ICONS, BUILT_IN_TYPE_ICONS as DEFAULT_TYPE_ICONS };
 
 /**
  * The icons a note shows: its type's (a pin for a place) and, beside it, what it is more exactly,
