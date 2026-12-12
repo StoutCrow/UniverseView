@@ -451,7 +451,7 @@ export class CreateEntityModal extends Modal {
 		nameSetting.settingEl.addClass("universeview-name-setting");
 		helpTip(
 			nameSetting.nameEl,
-			"Write the plain name, then tick a form below to dress it: `England` + Kingdom of becomes `Kingdom of England`, and `England` is kept as an alias so links to [[England]] still find it.\n\nPeople: write the full name, surname last. Capitals matter for how it reads, not for finding it. These characters can't be in a file name and become a dash: `\\ / : * ? \" < > | # ^ [ ]`.\n\nTo make several at once, use the Quick creator in the inspector: one note per line.",
+			"Write the plain name, then tick a form below to dress it: `England` + Kingdom of becomes `Kingdom of England`, and `England` is kept as an alias so links to [[England]] still find it.\n\nPeople: write the full name, surname last. Capitals matter for how it reads, not for finding it. These characters can't be in a file name and become a dash: `\\ / : * ? \" < > | # ^ [ ]`.\n\nTo make several at once, write one per line in the sentence box at the top.",
 		);
 		this.hintsEl = el("div", { cls: "universeview-name-hints" }, contentEl);
 		// The ways of writing the name (Kingdom of …, House …) wait in a closed box until one is ticked.

@@ -614,8 +614,9 @@ export class CalendarRenderer {
 			else if (evt.key.toLowerCase() === "n" && day !== undefined) this.newEvent(day);
 			else return;
 			evt.preventDefault();
-			// Keep the keys working on the redrawn grid.
-			this.root.focus();
+			// Keep the keys working on the redrawn grid, with the picked day in sight (a narrow pane's list is long).
+			this.root.focus({ preventScroll: true });
+			this.root.querySelector(".universeview-cal-day.is-selected")?.scrollIntoView({ block: "nearest" });
 		});
 	}
 

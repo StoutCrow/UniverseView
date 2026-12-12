@@ -88,7 +88,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 
 ## New in 5.0
 
-**Every + opens the New note window**, filled in with what the button knew, and it reads names the way you write them: *Kingdom of England* is a realm, *Henry VII, King of England* offers *Henry VII Tudor*. The **Quick creator** (the inspector's **+**, or Ctrl+Alt+Q) knows the same forms.
+**Every + opens the New note window**, filled in with what the button knew, and it reads names the way you write them: *Kingdom of England* is a realm, *Henry VII, King of England* offers *Henry VII Tudor*. Its sentence box at the top (Ctrl+Alt+Q opens the window) knows the same forms.
 
 **One Options button on every view**, the Library, Table and Realms included, with a **?** on each choice saying what it does.
 
@@ -102,7 +102,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 
 **Objects, creatures and languages.** A crown or a sword has a **journey** through the hands and places that held it, traced on the map and drawn on the timeline; a creature is listed where it is found; a language is a kind of society with its speakers.
 
-**The New note window behind every + button.** Since 5.0, every plus opens the New note window, already filled in with what the button knew. The **Quick creator** turns one typed line into a note (`creature: Red Dragon, found in Wales`): open it from the inspector's **+** or with Ctrl+Alt+Q. People have a number (II, 3rd) and nicknames there and in the inspector's edit form.
+**The New note window behind every + button.** Since 5.0, every plus opens the New note window, already filled in with what the button knew. Its sentence box (what the Quick creator was) turns one typed line into a note (`creature: Red Dragon, found in Wales`); Ctrl+Alt+Q opens the window too. People have a number (II, 3rd) and nicknames there and in the inspector's edit form.
 
 **Relationships in one view.** Connections, Family tree and Organisation share one view with a mode switch. Partners and former partners are one list, and worked-out ties (heirs, siblings) are dashed with a tick to keep them in the note.
 
@@ -158,7 +158,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 - **Realms** (Ctrl+Alt+K): every realm as a tree of its titles, every house with its cadet branches, and every other group (faiths, peoples, guilds), with each one's full panel beside the list.
 - **Inspector** (Ctrl+Alt+I): one side panel for the note you're on, in any view, built from parts rather than text: its picture and chips, its place in its realm, its span against today with its events, numbers at a glance, every linked person, place, group and title as a clickable chip, relationships coloured by kind; who it's under, who holds it and its vassals (or, for a person or house, everything they hold), with its kind, pin size and map layer; and a layered edit form. Tabs for its timeline, its place on the map, what links to it, and how UniverseView reads it.
 - **Hover cards** on everything: pin them, drag them by their handle and stack them to compare. How long before one opens, and how long it stays, are in Settings (hold Alt to open one at once); keys while one is open: P pin, I inspect, E edit, O open.
-- **Quick creator** (Ctrl+Alt+Q, the + in the inspector, or any + button in a view): one line, or one per line with `all:` for what they share, fills in a form of what matters for that kind of note. Everything can be set by hand, tags follow your vault's own standard as you go (`#Event_War` where your events use that pattern), and you land on the new note in the inspector. Tab finishes names (any alias too), and Up brings back earlier lines. *More about it* folds away the rest (also called, died at, lives at, partners, children, caused by, led to, population, terrain, picture, colour); the fields flow into columns as the pane widens, and the full creator window drags bigger from its corner.
+- **New note from a line** (Ctrl+Alt+Q, the + in the inspector, or any + button in a view): one line in the sentence box at the top of the New note window fills in the form below with what matters for that kind of note; one per line, with `all:` for what they share, makes several. Everything can be set by hand, and tags follow your vault's own standard as you go (`#Event_War` where your events use that pattern). *More about it* folds away the rest (also called, died at, lives at, partners, children, caused by, led to, population, terrain, picture, colour).
 - **New notes filed where they belong**: James II goes into House Whitmore's folder (Living or Dead), a fort into its county, an event where it happened.
 - **Regions and realms**: geography (continents, sub-continents, islands) is told apart from ruled land (kingdoms, duchies, counties), so a kingdom lying in a sub-continent stays sovereign. A **land tag standard** asks what each note is (title or region, tier, size) and writes `#Title #Province #Region_Small` or `#Region #Region_Enormous`, with a review of every place before anything changes.
 - **Territories you shape**: split a land off an area by drawing a line, draw new lands inside one, styled edges (inner band, double line, glow, shadow) and textures (hatching, dots, parchment grain) per tier. Lands split from their realm when zoomed in and merge back into it zoomed out; moving a pin or area into another land moves its note there.
@@ -171,7 +171,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 - **Events that lead and travel**: `lead:` names who led an event, and an event at a place lists its members, who count as being there on those dates (`participants: [[Anna]] (1066-1068)` for part of it). A journey, march or voyage takes `start-place:` and `end-place:`, and the map draws its path along your roads, rivers and sea lanes with a dot that moves as the time slider plays.
 - **Where people are**: `residences:` (with dates) gives a person's default location. A person's panel lists the *Places been* (rolled up to county, state or country on a button) and answers *Where were they?* for any date. The map's *People at this date* shows everyone where they were at the slider's date, and *Check data* reports someone in two places at once, or between events too close for the distance.
 - **Aliases**: Obsidian's `aliases:` are read everywhere, so `[[USA]]` finds the United States, search and the creator know every name, and *Check data* offers to turn a link with no note that looks like another note (USA, a slip of the keys) into that note's alias.
-- **Undo history** (Ctrl+Alt+Shift+Z, or the history button on any view): every change UniverseView made, newest first, with the notes it touched; undo one or go back to any point.
+- **Undo history** (Ctrl+Alt+Shift+Z, or *Undo history* in any view's Tools menu): every change UniverseView made, newest first, with the notes it touched; undo one or go back to any point.
 - **Settings search**: every setting shows up in Obsidian's own settings search.
 - **Strategy map look** (the default; Look → Map style switches to Atlas): realms in solid colour from afar that thin out as you zoom in, one bold border round each realm with thinner ones for the lands inside, and realm names in spaced capitals curved across their land, with their arms when they have a logo. **Map modes**: colour the lands by realm, title, ruling house, culture or faith, or show the bare terrain.
 - **Border check** (Draw → Check borders): overlaps, thin gaps, lands sticking out of their realm, partly covered lands, crossed borders and slivers, each with *Show* and a fix (close the gap, reshape, delete), or *Fix all* at once.
@@ -188,7 +188,7 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
 - **Connections**: filter by kind of link, click to pick a note (its neighbours stay lit), and notes you drag stay where you put them.
 - **Linked boards**: focus a board on one note, or turn on *Linked* and click anything in a module to focus every module on it.
 - **Data checks that fix**: create missing notes, make a link into an alias, place a place on its map, or make a missing map note in one click; Inspect for the rest.
-- **Quick creator batches**: with several lines, untick one to leave it out, click its kind to change it, and see how each links (to notes you have, to others in the batch, or to new names).
+- **Several notes at once**: with several lines in the New note window's sentence box, it says how many notes it will make, one for each line.
 - **Writing tools**: story continuity checks, who knows what, lines of succession, name and story ideas, ages and dates inside your text.
 - **Smart reader** (Tools → Check, or the command): reads your notes' text for what their properties don't say yet: birth and death dates and places, occupations, when events happened and places were founded, and other people's dates ("[[Alice]] (b. 1200)", which goes on Alice's note). Each fact shows its sentence, you can edit it, and nothing is written until you press Add. Dates are read in the note's own calendar.
 - **Normalise all tags** (Tools → Tidy): brings every note to the tags your vault already uses. Each spelling becomes the usual one, and a note gains the tags its folders, realm, kind and dates justify (`#Character_Dead` for someone with a death date, `#Event_War` for a war). You review every change, and one Undo reverses it.
@@ -306,7 +306,7 @@ Only write each relationship once — UniverseView infers children, siblings, th
   | E | Table |
   | C | Menu of all views and actions |
   | N | New note |
-  | Q | Quick creator |
+  | Q | New note, or several from lines |
   | I | Inspector |
   | J | Jump to a note in the view that suits it |
   | D | Detect types and relationships |
@@ -315,7 +315,7 @@ Only write each relationship once — UniverseView infers children, siblings, th
   | Shift+Z | Undo history |
 
 - **Right-click** a note, a link, a tab or inside the editor: *Inspect*, *Show in* (Timeline, Family tree, Map, Connections, Library…), *Find out* (how two people are related, the line of succession, why an event happened) and *More* (add a relative, *Add event here…*). Right-click a **folder** for its overview, timeline, map or graph.
-- **Command palette:** type “UniverseView”. A few commands live in the palette itself (the dashboard, the quick menu, New note, Quick creator, the inspector, Undo and Jump to). **Actions...** opens a searchable list of everything else: every view, export, check and tool. The dashboard's Tools tab offers the same actions as cards. Right-clicking a tile on the overview offers *Open in new tab*, *Open to the right* and *Add to board*.
+- **Command palette:** type “UniverseView”. A few commands live in the palette itself (the dashboard, the quick menu, New note, New note or several from lines, the inspector, Undo and Jump to). **Actions...** opens a searchable list of everything else: every view, export, check and tool. The dashboard's Tools tab offers the same actions as cards. Right-clicking a tile on the overview offers *Open in new tab*, *Open to the right* and *Add to board*.
 
 ## Views
 
@@ -590,7 +590,7 @@ Within one source, a region is never a liege and a liege is never a smaller tier
 
 ## Writing and story tools
 
-- **Quick creator** (Ctrl+Alt+Q): one line like “Battle of Bosworth Field, 1485, at Bosworth Field, Henry VII vs Richard III” becomes a note.
+- **New note from a line** (Ctrl+Alt+Q, or the sentence box at the top of any New note window): one line like “Battle of Bosworth Field, 1485, at Bosworth Field, Henry VII vs Richard III” becomes a note.
 - **Story continuity:** chapters with `story-date:` and `characters:` are checked for people moving impossibly fast, the dead appearing and ages that don't add up. They also show on the timeline (*Story* chip).
 - **Who knows what** (`knows:` / `known-by:` with dates), **lines of succession** (eldest child first, sons before daughters, or sons only; *Remember for this group* saves the rule as `succession:`), **name ideas** learned from one world's names (near copies like “Argaret” are left out), and **story ideas** drawn from your world's own rivalries, successions and gaps.
 - **Inline helpers** in reading view: `` `age: Henry VIII @ 1520` ``, `` `born: Elizabeth I` ``, `` `span: Battle of Bosworth Field` ``.

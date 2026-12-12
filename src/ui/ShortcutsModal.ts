@@ -21,7 +21,7 @@ export class ShortcutsModal extends Modal {
 				[`${alt}+click`, "Open anything with a hover card (a card, a pin, a bar, a row) in the inspector"],
 				[`${mod}+click`, "Open the note itself (with Shift, beside this view)"],
 				[key("inspector"), "Open the inspector for the open note"],
-				[key("quick-add"), "Quick creator: a line or a form, into a linked note"],
+				[key("quick-add"), "New note: a line or a form, into a linked note"],
 				["Right-click", "The same menu everywhere: Inspect, Open, Show in, Find out, then this view's tools"],
 			]],
 			["In a view (not while typing)", [

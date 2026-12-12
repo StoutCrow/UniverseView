@@ -106,7 +106,7 @@ export class TourModal extends Modal {
 			el("dt", { text: name }, list);
 			el("dd", { text: desc }, list);
 		};
-		item("Quick creator", "Type a line like “Battle of Hastings, 1066, at Hastings” and it makes the note, with its links.");
+		item("New note", "Type a line like “Battle of Bosworth Field, 1485, at Bosworth Field” in its top box and it makes the note, with its links.");
 		item("Detect types", "Finds the people, places and events already in your notes. You review each one before anything changes.");
 		item("Smart reader", "Reads facts out of a note's text and adds only the ones you approve.");
 		item("Undo", "Everything UniverseView writes can be undone, one step at a time.");

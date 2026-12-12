@@ -181,10 +181,11 @@ export class PanZoom {
 		const w = r.width;
 		const h = r.height;
 		let k = Math.min(maxScale, (w - padding * 2) / box.width, open ? Infinity : (h - padding * 2) / box.height);
-		// On a phone-sized view, never so small the names can't be read: it centres instead, to pan around.
-		if (w < 600 && !this.opts.requireModifier) k = Math.max(k, Math.min(maxScale, 0.6));
 		const floored = !!open && k < open.readable;
 		if (floored) k = Math.min(maxScale, open.readable);
+		// On a phone-sized view, never so small the names can't be read: it centres instead, to pan around.
+		// After the opening floor, so a chart opening on its first card still does on a phone.
+		if (w < 600 && !this.opts.requireModifier) k = Math.max(k, Math.min(maxScale, 0.6));
 		this.k = Math.max(this.opts.minScale ?? 0.1, k);
 		const centred = (w - box.width * this.k) / 2 - box.x * this.k;
 		// Floored, the chart is wider than the view: the focus is centred, but no gap opens beside the chart.
