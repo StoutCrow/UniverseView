@@ -106,6 +106,22 @@ export class CalendarView extends UniverseViewBase {
 				{ type: "action", label: "Convert a date between calendars", icon: "arrow-left-right", run: () => new ConvertModal(this.plugin, this.renderer?.cal().id, this.options.selected ?? this.renderer?.today()).open() },
 				{ type: "action", label: "World settings: calendar, today, travel speeds", icon: "globe", run: () => this.plugin.editWorld(o.folder ?? "") },
 			] satisfies OptionEntry[]);
+			// Right, as in every view: zoom out, zoom in, fit (here: year, month, week; and back to today), then New.
+			const SCALE: CalendarMode[] = ["year", "month", "week"];
+			const step = (by: 1 | -1) => {
+				const at = SCALE.indexOf(o.mode);
+				const next = SCALE[Math.min(SCALE.length - 1, Math.max(0, (at < 0 ? 1 : at) + by))];
+				if (next === o.mode) return;
+				o.mode = next;
+				this.syncMode();
+				this.update();
+			};
+			iconButton(s.zoom, "zoom-out", "Zoom out (week, month, year)", () => step(-1));
+			iconButton(s.zoom, "zoom-in", "Zoom in (year, month, week)", () => step(1));
+			iconButton(s.zoom, "locate-fixed", "Back to today in the world", () => {
+				const today = this.renderer?.today();
+				if (today !== undefined) this.renderer?.goTo(today);
+			});
 			iconButton(s.create, "plus", "New event", () => this.plugin.createEntityPrompt({ type: "event", scope: o.folder || undefined, calendar: this.renderer?.cal().id }), "mod-cta-icon");
 		});
 	}

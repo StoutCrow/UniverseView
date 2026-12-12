@@ -183,7 +183,8 @@ export class CalendarRenderer {
 		icon(next, "chevron-right");
 		next.addEventListener("click", () => this.step(1));
 		const today = this.today();
-		if (today !== undefined) {
+		// In the Calendar view, Back to today is on the toolbar (its fit button); embedded calendars keep their own.
+		if (today !== undefined && this.embedded) {
 			const t = el("button", { cls: "universeview-chip", text: "Today", attr: { title: formatDay(today, cal) } }, this.head);
 			t.addEventListener("click", () => this.goTo(today));
 		}
