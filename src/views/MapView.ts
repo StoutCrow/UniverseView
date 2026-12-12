@@ -279,7 +279,11 @@ export class MapView extends UniverseViewBase {
 			const r = this.renderer;
 			if (!r || !e) return;
 			if (how === "split") r.startSplit(key);
-			else if (how === "edit") r.startEdit(key, n);
+			else if (how === "edit") {
+				// Reshape inside the Shape panel, as Check borders starts it.
+				if (this.modes) this.modes.reshape(key, n);
+				else r.startEdit(key, n);
+			}
 			else if (how === "grow") r.startGrow(key, n);
 			else if (how === "borders") r.bordersFrom(e, n);
 			else r.startPaint(key);
@@ -291,7 +295,11 @@ export class MapView extends UniverseViewBase {
 		window.setTimeout(() => {
 			const ready = !!this.renderer?.map && !!this.modes && (how === "paint-for" || this.renderer.drawnAreas.some((a) => a.key === key));
 			if (!ready && tries < 20) this.openMode(key, how, n, tries + 1);
-			else if (how === "shape") this.renderer?.openLand(key, { n });
+			// The Shape panel on that area, as right-click and the land window's button open it.
+			else if (how === "shape") {
+				if (this.modes) this.modes.shape(key, n);
+				else this.renderer?.openLand(key, { n });
+			}
 			else this.modes?.paintFor(key);
 		}, 200);
 	}

@@ -51,6 +51,7 @@ import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/
 import { CREATOR_FIELDS, CREATOR_SECTIONS, creatorFieldsFor, creatorTieKinds, essentialFields, fitsMember, fullWindowPrefill, memberKeyOf, splitBatch } from "../src/import/quickadd";
 import { addCustomFieldLine, clearCustomFields, customFieldRows, customFieldText, fieldsFor, loadCustomFields, parseCustomFields, propName, readValue, registerFields, suggestFields, windowKey, writeValue, writtenProp } from "../src/import/fieldschema";
 import { buildFieldAliases } from "../src/settings";
+import { noteKeyOf } from "../src/import/fieldschema";
 import { PropReader } from "../src/index/reader";
 import { INTRO_VIDEO_ID, shouldShowIntro } from "../src/index/intro";
 import { anchorIn, curveBetween, insidePoint, pickAnchor, shortenToEdges, spreadBends, stopAtBox } from "../src/index/relanchor";
@@ -2406,6 +2407,7 @@ eq(fitsMember("race", "race") && !fitsMember("culture", "race") && !fitsMember("
 }
 eq(quickAddFrontmatter(withFields({ ...parseQuickAdd("Elves"), name: "Elves", type: "culture" }, { sovereign: "false" })).sovereign, false, "creator: sovereign is written as a yes/no");
 eq(buildFieldAliases("").cultures.includes("race"), true, "fields: `race:` is read as a group");
+	{ const al = buildFieldAliases(""); eq([noteKeyOf({ Birth: "1491" }, "born", al), noteKeyOf({}, "born", al), noteKeyOf({ my_field: 1 }, "my-field", al)], ["Birth", "born", "my_field"], "fields: the inspector and the Library edit the key a note already uses (an alias, any case)"); }
 eq(new PropReader({ allegiance: "[[A]]", family: "[[B]]", culture: "[[C]]", faith: "[[D]]", organisations: "[[E]]" }, buildFieldAliases("")).getAll("cultures").map((x) => x.alias), ["culture", "family", "allegiance", "faith", "organisations"], "fields: every membership property fills the groups list the index reads");
 		eq(creatorTieKinds("culture", ["allies", "leader", "liege", "vassals", "rivals"], ["allies", "rivals", "liege"]), ["allies", "rivals"], "creator: a society's ties follow its kind");
 		const sections = new Set(CREATOR_SECTIONS.map((s) => s[0]));

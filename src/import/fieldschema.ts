@@ -279,3 +279,15 @@ export function writeValue(type: EntityType, f: FieldDef, v: string | string[]):
 		default: return one || undefined;
 	}
 }
+
+/**
+ * The property a field edits on a note: the spelling the note already uses (`birth:` for born, through the
+ * field aliases), else the field's own. The inspector and the Library both use it, so they edit the same key.
+ */
+export function noteKeyOf(fm: Record<string, unknown>, prop: string, aliases: Record<string, readonly string[]>): string {
+	const lower = new Map(Object.keys(fm).map((k) => [k.toLowerCase(), k]));
+	const has = (names: readonly string[]) => names.map((n) => lower.get(n.toLowerCase())).find((k): k is string => !!k);
+	const names = Object.keys(aliases);
+	const field = names.find((n) => aliases[n][0] === prop) ?? names.find((n) => !["cultures", "relations", "relatedCultures"].includes(n) && aliases[n].includes(prop));
+	return has(field ? aliases[field] : [prop, prop.replace(/-/g, "_")]) ?? prop;
+}

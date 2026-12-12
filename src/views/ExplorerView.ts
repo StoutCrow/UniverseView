@@ -30,7 +30,7 @@ import { TimeSlider, UniverseViewBase } from "./base";
 import { asText } from "../index/text";
 import { kindLabel } from "../index/reader";
 import { KindSuggest, kindsFor } from "../ui/kindpicker";
-import { FIELD_HELP, fieldsFor, readValue, writeValue, type FieldDef } from "../import/fieldschema";
+import { FIELD_HELP, fieldsFor, noteKeyOf, readValue, writeValue, type FieldDef } from "../import/fieldschema";
 import { COLOUR_FIELD, IMPORTANCE_FIELD, fieldWidget } from "../ui/fieldwidget";
 import { FileTree, TREE_OPTIONS_CHANGED, folderViews, plural, treeOptionEntries, type TreeState } from "../ui/filetree";
 import { TREE_SHARED_CHANGED, fillShared, linkTreeState, ownPart, seedShared, sharedKey, treeStateOf } from "../ui/treestate";
@@ -711,7 +711,8 @@ export class ExplorerView extends UniverseViewBase {
 			}));
 			menu.showAtMouseEvent(evt);
 		});
-		const keyOf = (f: FieldDef) => Object.keys(fm).find((k) => k.toLowerCase() === f.prop || k.toLowerCase() === f.prop.replace(/-/g, "_")) ?? f.prop;
+		const aliases = buildFieldAliases(this.plugin.settings.fieldAliases);
+		const keyOf = (f: FieldDef) => noteKeyOf(fm, f.prop, aliases);
 		for (const f of all) {
 			if (off.has(f.prop)) continue;
 			const k = keyOf(f);

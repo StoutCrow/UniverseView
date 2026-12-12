@@ -21,7 +21,7 @@ import { groupKind } from "../render/houses";
 import { asText } from "../index/text";
 import { PARENT_KINDS, PARTNER_KINDS, formatDetails, parseDetails } from "../index/ties";
 import type { TieEdit } from "./TieModal";
-import { FIELD_HELP, fieldsFor, readValue, writeValue, type FieldDef } from "../import/fieldschema";
+import { FIELD_HELP, fieldsFor, noteKeyOf, readValue, writeValue, type FieldDef } from "../import/fieldschema";
 import { COLOUR_FIELD, IMPORTANCE_FIELD, fieldWidget } from "./fieldwidget";
 import { customFieldControls } from "./customfields";
 
@@ -70,11 +70,8 @@ export function buildEditor(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		for (const k of CATEGORY_KEYS) used.add(k);
 		const fields = fieldsFor(e.type, e.type === "culture" ? groupKind(p, e) : e.category);
 		/** The property a field edits on this note: the spelling the note already uses (`birth:` for born), else the field's own. */
-		const names2 = Object.keys(aliases) as FieldName[];
-		const keyOf = (prop: string) => {
-			const field = names2.find((n) => aliases[n][0] === prop) ?? names2.find((n) => !["cultures", "relations", "relatedCultures"].includes(n) && aliases[n].includes(prop));
-			return has(field ? aliases[field] : [prop, prop.replace(/-/g, "_")]) ?? prop;
-		};
+		const keyOf = (prop: string) => noteKeyOf(fm, prop, aliases);
+
 		/** Whether the inspector asks a field here; the sections below own the rest (groups, relationships, look, the map). */
 		const asked = (f: FieldDef) => {
 			if (["kind", "map", "position", "color", "importance"].includes(f.key) && !f.custom) return false;
