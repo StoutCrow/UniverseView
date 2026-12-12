@@ -9,7 +9,7 @@ import { buildFieldAliases, findMapping, setMapping, type FieldName } from "../s
 import { settingWords } from "../index/worldsetting";
 import { formatDate, formatSpan } from "../dates/parser";
 import { validate } from "../index/validate";
-import { TYPE_ICONS, TYPE_LABELS, el, uvMenu, entityColor, helpTip, icon, keyNote, pickerColor, iconButton, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, el, uvMenu, entityColor, helpTip, icon, pickerColor, iconButton, openEntity, showEntityMenu, svg, typeColorVar } from "../render/common";
 import { subOrgs } from "../render/orgchart";
 import { placeStyleFields, placeKinds, LAYER_NAMES, kindDefaults } from "../ui/PlaceStyleModal";
 import { TextPrompt } from "../ui/TextPrompt";
@@ -182,7 +182,6 @@ export class ExplorerView extends UniverseViewBase {
 				this.renderAll();
 			}
 		}));
-		this.registerEvent(this.app.workspace.on("universeview:history-changed" as "quit", () => this.syncUndo()));
 		this.registerEvent(this.app.workspace.on(TREE_OPTIONS_CHANGED as "quit", () => this.tree.render()));
 		// The Library follows the story clock: what does not exist at the story clock's date is dimmed.
 		this.register(this.plugin.clock.on(() => this.tree.clockMoved()));
@@ -206,9 +205,6 @@ export class ExplorerView extends UniverseViewBase {
 			this.tree.scrollToPicked();
 		}));
 	}
-
-	private undoBtn?: HTMLElement;
-	private redoBtn?: HTMLElement;
 
 	private applyLayout() {
 		this.statsEl.toggle(!this.state.hideStats);
@@ -247,18 +243,6 @@ export class ExplorerView extends UniverseViewBase {
 		this.applyLayout();
 		this.fillToolbar();
 		this.save();
-	}
-
-	private syncUndo() {
-		const label = this.plugin.undoLabel;
-		if (!this.undoBtn) return;
-		this.undoBtn.toggleClass("is-disabled", !label);
-		this.undoBtn.setAttribute("aria-label", label ? `Undo: ${label}` : "Nothing to undo");
-		this.undoBtn.title = label ? `Undo: ${label}${keyNote(this.plugin, "undo")}` : "Nothing to undo";
-		const redo = this.plugin.redoLabel;
-		this.redoBtn?.toggleClass("is-disabled", !redo);
-		if (this.redoBtn) this.redoBtn.title = redo ? `Redo: ${redo}${keyNote(this.plugin, "redo")}` : "Nothing to redo";
-		this.redoBtn?.setAttribute("aria-label", this.redoBtn.title);
 	}
 
 	private save() {
@@ -343,9 +327,6 @@ export class ExplorerView extends UniverseViewBase {
 				if (!file) new Notice("No note is open.");
 				else if (!this.tree.reveal(file.path)) new Notice("That note is hidden by the filters or the search here.");
 			});
-			this.undoBtn = iconButton(s.history, "undo-2", "Undo", () => void this.plugin.undo());
-			this.redoBtn = iconButton(s.history, "redo-2", "Redo", () => void this.plugin.redo());
-			this.syncUndo();
 			iconButton(s.create, "plus", "New note", () => this.plugin.createEntityPrompt({ scope: this.scopeOfSelection() }), "mod-cta-icon");
 		});
 	}

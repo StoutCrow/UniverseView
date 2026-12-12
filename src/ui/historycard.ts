@@ -1,7 +1,7 @@
 import type UniverseViewPlugin from "../main";
 import type { Entity, Ref } from "../types";
 import { dayDate, formatDate, formatSpan } from "../dates/parser";
-import { capitalHistory, capitalMove, type CapitalIn } from "../index/capitals";
+import { capitalHistory, capitalMove, realmSeats, type CapitalIn } from "../index/capitals";
 import { timelineOf } from "../index/histories";
 import { holderPlaces } from "../index/journey";
 import { ledVia, leadershipChain, type Term } from "../index/leadership";
@@ -32,7 +32,7 @@ export function termTitle(p: UniverseViewPlugin, land: Entity, ruler: Ref): stri
 
 function capitalIn(p: UniverseViewPlugin, e: Entity): CapitalIn {
 	const idx = p.index;
-	const seats = e.places.map((place) => ({ place }));
+	const seats = realmSeats(e.capitals ?? [], e.places);
 	const keys = new Set(seats.map((s) => s.place.key));
 	const out: CapitalIn = { seats, holderSeats: [], moves: [], transfers: [] };
 	for (const h of e.holders ?? []) if (h.from) out.holderSeats.push(...holderPlaces(idx.get(h.ref.key), h.from, h.to));
@@ -66,7 +66,8 @@ export function historyCard(p: UniverseViewPlugin, root: HTMLElement, e: Entity,
 
 	// Only a realm has a capital: a language's "spoken in", a faith's holy places and a house's seats are not one.
 	const caps = e.type === "culture" && groupKind(p, e) === "realm" ? capitalHistory(capitalIn(p, e), at) : [];
-	if (caps.length > 1 || caps.some((c) => c.from)) {
+	// One undated seat says little; a written `capital:` always shows.
+	if (caps.length > 1 || caps.some((c) => c.from) || (caps.length && e.capitals?.some((c) => c.via === "capital"))) {
 		const box = section("Capital history", "landmark");
 		for (const c of caps) {
 			const sub = c.moved && c.from ? `Moved ${formatDate(c.from, cal)}` : formatSpan(c.from, c.to, cal) || undefined;

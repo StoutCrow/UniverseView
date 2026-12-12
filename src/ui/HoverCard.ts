@@ -10,6 +10,7 @@ import { ancestry, landStanding, standingMap } from "../index/dipmap";
 import { settingWords } from "../index/worldsetting";
 import { storyOf } from "../index/polities";
 import { placeChain } from "../index/placepath";
+import { capitalOf } from "../index/capitals";
 import { dayDate, formatDate, formatSpan, yearsBetween } from "../dates/parser";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
@@ -607,6 +608,7 @@ export class HoverCards {
 			}
 			case "place": {
 				add("Located in", placeChain((k) => idx.get(k), e.key).slice(1, 5).map((x) => ({ key: x.key, name: x.name, resolved: true })));
+				add("Capital of", capitalOf(e, idx.all("culture")).filter((g) => groupKind(p, g) === "realm").map((g) => ref(g.key)));
 				const pop = totalPopulation(idx, e.key);
 				if (pop) add("Population", `${pop.total.toLocaleString()}${pop.counted > 1 ? ` in ${pop.counted} places` : ""}`);
 				add("Held by", cultures);

@@ -163,31 +163,35 @@ export class PanZoom {
 		this.zoomAt(factor, r.width / 2, r.height / 2);
 	}
 
-	/** Fits a content box (in layer coordinates) into the viewport. */
 	/**
-	 * Fits `box` in view. With `readable`, never below that scale: a chart too big for the view opens
-	 * readable at its top (centred across) for panning, and the Fit button shows all of it.
+	 * Fits `box` (in layer coordinates) in view. With `open`, it fits the width only: a tall chart opens at its top, to scroll
+	 * down. Never below `open.readable`, so names can be read; when that floor holds, `open.focusX` (its first card) is
+	 * centred instead. The Fit button (no `open`) shows all of it.
 	 */
-	fit(box: { x: number; y: number; width: number; height: number }, padding = 40, maxScale = 1.2, readable = 0) {
+	fit(box: { x: number; y: number; width: number; height: number }, padding = 40, maxScale = 1.2, open?: { readable: number; focusX?: number }) {
 		this.touched = false;
 		const r = this.svg.getBoundingClientRect();
 		if (box.width <= 0 || box.height <= 0) return;
 		// Not laid out yet (a page of the dashboard still hidden): fit once it has a size, not to a guessed one,
 		// which left a graph off-centre in its corner.
 		if (!r.width || !r.height) {
-			this.waitForSize(() => this.fit(box, padding, maxScale, readable));
+			this.waitForSize(() => this.fit(box, padding, maxScale, open));
 			return;
 		}
 		const w = r.width;
 		const h = r.height;
-		let k = Math.min(maxScale, (w - padding * 2) / box.width, (h - padding * 2) / box.height);
+		let k = Math.min(maxScale, (w - padding * 2) / box.width, open ? Infinity : (h - padding * 2) / box.height);
 		// On a phone-sized view, never so small the names can't be read: it centres instead, to pan around.
 		if (w < 600 && !this.opts.requireModifier) k = Math.max(k, Math.min(maxScale, 0.6));
-		const floored = readable > 0 && k < readable;
-		if (floored) k = Math.min(maxScale, readable);
+		const floored = !!open && k < open.readable;
+		if (floored) k = Math.min(maxScale, open.readable);
 		this.k = Math.max(this.opts.minScale ?? 0.1, k);
-		this.x = (w - box.width * this.k) / 2 - box.x * this.k;
-		this.y = floored ? padding - box.y * this.k : (h - box.height * this.k) / 2 - box.y * this.k;
+		const centred = (w - box.width * this.k) / 2 - box.x * this.k;
+		// Floored, the chart is wider than the view: the focus is centred, but no gap opens beside the chart.
+		const edges = (x: number) => Math.max(w - padding - (box.x + box.width) * this.k, Math.min(padding - box.x * this.k, x));
+		this.x = floored && open.focusX !== undefined ? edges(w / 2 - open.focusX * this.k) : centred;
+		const tall = box.height * this.k > h - padding * 2;
+		this.y = open && tall ? padding - box.y * this.k : (h - box.height * this.k) / 2 - box.y * this.k;
 		this.apply();
 	}
 

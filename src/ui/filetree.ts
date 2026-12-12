@@ -7,11 +7,10 @@ import { phaseOf } from "../index/timebar";
 import type { UniverseViewSettings } from "../settings";
 import { followPath, moveTarget } from "../index/moves";
 import { kindLabel } from "../index/reader";
-import { TYPE_ICONS, TYPE_LABELS, addSubmenu, clickNotice, copyLink, el, icon, openEntity, showEntityMenu, typeColorVar, warningItem, uvMenu } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, addSubmenu, clickNotice, copyLink, deletePrompt, el, icon, openEntity, renamePrompt, showEntityMenu, typeColorVar, warningItem, uvMenu } from "../render/common";
 import type { OptionEntry } from "../render/optionsmenu";
 import { changeNoteIcon, fileIconBox, tintRow } from "./icons";
 import { relativeMenu } from "./AddRelatives";
-import { ConfirmPrompt, TextPrompt } from "./TextPrompt";
 
 /** What a tree shows and what's picked in it, kept by the view that hosts it. */
 export interface TreeState {
@@ -302,7 +301,11 @@ export class FileTree {
 		list.empty();
 		const tree = this.build();
 		if (!tree.total) {
-			el("div", { cls: "universeview-dash-empty", text: s.search ? "Nothing matches." : "No notes here yet." }, list);
+			const empty = el("div", { cls: "universeview-dash-empty" }, list);
+			el("div", { text: s.search ? "Nothing matches." : "No notes here yet." }, empty);
+			// What was searched for may be a note still to write.
+			const name = s.search.trim();
+			if (name) el("button", { text: `New note named ${name}` }, empty).addEventListener("click", () => this.plugin.createEntityPrompt({ name, type: s.typeFilter }));
 			return;
 		}
 		const o = (this.options = treeOptions(this.plugin));
@@ -453,13 +456,13 @@ export class FileTree {
 		row.addEventListener("dblclick", (evt) => openEntity(this.plugin, f.path, evt));
 		row.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
-			// Three groups, in this order: open it; do something to it (rename, move, icon); look at it in other views. What is used
-			// now and then is folded into More, and removing it is last, in red.
+			// Three groups, in this order: open it; do something to it (move, icon); look at it in other views. What is used
+			// now and then is folded into More. The note menu itself adds Rename, and Delete last, in red.
 			if (e) showEntityMenu(this.plugin, f.path, evt, {
-				top: (m) => this.editItems(m, f.path, false, f, true),
+				top: (m) => this.editItems(m, f.path, false, f),
+				folderNoteToo: true,
 				more: (m) => this.moreItems(m, f, false),
 				extra: (m) => this.entityTools(m, e),
-				danger: (m) => warningItem(m, "Delete…", "trash-2", () => this.remove(f.path)),
 			});
 			else {
 				const menu = uvMenu();
@@ -504,15 +507,7 @@ export class FileTree {
 	}
 
 	private rename(path: string) {
-		const target = this.plugin.app.vault.getAbstractFileByPath(path);
-		if (!target) return;
-		const base = target instanceof TFile ? target.basename : target.name;
-		new TextPrompt(this.plugin, `Rename ${base}`, base, (value) => {
-			const name = value.trim().replace(/[\\/:*?"<>|#^[\]]/g, "-");
-			if (!name || name === base) return;
-			const dir = target.parent && !target.parent.isRoot() ? `${target.parent.path}/` : "";
-			void this.plugin.renameFile(target, `${dir}${name}${target instanceof TFile ? `.${target.extension}` : ""}`, `Rename ${base}`);
-		}).open();
+		renamePrompt(this.plugin, path);
 	}
 
 	private async duplicate(f: TFile) {
@@ -526,10 +521,7 @@ export class FileTree {
 
 	/** Deleting asks first, and goes to the trash the way Obsidian is set to (so it can be got back). */
 	private remove(path: string) {
-		const target = this.plugin.app.vault.getAbstractFileByPath(path);
-		if (!target) return;
-		const what = target instanceof TFile ? target.basename : target.name;
-		new ConfirmPrompt(this.plugin, `Delete ${what}?`, target instanceof TFolder ? "The folder and everything in it goes to the trash." : "It goes to the trash.", "Delete", () => void (target instanceof TFile ? this.plugin.trashNote(target, `Delete ${what}`) : this.plugin.app.fileManager.trashFile(target))).open();
+		deletePrompt(this.plugin, path);
 	}
 
 	private folderMenu(path: string, evt: MouseEvent) {

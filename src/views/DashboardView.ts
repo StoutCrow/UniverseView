@@ -49,7 +49,7 @@ export const MODULE_KINDS: Record<ModuleKind, KindInfo> = {
 	cultures: { name: "Houses & groups", icon: "flag", view: "chronicle-lineage", w: 5, h: 6, help: "limit: 10" },
 	recent: { name: "Recently edited", icon: "history", w: 5, h: 6, help: "limit: 10" },
 	wars: { name: "Wars", icon: "swords", view: "chronicle-map", w: 5, h: 6, help: "limit: 10" },
-	note: { name: "Note", icon: "file-text", w: 5, h: 8, subject: { key: "note", label: "Note", types: ["person", "culture", "place", "event", "map"] }, help: "note: Note name (any note in the vault)" },
+	note: { name: "Note", icon: "file-text", w: 5, h: 8, subject: { key: "note", label: "Note", types: ["person", "culture", "place", "event", "map"] }, help: "note: Note name (any note in the vault)\nfollow: true (show the open note instead)" },
 };
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -206,7 +206,22 @@ export class DashboardView extends UniverseViewBase {
 		this.bindLinking();
 		this.resizeObs = new ResizeObserver(() => this.layout(false));
 		this.resizeObs.observe(this.scroller);
+		// Note modules that follow the open note change with it, and nothing else on the board is redrawn.
+		this.registerEvent(this.app.workspace.on("file-open", (f) => {
+			if (!(f instanceof TFile) || f.extension !== "md") return;
+			this.lastOpen = f;
+			for (const h of this.hosts.values()) h.openNoteChanged(f.path);
+		}));
 		this.renderBoard();
+	}
+
+	private lastOpen?: TFile;
+
+	/** The Markdown note open now (or last, while the board itself has the focus). */
+	openNote(): TFile | undefined {
+		const f = this.app.workspace.getActiveFile();
+		if (f?.extension === "md") this.lastOpen = f;
+		return this.lastOpen && this.app.vault.getAbstractFileByPath(this.lastOpen.path) ? this.lastOpen : undefined;
 	}
 
 	private newBoard(name: string, scope: string, preset: string): Board {
@@ -635,6 +650,19 @@ class ModuleHost {
 		return src;
 	}
 
+	/** A Note module set to show whichever note is open (`follow: true`). */
+	private follows(): boolean {
+		return this.m.kind === "note" && /^(true|yes|on)$/i.test(this.options().follow ?? "");
+	}
+
+	/** The note shown by a following Note module. */
+	private shownPath?: string;
+
+	/** Another note was opened: a module that follows it shows it. */
+	openNoteChanged(path: string) {
+		if (this.follows() && path !== this.shownPath) this.mount();
+	}
+
 	/** Whether the board's focus changes this module (it's redrawn when the focus moves). */
 	followsFocus(): boolean {
 		return ["family", "org", "lineage", "graph", "map", "timeline", "note"].includes(this.m.kind);
@@ -643,12 +671,14 @@ class ModuleHost {
 	mount() {
 		this.renderer?.destroy();
 		this.renderer = undefined;
+		this.arc?.destroy();
+		this.arc = undefined;
 		this.bodyEl.empty();
 		const info = MODULE_KINDS[this.m.kind];
 		const o = this.options();
 		// The board's focus names the module when it's what the module shows.
 		const focused = this.board.focus && this.followsFocus() && this.sourceWithScope().includes(this.board.focus) ? this.plugin.index.get(this.board.focus)?.name : undefined;
-		const subject = focused ?? (info.subject ? o[info.subject.key] : undefined);
+		const subject = this.follows() ? this.view.openNote()?.basename : focused ?? (info.subject ? o[info.subject.key] : undefined);
 		this.titleEl.setText(this.m.title || (subject && this.m.kind !== "map" ? `${info.name}: ${subject.replace(/^\[\[|\]\]$/g, "")}` : subject && this.m.kind === "map" ? subject.replace(/^\[\[|\]\]$/g, "") : info.name));
 		try {
 			if (info.block) {
@@ -672,13 +702,15 @@ class ModuleHost {
 				renderStats(p, box, scope);
 				break;
 			case "note": {
-				// The board's focus, when set, is the note shown (unless this module names its own).
-				const name = (this.options().note ?? this.board.focus)?.replace(/^\[\[|\]\]$/g, "");
-				const file = name ? p.app.metadataCache.getFirstLinkpathDest(name, "") : null;
+				// Following the open note, that is the one shown; otherwise the board's focus, when set (unless this module names its own).
+				const follow = this.follows();
+				const name = follow ? undefined : (this.options().note ?? this.board.focus)?.replace(/^\[\[|\]\]$/g, "");
+				const file = follow ? this.view.openNote() : name ? p.app.metadataCache.getFirstLinkpathDest(name, "") : null;
+				this.shownPath = file?.path;
 				if (!(file instanceof TFile)) {
-					el("div", { cls: "universeview-ov-none", text: name ? `No note called “${name}”.` : "No note chosen yet." }, box);
+					el("div", { cls: "universeview-ov-none", text: follow ? "No note is open." : name ? `No note called “${name}”.` : "No note chosen yet." }, box);
 					// The way out: straight to the module's options, where the note is chosen.
-					el("button", { text: "Choose a note" }, box).addEventListener("click", () => this.openSettings());
+					if (!follow) el("button", { text: "Choose a note" }, box).addEventListener("click", () => this.openSettings());
 					break;
 				}
 				const e = p.index.get(file.path);
@@ -842,6 +874,13 @@ class ModuleHost {
 	}
 }
 
+/** Sets one "key: value" line of a module's options (an empty value takes the line out). */
+function setOption(source: string, key: string, value: string): string {
+	const line = `${key}: ${value}`;
+	const re = new RegExp(`^${key}:.*$`, "mi");
+	return value ? (re.test(source) ? source.replace(re, line) : `${line}\n${source}`.trim()) : source.replace(re, "").trim();
+}
+
 /** Title, main subject and options of a module. */
 class ModuleSettingsModal extends Modal {
 	constructor(private plugin: UniverseViewPlugin, private m: BoardModule, private onSave: () => void) {
@@ -862,14 +901,20 @@ class ModuleSettingsModal extends Modal {
 			new Setting(this.contentEl).setName(subj.label).addText((t) => {
 				t.setValue(current.replace(/^\[\[|\]\]$/g, "")).setPlaceholder(this.m.kind === "map" ? "world, or a map note" : "Type a name…");
 				const apply = (name: string) => {
-					const line = `${subj.key}: ${name}`;
-					const re = new RegExp(`^${subj.key}:.*$`, "mi");
-					source = name ? (re.test(source) ? source.replace(re, line) : `${line}\n${source}`.trim()) : source.replace(re, "").trim();
+					source = setOption(source, subj.key, name);
 					if (area) area.value = source;
 				};
 				new EntityInputSuggest(this.app, t.inputEl, this.plugin, this.m.kind === "note" ? undefined : subj.types, (e) => apply(e.name));
 				t.onChange((v) => apply(v.trim()));
 			});
+		}
+		if (this.m.kind === "note") {
+			new Setting(this.contentEl).setName("Follow the open note").setDesc("Show whichever note is open, in place of the one named above.").addToggle((t) =>
+				t.setValue(/^follow:\s*(true|yes|on)\s*$/im.test(source)).onChange((v) => {
+					source = setOption(source, "follow", v ? "true" : "");
+					if (area) area.value = source;
+				}),
+			);
 		}
 		if (info.block || info.help !== "(no options)") {
 			const s = new Setting(this.contentEl).setName("Options").setDesc("One “key: value” per line, as in an embedded code block.");

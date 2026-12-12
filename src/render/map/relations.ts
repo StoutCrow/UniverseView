@@ -1,7 +1,7 @@
 import * as L from "leaflet";
 import { isFrontArc, landSide, relationLines, type RelLine } from "../../index/dipmap";
 import { linesByClass, type Arc, type Topology } from "../../index/arcs";
-import { capitalHistory } from "../../index/capitals";
+import { capitalHistory, realmSeats } from "../../index/capitals";
 import { ringKey, type P2 } from "../../index/geometry";
 import { curveBetween, pickAnchor, shortenToEdges, spreadBends, stopAtBox } from "../../index/relanchor";
 import { settingWords } from "../../index/worldsetting";
@@ -100,8 +100,8 @@ function fadeWithZoom(mr: MapRenderer, map: L.Map) {
 /** Where a realm's capital is on the map at the shown day (its seat places, dated or not), if it has one placed. */
 function seatPoint(mr: MapRenderer, key: string): P2 | undefined {
 	const e = mr.plugin.index.get(key);
-	if (!e?.places.length || groupKind(mr.plugin, e) !== "realm") return undefined;
-	const terms = capitalHistory({ seats: e.places.map((place) => ({ place })), holderSeats: [], moves: [], transfers: [] }, mr.options.at);
+	if (!e || (!e.places.length && !e.capitals?.length) || groupKind(mr.plugin, e) !== "realm") return undefined;
+	const terms = capitalHistory({ seats: realmSeats(e.capitals ?? [], e.places), holderSeats: [], moves: [], transfers: [] }, mr.options.at);
 	const term = terms.find((t) => t.now) ?? terms[terms.length - 1];
 	const place = term && mr.plugin.index.get(term.place.key);
 	const at = place && mr.toLatLng(place);

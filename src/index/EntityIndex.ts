@@ -1,4 +1,5 @@
 import { asNames } from "./lineage";
+import { capitalEntries } from "./capitals";
 import { dataviewApi, templateFolders } from "../internals";
 import { readStyle } from "./placecolour";
 import { App, Events, TFile, debounce, getAllTags } from "obsidian";
@@ -611,6 +612,8 @@ export class EntityIndex extends Events {
 				e.childCultures = refs("childCultures").filter((r) => r.key !== e.key);
 				e.relatedCultures = timed("relatedCultures");
 				e.places = refs("places");
+				// Its capital and seat, kept with their dates (`places` reads `seat:` too, without them). Only a group's: an event's `capital:` is a move.
+				e.capitals = readTimedRefs(capitalEntries(fm), resolve, cal, ["capital", "seat"], issues);
 				e.cultures = timed("cultures").filter((c) => c.ref.key !== e.key);
 				// A realm or region can have its own pin, like a place.
 				this.readPin(e, fm, reader, refs("map"), cal);

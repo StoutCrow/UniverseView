@@ -32,6 +32,7 @@ import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
 import { leadershipCard } from "./leadershipcard";
 import { historyCard } from "./historycard";
+import { capitalOf } from "../index/capitals";
 import { changeNoteIcon, noteIcons } from "./icons";
 import { drawArms, editArms, emblemOf , addCrest } from "./arms";
 import { TYPE_ICONS, TYPE_LABELS, bindHover, el, entityColor, glyph, helpTip, icon, openEntity, resourceUrl } from "../render/common";
@@ -64,6 +65,7 @@ const HELP: Record<string, string> = {
 	"Places been":"Where they were born, lived, took part in an event, and died, oldest first.",
 	Inside: "Places directly inside this one (`located-in:` on them), with how many more are inside those.",
 	People: "Everyone born, living, dead or in an event here or in any place inside it.",
+	"Capital of": "The ruled lands that name this place as their `capital:` or `seat:`, with the dates written there. When a capital moved is in their Capital history.",
 	"Societies here": "Groups that hold or live in this place, from its `cultures:` or `nation:`.",
 	Parents: "Written as `parents:` here, or as `children:` on the parent. They put this person in the family tree.",
 	Partners: "Spouses and partners, current first, with how it began and ended. Edit the kind and dates in the Edit tab.",
@@ -457,7 +459,13 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		}), 16);
 		const within = new Set([e.key, ...inside]);
 		list("People", "users", peopleAmong(idx.all("person"), (k) => idx.events(k), within).map(({ person: who, why }) => ({ key: who.key, name: who.name, sub: why.length > 2 ? `${why.slice(0, 2).join(", ")} +${why.length - 2}` : why.join(", ") })), 12);
-		const seated = idx.all("culture").filter((c) => !e.cultures.some((x) => x.ref.key === c.key) && c.places.some((r) => within.has(r.key)));
+		// Whose capital it is, from the realm's own `capital:` or `seat:` (with the dates written there).
+		const capitalOfHere = capitalOf(e, idx.all("culture")).filter((g) => groupKind(p, g) === "realm");
+		list("Capital of", "landmark", capitalOfHere.map((g) => {
+			const row = g.capitals?.find((c) => c.ref.key === e.key && (c.from || c.to));
+			return { key: g.key, name: g.name, sub: row ? formatSpan(row.from, row.to, cal) : "" };
+		}));
+		const seated = idx.all("culture").filter((c) => !e.cultures.some((x) => x.ref.key === c.key) && !capitalOfHere.includes(c) && c.places.some((r) => within.has(r.key)));
 		list("Societies here", "flag", [...e.cultures.map((c) => ({ ...c.ref, sub: formatSpan(c.from, c.to, cal) })), ...seated.map((c) => ({ key: c.key, name: c.name, sub: `Based at ${c.places.find((r) => within.has(r.key))?.name ?? ""}` }))]);
 	}
 	// Relationships, coloured by kind (allies green, rivals red, lieges purple…), minus the ones shown above.

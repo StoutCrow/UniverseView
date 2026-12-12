@@ -232,6 +232,8 @@ export interface Entity {
 	residences: TimedRef[];
 	/** An object's kept-at places with the dates it was there (`places:` with from and to). */
 	placeHistory?: TimedRef[];
+	/** A group's own `capital:` and `seat:` places, in that order, with dates when written with them. */
+	capitals?: TimedRef[];
 	parents: Ref[];
 	adoptiveParents: Ref[];
 	/** How a parent who is not one by birth is one (`step`, `foster`, `guardian`), by their key. */

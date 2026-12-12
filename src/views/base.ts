@@ -10,7 +10,7 @@ import { stepBy, type TimeUnit } from "../dates/calendars";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
 import { renameInState } from "../index/mapmaking";
-import { dropdown, el, icon, setPressed, uvMenu } from "../render/common";
+import { dropdown, el, icon, iconButton, keyNote, setPressed, uvMenu } from "../render/common";
 import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
 import { foldArrow } from "../ui/fold";
 import { isFolded, toggleFolded } from "../ui/foldstate";
@@ -54,6 +54,7 @@ export abstract class UniverseViewBase extends ItemView {
 			if (this.waiting) this.changedWhileWaiting = true;
 			else this.onIndexChanged();
 		}));
+		this.registerEvent(this.app.workspace.on("universeview:history-changed" as "quit", () => this.syncUndo()));
 	}
 
 	/** Runs this view inside UniverseView's dashboard, which owns the tab. */
@@ -122,6 +123,10 @@ export abstract class UniverseViewBase extends ItemView {
 		fill(slots);
 		this.watchKeys();
 		if (this.toolbarExtras) {
+			// Undo and redo, in every view, with what they would take back in their tips.
+			this.undoBtn = iconButton(slots.history, "undo-2", "Undo", () => void this.plugin.undo());
+			this.redoBtn = iconButton(slots.history, "redo-2", "Redo", () => void this.plugin.redo());
+			this.syncUndo();
 			// The shared date sits in the time slot, after a view's own time controls; views with their own time slider already follow and set it.
 			if (!["chronicle-map", "chronicle-network", "chronicle-orgchart", "chronicle-explorer", "chronicle-files"].includes(this.getViewType())) clockChip(slots.time, this.plugin);
 			// One place for every tool: this view's, this kind of note's, the other areas', history and help.
@@ -146,6 +151,21 @@ export abstract class UniverseViewBase extends ItemView {
 			this.toolbar.prepend(arrow);
 		}
 		this.watchToolbarLines();
+	}
+
+	private undoBtn?: HTMLElement;
+	private redoBtn?: HTMLElement;
+
+	private syncUndo() {
+		if (!this.undoBtn) return;
+		const label = this.plugin.undoLabel;
+		this.undoBtn.toggleClass("is-disabled", !label);
+		this.undoBtn.title = label ? `Undo: ${label}${keyNote(this.plugin, "undo")}` : "Nothing to undo";
+		this.undoBtn.setAttribute("aria-label", this.undoBtn.title);
+		const redo = this.plugin.redoLabel;
+		this.redoBtn?.toggleClass("is-disabled", !redo);
+		if (this.redoBtn) this.redoBtn.title = redo ? `Redo: ${redo}${keyNote(this.plugin, "redo")}` : "Nothing to redo";
+		this.redoBtn?.setAttribute("aria-label", this.redoBtn.title);
 	}
 
 	/** A view's own entries at the top of the Tools menu (the map's Travel tools). */

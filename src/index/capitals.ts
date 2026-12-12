@@ -42,12 +42,35 @@ const NEG = Number.NEGATIVE_INFINITY;
  * event's `capital:` is a move (`moves-capital`), not a capital, and is not counted. No property on a place names the realm
  * it is capital of, so this only reads the realm's side.
  */
-export function capitalOf<T extends Pick<Entity, "type" | "props">>(place: Pick<Entity, "key" | "name">, groups: T[]): T[] {
+export function capitalOf<T extends Pick<Entity, "type" | "props" | "capitals">>(place: Pick<Entity, "key" | "name">, groups: T[]): T[] {
 	const isIt = (link: string) => {
 		const n = link.split("#")[0].trim();
 		return n === place.key || `${n}.md` === place.key || n.split("/").pop()!.toLowerCase() === place.name.toLowerCase();
 	};
-	return groups.filter((g) => g.type === "culture" && [...asNames(g.props.capital), ...asNames(g.props.seat)].some(isIt));
+	// The index's read rows also catch dated forms ("[[London]] (1530 – )", or a row with from and to).
+	return groups.filter((g) => g.type === "culture" && (g.capitals?.some((c) => c.ref.key === place.key) || [...asNames(g.props.capital), ...asNames(g.props.seat)].some(isIt)));
+}
+
+/** A group's `capital:` and `seat:` rows from its frontmatter, capital first, for `readTimedRefs`. Read on groups only: an event's are a move. */
+export function capitalEntries(fm: Record<string, unknown>): { alias: string; value: unknown }[] {
+	return ["capital", "seat"].flatMap((k) => (fm[k] === undefined || fm[k] === null || fm[k] === "" ? [] : [{ alias: k, value: fm[k] }]));
+}
+
+/**
+ * A realm's seats for its capital history: its own `capital:` and `seat:` first (dated when written so), then its other places.
+ * Each place once, except that dated rows all stand and replace an undated row of the same place, so a capital written as both
+ * `capital:` and `seat:` is not doubled and keeps its dates.
+ */
+export function realmSeats(capitals: { ref: Ref; from?: ChronDate; to?: ChronDate }[], places: Ref[]): SeatIn[] {
+	const all: SeatIn[] = [...capitals.map((c) => ({ place: c.ref, from: c.from, to: c.to })), ...places.map((place) => ({ place }))];
+	const dated = new Set(all.filter((s) => s.from || s.to).map((s) => s.place.key));
+	const seen = new Set<string>();
+	return all.filter((s) => {
+		if (s.from || s.to) return true;
+		if (dated.has(s.place.key) || seen.has(s.place.key)) return false;
+		seen.add(s.place.key);
+		return true;
+	});
 }
 
 /** The part of an event that says whether the court moved. */

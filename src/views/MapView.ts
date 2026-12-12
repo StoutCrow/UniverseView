@@ -8,7 +8,7 @@ import { STAT_NAMES, type StatKey } from "../index/realmstats";
 import { tierName } from "../index/realms";
 import { Menu, Notice, ViewStateResult } from "obsidian";
 import { DEFAULT_MAP_OPTIONS, MapMode, MapOptions, MapRenderer, paintModes, WORLD_MAP } from "../render/map";
-import { addSubmenu, dropdown, el, icon, iconButton, keyNote, toggleChip, uvMenu, retitle } from "../render/common";
+import { addSubmenu, dropdown, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { GROUP_KINDS } from "../render/houses";
@@ -341,22 +341,6 @@ export class MapView extends UniverseViewBase {
 				this.setPlacing(false);
 			}
 		});
-		this.registerEvent(this.app.workspace.on("universeview:history-changed" as "quit", () => this.syncUndo()));
-	}
-
-	private undoBtn?: HTMLElement;
-	private redoBtn?: HTMLElement;
-
-	private syncUndo() {
-		if (!this.undoBtn) return;
-		const label = this.plugin.undoLabel;
-		this.undoBtn.toggleClass("is-disabled", !label);
-		this.undoBtn.title = label ? `Undo: ${label}${keyNote(this.plugin, "undo")}` : "Nothing to undo";
-		this.undoBtn.setAttribute("aria-label", this.undoBtn.title);
-		const redo = this.plugin.redoLabel;
-		this.redoBtn?.toggleClass("is-disabled", !redo);
-		if (this.redoBtn) this.redoBtn.title = redo ? `Redo: ${redo}${keyNote(this.plugin, "redo")}` : "Nothing to redo";
-		this.redoBtn?.setAttribute("aria-label", this.redoBtn.title);
 	}
 
 	private placeAt(pos: [number, number]) {
@@ -444,9 +428,6 @@ export class MapView extends UniverseViewBase {
 			optionsButton(s.options, () => this.lookOptions());
 			this.makingShown = this.plugin.moduleOn(MAPMAKING_MODULE);
 			iconButton(s.create, "plus", "New place, then its pin (or use the Pins tool on the left)", () => this.plugin.createEntityPrompt({ type: "place" }), "mod-cta-icon");
-			this.undoBtn = iconButton(s.history, "undo-2", "Undo", () => void this.plugin.undo());
-			this.redoBtn = iconButton(s.history, "redo-2", "Redo", () => void this.plugin.redo());
-			this.syncUndo();
 			iconButton(s.zoom, "maximize", "Fit everything", () => this.renderer?.fit());
 		});
 	}

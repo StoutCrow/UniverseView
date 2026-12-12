@@ -459,22 +459,14 @@ export class CreateEntityModal extends Modal {
 		el("summary", { text: "Name forms", attr: { tabindex: "-1" } }, this.formsWrap);
 		this.formsEl = el("div", { cls: "universeview-name-forms" }, this.formsWrap);
 		// A name typed already dressed ("Kingdom of England") is taken apart when you leave the box, if it fits the kind chosen.
-		this.nameInput?.addEventListener("change", () => {
-			if (this.type === "person" || this.forms.length) return;
-			const forms = this.allForms();
-			const whole = matchForm(forms, this.name);
-			if (whole) {
-				this.forms = [whole.form];
-				this.setName(whole.base);
-				return;
-			}
-			// "The Kingdom of England" on a society: the The is ticked, then the rest is read as usual.
-			const the = /^the\s+(.+)$/i.exec(this.name.trim());
-			if (!the || !takesThe(this.formKey())) return;
-			this.withThe = true;
-			const rest = matchForm(forms, the[1]);
-			if (rest) this.forms = [rest.form];
-			this.setName(rest ? rest.base : the[1]);
+		this.nameInput?.addEventListener("change", () => this.undressName());
+		// Enter in the name box creates, as in the sentence box (not while an IME is composing, nor when a list takes it).
+		this.nameInput?.addEventListener("keydown", (evt) => {
+			if (evt.key !== "Enter" || evt.isComposing || evt.shiftKey || evt.ctrlKey || evt.metaKey || evt.altKey || evt.defaultPrevented) return;
+			if (this.nameInput?.doc.querySelector(".suggestion-container")) return;
+			evt.preventDefault();
+			this.undressName();
+			void this.submit();
 		});
 		this.fieldsEl = el("div", { cls: "universeview-create-fields" }, contentEl);
 		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
@@ -512,6 +504,25 @@ export class CreateEntityModal extends Modal {
 			return false;
 		});
 		this.setType(this.type);
+	}
+
+	/** Takes a name typed already dressed ("Kingdom of England") apart into its form and plain name, if it fits the kind chosen. */
+	private undressName() {
+		if (this.type === "person" || this.forms.length) return;
+		const forms = this.allForms();
+		const whole = matchForm(forms, this.name);
+		if (whole) {
+			this.forms = [whole.form];
+			this.setName(whole.base);
+			return;
+		}
+		// "The Kingdom of England" on a society: the The is ticked, then the rest is read as usual.
+		const the = /^the\s+(.+)$/i.exec(this.name.trim());
+		if (!the || !takesThe(this.formKey())) return;
+		this.withThe = true;
+		const rest = matchForm(forms, the[1]);
+		if (rest) this.forms = [rest.form];
+		this.setName(rest ? rest.base : the[1]);
 	}
 
 	/** The type's folder, inside the current world's folder when created from a scoped view. */

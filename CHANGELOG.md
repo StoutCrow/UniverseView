@@ -23,8 +23,6 @@ Fixes and polish: a full check of the plugin's code, views and words, everything
 - **Note pages in the Library are arranged per type**: hide, move and resize a person's cards without changing a place's. Each type starts as a copy of the shared layout; while customising, the bar says it is the type's own and offers Reset to shared layout.
 - **Connections has a New button** at the end of its toolbar, like the other views.
 - **Ties written on either side count**: a place's `contains:` puts those places inside it, and a society's `members:` makes those people members, for the realm tree, the map and every view, as if each had written it on its own note.
-- **A title and its holder count from either side**: a person's ruler role (`realm: "[[Kingdom of England]] (king, 1509 – 1547)"`; king, queen, ruler, monarch, emperor, president and the like) makes them a holder of that title for those dates, in the realm tree, the map's holder lane, reigns, leadership and succession. What the title's own note says wins, and nothing is written into your notes.
-- **A realm's `capital:` or `seat:` leads the place**: a place with no leader of its own is led through the realm that names it.
 - **The map's options use your world's words** (Realm, Country, Polity…) for realms, their tiers and ranking.
 - **Creatures and objects on the map**: the map's "People and things at this date" switch now also pins creatures (where they live, when nothing else says where they are) and objects (where their journey has them: kept somewhere or carried). Objects are square dots, creatures have a cut corner.
 - **The Calendar's toolbar follows the other views**: on the left what you look at (world, Month/Week/Year/Coming up), one options button, then zoom out and in (week, month, year) and Back to today, then New event. The Today chip in the calendar's own header is gone from the view (calendars on a board keep it).
@@ -107,6 +105,17 @@ Fixes and polish: a full check of the plugin's code, views and words, everything
 - **The calendar opens** on the story clock's date or the latest event, not on this month in a world that ended centuries ago.
 - **The family tree starts** on the person with the most family when no person is open.
 - **Smaller things**: the Library's opening line is in the normal font; the inspector's open tab keeps its whole name; a timeline card's zoom buttons sit under its years; realm icons read in dark themes; the borders window waits before saying a land is needed; *1 note* is singular; the data check says which notes it leaves out.
+- **A title and its holder count from either side**: a person's ruler role (`realm: "[[Kingdom of England]] (king, 1509 – 1547)"`; king, queen, ruler, monarch, emperor, president and the like) makes them a holder of that title for those dates, in the realm tree, the map's holder lane, reigns, leadership and succession. What the title's own note says wins, and nothing is written into your notes.
+- **A realm's `capital:` or `seat:` leads the place**: a place with no leader of its own is led through the realm that names it.
+- **A capital says whose it is**: a place that a realm names as its `capital:` or `seat:` shows "Capital of" with the realm linked, in the inspector and on its hover card, with the dates written there.
+- **A realm's `capital:` is in its Capital history** (and the map draws the realm's ties from it), with the dates written there. A place given as both `capital:` and `seat:` is listed once, and an event's `capital:` still counts only as a move.
+- **The Societies chart opens fitted**: it fills the width and starts at the top, and in a pane too narrow to read it whole it opens on its first card instead of a slice from the middle. *Fit everything* still shows all of it.
+- **Rename and Delete note in every note menu.** Right-click a note in any view (timeline, map, trees, lists, the Library) for Rename… (links follow) and Delete note… (asks first, goes to the trash); Undo puts either back, as in the file tree.
+- **Enter creates from the Name box** of the New note window, as it does from the sentence box (not while typing with an input method).
+- **"Nothing matches" in the Library offers New note named …** with what you searched for, opening the New note window with that name filled in.
+- **Undo and Redo in every view's toolbar**, not only the Map's and the Library's, in the same place, with what they would undo or redo in their tips.
+- **The Note module can follow the open note**: turn on "Follow the open note" in its options and it shows whichever note you open, without redrawing the rest of the board.
+- **Card layouts stay in step**: two Note modules (or Library pages) showing the same type take a hidden, moved or resized card at once.
 
 ### Fixes
 - **Undo covers more**: bulk tools, moving notes and merging can be undone, and merging relinks every note that pointed at the old one.

@@ -83,7 +83,7 @@ import { rankRealms, sampleDays, sparkPath } from "../src/index/realmstats";
 import { chargeAt, copyCentre, emblemFileName, fromShield, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import { slimSvg } from "./slimsvg.mjs";
 import { leadershipChain, ledVia } from "../src/index/leadership";
-import { capitalHistory, capitalMove, capitalOf } from "../src/index/capitals";
+import { capitalEntries, capitalHistory, capitalMove, capitalOf, realmSeats } from "../src/index/capitals";
 import { foldPersonHolders } from "../src/index/heldby";
 import { timelineOf } from "../src/index/histories";
 import * as fs from "fs";
@@ -3140,6 +3140,23 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(capitalHistory({ ...none, holderSeats: [{ place: r("X"), from: dt(1300) }, { place: r("X"), from: dt(1320) }, { place: r("Y"), from: dt(1340) }] }).map((c) => c.place.name), ["X", "Y"], "capitals: ruler homes only when nothing else is dated, repeats joined");
 	eq(capitalHistory({ ...none, seats: [{ place: r("A") }], holderSeats: [{ place: r("Z"), from: dt(1300) }] }).map((c) => c.place.name), ["A"], "capitals: ruler homes do not override a seat");
 
+	// A realm's own capital: joins its capital history, read the way the index reads it.
+	{
+		const gcal = new GregorianCalendar();
+		const link = ((t: string) => ({ key: t.replace(/^\[\[|\]\]$/g, ""), name: t.replace(/^\[\[|\]\]$/g, ""), resolved: true })) as never;
+		const own = (fm: Record<string, unknown>) => readTimedRefs(capitalEntries(fm), link, gcal, ["capital", "seat"], []);
+		// `seat:` is also read into the realm's places, so both reach the history.
+		const both = realmSeats(own({ capital: "[[London]]", seat: "[[London]]" }), [r("London")]);
+		eq(both.map((s) => s.place.name), ["London"], "capitals: a capital written as both capital: and seat: is listed once");
+		eq(capitalHistory({ ...none, seats: realmSeats(own({ capital: "[[London]]" }), []) }).map((c) => c.place.name), ["London"], "capitals: a realm's capital: is its capital");
+		eq(realmSeats(own({ seat: "[[Greenwich Palace]]", capital: "[[London]]" }), [r("Greenwich Palace")])[0].place.name, "London", "capitals: capital: comes before seat: and the other places");
+		const dated = capitalHistory({ ...none, seats: realmSeats(own({ capital: [{ place: "[[London]]", from: "1530" }], seat: "[[London]]" }), [r("London")]) });
+		eq(dated.map((c) => [c.place.name, !!c.from]), [["London", true]], "capitals: a dated capital keeps its date over an undated seat of the same place");
+		const moved = capitalHistory({ ...none, seats: realmSeats(own({ capital: [{ place: "[[Westminster]]", to: "1530" }, { place: "[[London]]", from: "1530" }] }), []), moves: [{ date: parseDate("1558", gcal)!, event: r("Coronation of Elizabeth I"), to: r("Greenwich Palace") }] });
+		eq(moved.map((c) => [c.place.name, c.moved]), [["Westminster", false], ["London", true], ["Greenwich Palace", true]], "capitals: dated capitals and a later move, in date order");
+		eq(capitalEntries({ "moves-capital": "[[London]]" }), [], "capitals: only capital: and seat: are a group's own capital");
+	}
+
 	const held = (n: string, a?: number, b?: number) => ({ ref: r(n), from: a === undefined ? undefined : dt(a), to: b === undefined ? undefined : dt(b) });
 	const led = leadershipChain({ holders: [held("A", 1380, 1402), held("B", 1403)], relations: [] } as never);
 	eq(led.map((t) => t.years), [23, undefined], "leadership: years of a term, none while it is open");
@@ -3157,6 +3174,7 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(capitalOf(london, [england as never]).map((g) => g.key), ["Kingdom of England"], "capitals: a realm's capital: tells the place whose capital it is");
 	eq(capitalOf(london, [realm("Kingdom of England", { seat: ["[[Tudors/Places/London|the City]]"] }, ["London"]) as never]).length, 1, "capitals: a realm's seat: counts too, written as any link");
 	eq(capitalOf(london, [{ key: "Coronation of Elizabeth I", type: "event", props: { capital: "[[London]]" } } as never]), [], "capitals: an event's capital: is a move, not a capital");
+	eq(capitalOf(london, [{ ...realm("Kingdom of England", { capital: "[[London]] (1530 – )" }), capitals: [{ ref: r("London"), from: dt(1530) }] } as never]).length, 1, "capitals: a dated capital: tells the place too");
 	eq(ledVia(london as never, [england as never])?.key, "Kingdom of England", "leadership: a place named as a realm's capital is led through that realm");
 	eq(england.places, [], "capitals: a realm's capital is not added to its places, so capital history and what it lies under stay as they were");
 

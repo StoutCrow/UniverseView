@@ -18,6 +18,9 @@ export interface CardPrefs {
 const MIN_COLUMN = 240;
 const MIN_CHOSEN_COLUMN = 180;
 
+/** Every layout drawn now, so a change to one reaches the others with the same id. */
+const live = new Set<CardLayout>();
+
 /** The nearest box around an element that scrolls. */
 function scrollerOf(start: HTMLElement): HTMLElement | undefined {
 	for (let e = start.parentElement; e; e = e.parentElement) {
@@ -98,6 +101,16 @@ export class CardLayout {
 
 	destroy() {
 		this.observer.disconnect();
+		live.delete(this);
+	}
+
+	/** Other pages showing the same layout (two Note modules of one type) take the change at once. */
+	private tellOthers() {
+		for (const l of live) {
+			if (l === this || l.id !== this.id) continue;
+			if (l.grid?.isConnected) l.arrange();
+			else live.delete(l);
+		}
 	}
 
 	toggle() {
@@ -116,6 +129,7 @@ export class CardLayout {
 	private save() {
 		void this.plugin.saveSettings();
 		this.arrange();
+		this.tellOthers();
 	}
 
 	private cards(): HTMLElement[] {
@@ -126,6 +140,7 @@ export class CardLayout {
 		this.grid = grid;
 		this.id = id;
 		grid.addClass("uv-cards");
+		live.add(this);
 		this.observer.disconnect();
 		this.observer.observe(grid);
 		this.arrange();
@@ -296,6 +311,7 @@ export class CardLayout {
 				corner.removeEventListener("pointermove", move);
 				corner.removeEventListener("pointerup", up);
 				void this.plugin.saveSettings();
+				this.tellOthers();
 			};
 			corner.addEventListener("pointermove", move);
 			corner.addEventListener("pointerup", up);

@@ -237,6 +237,8 @@ export class OrgChartRenderer {
 	private splitter: HTMLElement;
 	private legendEl: HTMLElement;
 	private bbox = { x: 0, y: 0, width: 1, height: 1 };
+	/** The middle of the first top card, where a chart too wide to read whole opens. */
+	private focusX?: number;
 	private nodes: OrgNode[] = [];
 	private realmTree?: RealmTree;
 	private resizeObs: ResizeObserver;
@@ -303,9 +305,9 @@ export class OrgChartRenderer {
 		this.root.remove();
 	}
 
-	/** On open (`opening`) it stays readable, from the top; the Fit button shows the whole chart. */
+	/** On open (`opening`) it fits the width and starts at the top, names still readable (on the first card when too wide); the Fit button shows the whole chart. */
 	fit(opening = false) {
-		this.pz.fit(this.bbox, 24, 1, opening ? 0.8 : 0);
+		this.pz.fit(this.bbox, 24, 1, opening ? { readable: 0.6, focusX: this.focusX } : undefined);
 	}
 
 	zoomBy(f: number) {
@@ -564,6 +566,7 @@ export class OrgChartRenderer {
 		// Room above the top row for the arcs that bow over it.
 		const top = drawn.length ? -90 : -10;
 		this.bbox = { x: -40, y: top, width: left - GAP_X * 2 + 80, height: maxY - top + 30 };
+		this.focusX = forest[0].x + CARD_W / 2;
 		if (!this.pz.touched) window.requestAnimationFrame(() => this.fit(true));
 		this.drawTimeline();
 	}

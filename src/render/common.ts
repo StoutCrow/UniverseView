@@ -1,5 +1,7 @@
-import { Keymap, Menu, MenuItem, Notice, Platform, TFile, WorkspaceLeaf, setIcon } from "obsidian";
+import { Keymap, Menu, MenuItem, Notice, Platform, TFile, TFolder, WorkspaceLeaf, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
+import { ConfirmPrompt, TextPrompt } from "../ui/TextPrompt";
+import { isFolderNote } from "../ui/foldernotes";
 import type { Entity, EntityType } from "../types";
 import { kindLabel } from "../index/reader";
 import { resolvePlaceColours } from "../index/placecolour";
@@ -388,6 +390,8 @@ export interface EntityMenuOptions {
 	more?: (menu: Menu) => void;
 	/** Removing things: always last, set apart, in red. */
 	danger?: (menu: Menu) => void;
+	/** Rename and Delete note for a folder's own note too (the tree, when it lists it as a plain file). Elsewhere they are left out: the file explorer keeps the folder and its note in step. */
+	folderNoteToo?: boolean;
 }
 
 /** A notice that does something when its message is clicked (open the file just saved, copy a link). */
@@ -432,6 +436,27 @@ export function warningItem(menu: Menu, title: string, iconName: string, run: ()
 		i.setTitle(title).setIcon(iconName).onClick(run);
 		(i as unknown as { setWarning?: (w: boolean) => void }).setWarning?.(true);
 	});
+}
+
+/** Asks for a new name for a note or folder and renames it in place: links follow, and Undo puts it back. */
+export function renamePrompt(plugin: UniverseViewPlugin, path: string) {
+	const target = plugin.app.vault.getAbstractFileByPath(path);
+	if (!target) return;
+	const base = target instanceof TFile ? target.basename : target.name;
+	new TextPrompt(plugin, `Rename ${base}`, base, (value) => {
+		const name = value.trim().replace(/[\\/:*?"<>|#^[\]]/g, "-");
+		if (!name || name === base) return;
+		const dir = target.parent && !target.parent.isRoot() ? `${target.parent.path}/` : "";
+		void plugin.renameFile(target, `${dir}${name}${target instanceof TFile ? `.${target.extension}` : ""}`, `Rename ${base}`);
+	}).open();
+}
+
+/** Deleting asks first, and goes to the trash the way Obsidian is set to; a note can also be brought back with Undo. */
+export function deletePrompt(plugin: UniverseViewPlugin, path: string) {
+	const target = plugin.app.vault.getAbstractFileByPath(path);
+	if (!target) return;
+	const what = target instanceof TFile ? target.basename : target.name;
+	new ConfirmPrompt(plugin, `Delete ${what}?`, target instanceof TFolder ? "The folder and everything in it goes to the trash." : "It goes to the trash.", "Delete", () => void (target instanceof TFile ? plugin.trashNote(target, `Delete ${what}`) : plugin.app.fileManager.trashFile(target))).open();
 }
 
 /** Puts UniverseView's theme on a menu: a bare Obsidian menu sits outside it. */
@@ -515,6 +540,9 @@ export function addShortcutMenus(menu: Menu, plugin: UniverseViewPlugin, e: Enti
 export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: MouseEvent, opts: EntityMenuOptions = {}) {
 	const e = plugin.index.get(key);
 	const menu = uvMenu();
+	// Renaming and deleting, as the file tree does, for any note that is a file here.
+	const file = plugin.app.vault.getAbstractFileByPath(key);
+	const ownFile = file instanceof TFile && (opts.folderNoteToo || !isFolderNote(file));
 	if (e) {
 		menu.addItem((i) => {
 			i.setTitle(`${e.name}${e.category ? ` · ${kindLabel(e.category)}` : ""}`).setIcon(TYPE_ICONS[e.type] ?? "file").setDisabled(true);
@@ -530,6 +558,7 @@ export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: Mou
 			}),
 		);
 		menu.addItem((i) => i.setTitle("Copy link").setIcon("link").onClick(() => copyLink(plugin, key)));
+		if (ownFile) menu.addItem((i) => i.setTitle("Rename…").setIcon("pencil").onClick(() => renamePrompt(plugin, key)));
 		if (opts.top) {
 			menu.addSeparator();
 			opts.top(menu);
@@ -547,10 +576,9 @@ export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: Mou
 		menu.addSeparator();
 		opts.extra(menu);
 	}
-	if (opts.danger) {
-		menu.addSeparator();
-		opts.danger(menu);
-	}
+	if (opts.danger || ownFile) menu.addSeparator();
+	opts.danger?.(menu);
+	if (ownFile) warningItem(menu, "Delete note…", "trash-2", () => deletePrompt(plugin, key));
 	menu.showAtMouseEvent(evt);
 }
 export function iconButton(parent: HTMLElement, iconName: string, label: string, onClick: (evt: MouseEvent) => void, cls = ""): HTMLElement {

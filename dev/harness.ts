@@ -168,6 +168,19 @@ const app: any = {
 				const moved = addFile(target + old.slice(from.length), text);
 				vault.trigger("rename", moved, old);
 			}
+			// As in Obsidian, the file object itself takes its new path (undo reads it).
+			if (item instanceof TFile && files.has(target)) Object.assign(item, { path: target, name: files.get(target)!.name, basename: files.get(target)!.basename, parent: files.get(target)!.parent });
+		},
+		trashFile: async (item: any) => {
+			for (const f of [...files.values()].filter((x) => x.path === item.path || x.path.startsWith(item.path + "/"))) {
+				files.delete(f.path);
+				contents.delete(f.path);
+				caches.delete(f.path);
+				const siblings = f.parent?.children ?? [];
+				if (siblings.includes(f)) siblings.splice(siblings.indexOf(f), 1);
+				vault.trigger("delete", f);
+				metadataCache.trigger("deleted", f);
+			}
 		},
 		processFrontMatter: async (f: TFile, fn: (fm: any) => void) => {
 			const fm = { ...(caches.get(f.path)?.frontmatter ?? {}) };
