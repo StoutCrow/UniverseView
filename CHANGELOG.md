@@ -6,7 +6,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## 5.3.0 — 2026-12-11
+## 5.3.0 — 2026-12-12
 
 Fixes and polish: a full check of the plugin's code, views and words, everything it found put right, and with it one field list for making and editing notes, one land window, and creatures and objects on the map.
 
@@ -94,6 +94,7 @@ Fixes and polish: a full check of the plugin's code, views and words, everything
 - **The layout menus** say *Tree* instead of repeating the button beside them (*Family tree*, *Chart*). *GEDCOM* is written in capitals.
 
 ### Layout
+- **The calendar's Month and Coming up pages are redrawn.** The month fills the pane, single-day events are a dot and a name (only events lasting days keep a coloured band), *+N more* opens the day, and in a narrow pane the month is a list of days. Coming up groups by month, lists a long event once with its dates, and says so when nothing is due. Anniversaries name what they are again (they had lost the name). Rows on the Today page open with Enter.
 - **A Note module on Home is cards, arranged per type.** For a note UniverseView knows, the Note module shows Facts, Life at a glance (people) and the note's own text as cards; the grid button in its header lets you hide, move and resize them, and each type (a person's, a place's…) keeps its own arrangement, starting from the shared one, with *Reset to shared layout* as in the Library. A plain note with no type still shows just its text.
 - **The title under the tab follows the page** you are on in the dashboard and on a board.
 - **In a narrow pane** the dashboard's side menu folds to icons, so graphs, the map's time box and the timeline's last year stay in view.

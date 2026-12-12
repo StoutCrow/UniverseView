@@ -105,6 +105,9 @@ export class TodayView extends UniverseViewBase {
 			el("span", { cls: "uv-today-row-name", text: label }, r);
 			if (sub) el("span", { cls: "uv-today-row-sub", text: sub }, r);
 			r.addEventListener("click", (evt) => openEntity(p, e.key, evt));
+			r.addEventListener("keydown", (evt) => {
+				if (evt.key === "Enter") r.click();
+			});
 			p.hoverCards?.attach(r, e.key);
 		};
 		const empty = (parent: HTMLElement, text: string) => el("div", { cls: "universeview-dash-muted", text }, parent);

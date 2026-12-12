@@ -7,6 +7,12 @@
 	flex-direction: column;
 	overflow: hidden;
 	--cal-line: var(--background-modifier-border);
+	/* Cells are opaque (the grid's hairlines are its background showing through the gaps), so their
+	   hover and selected fills are mixed from the page colour, not laid over it. */
+	--cal-hover: color-mix(in srgb, var(--text-normal) 4%, var(--background-primary));
+	--cal-picked: color-mix(in srgb, var(--text-normal) 9%, var(--background-primary));
+	/* The calendar's own width decides its layout (in the dashboard the pane also holds the section list). */
+	container: uv-cal / inline-size;
 }
 .universeview-cal.is-embedded {
 	position: relative;
@@ -72,13 +78,22 @@ button.universeview-cal-label:hover {
 .universeview-cal-season-start {
 	--season: var(--text-faint);
 }
+/* The season: a word with a dot of its colour, quieter than the month it sits beside. */
 .universeview-cal-season {
-	font-size: var(--font-ui-smaller);
-	padding: 2px 9px;
-	border-radius: 999px;
-	color: var(--text-normal);
-	background: color-mix(in srgb, var(--season) 22%, transparent);
-	border: 1px solid color-mix(in srgb, var(--season) 55%, transparent);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+.universeview-cal-season::before,
+.universeview-cal-season-start::before {
+	content: "";
+	flex: 0 0 auto;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--season);
 }
 .universeview-cal-main {
 	display: flex;
@@ -112,33 +127,55 @@ button.universeview-cal-label:hover {
 	.universeview-cal.has-side .universeview-cal-side { display: none; }
 }
 
-/* Month: weeks */
+/* Month: weeks. The month fills the pane's height; its weeks share it. */
+.universeview-cal-body.is-month {
+	display: flex;
+	flex-direction: column;
+}
+.universeview-cal-body.is-month > .universeview-cal-grid {
+	flex: 1 0 auto;
+}
 .universeview-cal-grid {
 	display: grid;
 	grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr));
+	grid-template-rows: auto;
+	grid-auto-rows: minmax(96px, 1fr);
 	gap: 1px;
 	background: var(--cal-line);
 	border: 1px solid var(--cal-line);
-	border-radius: var(--universeview-radius, 10px);
+	border-radius: var(--uv-r-lg);
 	overflow: hidden;
 }
 .universeview-cal-weekday {
-	background: var(--background-secondary);
-	padding: 6px 8px;
+	background: var(--background-primary);
+	padding: 8px 8px 6px;
 	font-size: var(--font-ui-smaller);
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--text-muted);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
+.universeview-cal-wd-short,
+.universeview-cal-wd {
+	display: none;
+}
+/* Short weekday names once the columns can't hold the full ones (the day panel takes 260px). */
+@container uv-cal (max-width: 980px) {
+	.universeview-cal.has-side .universeview-cal-wd-long { display: none; }
+	.universeview-cal.has-side .universeview-cal-wd-short { display: inline; }
+}
+@container uv-cal (max-width: 760px) {
+	.universeview-cal-wd-long { display: none; }
+	.universeview-cal-wd-short { display: inline; }
+}
 .universeview-cal-day {
 	background: var(--background-primary);
 	min-height: 96px;
-	padding: 4px 5px 6px;
+	padding: 6px;
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: 4px;
 	cursor: pointer;
 	min-width: 0;
 	transition: background var(--universeview-fast) var(--universeview-ease);
@@ -147,14 +184,15 @@ button.universeview-cal-label:hover {
 	min-height: 64px;
 }
 .universeview-cal-day:hover {
-	background: color-mix(in srgb, var(--interactive-accent) 5%, var(--background-primary));
+	background: var(--cal-hover);
 }
+/* Days of the months either side: the same paper, a shade darker, nothing to click. */
 .universeview-cal-day.is-blank {
-	background: var(--background-secondary);
+	background: color-mix(in srgb, var(--text-normal) 2.5%, var(--background-primary));
 	cursor: default;
 }
 .universeview-cal-day.is-selected {
-	box-shadow: inset 0 0 0 2px var(--interactive-accent);
+	background: var(--cal-picked);
 }
 .universeview-cal-day.is-drop {
 	background: color-mix(in srgb, var(--interactive-accent) 16%, var(--background-primary));
@@ -171,23 +209,46 @@ button.universeview-cal-label:hover {
 }
 .universeview-cal-num {
 	font-size: var(--font-ui-small);
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
-	min-width: 22px;
-	height: 22px;
+	min-width: 24px;
+	height: 24px;
+	padding: 0 4px;
+	box-sizing: border-box;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	border-radius: var(--uv-r-md);
 }
+.universeview-cal-day.has-items .universeview-cal-num,
+.universeview-cal-day.is-selected .universeview-cal-num {
+	color: var(--text-normal);
+	font-weight: 600;
+}
+/* Today is the one thing in the accent colour: a ring, so the number keeps full contrast (white on the
+   default accent is only about 4.3:1). */
 .universeview-cal-day.is-today .universeview-cal-num {
-	background: var(--interactive-accent);
-	color: var(--text-on-accent);
+	box-shadow: inset 0 0 0 2px var(--interactive-accent);
+	color: var(--text-normal);
+	font-weight: 700;
 }
 .universeview-cal-moons {
 	display: inline-flex;
 	gap: 2px;
+}
+.universeview-cal-moons .universeview-moon {
+	opacity: 0.45;
+}
+.universeview-cal-moons .universeview-moon.is-key,
+.universeview-cal-day:hover .universeview-moon {
+	opacity: 1;
+}
+.universeview-cal-items {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
 }
 .universeview-moon {
 	display: block;
@@ -206,43 +267,51 @@ button.universeview-cal-label:hover {
 	filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.45));
 }
 .universeview-cal-season-start {
-	font-size: 10px;
-	font-weight: 600;
-	color: var(--text-muted);
-	border-left: 3px solid var(--season);
-	padding-left: 4px;
-}
-.universeview-cal-chip {
-	--chip: var(--interactive-accent);
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	font-size: 11px;
-	line-height: 1.35;
-	padding: 1px 6px;
+	gap: 6px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	padding: 0 4px;
+}
+/* One line per thing on a day: a dot of its own colour (or an icon for birthdays, holidays…) and its name.
+   Only events lasting several days get a coloured band, so they read as one bar across the days. */
+.universeview-cal-chip {
+	--chip: var(--text-muted);
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--font-ui-smaller);
+	line-height: 1.4;
+	padding: 1px 4px;
 	border-radius: var(--uv-r-sm);
-	background: color-mix(in srgb, var(--chip) 16%, var(--background-primary));
-	border-left: 3px solid var(--chip);
 	color: var(--text-normal);
 	overflow: hidden;
 	white-space: nowrap;
-	text-overflow: ellipsis;
 	min-width: 0;
 	cursor: pointer;
 }
-.universeview-cal-chip > span:last-child {
+.universeview-cal-chip-label {
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 .universeview-cal-chip:hover {
-	background: color-mix(in srgb, var(--chip) 28%, var(--background-primary));
+	background: var(--background-modifier-hover);
 }
-.universeview-cal-chip.is-cont {
-	border-left-style: dashed;
-	opacity: 0.85;
+.universeview-cal-chip:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
 }
 .universeview-cal-chip.is-movable {
 	cursor: grab;
+}
+.universeview-cal-dot {
+	flex: 0 0 auto;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--chip);
 }
 .universeview-cal-chip.kind-holiday {
 	--chip: #d9a33a;
@@ -252,25 +321,58 @@ button.universeview-cal-label:hover {
 	--chip: #d2649a;
 }
 .universeview-cal-chip.kind-story {
-	--chip: var(--text-faint);
 	font-style: italic;
 }
 .universeview-cal-chip.kind-moon {
-	--chip: var(--text-faint);
-	background: transparent;
+	color: var(--text-muted);
+	cursor: default;
+}
+.universeview-cal-chip.kind-moon:hover {
+	background: none;
 }
 .universeview-cal-chip-icon {
 	display: inline-flex;
 	flex: 0 0 auto;
+	color: var(--chip);
 }
 .universeview-cal-chip-icon svg {
-	width: 11px;
-	height: 11px;
+	width: 12px;
+	height: 12px;
 }
-.universeview-cal-more {
-	font-size: 10.5px;
-	color: var(--text-faint);
-	padding-left: 4px;
+.universeview-cal-chip.kind-story .universeview-cal-chip-icon {
+	color: var(--text-muted);
+}
+/* `button.` beats Obsidian's raised, bordered `button:not(.clickable-icon)`. */
+button.universeview-cal-more {
+	align-self: flex-start;
+	background: none;
+	box-shadow: none;
+	border: none;
+	height: auto;
+	min-height: 20px;
+	padding: 1px 4px;
+	font-size: var(--font-ui-smaller);
+	font-weight: 500;
+	color: var(--text-muted);
+	border-radius: var(--uv-r-sm);
+	cursor: pointer;
+}
+button.universeview-cal-more:hover {
+	background: var(--background-modifier-hover);
+	box-shadow: none;
+	color: var(--text-normal);
+}
+button.universeview-cal-more:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+.universeview-cal-chip.is-extra {
+	display: none;
+}
+.universeview-cal-hint {
+	margin-top: 10px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
 }
 .universeview-cal-loose {
 	display: flex;
@@ -296,7 +398,7 @@ button.universeview-cal-label:hover {
 }
 .universeview-cal-festival .universeview-cal-day {
 	border: 1px solid var(--cal-line);
-	border-radius: var(--universeview-radius, 10px);
+	border-radius: var(--uv-r-md);
 	background: color-mix(in srgb, #d9a33a 7%, var(--background-primary));
 }
 
@@ -365,41 +467,100 @@ button.universeview-cal-mini-head:hover {
 	color: var(--text-on-accent);
 }
 
-/* Coming up */
+/* Coming up: months as plain headings, each day a row (its number big, the weekday under it), one line
+   per thing on it. */
 .universeview-cal-agenda {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
 	max-width: 760px;
+}
+.universeview-cal-agenda-month {
+	font-family: var(--universeview-font-display);
+	font-size: var(--font-ui-medium);
+	font-weight: 600;
+	color: var(--text-normal);
+	padding: 20px 0 6px;
+	border-bottom: 1px solid var(--cal-line);
+}
+.universeview-cal-agenda-month:first-child {
+	padding-top: 4px;
 }
 .universeview-cal-agenda-day {
 	display: grid;
-	grid-template-columns: 220px 1fr;
-	gap: 10px;
-	padding: 8px 6px;
+	grid-template-columns: 52px minmax(0, 1fr);
+	gap: 12px;
+	align-items: start;
+	padding: 6px 0;
 	border-bottom: 1px solid var(--cal-line);
 }
-.universeview-cal-agenda-day.is-today {
-	background: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
-	border-radius: var(--uv-r-md);
-}
-.universeview-cal-agenda-date {
+/* `button.` beats Obsidian's raised, bordered `button:not(.clickable-icon)`. */
+button.universeview-cal-agenda-date {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1px;
+	width: 52px;
+	height: auto;
+	min-height: 44px;
+	padding: 4px 0;
 	background: none;
 	box-shadow: none;
 	border: none;
-	height: auto;
-	padding: 0;
-	justify-content: flex-start;
-	text-align: left;
-	font-weight: 600;
-	color: var(--text-normal);
+	border-radius: var(--uv-r-md);
 	cursor: pointer;
-	white-space: normal;
+}
+button.universeview-cal-agenda-date:hover {
+	background: var(--background-modifier-hover);
+	box-shadow: none;
+}
+button.universeview-cal-agenda-date:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+.universeview-cal-agenda-num {
+	font-size: 1.3em;
+	font-weight: 600;
+	line-height: 1.1;
+	color: var(--text-normal);
+	font-variant-numeric: tabular-nums;
+}
+.universeview-cal-agenda-wd {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+.universeview-cal-agenda-day.is-selected button.universeview-cal-agenda-date {
+	background: var(--background-modifier-hover);
+}
+.universeview-cal-agenda-day.is-today button.universeview-cal-agenda-date {
+	box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}
+.universeview-cal-agenda-day.is-today .universeview-cal-agenda-num {
+	font-weight: 700;
 }
 .universeview-cal-agenda-items {
 	display: flex;
+	flex-direction: column;
+	gap: 0;
+	min-width: 0;
+	padding-top: 2px;
+}
+.universeview-cal-agenda-items .universeview-cal-chip {
 	flex-wrap: wrap;
-	gap: 4px;
+	gap: 2px 8px;
+	min-height: 32px;
+	padding: 4px 8px;
+	font-size: var(--font-ui-small);
+	white-space: normal;
+}
+.universeview-cal-agenda-items .universeview-cal-chip-label {
+	flex: 1 1 12em;
+}
+.universeview-cal-chip-detail {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 
 /* The day picked */
@@ -480,9 +641,35 @@ button.universeview-cal-mini-head:hover {
 	color: var(--text-muted);
 }
 
-/* Events lasting several days: one bar across the days, named where it starts and at each week. */
-.universeview-cal-chip.is-bar { border-radius: 0; margin-left: -4px; margin-right: -4px; padding-left: 6px; border-left: none; background: color-mix(in srgb, var(--chip, var(--interactive-accent)) 26%, var(--background-primary)); opacity: 1; }
-.universeview-cal-chip.is-bar:not(.is-cont) { margin-left: 0; border-top-left-radius: 5px; border-bottom-left-radius: 5px; border-left: 3px solid var(--chip, var(--interactive-accent)); }
-.universeview-cal-chip.is-bar:not(.is-open) { margin-right: 0; border-top-right-radius: 5px; border-bottom-right-radius: 5px; }
+/* Events lasting several days: one band across the days (it runs over the cell's padding and the hairline
+   between days), named where it starts and at each week, the name running on over the days it covers. */
+.universeview-cal-chip.is-bar { --chip: var(--interactive-accent); border-radius: 0; margin-left: -7px; margin-right: -7px; padding-left: 7px; background: color-mix(in srgb, var(--chip) 22%, var(--background-primary)); }
+.universeview-cal-chip.is-bar:hover { background: color-mix(in srgb, var(--chip) 32%, var(--background-primary)); }
+.universeview-cal-chip.is-bar:not(.is-cont) { margin-left: 0; border-top-left-radius: var(--uv-r-sm); border-bottom-left-radius: var(--uv-r-sm); }
+.universeview-cal-chip.is-bar:not(.is-open) { margin-right: 0; border-top-right-radius: var(--uv-r-sm); border-bottom-right-radius: var(--uv-r-sm); }
+.universeview-cal-chip.is-bar.is-named { overflow: visible; }
+.universeview-cal-chip.is-bar.is-named > .universeview-cal-chip-label { position: relative; z-index: 1; flex: 0 0 auto; width: calc(var(--span, 1) * 100% + (var(--span, 1) - 1) * 18px); }
 .universeview-cal-chip .is-hidden-label { visibility: hidden; }
-.universeview-cal-bar-gap { height: 18px; margin: 1px 0; }
+/* As tall as a chip (its line plus 1px padding top and bottom). */
+.universeview-cal-bar-gap { height: calc(var(--font-ui-smaller) * 1.4 + 2px); }
+
+/* A narrow pane: the month becomes a list of its days, top to bottom, everything on each day shown. */
+@container uv-cal (max-width: 560px) {
+	.universeview-cal-body.is-month > .universeview-cal-grid { flex: 0 0 auto; }
+	.universeview-cal-grid { display: flex; flex-direction: column; gap: 0; background: none; border: none; border-radius: 0; }
+	.universeview-cal-weekday, .universeview-cal-day.is-blank { display: none; }
+	.universeview-cal-day { flex-direction: row; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 4px; border-bottom: 1px solid var(--cal-line); }
+	.universeview-cal-week .universeview-cal-day { min-height: 44px; }
+	.universeview-cal-day-top { flex: 0 0 92px; min-height: 28px; }
+	.universeview-cal-wd { display: inline; margin-right: auto; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+	.universeview-cal-items { flex: 1 1 auto; }
+	.universeview-cal-chip { min-height: 32px; white-space: normal; }
+	.universeview-cal-chip.is-extra { display: flex; }
+	.universeview-cal-chip.is-bar { margin: 0; border-radius: var(--uv-r-sm); }
+	.universeview-cal-chip.is-bar.is-named > .universeview-cal-chip-label { position: static; flex: 1 1 auto; width: auto; }
+	/* An event lasting several days is named where it starts and at each week; on the days between, a thin band
+	   says it is still going on. */
+	.universeview-cal-chip.is-bar.is-cont:not(.is-named) { min-height: 0; height: 4px; padding: 0; margin: 2px 0; }
+	.universeview-cal-chip.is-bar.is-cont:not(.is-named) > * { display: none; }
+	button.universeview-cal-more, .universeview-cal-bar-gap { display: none; }
+}
