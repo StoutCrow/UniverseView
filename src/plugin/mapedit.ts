@@ -8,7 +8,7 @@ import { WORLD_MAP } from "../render/map";
 import { keyNote } from "../render/common";
 import { readPoints, writePoints } from "../index/reader";
 import { asText } from "../index/text";
-import { applyPen, areaAt, penStep, type Pen, type PenStep } from "../index/outlines";
+import { applyPen, areaAt, changedBorders, penStep, type Pen, type PenStep } from "../index/outlines";
 import { formatDay } from "../dates/parser";
 import type { Territory } from "../types";
 import type UniverseViewPlugin from "../main";
@@ -180,7 +180,7 @@ function writtenShapes(plugin: UniverseViewPlugin, raw: unknown, sourcePath: str
 	 * is now ends at that date, and a copy starting then is added (returned as its number on this map)
 	 * to be reshaped. `dates`: when this one area applies, written as `from:` and `to:` (empty clears).
 	 */
-export async function shapeDates(plugin: UniverseViewPlugin, key: string, mapKey: string, n: number, how: { change: string } | { dates: [string, string] }): Promise<number | undefined> {
+export async function shapeDates(plugin: UniverseViewPlugin, key: string, mapKey: string, n: number, how: { change: string; until?: string } | { dates: [string, string] }): Promise<number | undefined> {
 		const file = plugin.app.vault.getAbstractFileByPath(key);
 		const entity = plugin.index.get(key);
 		if (!(file instanceof TFile) || !entity) return undefined;
@@ -204,9 +204,12 @@ export async function shapeDates(plugin: UniverseViewPlugin, key: string, mapKey
 			const at = onMap[n]?.i;
 			if (at === undefined) return;
 			if ("change" in how) {
-				const copy: Record<string, unknown> = { ...list[at], from: how.change };
-				list[at] = { ...list[at], to: how.change };
-				list.push(copy);
+				const until = how.until ? plugin.parseDate(how.until, entity.calendar) : null;
+				// The area as the index reads it, by its number on this map (`at` counts the written list).
+				const end = entity.territories.filter((t) => t.map === here || t.map === "*")[n]?.to?.end;
+				const { kept, next, back } = changedBorders(list[at], how.change, how.until, !until || end === undefined || end > until.end);
+				list[at] = kept;
+				list.push(next, ...(back ? [back] : []));
 				added = onMap.length;
 			} else {
 				const [from, to] = how.dates.map((d) => d.trim());
@@ -218,7 +221,7 @@ export async function shapeDates(plugin: UniverseViewPlugin, key: string, mapKey
 				list[at] = next;
 			}
 			front[field] = list;
-		}, "change" in how ? `${entity.name}: new borders from ${how.change}` : `${entity.name}: dates of an area`);
+		}, "change" in how ? `${entity.name}: new borders from ${how.change}${how.until ? ` to ${how.until}` : ""}` : `${entity.name}: dates of an area`);
 		return added;
 	}
 

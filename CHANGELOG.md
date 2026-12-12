@@ -8,8 +8,10 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 5.3.1 — development build
 
-Fixes: every Settings page opens again, map edits made in quick succession all stay, and a round of smaller fixes from a second check of the code.
+New borders between two dates, every Settings page open again, map edits made in quick succession kept, and a round of smaller fixes from a second check of the code.
 
+- **Borders between two dates.** *New borders* has an optional **To** date: the land takes the new shape from one date to the other, and the old borders come back after it. Each stretch is listed in the land window and can be edited on its own.
+- **New borders keeps to your From date.** With the time slider on a later year, saving the reshaped outline split the new stretch at the slider's year. The slider now moves to From.
 - **Settings open again.** Every page of UniverseView's Settings tab (Common, Look & cards, Notes & families…) said it "couldn't open here": the built-in note-type icons were copied before they existed, so the icon rows had nothing to draw. The pages draw again, and the type icons you choose in Views & panels are used again.
 - **Quick map edits all stay.** Two edits to the same land in quick succession (the peace tool, Simplify all, Grow to neighbours, a brush stroke right after another) could write the second over the first. Edits now start from the note as it is written, and keep any other keys on an area, areas with too few points, and areas whose map isn't found, as they were.
 - **Names that aren't dates stay whole**: "Gate to the North" and "Charles (the Bold)" are no longer cut at "to" or the bracket.
