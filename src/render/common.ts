@@ -396,7 +396,10 @@ export interface EntityMenuOptions {
 
 /** A notice that does something when its message is clicked (open the file just saved, copy a link). */
 export function clickNotice(message: string, duration: number, onClick: () => void): Notice {
-	return new Notice(createFragment((f) => f.createDiv({ text: message }).addEventListener("click", onClick)), duration);
+	// The whole notice runs it, padding included: a click there closes the notice too.
+	const notice = new Notice(message, duration);
+	notice.containerEl.addEventListener("click", onClick);
+	return notice;
 }
 
 /**
@@ -578,7 +581,8 @@ export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: Mou
 	}
 	if (opts.danger || ownFile) menu.addSeparator();
 	opts.danger?.(menu);
-	if (ownFile) warningItem(menu, "Delete note…", "trash-2", () => deletePrompt(plugin, key));
+	// A menu with its own remove item (an area, a pin, a route) keeps to it: deleting the whole note from there is a trap.
+	if (ownFile && !opts.danger) warningItem(menu, "Delete note…", "trash-2", () => deletePrompt(plugin, key));
 	menu.showAtMouseEvent(evt);
 }
 export function iconButton(parent: HTMLElement, iconName: string, label: string, onClick: (evt: MouseEvent) => void, cls = ""): HTMLElement {

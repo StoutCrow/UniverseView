@@ -208,14 +208,8 @@ export class HousesRenderer {
 		this.drawBranches(order, x, bands);
 		this.drawMarriages(where, x);
 		this.bbox = { x: 0, y: 0, width: LABEL_W + boxW + 40, height: totalH + 10 };
-		// Start at the top left at full size; zoom out to see more.
-		window.requestAnimationFrame(() => {
-			const r = this.svgEl.getBoundingClientRect();
-			this.pz.k = Math.min(1, (r.width || this.bbox.width) / this.bbox.width);
-			this.pz.x = 0;
-			this.pz.y = 4;
-			this.pz.apply();
-		});
+		// Start at the top left, the width fitted but never too small to read (a narrow pane pans across); zoom out to see more.
+		window.requestAnimationFrame(() => this.pz.fit(this.bbox, 4, 1, { readable: 0.6, focusX: 0 }));
 	}
 
 	private cal() {

@@ -476,8 +476,11 @@ body.uv-btn-bracket:not(#uv-strong):not(#uv-strong) .uv-strip :is(.universeview-
 @media (max-width: 600px) {
 	.universeview-map :is(.uv-land-window, .uv-many).uv-tp.is-float,
 	.uv-modepanel.uv-tp.is-float { left: 8px; right: 8px; width: auto; top: auto; bottom: calc(var(--uv-bottom-inset, 0px) + 64px); max-height: 50%; }
-	.universeview-map .uv-strip.uv-tp.is-float { left: 56px; right: 8px; width: auto; max-width: none; }
-	.universeview-map .uv-strip.uv-tp.is-float.is-open { width: auto; }
+	/* Over the narrow-map rule above, which left a phone's plate 25px wide. */
+	.universeview-map .uv-strip.uv-tp.is-float:not(#uv-strong) { left: 56px; right: 8px; width: auto; max-width: none; }
+	/* The slider takes the plate's second row and shrinks to it, so Play stays inside. */
+	.universeview-map .uv-strip-row .universeview-time:not(#uv-strong) { flex: 1 1 100%; min-width: 0; }
+	.universeview-map .uv-strip .uv-time-wrap:not(#uv-strong) { flex: 1 1 0; min-width: 0; }
 	.universeview-map .uv-issues { top: 56px; }
 }/* The four tag tools: two by two, not three and one left over. */
 .uv-tidy-tags .uv-tp-grid.is-rows:not(#uv-strong) { grid-template-columns: repeat(2, minmax(0, 1fr)); }

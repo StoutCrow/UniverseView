@@ -1900,7 +1900,7 @@ body.is-mobile .universeview-cal { box-sizing: border-box; padding-bottom: var(-
 body.is-mobile .universeview-overview { padding-bottom: calc(var(--uv-bottom-inset, 0px) + 16px); }
 body.is-mobile .universeview-scope .universeview-help { position: relative; }
 body.is-mobile .universeview-scope .universeview-help::after { content: ""; position: absolute; inset: -14px; }
-body.is-mobile .uv-lin-legend { bottom: calc(var(--uv-bottom-inset, 0px) + 10px); }
+body.is-mobile .uv-lin-foot { bottom: calc(var(--uv-bottom-inset, 0px) + 10px); }
 
 /* ---- Dark mode ---- */
 /* Obsidian's faint grey is about 2.9:1 on its dark page, and most themes' dark faint is under 4.5:1: too

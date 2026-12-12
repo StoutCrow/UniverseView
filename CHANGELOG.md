@@ -143,6 +143,10 @@ Fixes and polish: a full check of the plugin's code, views and words, everything
 - **The New note window** puts the cursor in Name when you press Create without one, and the Create button's tip names its shortcut.
 - **Up and Down in the narrow calendar list** move one day.
 - **Enter in the Tools tab's search** runs the first tool shown.
+- **Lineage on a phone**: the mark key no longer sits on the kind chips when they wrap to two rows.
+- **The map's time plate on a phone** spans the top in two rows instead of a 25px-wide column over the map, with Play and Year inside it.
+- **The Houses chart in a narrow pane** opens readable at its left edge, to pan across, instead of shrunk to fit.
+- **Clickable notices** (put a module back, redo, move back) work wherever you click them, not only on their text.
 
 ### Under the hood
 - Dead code and about 40 unused styles removed; helpers that were written two to seven times now have one copy.

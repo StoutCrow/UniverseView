@@ -283,6 +283,13 @@ function toastHost() {
 }
 export class Notice {
 	noticeEl: HTMLElement;
+	/** Obsidian 1.8.7+: the whole notice (this mock has no separate message box). */
+	get containerEl() {
+		return this.noticeEl;
+	}
+	get messageEl() {
+		return this.noticeEl;
+	}
 	constructor(message: string | DocumentFragment, timeout = 4000) {
 		this.noticeEl = toastHost().createDiv({ cls: "notice" });
 		this.setMessage(message);

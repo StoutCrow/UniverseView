@@ -101,8 +101,10 @@ export class LineageRenderer {
 		this.root = el("div", { cls: "universeview-lineage uv-lin" + (embedded ? " is-embedded" : "") }, container);
 		this.chart = el("div", { cls: "uv-lin-chart" }, this.root);
 		this.side = el("div", { cls: "uv-lin-side" }, this.root);
-		this.legend = el("div", { cls: "uv-lin-legend" }, this.chart);
-		this.keyEl = el("div", { cls: "uv-lin-key" }, this.chart);
+		// The mark key stacks above the kind chips, however many rows the chips wrap to (a phone).
+		const foot = el("div", { cls: "uv-lin-foot" }, this.chart);
+		this.keyEl = el("div", { cls: "uv-lin-key" }, foot);
+		this.legend = el("div", { cls: "uv-lin-legend" }, foot);
 		this.scroller = el("div", { cls: "uv-lin-scroll" }, this.chart);
 		this.svgEl = svg("svg", { class: "universeview-canvas" }, this.scroller);
 		this.layer = svg("g", {}, this.svgEl);
