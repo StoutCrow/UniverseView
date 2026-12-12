@@ -6,13 +6,22 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## Unreleased — development build
+## 5.3.1 — development build
 
-Small fixes after 5.3.1.
+Fixes: every Settings page opens again, map edits made in quick succession all stay, and a round of smaller fixes from a second check of the code.
 
 - **Settings open again.** Every page of UniverseView's Settings tab (Common, Look & cards, Notes & families…) said it "couldn't open here": the built-in note-type icons were copied before they existed, so the icon rows had nothing to draw. The pages draw again, and the type icons you choose in Views & panels are used again.
+- **Quick map edits all stay.** Two edits to the same land in quick succession (the peace tool, Simplify all, Grow to neighbours, a brush stroke right after another) could write the second over the first. Edits now start from the note as it is written, and keep any other keys on an area, areas with too few points, and areas whose map isn't found, as they were.
+- **Names that aren't dates stay whole**: "Gate to the North" and "Charles (the Bold)" are no longer cut at "to" or the bracket.
+- **Move this place from a date** adds to a `moves:` list instead of replacing it.
+- **Forget this relative** also clears a single link (`father: "[[Name]]"`), not only one in a list.
+- **Ages** count the birthday itself as a year on.
+- **Calendars**: a leap rule whose exception isn't a multiple of it ("every 4, except every 6") now adds up the same everywhere.
+- **Hover cards in popout windows** open, fit the window and close on Escape, a scroll or a click there.
+- **Keyboard**: icon buttons and the time bar's arrows and play button can be reached with Tab and pressed with Enter or Space.
 - **Recently edited keeps the type readable**: a long name is cut first ("Mary Tudor, …  Person", not "Per…").
 - **World setting cards line up**: the picked card's text sat lower than the cards beside it.
+- Smaller fixes: GEDCOM export works with surnames that have brackets or dots; Merge societies can't make the society twice; turning off Hand-drawn edges takes the wobble off at once; an edit that changed nothing keeps Redo; an embedded block shows one error, not many; UniverseView's phone layout no longer touches other plugins' maps. Built against Obsidian 1.16.
 
 ## 5.3.0 — 2026-12-12
 
