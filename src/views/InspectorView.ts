@@ -764,7 +764,7 @@ export class InspectorView extends ItemView {
 			}
 			// The property it's already written in (lord:, holder:…), so nothing is duplicated. Nobody holds a region.
 			// With holders over time, they say who holds it (edited below), not a single holder.
-			if (node.nature !== "region" && !e.holders?.length) picker(s, "Held by", node.holder?.name, ["person"], (name) =>
+			if (node.nature !== "region" && !e.holders?.some((h) => !h.ref.inferred)) picker(s, "Held by", node.holder?.name, ["person"], (name) =>
 				write(name ? `${e.name} held by ${name}` : `${e.name} held by no one`, (fm) => {
 					const key = ["holder", "owner", "lord", "lady"].find((k) => k in fm) ?? "holder";
 					if (name) fm[key] = `[[${name}]]`;

@@ -7,6 +7,10 @@ export function clearInferred(e: Entity) {
 	if (e.map?.inferred) e.map = undefined;
 	if (e.locatedIn?.inferred) e.locatedIn = undefined;
 	if (e.cultures?.some((c) => c.ref.inferred)) e.cultures = e.cultures.filter((c) => !c.ref.inferred);
+	if (e.holders?.some((h) => h.ref.inferred)) {
+		const own = e.holders.filter((h) => !h.ref.inferred);
+		e.holders = own.length ? own : undefined;
+	}
 }
 
 interface CacheParts {

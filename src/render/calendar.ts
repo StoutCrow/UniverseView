@@ -113,6 +113,39 @@ export class CalendarRenderer {
 		return { y, m };
 	}
 
+	/**
+	 * The day the page hangs on: the day picked (or today, or the story clock's day, when nothing is set)
+	 * if it falls in the month on show, else that month's first day. Week, Coming up, the season and the
+	 * arrow keys start from it, so they follow the month the arrows turned to.
+	 */
+	private anchor(): number {
+		const cal = this.cal();
+		const { y, m } = this.current();
+		const o = this.options;
+		const s = o.selected ?? (o.year === undefined || o.month === undefined ? this.plugin.clock.get() ?? this.today() : undefined);
+		if (s !== undefined) {
+			const d = cal.fromDays(s);
+			if (d.y === y && d.m === m) return s;
+		}
+		return cal.toDays(y, m, 1);
+	}
+
+	/** The first day of the week `day` falls in (a festival day outside the weeks starts its own). */
+	private weekStart(day: number): number {
+		return day - Math.max(0, this.cal().weekdayOf(day));
+	}
+
+	/** Short weekday names: the first three letters, or, when names share their start ("Day 1", "Day 2"…), what follows it. */
+	private shortWeekdays(): string[] {
+		const names = this.cal().weekdays;
+		const three = names.map((n) => n.slice(0, 3));
+		if (new Set(three).size === names.length) return three;
+		let k = 0;
+		while (names.every((n) => n[k] !== undefined && n[k] === names[0][k])) k++;
+		const tails = names.map((n) => n.slice(k).trim());
+		return tails.every(Boolean) && new Set(tails).size === names.length ? tails : names;
+	}
+
 	private latestEvent(): number | undefined {
 		const days = this.events().map((e) => e.start!.start);
 		return days.length ? Math.max(...days) : undefined;
@@ -136,8 +169,7 @@ export class CalendarRenderer {
 		const cal = this.cal();
 		let { y, m } = this.current();
 		if (this.options.mode === "week") {
-			const base = this.options.selected ?? this.today() ?? cal.toDays(y, m, 1);
-			this.goTo(base + n * (cal.weekdays.length || 7));
+			this.goTo(this.anchor() + n * (cal.weekdays.length || 7));
 			return;
 		}
 		if (this.options.mode === "year") y += n;
@@ -168,19 +200,24 @@ export class CalendarRenderer {
 		this.body.empty();
 		this.body.className = `universeview-cal-body is-${this.options.mode}`;
 		const { y, m } = this.current();
+		const anchor = this.anchor();
+		const mode = this.options.mode;
+		const unit = mode === "year" ? "year" : mode === "week" ? "week" : "month";
 		const title = el("div", { cls: "universeview-cal-title" }, this.head);
-		const prev = el("button", { cls: "universeview-cal-nav clickable-icon", attr: { "aria-label": this.options.mode === "year" ? "Previous year" : "Previous month" } }, title);
+		const prev = el("button", { cls: "universeview-cal-nav clickable-icon", attr: { "aria-label": `Previous ${unit}` } }, title);
 		icon(prev, "chevron-left");
 		prev.addEventListener("click", () => this.step(-1));
-		const label = el("button", { cls: "universeview-cal-label", attr: { title: this.options.mode === "month" ? "Show the whole year" : "Show this month" } }, title);
-		if (this.options.mode === "week") el("span", { cls: "universeview-cal-week-of", text: "Week of" }, label);
-		el("span", { cls: "universeview-cal-month", text: this.options.mode === "year" ? "" : cal.monthNames[m - 1] ?? `Month ${m}` }, label);
-		el("span", { cls: "universeview-cal-year", text: cal.formatYear(y) }, label);
+		const label = el("button", { cls: "universeview-cal-label", attr: { title: mode === "month" ? "Show the whole year" : "Show this month" } }, title);
+		// A week is named by its first day ("Week of 25 July 1588").
+		const ws = cal.fromDays(this.weekStart(anchor));
+		if (mode === "week") el("span", { cls: "universeview-cal-week-of", text: "Week of" }, label);
+		el("span", { cls: "universeview-cal-month", text: mode === "year" ? "" : mode === "week" ? `${ws.d} ${cal.monthNames[ws.m - 1] ?? `Month ${ws.m}`}` : cal.monthNames[m - 1] ?? `Month ${m}` }, label);
+		el("span", { cls: "universeview-cal-year", text: cal.formatYear(mode === "week" ? ws.y : y) }, label);
 		label.addEventListener("click", () => {
 			this.options.mode = this.options.mode === "month" ? "year" : "month";
 			this.changed();
 		});
-		const next = el("button", { cls: "universeview-cal-nav clickable-icon", attr: { "aria-label": this.options.mode === "year" ? "Next year" : "Next month" } }, title);
+		const next = el("button", { cls: "universeview-cal-nav clickable-icon", attr: { "aria-label": `Next ${unit}` } }, title);
 		icon(next, "chevron-right");
 		next.addEventListener("click", () => this.step(1));
 		const today = this.today();
@@ -189,8 +226,8 @@ export class CalendarRenderer {
 			const t = el("button", { cls: "universeview-chip", text: "Today", attr: { title: formatDay(today, cal) } }, this.head);
 			t.addEventListener("click", () => this.goTo(today));
 		}
-		const season = seasonOf(cal, this.options.selected ?? today ?? cal.toDays(y, m, 1));
-		if (season && this.options.mode !== "year") {
+		const season = seasonOf(cal, anchor);
+		if (season && mode !== "year") {
 			const s = el("span", { cls: "universeview-cal-season", text: season.name }, this.head);
 			if (season.color) s.style.setProperty("--season", season.color);
 		}
@@ -326,11 +363,12 @@ export class CalendarRenderer {
 		const grid = el("div", { cls: "universeview-cal-grid" }, this.body);
 		grid.style.setProperty("--cols", String(cols));
 		// Full names, and short ones the CSS swaps in when the columns get narrow.
-		for (const w of cal.weekdays) {
+		const short = this.shortWeekdays();
+		cal.weekdays.forEach((w, i) => {
 			const h = el("div", { cls: "universeview-cal-weekday", attr: { title: w } }, grid);
 			el("span", { cls: "universeview-cal-wd-long", text: w }, h);
-			el("span", { cls: "universeview-cal-wd-short", text: w.slice(0, 3) }, h);
-		}
+			el("span", { cls: "universeview-cal-wd-short", text: short[i] }, h);
+		});
 		const lead = Math.max(0, cal.weekdayOf(first));
 		for (let i = 0; i < lead; i++) el("div", { cls: "universeview-cal-day is-blank" }, grid);
 		for (let d = 1; d <= len; d++) this.dayCell(grid, first + d - 1, d, items);
@@ -353,7 +391,7 @@ export class CalendarRenderer {
 		el("span", { cls: "universeview-cal-num", text: String(n) }, top);
 		// The weekday, shown only when the month is a single column of days (narrow panes).
 		const w = cal.weekdayOf(day);
-		if (w >= 0) el("span", { cls: "universeview-cal-wd", text: (cal.weekdays[w] ?? "").slice(0, 3) }, top);
+		if (w >= 0) el("span", { cls: "universeview-cal-wd", text: this.shortWeekdays()[w] ?? "" }, top);
 		if (this.options.moons && cal.moons.length) {
 			const moons = el("span", { cls: "universeview-cal-moons" }, top);
 			for (const mo of cal.moons) {
@@ -519,16 +557,20 @@ export class CalendarRenderer {
 	private drawWeek() {
 		const cal = this.cal();
 		const cols = cal.weekdays.length || 7;
-		const base = this.options.selected ?? this.today() ?? cal.toDays(this.current().y, this.current().m, 1);
-		const w = cal.weekdayOf(base);
-		const start = base - Math.max(0, w);
+		const start = this.weekStart(this.anchor());
 		const items = this.itemsBetween(start, start + cols - 1);
 		const grid = el("div", { cls: "universeview-cal-grid universeview-cal-week" }, this.body);
 		grid.style.setProperty("--cols", String(cols));
+		const short = this.shortWeekdays();
 		for (let i = 0; i < cols; i++) {
 			const day = start + i;
 			const d = cal.fromDays(day);
-			el("div", { cls: "universeview-cal-weekday", text: `${cal.weekdays[i] ?? ""} ${d.d} ${(cal.monthNames[d.m - 1] ?? "").slice(0, 3)}`.trim() }, grid);
+			// Each day's own weekday: festival days outside the weeks have none.
+			const w = cal.weekdayOf(day);
+			const name = w >= 0 ? cal.weekdays[w] ?? "" : "Festival day";
+			const h = el("div", { cls: "universeview-cal-weekday", attr: { title: `${name}, ${formatDay(day, cal)}` } }, grid);
+			el("span", { cls: "universeview-cal-wd-long", text: `${name} ${d.d} ${(cal.monthNames[d.m - 1] ?? "").slice(0, 3)}`.trim() }, h);
+			el("span", { cls: "universeview-cal-wd-short", text: `${w >= 0 ? short[w] ?? "" : "Festival"} ${d.d}`.trim() }, h);
 		}
 		for (let i = 0; i < cols; i++) this.dayCell(grid, start + i, cal.fromDays(start + i).d, items);
 	}
@@ -560,8 +602,11 @@ export class CalendarRenderer {
 			if ((evt.target as HTMLElement).closest("input, textarea, select") || evt.ctrlKey || evt.metaKey || evt.altKey) return;
 			const cal = this.cal();
 			const week = cal.weekdays.length || 7;
-			const day = this.options.selected ?? this.today();
-			const move: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -week, ArrowDown: week };
+			const day = this.anchor();
+			// In a narrow pane the days are one column (the weekday row is hidden), so up and down step one day.
+			const heads = this.body.querySelector<HTMLElement>(".universeview-cal-weekday");
+			const row = heads && !heads.offsetParent ? 1 : week;
+			const move: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -row, ArrowDown: row };
 			if (evt.key in move && day !== undefined && this.options.mode !== "year") this.goTo(day + move[evt.key]);
 			else if (evt.key === "PageUp") this.step(-1);
 			else if (evt.key === "PageDown") this.step(1);
@@ -623,8 +668,9 @@ export class CalendarRenderer {
 
 	private drawAgenda() {
 		const cal = this.cal();
-		const from = this.options.selected ?? this.today() ?? this.latestEvent() ?? 0;
+		const from = this.anchor();
 		const items = this.itemsBetween(from, from + 120);
+		const short = this.shortWeekdays();
 		const today = this.today();
 		const list = el("div", { cls: "universeview-cal-agenda" }, this.body);
 		let shown = 0;
@@ -645,7 +691,7 @@ export class CalendarRenderer {
 			const w = cal.weekdayOf(day);
 			const date = el("button", { cls: "universeview-cal-agenda-date", attr: { "aria-label": `${w >= 0 ? cal.weekdays[w] + ", " : ""}${formatDay(day, cal)}: show in the month`, title: "Show in the month" } }, row);
 			el("span", { cls: "universeview-cal-agenda-num", text: String(d.d) }, date);
-			el("span", { cls: "universeview-cal-agenda-wd", text: w >= 0 ? (cal.weekdays[w] ?? "").slice(0, 3) : "" }, date);
+			el("span", { cls: "universeview-cal-agenda-wd", text: w >= 0 ? short[w] ?? "" : "" }, date);
 			date.addEventListener("click", () => {
 				this.options.mode = "month";
 				this.goTo(day);
@@ -687,7 +733,7 @@ export class CalendarRenderer {
 		const today = this.today();
 		if (today !== undefined && today !== day) {
 			const diff = day - today;
-			el("div", { cls: "universeview-dash-muted", text: diff > 0 ? `In ${diff} day${diff === 1 ? "" : "s"}` : `${-diff} day${diff === -1 ? "" : "s"} ago` }, side);
+			el("div", { cls: "universeview-dash-muted", text: diff > 0 ? `In ${diff.toLocaleString()} day${diff === 1 ? "" : "s"}` : `${(-diff).toLocaleString()} day${diff === -1 ? "" : "s"} ago` }, side);
 		} else if (today === day) el("div", { cls: "universeview-cal-side-today", text: "Today in the world" }, side);
 		const season = seasonOf(cal, day);
 		if (season) el("div", { cls: "universeview-cal-side-row", text: `Season: ${season.name}` }, side);

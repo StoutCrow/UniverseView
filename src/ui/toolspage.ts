@@ -9,11 +9,13 @@ export function drawToolsPage(host: HTMLElement, plugin: UniverseViewPlugin, run
 	const box = el("input", { cls: "uv-settings-search", attr: { type: "search", placeholder: "Search tools", "aria-label": "Search tools" } }, host);
 	const panel = toolPanel(host, { cls: "uv-tools-page" });
 	const all = allTools((m) => plugin.moduleOn(m));
+	const groups = Object.keys(GROUP_LABELS) as ToolGroup[];
+	const matching = (q: string) => all.filter(({ tool, area }) => !q || `${tIf(`action.${tool.id}`, tool.name)} ${area}`.toLowerCase().includes(q));
 	const draw = () => {
 		panel.empty();
 		const q = box.value.trim().toLowerCase();
-		const shown = all.filter(({ tool, area }) => !q || `${tIf(`action.${tool.id}`, tool.name)} ${area}`.toLowerCase().includes(q));
-		for (const group of Object.keys(GROUP_LABELS) as ToolGroup[]) {
+		const shown = matching(q);
+		for (const group of groups) {
 			const list = shown.filter((x) => x.tool.group === group);
 			if (!list.length) continue;
 			const grid = panelSection(panel, GROUP_LABELS[group], "rows");
@@ -25,5 +27,15 @@ export function drawToolsPage(host: HTMLElement, plugin: UniverseViewPlugin, run
 		panelTile(grid, { icon: "settings", label: "All settings", run: () => plugin.openSettings() });
 	};
 	box.addEventListener("input", draw);
+	// Enter runs the first tool shown, as in a command palette.
+	box.addEventListener("keydown", (evt) => {
+		const q = box.value.trim().toLowerCase();
+		if (evt.key !== "Enter" || evt.isComposing || !q) return;
+		const shown = matching(q);
+		const first = groups.flatMap((g) => shown.filter((x) => x.tool.group === g))[0];
+		if (!first) return;
+		evt.preventDefault();
+		run(first.tool.id);
+	});
 	draw();
 }

@@ -1,4 +1,5 @@
-import type { ChronDate, Ref } from "../types";
+import type { ChronDate, Entity, Ref } from "../types";
+import { asNames } from "./lineage";
 
 /**
  * A realm's capital over time (5.2, "Histories"). Worked out from what the notes already say: its `seat:` places, events that
@@ -34,6 +35,20 @@ export interface CapitalTerm {
 }
 
 const NEG = Number.NEGATIVE_INFINITY;
+
+/**
+ * The groups whose `capital:` or `seat:` names this place, so the place knows whose capital it is. Read from the group's own
+ * properties: nothing is added to its `places`, so capital history and what the realm lies under stay as they were. An
+ * event's `capital:` is a move (`moves-capital`), not a capital, and is not counted. No property on a place names the realm
+ * it is capital of, so this only reads the realm's side.
+ */
+export function capitalOf<T extends Pick<Entity, "type" | "props">>(place: Pick<Entity, "key" | "name">, groups: T[]): T[] {
+	const isIt = (link: string) => {
+		const n = link.split("#")[0].trim();
+		return n === place.key || `${n}.md` === place.key || n.split("/").pop()!.toLowerCase() === place.name.toLowerCase();
+	};
+	return groups.filter((g) => g.type === "culture" && [...asNames(g.props.capital), ...asNames(g.props.seat)].some(isIt));
+}
 
 /** The part of an event that says whether the court moved. */
 export interface MoveLike {

@@ -23,6 +23,8 @@ Fixes and polish: a full check of the plugin's code, views and words, everything
 - **Note pages in the Library are arranged per type**: hide, move and resize a person's cards without changing a place's. Each type starts as a copy of the shared layout; while customising, the bar says it is the type's own and offers Reset to shared layout.
 - **Connections has a New button** at the end of its toolbar, like the other views.
 - **Ties written on either side count**: a place's `contains:` puts those places inside it, and a society's `members:` makes those people members, for the realm tree, the map and every view, as if each had written it on its own note.
+- **A title and its holder count from either side**: a person's ruler role (`realm: "[[Kingdom of England]] (king, 1509 – 1547)"`; king, queen, ruler, monarch, emperor, president and the like) makes them a holder of that title for those dates, in the realm tree, the map's holder lane, reigns, leadership and succession. What the title's own note says wins, and nothing is written into your notes.
+- **A realm's `capital:` or `seat:` leads the place**: a place with no leader of its own is led through the realm that names it.
 - **The map's options use your world's words** (Realm, Country, Polity…) for realms, their tiers and ranking.
 - **Creatures and objects on the map**: the map's "People and things at this date" switch now also pins creatures (where they live, when nothing else says where they are) and objects (where their journey has them: kept somewhere or carried). Objects are square dots, creatures have a cut corner.
 - **The Calendar's toolbar follows the other views**: on the left what you look at (world, Month/Week/Year/Coming up), one options button, then zoom out and in (week, month, year) and Back to today, then New event. The Today chip in the calendar's own header is gone from the view (calendars on a board keep it).
@@ -119,6 +121,19 @@ Fixes and polish: a full check of the plugin's code, views and words, everything
 - **A note named by a link to a heading** (`[[Name#Section]]`) is found like any other link.
 - **From the 5.1 trailer**: the time switch has its own icon (it shared undo history's), the realm ranking shows whole names, heraldry groups get room and forge layer names wrap.
 - **Theme cards animate again**, and the website export escapes text in its search.
+- **The calendar's Week shows the month you turned to**, not this week in the real world, and is named by its first day ("Week of 27 June 1588"); its arrows say week.
+- **The calendar's Coming up follows its arrows**: turning the month lists from that month, and it opens on the world's dates instead of an empty "next 120 days".
+- **The season beside the calendar's month** is the season of the page on show, not of today.
+- **Week columns name each day's own weekday**, so a week that starts on a festival day no longer labels it with the first weekday.
+- **Short weekday names stay apart**: a calendar whose days share a start ("Day 1", "Day 2"…) shows 1, 2… in narrow columns instead of "Day" seven times; Week columns switch to short names when narrow too.
+- **A calendar in a note or on a board, in a narrow pane**, lists its days at the same height as the Calendar view's, and the Week view's days are no longer 260px tall each there.
+- **The calendar's Week fills the pane's height**, like the month.
+- **The calendar's day panel** writes long day counts with separators ("184,998 days ago").
+- **A board's Note module with no note chosen** has a Choose a note button that opens its options.
+- **Deleting a board asks first**, and removing a module from a board shows a notice that puts it back when clicked.
+- **The New note window** puts the cursor in Name when you press Create without one, and the Create button's tip names its shortcut.
+- **Up and Down in the narrow calendar list** move one day.
+- **Enter in the Tools tab's search** runs the first tool shown.
 
 ### Under the hood
 - Dead code and about 40 unused styles removed; helpers that were written two to seven times now have one copy.

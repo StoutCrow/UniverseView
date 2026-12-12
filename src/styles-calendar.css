@@ -135,6 +135,15 @@ button.universeview-cal-label:hover {
 .universeview-cal-body.is-month > .universeview-cal-grid {
 	flex: 1 0 auto;
 }
+/* A week fills the pane's height too: one tall row of days. */
+.universeview-cal-body.is-week {
+	display: flex;
+	flex-direction: column;
+}
+.universeview-cal-body.is-week > .universeview-cal-grid {
+	flex: 1 0 auto;
+	grid-template-rows: auto 1fr;
+}
 .universeview-cal-grid {
 	display: grid;
 	grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr));
@@ -659,7 +668,9 @@ button.universeview-cal-agenda-date:focus-visible {
 	.universeview-cal-grid { display: flex; flex-direction: column; gap: 0; background: none; border: none; border-radius: 0; }
 	.universeview-cal-weekday, .universeview-cal-day.is-blank { display: none; }
 	.universeview-cal-day { flex-direction: row; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 4px; border-bottom: 1px solid var(--cal-line); }
-	.universeview-cal-week .universeview-cal-day { min-height: 44px; }
+	/* (beats the 260px week columns in styles-calendar-extra.css, which loads later) */
+	.universeview-cal-grid.universeview-cal-week .universeview-cal-day, .universeview-cal.is-embedded .universeview-cal-day { min-height: 44px; }
+	.universeview-cal-body.is-week > .universeview-cal-grid { flex: 0 0 auto; }
 	.universeview-cal-day-top { flex: 0 0 92px; min-height: 28px; }
 	.universeview-cal-wd { display: inline; margin-right: auto; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 	.universeview-cal-items { flex: 1 1 auto; }

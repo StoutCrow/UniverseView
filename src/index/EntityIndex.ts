@@ -21,6 +21,7 @@ import { PARENT_KINDS, parseDetails } from "./ties";
 import { ROW_PROPERTY, rowOfKind } from "./membership";
 import { parseTag } from "./tagscheme";
 import { clearInferred, noteSignature } from "./derived";
+import { foldPersonHolders } from "./heldby";
 import { mapChangeDays, timeBoundaries, timeStep } from "./timesteps";
 import {
 	PropReader, cleanLinkText, genderFromTags, normalizeGender, creatureMarked, normalizeType, normalizeValue, readCategory, readIcon, readLayer, readPair, readPinSize,
@@ -745,6 +746,8 @@ export class EntityIndex extends Events {
 				if (match) e.map = inferredRef(match);
 			}
 		}
+		// A person's membership with a ruler's role ("[[Kingdom of England]] (king, 1509 – 1547)") holds that title too.
+		foldPersonHolders(this.entities.values(), (k) => this.entities.get(k));
 
 		// Families written as `relatives:` lines: relatives with no note can have parents, partners and children too.
 		this.ghostParents = new Map();

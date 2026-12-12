@@ -1,6 +1,7 @@
 import type { ChronDate, Entity, Ref } from "../types";
 import { YEAR_DAYS } from "../dates/at";
 import { HOLDER_KINDS } from "./realms";
+import { capitalOf } from "./capitals";
 
 /**
  * Who led a group, realm or place, and when (5.2, "Leadership over time"). Worked out from what the note already says: its
@@ -47,11 +48,12 @@ export function leadershipChain(e: Pick<Entity, "holders" | "relations">, at?: n
 }
 
 /**
- * A place with no leader of its own is led through a group that has it as its seat (or that it belongs to): the first of
- * those groups with a leadership chain. Undefined when none has one.
+ * A place with no leader of its own is led through a group that has it as its seat or capital (or that it belongs to): the
+ * first of those groups with a leadership chain. Undefined when none has one.
  */
-export function ledVia<T extends Pick<Entity, "key" | "holders" | "relations" | "places">>(e: Pick<Entity, "key" | "cultures">, groups: T[]): T | undefined {
+export function ledVia<T extends Pick<Entity, "key" | "type" | "props" | "holders" | "relations" | "places">>(e: Pick<Entity, "key" | "name" | "cultures">, groups: T[]): T | undefined {
 	const tied = new Set(e.cultures.map((c) => c.ref.key));
-	const near = groups.filter((g) => g.key !== e.key && (tied.has(g.key) || g.places.some((r) => r.key === e.key)));
+	const capital = new Set(capitalOf(e, groups).map((g) => g.key));
+	const near = groups.filter((g) => g.key !== e.key && (tied.has(g.key) || capital.has(g.key) || g.places.some((r) => r.key === e.key)));
 	return near.find((g) => leadershipChain(g).length > 0);
 }

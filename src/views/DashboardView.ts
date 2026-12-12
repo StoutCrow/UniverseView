@@ -2,11 +2,11 @@ import { MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, debou
 import type UniverseViewPlugin from "../main";
 import type { Board, BoardModule, ModuleKind } from "../settings";
 import { buildBlock, Renderer } from "../codeblocks";
-import { MOD_CLICK, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
+import { MOD_CLICK, clickNotice, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
 import { ListKind, kinCount, listRows, renderList, renderStats } from "../render/panels";
 import { EntityInputSuggest } from "../ui/suggest";
 import { UniverseViewBase } from "./base";
-import { TextPrompt } from "../ui/TextPrompt";
+import { ConfirmPrompt, TextPrompt } from "../ui/TextPrompt";
 import { COLS, settle } from "../render/layout";
 import { CardLayout } from "../ui/cardlayout";
 import { ArcRenderer, renderFacts } from "../render/arc";
@@ -337,8 +337,11 @@ export class DashboardView extends UniverseViewBase {
 					new Notice("This is the only board; make another one first.");
 					return;
 				}
-				s.boards = s.boards.filter((b) => b.id !== board.id);
-				this.switchTo(s.boards[0].id);
+				// A board is a layout someone built by hand, and there is no undo for it: ask first.
+				new ConfirmPrompt(this.plugin, `Delete ${board.name}?`, "Its modules and layout go with it. This can't be undone.", "Delete", () => {
+					s.boards = s.boards.filter((b) => b.id !== board.id);
+					this.switchTo(s.boards[0].id);
+				}).open();
 			});
 			(it as unknown as { setWarning?: (v: boolean) => void }).setWarning?.(true);
 		});
@@ -492,6 +495,7 @@ export class DashboardView extends UniverseViewBase {
 	removeModule(id: string) {
 		const board = this.board!;
 		const host = this.hosts.get(id);
+		const removed = board.modules.find((m) => m.id === id);
 		host?.el.addClass("is-leaving");
 		window.setTimeout(() => {
 			host?.destroy();
@@ -499,6 +503,14 @@ export class DashboardView extends UniverseViewBase {
 			board.modules = settle(board.modules.filter((m) => m.id !== id));
 			this.save();
 			this.layout(true);
+			if (!removed) return;
+			// No undo history for boards: the notice puts the module back where it was.
+			clickNotice(`Removed ${removed.title || MODULE_KINDS[removed.kind].name}. Click to put it back.`, 8000, () => {
+				if (board.modules.some((m) => m.id === removed.id)) return;
+				board.modules = settle([...board.modules, removed], removed.id);
+				this.save();
+				if (this.board === board) this.renderBoard();
+			});
 		}, 160);
 	}
 
@@ -664,7 +676,9 @@ class ModuleHost {
 				const name = (this.options().note ?? this.board.focus)?.replace(/^\[\[|\]\]$/g, "");
 				const file = name ? p.app.metadataCache.getFirstLinkpathDest(name, "") : null;
 				if (!(file instanceof TFile)) {
-					el("div", { cls: "universeview-ov-none", text: name ? `No note called “${name}”.` : "Choose a note in the module options." }, box);
+					el("div", { cls: "universeview-ov-none", text: name ? `No note called “${name}”.` : "No note chosen yet." }, box);
+					// The way out: straight to the module's options, where the note is chosen.
+					el("button", { text: "Choose a note" }, box).addEventListener("click", () => this.openSettings());
 					break;
 				}
 				const e = p.index.get(file.path);

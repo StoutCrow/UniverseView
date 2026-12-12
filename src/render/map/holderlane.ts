@@ -21,6 +21,8 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 	const cal = plugin.calendars.get(host.env.calendar());
 	const read = (s: string) => plugin.parseDate(s, cal.id);
 	const rows = readReigns(holdersProperty(e.props), read);
+	// Holders written on the person's own note ("[[Kingdom of England]] (king, 1509 – 1547)"): shown, but edited there.
+	const told = (e.holders ?? []).filter((h) => h.ref.inferred);
 
 	const save = (change: (rows: Reign[]) => Reign[], label: string) => {
 		const file = plugin.app.vault.getAbstractFileByPath(e.path);
@@ -35,7 +37,7 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 	};
 
 	const today = plugin.todayFor(e.path, cal.id);
-	const days = [...rows.flatMap((r) => [r.from ? read(r.from)?.start : undefined, r.to ? read(r.to)?.end : undefined]), e.start?.start, e.end?.end, host.day(), ...extra].filter((d): d is number => d !== undefined);
+	const days = [...rows.flatMap((r) => [r.from ? read(r.from)?.start : undefined, r.to ? read(r.to)?.end : undefined]), ...told.flatMap((h) => [h.from?.start, h.to?.end]), e.start?.start, e.end?.end, host.day(), ...extra].filter((d): d is number => d !== undefined);
 	let first = days.length ? Math.min(...days) : 0;
 	let last = days.length ? Math.max(...days) : 365;
 	if (today !== undefined && rows.some((r) => !r.to)) last = Math.max(last, today);
@@ -107,7 +109,7 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 		}
 	}
 
-	if (!rows.length) {
+	if (!rows.length && !told.length) {
 		el("div", { cls: "universeview-dash-muted", text: "No one is recorded as holding it. Set the story clock, then add a holder." }, box);
 		return { first, last };
 	}
@@ -172,6 +174,21 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 			});
 		}
 	});
+	for (const h of told) {
+		const a = h.from?.start ?? first;
+		const b = h.to?.end ?? last;
+		let line = lines.findIndex((end) => end <= a);
+		if (line < 0) line = lines.push(b) - 1;
+		else lines[line] = b;
+		const bar = el("div", { cls: "uv-reign" + (h.to ? "" : " is-open"), attr: { title: `${h.ref.name}: ${h.from?.raw || "…"} – ${h.to?.raw || "…"}, written on ${h.ref.name}'s note` } }, track);
+		bar.style.setProperty("--at", pct(a));
+		bar.style.setProperty("--len", `${((Math.max(0, b - a) / (last - first)) * 100).toFixed(3)}%`);
+		bar.style.setProperty("--line", String(line));
+		const name = el("button", { cls: "uv-reign-name", text: h.ref.name }, bar);
+		name.addEventListener("click", () => {
+			if (h.from) plugin.clock.set(h.from.start);
+		});
+	}
 	track.style.setProperty("--lines", String(lines.length));
 	const day = host.day();
 	if (day !== undefined) el("div", { cls: "uv-reign-now" }, track).style.setProperty("--at", pct(day));

@@ -9,7 +9,7 @@ import type { Entity } from "../types";
 import { formatDate, parseDate } from "../dates/parser";
 import { readAliases } from "../index/aliases";
 import { Calendar, GREGORIAN_ID } from "../dates/calendars";
-import { TYPE_ICONS, TYPE_LABELS, el, helpTip, icon } from "../render/common";
+import { MOD_KEY, TYPE_ICONS, TYPE_LABELS, el, helpTip, icon } from "../render/common";
 import { GROUP_KINDS, groupKind, realmWord } from "../render/houses";
 import type { Coa } from "../armoria/types";
 import { ArmsModal, EMBLEM_CHOICE_KEY, FLAG_KEY } from "./arms";
@@ -505,7 +505,7 @@ export class CreateEntityModal extends Modal {
 		this.guidedBtn = guided;
 		const cancel = el("button", { text: "Cancel" }, footer);
 		cancel.addEventListener("click", () => this.close());
-		const create = el("button", { cls: "mod-cta", text: "Create" }, footer);
+		const create = el("button", { cls: "mod-cta", text: "Create", attr: { title: `Create (${MOD_KEY}+Enter)` } }, footer);
 		create.addEventListener("click", () => void this.submit());
 		this.scope.register(["Mod"], "Enter", () => {
 			void this.submit();
@@ -1224,6 +1224,7 @@ export class CreateEntityModal extends Modal {
 		const name = clean(this.fullName());
 		if (!name) {
 			new Notice("Give the note a name first.");
+			this.nameInput?.focus();
 			return;
 		}
 		const p = this.plugin;

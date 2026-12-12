@@ -83,7 +83,8 @@ import { rankRealms, sampleDays, sparkPath } from "../src/index/realmstats";
 import { chargeAt, copyCentre, emblemFileName, fromShield, nearestPlace, placesOf, toShield, viewBoxOf, withCredits } from "../src/armoria/forge";
 import { slimSvg } from "./slimsvg.mjs";
 import { leadershipChain, ledVia } from "../src/index/leadership";
-import { capitalHistory, capitalMove } from "../src/index/capitals";
+import { capitalHistory, capitalMove, capitalOf } from "../src/index/capitals";
+import { foldPersonHolders } from "../src/index/heldby";
 import { timelineOf } from "../src/index/histories";
 import * as fs from "fs";
 import * as zlib from "zlib";
@@ -2022,6 +2023,14 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	clearInferred(child);
 	eq([child.parents.map((p) => p.key), child.parentCultures.length, child.map], [["W"], 0, undefined], "index: inferred parents, branches and maps are cleared, written ones stay");
 	{ const e = { parents: [], parentCultures: [], locatedIn: { key: "R", name: "R", resolved: true, inferred: true }, cultures: [{ ref: { key: "G", name: "G", resolved: true, inferred: true } }, { ref: { key: "H", name: "H", resolved: true } }] } as never as { locatedIn?: unknown; cultures: { ref: { key: string } }[] }; clearInferred(e as never); eq([e.locatedIn, e.cultures.map((c) => c.ref.key)], [undefined, ["H"]], "derived: ties read from the other side (contains:, members:) are cleared before each rebuild"); }
+	{
+		const r = (key: string, inferred?: boolean) => ({ key, name: key, resolved: true, inferred });
+		const a = { parents: [], parentCultures: [], holders: [{ ref: r("Henry VII") }, { ref: r("Henry VIII", true) }] } as never as { holders?: { ref: { key: string } }[] };
+		const b = { parents: [], parentCultures: [], holders: [{ ref: r("Elizabeth I", true) }] } as never as { holders?: unknown[] };
+		clearInferred(a as never);
+		clearInferred(b as never);
+		eq([a.holders?.map((h) => h.ref.key), b.holders], [["Henry VII"], undefined], "derived: holders read from a person's note are cleared before each rebuild, written ones stay");
+	}
 
 	// Only what the index reads counts as a change.
 	const cached = { frontmatter: { born: "1200" }, tags: [{ tag: "#a", position: 1 }], links: [{ link: "B", position: 1 }] };
@@ -3141,12 +3150,61 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(ledVia(land as never, [grp("G", ["P"], []) as never]), undefined, "leadership: a group with no leaders leads nothing");
 	eq(ledVia({ key: "P", cultures: [{ ref: r("H") }] } as never, [grp("H", [], [held("A", 1380)]) as never])?.key, "H", "leadership: a place is led through a group it belongs to");
 
+	// Capital and seat, from the realm's side: the place knows whose capital it is; the realm's places are left alone.
+	const realm = (key: string, props: object, places: string[] = []) => ({ key, name: key, type: "culture", props, places: places.map(r), holders: [held("Elizabeth I", 1558)], relations: [] });
+	const london = { key: "London", name: "London", cultures: [] };
+	const england = realm("Kingdom of England", { capital: "[[London]]" });
+	eq(capitalOf(london, [england as never]).map((g) => g.key), ["Kingdom of England"], "capitals: a realm's capital: tells the place whose capital it is");
+	eq(capitalOf(london, [realm("Kingdom of England", { seat: ["[[Tudors/Places/London|the City]]"] }, ["London"]) as never]).length, 1, "capitals: a realm's seat: counts too, written as any link");
+	eq(capitalOf(london, [{ key: "Coronation of Elizabeth I", type: "event", props: { capital: "[[London]]" } } as never]), [], "capitals: an event's capital: is a move, not a capital");
+	eq(ledVia(london as never, [england as never])?.key, "Kingdom of England", "leadership: a place named as a realm's capital is led through that realm");
+	eq(england.places, [], "capitals: a realm's capital is not added to its places, so capital history and what it lies under stay as they were");
+
 	const caps = capitalHistory({ ...none, seats: [{ place: r("A") }], moves: [{ date: dt(1402), event: r("Move"), to: r("B") }] });
 	const chain = leadershipChain({ holders: [held("K", 1390), held("L", 1410)], relations: [] } as never);
 	const ch = [{ day: 1405 * D, kind: "ended" as const, others: [] as string[], certainty: "written" as const, why: "" }, { day: undefined, kind: "founded" as const, others: [] as string[], certainty: "written" as const, why: "" }];
 	const tl = timelineOf({ capitals: caps, chain, changes: ch, fallback: "Leader", self: "Me" }, { capital: "Capital", title: (t) => (t.ref?.name === "K" ? "King" : undefined), name: (k) => k });
 	eq(tl.map((i) => [i.kind, i.text]), [["ruler", "King"], ["capital", "Moved capital to B"], ["change", "Ended"], ["ruler", "Leader"]], "timeline: capitals, rulers and changes in date order, undated left out");
 	eq(tl.map((i) => i.key), ["K", "B", "Me", "L"], "timeline: each item points at its note");
+}
+// Holders written from either side: the title's holders: rows, or a person's membership with a ruler's role.
+{
+	const D = 365;
+	const dt = (y: number) => ({ start: y * D, end: y * D + D - 1, precision: "year" as const, approx: false, calendar: "", raw: String(y) });
+	const r = (key: string) => ({ key, name: key, resolved: true });
+	type T = { key: string; holders?: { ref: { key: string; inferred?: boolean }; from?: { start: number }; to?: { end: number } }[] };
+	const note = (key: string, type: string, o: object = {}) => ({ key, name: key, type, props: {}, tags: [] as string[], relations: [], cultures: [], ...o });
+	const member = (group: string, role?: string, a?: number, b?: number) => ({ ref: r(group), role, from: a === undefined ? undefined : dt(a), to: b === undefined ? undefined : dt(b) });
+	const run = (all: ReturnType<typeof note>[]) => {
+		foldPersonHolders(all as never, (k) => all.find((e) => e.key === k) as never);
+		return (k: string) => all.find((e) => e.key === k) as never as T;
+	};
+
+	let get = run([note("Kingdom of England", "culture"), note("Henry VIII", "person", { cultures: [member("Kingdom of England", "King", 1509, 1547)] })]);
+	const h = get("Kingdom of England").holders ?? [];
+	eq(h.map((x) => [x.ref.key, !!x.ref.inferred, x.from?.start, x.to?.end]), [["Henry VIII", true, 1509 * D, 1547 * D + D - 1]], "holders: a person's membership with a ruler's role holds the title, with its dates");
+	eq(leadershipChain(get("Kingdom of England") as never).map((t) => [t.ref?.name, t.years]), [["Henry VIII", 39]], "holders: the leadership chain reads a holder written on the person's note");
+
+	get = run([note("Kingdom of England", "culture", { holders: [{ ref: r("Henry VIII"), from: dt(1509), to: dt(1547) }] }), note("Henry VIII", "person", { cultures: [member("Kingdom of England", "king", 1509, 1547)] })]);
+	eq(get("Kingdom of England").holders?.length, 1, "holders: written on both sides, held once");
+
+	get = run([
+		note("Kingdom of England", "culture", { holders: [{ ref: r("Henry VII"), from: dt(1485), to: dt(1509) }] }),
+		note("Elizabeth I", "person", { cultures: [member("Kingdom of England", "Queen", 1558, 1603)] }),
+		note("Henry VIII", "person", { cultures: [member("Kingdom of England", "the King", 1509, 1547)] }),
+	]);
+	eq(get("Kingdom of England").holders?.map((x) => [x.ref.key, !!x.ref.inferred]), [["Henry VII", false], ["Henry VIII", true], ["Elizabeth I", true]], "holders: the title's own rows stay, the people's are added in date order");
+
+	get = run([note("Kingdom of England", "culture"), note("Thomas More", "person", { cultures: [member("Kingdom of England", "Lord Chancellor", 1529, 1532)] }), note("Edward VI", "person", { cultures: [member("Kingdom of England")] })]);
+	eq(get("Kingdom of England").holders, undefined, "holders: a role that is not a ruler's (Lord Chancellor), or none, holds nothing");
+	get = run([note("Kingdom of England", "culture"), note("Charles Brandon", "person", { cultures: [member("Kingdom of England", "duke", 1514, 1545)] }), note("Thomas Cromwell", "person", { cultures: [member("Kingdom of England", "lord", 1536, 1540)] })]);
+	eq(get("Kingdom of England").holders, undefined, "holders: a rank inside a kingdom (duke, lord) does not hold it");
+
+	get = run([note("House of Tudor", "culture", { category: "house" }), note("Henry VIII", "person", { cultures: [member("House of Tudor", "head", 1509, 1547)] })]);
+	eq(get("House of Tudor").holders, undefined, "holders: the head of a house does not make the house a title with holders");
+
+	get = run([note("Kingdom of England", "culture", { relations: [{ ref: r("Henry VII"), kind: "ruler" }] }), note("Henry VIII", "person", { cultures: [member("Kingdom of England", "king", 1509, 1547)] })]);
+	eq(get("Kingdom of England").holders, undefined, "holders: a title that names its ruler another way keeps it (holders would hide it)");
 }
 // Capital moves: the written property first, the name only as a fallback.
 {
