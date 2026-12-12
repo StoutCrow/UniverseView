@@ -1662,3 +1662,7 @@ button.uv-card-add::before { content: ""; position: absolute; inset: -12px; bord
 	bottom: 34px;
 	transform: translateX(-50%);
 }
+/* The descent guess's one-click confirm, after its sentence. */
+.uv-descent-confirm {
+	margin-left: var(--size-4-2);
+}

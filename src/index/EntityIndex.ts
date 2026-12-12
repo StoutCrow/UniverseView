@@ -1,3 +1,4 @@
+import { asNames } from "./lineage";
 import { dataviewApi, templateFolders } from "../internals";
 import { readStyle } from "./placecolour";
 import { App, Events, TFile, debounce, getAllTags } from "obsidian";
@@ -720,6 +721,20 @@ export class EntityIndex extends Events {
 			for (const b of e.childCultures) {
 				const branch = this.entities.get(b.key);
 				if (branch && !branch.parentCultures.some((p) => p.key === e.key)) branch.parentCultures.push(inferredRef(e));
+			}
+			// The rest of the ties written from the other side (Roadmap inventory): a place's `contains:` puts each
+			// place in it (unless that place says where it is), and a society's `members:` makes each person a member.
+			if (e.type === "place") {
+				for (const n of asNames(e.props.contains ?? e.props["sub-places"] ?? e.props["places-within"])) {
+					const inner = this.findByName(n);
+					if (inner && inner.type === "place" && inner.key !== e.key && !inner.locatedIn) inner.locatedIn = inferredRef(e);
+				}
+			}
+			if (e.type === "culture") {
+				for (const n of asNames(e.props.members)) {
+					const m = this.findByName(n);
+					if (m && m.type === "person" && !m.cultures.some((c) => c.ref.key === e.key)) m.cultures.push({ ref: inferredRef(e) });
+				}
 			}
 			if ((e.type === "place" || e.type === "culture") && !e.map && (e.mapHint || e.position)) {
 				const hint = e.mapHint?.toLowerCase();

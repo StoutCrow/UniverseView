@@ -1,3 +1,4 @@
+import { settingWords } from "../index/worldsetting";
 import { warSpan } from "../index/wars";
 import { onEmblemStyle } from "../armoria/themes";
 
@@ -501,23 +502,27 @@ export class MapView extends UniverseViewBase {
 	/** The Options panel: map mode and style, colours, and what is drawn, in groups. */
 	private lookOptions(): OptionEntry[] {
 		const o = this.options;
-		const colorBy: [string, string][] = [["realm", "By realm"], ["liege", `By ${relOne("liege")}`], ["house", `By ${GROUP_KINDS.house.label.toLowerCase()}`], ["culture", "By group"], ["category", "By kind"], ["type", "One colour"]];
+		// The world setting's own words (Realm, Country, Polity…), never a fixed medieval one.
+		const w = settingWords(this.plugin.settingFor());
+		const one = w.realm.toLowerCase();
+		const many = w.realms.toLowerCase();
+		const colorBy: [string, string][] = [["realm", `By ${one}`], ["liege", `By ${relOne("liege")}`], ["house", `By ${GROUP_KINDS.house.label.toLowerCase()}`], ["culture", "By group"], ["category", "By kind"], ["type", "One colour"]];
 		const shades: [string, string][] = [["", "Their own colours"], ...STAT_NAMES.map(([k, l]) => [k, `Shaded by ${l.toLowerCase()}`] as [string, string])];
 		const tierLevels: [string, string][] = [["", "By zoom"], ...[1, 2, 3, 4, 5].map((t): [string, string] => [String(t), tierName(t, true)]), ["9", "Every land"]];
 		const overlays: [keyof MapOptions, string, string][] = [
 			["showPins", "Places", "Pins for places"],
 			["showLabels", "Place names", "Names next to the pins"],
-			["showTerritories", "Territories", "Painted realms and regions"],
-			["tiers", "Realm tiers", `Realms show whole from afar and split into their ${tierName(3, true).toLowerCase()} and ${tierName(4, true).toLowerCase()} as you zoom in (or double-click them); a click picks one`],
-			["fadeSmall", "Fade small areas when zoomed out", "Without realm tiers: provinces and small regions fade away when zoomed out (size in Settings)"],
+			["showTerritories", "Territories", `Painted ${many} and regions`],
+			["tiers", `${w.realm} tiers`, `${w.realms} show whole from afar and split into their ${tierName(3, true).toLowerCase()} and ${tierName(4, true).toLowerCase()} as you zoom in (or double-click them); a click picks one`],
+			["fadeSmall", "Fade small areas when zoomed out", `Without ${one} tiers: provinces and small regions fade away when zoomed out (size in Settings)`],
 			["showRoutes", "Routes", "Roads, rivers and sea lanes"],
 			["heatmap", "Event heat map", "A glow where events happened (follows the time slider)"],
 			["showMovements", "Campaigns and migrations", "Arrows for wars, campaigns, migrations and voyages across several places"],
 			["showPeople", "People and things at this date", "Where each person, creature and object is on the time slider's date: at an event, on the road, at home (their residence), or where an object is kept or carried. Needs a date set on the slider"],
 			["showWars", "Battles", "Crossed swords where battles were fought, coloured by who won, joined by their war's campaign (follows the time slider)"],
 			["showNotes", "Map notes", "Your sticky notes, arrows and lines"],
-			...(this.plugin.moduleOn("flags") || this.plugin.moduleOn("arms") ? ([["showFlags", "Flags on the map", "Each realm shown whole flies its flag (or its arms) over its land, as designed in the forge"]] as [keyof MapOptions, string, string][]) : []),
-			["showRanking", "Realm ranking", "A panel ranking the realms on this map by land, people living there, places or notables (follows the time slider); click one to go there"],
+			...(this.plugin.moduleOn("flags") || this.plugin.moduleOn("arms") ? ([["showFlags", "Flags on the map", `Each ${one} shown whole flies its flag (or its arms) over its land, as designed in the forge`]] as [keyof MapOptions, string, string][]) : []),
+			["showRanking", `${w.realm} ranking`, `A panel ranking the ${many} on this map by land, people living there, places or notables (follows the time slider); click one to go there`],
 			...(o.map !== WORLD_MAP && this.plugin.moduleOn(MAPMAKING_MODULE) ? ([
 				["showCover", "Land cover", "Forest, desert, mountains… painted over the map"],
 				["coverSymbols", "Land cover symbols", "Trees, peaks and dunes drawn in the land cover"],
@@ -538,11 +543,11 @@ export class MapView extends UniverseViewBase {
 			...(folders.length >= 2 ? [{ type: "choice" as const, label: "Folder", options: [["", "All folders"], ...folders.map((f) => [f, f] as [string, string])] as [string, string][], get: () => o.folder ?? "", set: (v: string) => { o.folder = v || undefined; this.slider?.updateRange(); this.update(); }, hint: "Show only what is in this folder" }] : []),
 			...(o.paint === "house" || o.paint === "culture" || o.paint === "faith" ? [{ type: "choice" as const, label: "Coloured by", options: [["smallest", "Smallest areas"], ["ruled", "As they are ruled"]] as [string, string][], get: () => (o.smallest === false ? "ruled" : "smallest"), set: (v: string) => { o.smallest = v === "ruled" ? false : undefined; this.update(); }, hint: "Smallest areas shows each one's own house, or its own mix of people, as wide a stripe as their part" }] : []),
 			{ type: "choice", label: "Map mode", options: paintModes().map(([k, label]) => [k, label] as [string, string]), get: () => o.paint ?? "realm", set: (v) => { o.paint = v as MapOptions["paint"]; this.update(); }, hint: "What the lands are coloured by" },
-			{ type: "choice", label: "Map style", options: [["strategy", "Strategy"], ["atlas", "Atlas"]], get: () => o.style ?? "strategy", set: (v) => { o.style = v as "strategy" | "atlas"; this.update(); }, hint: "Strategy: solid realms, bold borders, names across the land. Atlas: light colours, every area outlined and named" },
+			{ type: "choice", label: "Map style", options: [["strategy", "Strategy"], ["atlas", "Atlas"]], get: () => o.style ?? "strategy", set: (v) => { o.style = v as "strategy" | "atlas"; this.update(); }, hint: `Strategy: solid ${many}, bold borders, names across the land. Atlas: light colours, every area outlined and named` },
 			{ type: "heading", label: "Colours" },
 			{ type: "choice", label: "Pins", options: colorBy, get: () => (by === "region" ? "realm" : by), set: (v) => { o.colorBy = v as PinColorBy; o.hidden = []; this.update(); } },
-			{ type: "choice", label: "Realms", options: shades, get: () => o.shadeBy ?? "", set: (v) => { o.shadeBy = (v || undefined) as StatKey | undefined; this.update(); } },
-			{ type: "choice", label: "Realm tiers", options: tierLevels, get: () => (o.tierLevel ? String(o.tierLevel) : ""), set: (v) => { o.tierLevel = v ? Number(v) : undefined; this.update(); } },
+			{ type: "choice", label: w.realms, options: shades, get: () => o.shadeBy ?? "", set: (v) => { o.shadeBy = (v || undefined) as StatKey | undefined; this.update(); } },
+			{ type: "choice", label: `${w.realm} tiers`, options: tierLevels, get: () => (o.tierLevel ? String(o.tierLevel) : ""), set: (v) => { o.tierLevel = v ? Number(v) : undefined; this.update(); } },
 			{ type: "heading", label: "Show on the map" },
 			...overlays.map(([k, label, hint]): OptionEntry => ({ type: "toggle", label, hint, get: () => isOn(k), set: (v) => { (o as unknown as Record<string, boolean>)[k] = v; this.update(); } })),
 			{

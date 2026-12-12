@@ -5,6 +5,8 @@ export function clearInferred(e: Entity) {
 	e.parents = e.parents.filter((p) => !p.inferred);
 	e.parentCultures = e.parentCultures.filter((p) => !p.inferred);
 	if (e.map?.inferred) e.map = undefined;
+	if (e.locatedIn?.inferred) e.locatedIn = undefined;
+	if (e.cultures?.some((c) => c.ref.inferred)) e.cultures = e.cultures.filter((c) => !c.ref.inferred);
 }
 
 interface CacheParts {

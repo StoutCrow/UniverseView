@@ -48,7 +48,7 @@
 	"views/base.ts": 1,
 	"views/HubView.ts": 3,
 	"views/InspectorView.ts": 9,
-	"views/MapView.ts": 11,
+	"views/MapView.ts": 5,
 	"views/OrgChartView.ts": 5,
 	"views/OverviewView.ts": 2,
 	"views/RealmsView.ts": 8,

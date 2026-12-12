@@ -2021,6 +2021,7 @@ eq(touchHelp("Measuring: click to add points · double-click to finish"), "Measu
 	const child = { parents: [{ key: "W", name: "W", resolved: true }, { key: "A", name: "A", resolved: true, inferred: true }], parentCultures: [{ key: "C", name: "C", resolved: true, inferred: true }], map: { key: "M", name: "M", resolved: true, inferred: true } } as never as Parameters<typeof clearInferred>[0];
 	clearInferred(child);
 	eq([child.parents.map((p) => p.key), child.parentCultures.length, child.map], [["W"], 0, undefined], "index: inferred parents, branches and maps are cleared, written ones stay");
+	{ const e = { parents: [], parentCultures: [], locatedIn: { key: "R", name: "R", resolved: true, inferred: true }, cultures: [{ ref: { key: "G", name: "G", resolved: true, inferred: true } }, { ref: { key: "H", name: "H", resolved: true } }] } as never as { locatedIn?: unknown; cultures: { ref: { key: string } }[] }; clearInferred(e as never); eq([e.locatedIn, e.cultures.map((c) => c.ref.key)], [undefined, ["H"]], "derived: ties read from the other side (contains:, members:) are cleared before each rebuild"); }
 
 	// Only what the index reads counts as a change.
 	const cached = { frontmatter: { born: "1200" }, tags: [{ tag: "#a", position: 1 }], links: [{ link: "B", position: 1 }] };
