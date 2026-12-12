@@ -62,7 +62,15 @@ Or with **BRAT** (*Add beta plugin*, then `StoutCrow/UniverseView`), or by hand:
 
 [![Where UniverseView is going: Built, Next, Then, Later](docs/media/roadmap.svg)](ROADMAP.md)
 
-Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md).
+Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md), or how it got here on the [timeline of every version](https://stoutcrow.github.io/UniverseView/timeline.html).
+
+## New in 5.3
+
+**One window for land.** *New borders* changes a land from a date, *End* stops it existing, and *Delete* removes it, all from the same window, with Undo. Realms can carry on from ones that ended, and houses can be continuations or branches of each other.
+
+**Making and finding things.** The New note window, the inspector and the Library ask the same boxes for each kind of note, coats of arms go on any note, and the forge does what Armoria does. The calendar's month and *Coming up* pages are redrawn.
+
+A full check of the code, views and words fixed what it found. See the [changelog](CHANGELOG.md) and [what's new in 5.3](docs/whats-new/5.3.0.md).
 
 ## New in 5.2
 

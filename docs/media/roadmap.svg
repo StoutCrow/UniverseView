@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 598" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 636" role="img" aria-labelledby="t d">
   <title id="t">UniverseView roadmap</title>
   <desc id="d">Four columns: Built, Next, Then, Later. Each lists the kinds of things UniverseView does or will do, with no versions or dates.</desc>
   <style>
@@ -18,12 +18,12 @@
     .bar-then { fill: #c48a2c; }
     .bar-later { fill: #9a9288; }
   </style>
-  <rect class="bg" width="1200" height="598" rx="16"/>
+  <rect class="bg" width="1200" height="636" rx="16"/>
   <text class="title" x="40" y="58">Where UniverseView is going</text>
   <text class="tag" x="40" y="86">Ideas, not promises: no versions, no dates. The order follows what the work before it makes possible.</text>
 
   <g transform="translate(40,112)">
-    <rect class="col" width="262" height="448" rx="12"/>
+    <rect class="col" width="262" height="486" rx="12"/>
     <rect class="bar-built" width="262" height="8" rx="4"/>
     <text class="head" x="20" y="44">Built</text>
     <text class="sub" x="20" y="66">what you can use today</text>
@@ -37,11 +37,12 @@
       <circle class="dot-built" cx="26" cy="332" r="5"/><text x="42" y="337">Tools for making maps</text>
       <circle class="dot-built" cx="26" cy="370" r="5"/><text x="42" y="375">One workspace, one creator</text>
       <circle class="dot-built" cx="26" cy="408" r="5"/><text x="42" y="413">Maps that change over time</text>
+      <circle class="dot-built" cx="26" cy="446" r="5"/><text x="42" y="451">Realms and houses that carry on</text>
     </g>
   </g>
 
   <g transform="translate(322,112)">
-    <rect class="col" width="262" height="448" rx="12"/>
+    <rect class="col" width="262" height="486" rx="12"/>
     <rect class="bar-next" width="262" height="8" rx="4"/>
     <text class="head" x="20" y="44">Next</text>
     <text class="sub" x="20" y="66">worldbuilding</text>
@@ -55,7 +56,7 @@
   </g>
 
   <g transform="translate(604,112)">
-    <rect class="col" width="262" height="448" rx="12"/>
+    <rect class="col" width="262" height="486" rx="12"/>
     <rect class="bar-then" width="262" height="8" rx="4"/>
     <text class="head" x="20" y="44">Then</text>
     <text class="sub" x="20" y="66">maps and stories</text>
@@ -73,7 +74,7 @@
   </g>
 
   <g transform="translate(886,112)">
-    <rect class="col" width="274" height="448" rx="12"/>
+    <rect class="col" width="274" height="486" rx="12"/>
     <rect class="bar-later" width="274" height="8" rx="4"/>
     <text class="head" x="20" y="44">Later</text>
     <text class="sub" x="20" y="66">further out, less certain</text>

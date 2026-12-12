@@ -15,6 +15,7 @@ UniverseView began as a timeline and grew in layers, each one standing on the la
 5. **Making maps.** Land cover, lettering, markers, and tools that read a picture of a map for you.
 6. **One workspace.** Every kind of thing in one tab with its tools, the same toolbar on every view, and one creator for every note.
 7. **Worlds that change over time.** Borders, rulers, cultures and faiths painted at a date and kept in each land's history; alliances, rivalries and opinions between realms; map modes for culture, faith, diplomacy and war; a calm map with its controls in the corners and a time bar that steps by day, week, month, year or decade.
+8. **Tidied up.** One window for land that changes, ends or is deleted; realms and houses that carry on from earlier ones; one list of fields for making and editing every note; coats of arms on anything; and a full check of the code, views and words.
 
 <!-- roadmap:start: written by dev/roadmap.mjs from docs/data/roadmap.json; edit that file, not this section -->
 
