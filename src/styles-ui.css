@@ -2,8 +2,9 @@
    Durations scale with --universeview-speed (the "Motion" setting); easing is --universeview-ease.
    Entrance animations use fill-mode "backwards" so they never pin a transform after finishing. */
 
-/* Faint text in light themes: #ababab is 2.3:1 on white; #6e6e6e passes 4.5:1 on white and on #f6f6f6. */
-body.theme-light .universeview-scope { --text-faint: #6e6e6e; }
+/* Faint text in light mode, every theme: Obsidian's #ababab is 2.3:1 on white, and themes' own faint greys (#8f9ab3, #a19bb5…)
+   fall under 4.5:1 too. Each theme's muted colour is made to be read, so faint text takes it (size and weight still set it apart). */
+body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-muted); }
 
 @keyframes universeview-rise {
 	from { opacity: 0; transform: translateY(10px); }
