@@ -76,14 +76,20 @@ export function readNames(value: unknown, cal: Calendar): NameSpan[] | undefined
 			let m = /^(.+?)\s*\(([^)]+)\)\s*$/.exec(s);
 			if (m) {
 				const span = parseSpan(m[2], cal);
-				out.push({ name: m[1].trim(), from: span?.start, to: span?.end });
-				continue;
+				// Only a date in brackets: "Charles (the Bold)" is a whole name.
+				if (span.ok) {
+					out.push({ name: m[1].trim(), from: span.start, to: span.end });
+					continue;
+				}
 			}
 			m = /^(.+?)\s*[:,]?\s+(from|since|until|to)\s+(.+)$/i.exec(s);
 			if (m) {
 				const d = date(m[3]);
-				out.push(/^(from|since)$/i.test(m[2]) ? { name: m[1].trim(), from: d } : { name: m[1].trim(), to: d });
-				continue;
+				// Only before a date: "Gate to the North" is a whole name.
+				if (d) {
+					out.push(/^(from|since)$/i.test(m[2]) ? { name: m[1].trim(), from: d } : { name: m[1].trim(), to: d });
+					continue;
+				}
 			}
 			out.push({ name: s });
 		}

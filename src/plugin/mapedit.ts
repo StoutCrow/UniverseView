@@ -99,6 +99,19 @@ export async function rescaleMap(plugin: UniverseViewPlugin, mapKey: string, sx:
 					for (const [names, list] of [[["territory", "territories", "borders"], e.territories], [["routes", "route", "roads"], e.routes], [["occupied-areas"], fronts]] as const) {
 						if (!list.some((t) => onThis(t.map))) continue;
 						const field = names.find((k) => k in front) ?? names[0];
+						// Written as a list: only this map's entries move, and every other key and entry stays as it was.
+						const written = writtenShapes(plugin, front[field], e.path, names[0] === "routes" ? 2 : 3);
+						if (written) {
+							front[field] = written.map(({ entry, map, counted }) => {
+								if (!counted || !onThis(map)) return entry;
+								const pts = readPoints(entry.points ?? entry.area ?? entry.polygon ?? entry.path ?? entry.line);
+								const next: Record<string, unknown> = { ...entry };
+								for (const k of ["area", "polygon", "path", "line"]) delete next[k];
+								next.points = writePoints(pts.map(fix));
+								return next;
+							});
+							continue;
+						}
 						front[field] = list.map((t) => ({
 							map: t.map === "world" ? "world" : onThis(t.map) ? mapRef : `[[${plugin.index.get(t.map)?.name ?? t.map}]]`,
 							points: writePoints(onThis(t.map) ? t.points.map(fix) : t.points),
@@ -142,6 +155,27 @@ export async function rescaleMap(plugin: UniverseViewPlugin, mapKey: string, sx:
 	}
 
 /**
+ * A note's own list of areas or routes, entry by entry as written (every key kept), with the map each is on and
+ * whether the index counts it, the same way the index reads them. Undefined for the older one-area forms.
+ * Edits start from this, not from the index: the index can still hold the note as it was before the last write.
+ */
+function writtenShapes(plugin: UniverseViewPlugin, raw: unknown, sourcePath: string, minPoints: number): { entry: Record<string, unknown>; map: string; counted: boolean }[] | undefined {
+	if (!Array.isArray(raw) || !raw.length || !raw.every((x) => x && typeof x === "object" && !Array.isArray(x))) return undefined;
+	return (raw as Record<string, unknown>[]).map((o) => {
+		let map = "*";
+		if (typeof o.map === "string" && o.map.trim()) {
+			const s = o.map.replace(/^\[\[|\]\]$/g, "").trim();
+			if (s.toLowerCase() === "world") map = "world";
+			else {
+				const ref = plugin.index.resolveLink(s, sourcePath);
+				if (ref.resolved) map = ref.key;
+			}
+		}
+		return { entry: { ...o }, map, counted: readPoints(o.points ?? o.area ?? o.polygon ?? o.path ?? o.line).length >= minPoints };
+	});
+}
+
+/**
 	 * Borders that change over time. `change`: from `date` on, this area has new borders. The area as it
 	 * is now ends at that date, and a copy starting then is added (returned as its number on this map)
 	 * to be reshaped. `dates`: when this one area applies, written as `from:` and `to:` (empty clears).
@@ -154,7 +188,9 @@ export async function shapeDates(plugin: UniverseViewPlugin, key: string, mapKey
 		let added: number | undefined;
 		await plugin.editFrontmatter(file, (front) => {
 			const field = ["territory", "territories", "borders"].find((k) => k in front) ?? "territory";
-			const list: Record<string, unknown>[] = entity.territories.map((t) => ({
+			const written = writtenShapes(plugin, front[field], key, 3);
+			const here = mapKey === WORLD_MAP ? "world" : mapKey;
+			const list: Record<string, unknown>[] = written ? written.map((w) => w.entry) : entity.territories.map((t) => ({
 				map: t.map === "world" ? "world" : t.map === "*" ? mapRef : `[[${plugin.index.get(t.map)?.name ?? t.map}]]`,
 				points: writePoints(t.points),
 				...(t.kind ? { kind: t.kind } : {}),
@@ -162,7 +198,9 @@ export async function shapeDates(plugin: UniverseViewPlugin, key: string, mapKey
 				...(t.fromText ? { from: t.fromText } : {}),
 				...(t.toText ? { to: t.toText } : {}),
 			}));
-			const onMap = list.map((t, i) => ({ t, i })).filter(({ t }) => t.map === mapRef || (mapKey === WORLD_MAP && t.map === "world"));
+			const onMap = written
+				? written.map((w, i) => ({ w, i })).filter(({ w }) => w.counted && (w.map === here || w.map === "*"))
+				: list.map((t, i) => ({ t, i })).filter(({ t }) => t.map === mapRef || (mapKey === WORLD_MAP && t.map === "world"));
 			const at = onMap[n]?.i;
 			if (at === undefined) return;
 			if ("change" in how) {
@@ -213,7 +251,9 @@ export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" |
 			// Normalise whatever was there into the list form.
 			let list: Record<string, unknown>[] = [];
 			const entity = plugin.index.get(key);
-			if (entity) {
+			const written = writtenShapes(plugin, raw, key, what === "territory" ? 3 : 2);
+			if (written) list = written.map((w) => w.entry);
+			else if (entity) {
 				list = (what === "territory" ? entity.territories : entity.routes).map((t) => ({
 					map: t.map === "world" ? "world" : t.map === "*" ? mapRef : `[[${plugin.index.get(t.map)?.name ?? t.map}]]`,
 					points: writePoints(t.points),
@@ -225,7 +265,9 @@ export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" |
 				}));
 			} else if (Array.isArray(raw)) list = raw as Record<string, unknown>[];
 			// `index` counts only this map's shapes, as the map view numbers them.
-			const onMap = list.map((t, i) => ({ t, i })).filter(({ t }) => t.map === mapRef || (mapKey === WORLD_MAP && t.map === "world"));
+			const onMap = written
+				? written.map((w, i) => ({ t: w.entry, w, i })).filter(({ w }) => w.counted && (w.map === here || w.map === "*"))
+				: list.map((t, i) => ({ t, i })).filter(({ t }) => t.map === mapRef || (mapKey === WORLD_MAP && t.map === "world"));
 			let at = index === null || Array.isArray(index) ? -1 : onMap[index]?.i ?? -1;
 			// Already forked at this date (a tool still holds the old outline's number): the edit goes to the outline that starts then.
 			if (pen && at >= 0 && step !== "edit" && step !== "delete" && asText(list[at].to ?? "").trim() === pen.text.trim()) {
@@ -247,12 +289,13 @@ export async function saveShapes(plugin: UniverseViewPlugin, what: "territory" |
 				// A territory is always saved sound: whatever drew it, no spikes or loops get written, and no
 				// small gaps left enclosed between it and its neighbours (they join it).
 				const sound = what === "territory" && !exact ? absorbGaps(untangle(pts), neighbours, (span * 0.015) ** 2) : pts;
-				const e: Record<string, unknown> = { map: mapRef, points: writePoints(sound.map(([a, b]) => [round2(a), round2(b)] as [number, number])) };
+				// The area keeps everything else written on it (name, dates, any key of the user's own).
+				const e: Record<string, unknown> = { ...keepFrom };
+				for (const k of ["area", "polygon", "path", "line"]) delete e[k];
+				e.map = mapRef;
+				e.points = writePoints(sound.map(([a, b]) => [round2(a), round2(b)] as [number, number]));
 				const k = kind ?? keepFrom?.kind;
 				if (k) e.kind = k;
-				if (keepFrom?.name) e.name = keepFrom.name;
-				if (keepFrom?.from) e.from = keepFrom.from;
-				if (keepFrom?.to) e.to = keepFrom.to;
 				return e;
 			};
 			if (points === null && Array.isArray(index)) {

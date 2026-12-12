@@ -204,6 +204,11 @@ export function forgetRelative(plugin: UniverseViewPlugin, key: string, name: st
 						}
 						for (const field of [...aliases.parents, ...aliases.children, ...aliases.partners]) {
 							const v = front[field];
+							// A single link (`father: "[[Name]]"`) goes too, not only one in a list.
+							if (typeof v === "string") {
+								if (linkName(v) === name.toLowerCase()) delete front[field];
+								continue;
+							}
 							if (!Array.isArray(v)) continue;
 							const kept = v.filter((x) => linkName(x) !== name.toLowerCase());
 							if (kept.length !== v.length) front[field] = kept;

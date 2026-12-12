@@ -548,7 +548,12 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 					const pair = readPair(where);
 					if (!pair) return void new Notice("A position is two numbers, like 120, 340.");
 					void plugin.editFrontmatter(file, (fm) => {
-						const moves = fm.moves && typeof fm.moves === "object" && !Array.isArray(fm.moves) ? (fm.moves as Record<string, unknown>) : {};
+						// Moves written as a list stay a list (the move is added to it, not written over it).
+						if (Array.isArray(fm.moves)) {
+							fm.moves = [...(fm.moves as unknown[]), { from: formatDay(d.start, cal), position: `${pair[0]}, ${pair[1]}` }];
+							return;
+						}
+						const moves = fm.moves && typeof fm.moves === "object" ? (fm.moves as Record<string, unknown>) : {};
 						moves[formatDay(d.start, cal)] = `${pair[0]}, ${pair[1]}`;
 						fm.moves = moves;
 					}, `${e.name}: moves`);

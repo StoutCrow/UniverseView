@@ -1204,6 +1204,10 @@ eq(["Province", "Duchy", "Region_Medium", "Realm", "Nation_United_States"].map((
 	eq([nameAt(e, day(1650)), nameAt(e, day(1800)), nameAt(e, day(1950)), nameAt(e, undefined)], ["New Amsterdam", "New York", "Greater New York", "New York"], "names: the name for a date, and the note's own without one");
 	eq(renamings(e).map((r) => `${r.before ?? ""}>${r.name}`), ["New Amsterdam>New York", "New York>Greater New York"], "names: each renaming with the name before it");
 }
+{
+	const g = new CalendarRegistry([], "gregorian").get("gregorian");
+	eq(readNames(["Gate to the North", "Charles (the Bold)", "Old Gate until 1500"], g)!.map((n) => n.name), ["Gate to the North", "Charles (the Bold)", "Old Gate"], "names: from/to/brackets only split off a date");
+}
 // ---- Splitting an area along a line ----
 {
 	const sq: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10]];
