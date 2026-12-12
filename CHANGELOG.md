@@ -94,6 +94,7 @@ Fixes and polish: a full check of the plugin's code, views and words, everything
 - **The layout menus** say *Tree* instead of repeating the button beside them (*Family tree*, *Chart*). *GEDCOM* is written in capitals.
 
 ### Layout
+- **A Note module on Home is cards, arranged per type.** For a note UniverseView knows, the Note module shows Facts, Life at a glance (people) and the note's own text as cards; the grid button in its header lets you hide, move and resize them, and each type (a person's, a place's…) keeps its own arrangement, starting from the shared one, with *Reset to shared layout* as in the Library. A plain note with no type still shows just its text.
 - **The title under the tab follows the page** you are on in the dashboard and on a board.
 - **In a narrow pane** the dashboard's side menu folds to icons, so graphs, the map's time box and the timeline's last year stay in view.
 - **Charts open fitted to what they show**: the timeline leaves out one very long open bar when it would squash everything else; graphs centre once their pane has a size; the Realms chart opens readable from the top (*Fit everything* still shows all of it); the houses chart fills its pane.

@@ -8,6 +8,8 @@ import { EntityInputSuggest } from "../ui/suggest";
 import { UniverseViewBase } from "./base";
 import { TextPrompt } from "../ui/TextPrompt";
 import { COLS, settle } from "../render/layout";
+import { CardLayout } from "../ui/cardlayout";
+import { ArcRenderer, renderFacts } from "../render/arc";
 
 export const VIEW_DASHBOARD = "chronicle-dashboard";
 
@@ -548,6 +550,8 @@ class ModuleHost {
 	private bodyEl: HTMLElement;
 	private titleEl: HTMLElement;
 	private renderer?: Renderer;
+	private layout?: CardLayout;
+	private arc?: ArcRenderer;
 	private refreshSoon = debounce(() => this.refreshNow(), 300, true);
 
 	constructor(private view: DashboardView, private plugin: UniverseViewPlugin, private m: BoardModule, private board: Board) {
@@ -561,6 +565,7 @@ class ModuleHost {
 		this.titleEl = el("span", { cls: "universeview-module-title" }, head);
 		const tools = el("div", { cls: "universeview-module-tools" }, head);
 		iconButton(tools, "sliders-horizontal", "Module options", () => this.openSettings());
+		if (m.kind === "note") iconButton(tools, "layout-grid", "Arrange this type's cards", () => this.layout?.toggle());
 		if (info.view) iconButton(tools, "maximize-2", "Open as a full view", () => this.expand());
 		iconButton(tools, "x", "Remove module", () => view.removeModule(m.id));
 		this.bodyEl = el("div", { cls: "universeview-module-body universeview-block-host" }, this.el);
@@ -662,10 +667,35 @@ class ModuleHost {
 					el("div", { cls: "universeview-ov-none", text: name ? `No note called “${name}”.` : "Choose a note in the module options." }, box);
 					break;
 				}
-				box.addClass("markdown-rendered", "universeview-module-note");
+				const e = p.index.get(file.path);
+				// A note that UniverseView knows is shown as cards, arranged per type like the Library's note page.
+				let host: HTMLElement = box;
+				if (e) {
+					const grid = el("div", { cls: "universeview-dash-grid is-note" }, box);
+					const card = (id: string, title: string, iconName: string, cls = ""): HTMLElement => {
+						const c = el("section", { cls: `universeview-dash-card ${cls}`.trim(), attr: { "data-card": id, "data-title": title } }, grid);
+						const h = el("h3", { cls: "universeview-dash-card-title" }, c);
+						icon(el("span", { cls: "universeview-dash-card-icon" }, h), iconName);
+						el("span", { text: title }, h);
+						return el("div", { cls: "universeview-dash-card-body" }, c);
+					};
+					renderFacts(p, card("facts", "Facts", "list"), e.key);
+					this.arc?.destroy();
+					this.arc = undefined;
+					if (e.type === "person") {
+						const life = card("life", "Life at a glance", "activity", "is-wide");
+						this.arc = new ArcRenderer(life, p, e.key, life);
+					}
+					host = card("note", "Note", "file-text", "is-wide");
+					this.layout ??= new CardLayout(p, () => {});
+					this.layout.apply(grid, `home-note:${e.type}`);
+				}
+				host.addClass("markdown-rendered", "universeview-module-note");
 				void p.app.vault.cachedRead(file).then((text) => {
 					const md = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
-					void MarkdownRenderer.render(p.app, md, box, file.path, this.view);
+					// A note with no text of its own has no empty card.
+					if (e && !md.trim()) return host.closest("[data-card]")?.remove();
+					void MarkdownRenderer.render(p.app, md, host, file.path, this.view);
 				});
 				break;
 			}
@@ -689,6 +719,8 @@ class ModuleHost {
 	destroy() {
 		this.renderer?.destroy();
 		this.renderer = undefined;
+		this.arc?.destroy();
+		this.layout?.destroy();
 		this.el.remove();
 	}
 
