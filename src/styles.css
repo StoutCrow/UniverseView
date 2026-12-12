@@ -1917,3 +1917,11 @@ body.theme-dark .universeview-dash-count { color: color-mix(in srgb, var(--dot-c
 .uv-map-report-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .universeview-linkchip.is-ended { background: transparent; border: 1px dashed var(--text-faint); color: var(--text-muted); }
 .universeview-net-link.kind-deduced { stroke: var(--text-accent); stroke-opacity: 0.6; stroke-dasharray: 2 4; stroke-width: 1.5; }
+
+/* Objects and creatures among the people at a date: an object is a square, a creature a diamond-cut corner. */
+.uv-person-dot.is-object {
+	border-radius: 3px;
+}
+.uv-person-dot.is-creature {
+	border-radius: 10px 10px 10px 2px;
+}

@@ -3,6 +3,7 @@ import type { Entity } from "../../types";
 import { el, entityColor, openEntity } from "../common";
 import { isMovement, pathPoint, progress } from "../../index/eventkinds";
 import { eventAt, locationAt } from "../../index/whereabouts";
+import { journeyOf, whereAt } from "../../index/journey";
 import type { MapRenderer } from "./renderer";
 
 export function drawPeople(mr: MapRenderer) {
@@ -30,7 +31,8 @@ export function drawPeople(mr: MapRenderer) {
 			}
 		}
 		if (!ll) {
-			place = locationAt(p, events, at)?.key;
+			// A creature with no whereabouts of its own is where its note says it lives.
+			place = locationAt(p, events, at)?.key ?? (p.creature ? p.places[0]?.key : undefined);
 			ll = place ? mr.latLngOf(place) : undefined;
 		}
 		if (!ll || (within && !(ev ? ev.places.some((r) => within.has(r.key)) : place && within.has(place)))) continue;
@@ -39,8 +41,23 @@ export function drawPeople(mr: MapRenderer) {
 		spot.people.push(p);
 		spots.set(id, spot);
 	}
+	// Objects: where their journey has them on the date (kept somewhere, or with whoever holds them), else their place.
+	for (const o of idx.all("object")) {
+		if ((o.start && o.start.start > at) || (o.end && o.end.end < at) || !mr.seen(o.key)) continue;
+		if (mr.options.folder && !o.path.startsWith(mr.options.folder + "/")) continue;
+		if (mr.options.only && !mr.options.only.has(o.key)) continue;
+		const place = whereAt(journeyOf(idx, o), at)?.place.key ?? o.places[0]?.key;
+		const ll = place ? mr.latLngOf(place) : undefined;
+		if (!place || !ll || (within && !within.has(place))) continue;
+		const id = `${ll.lat.toFixed(4)},${ll.lng.toFixed(4)}`;
+		const spot = spots.get(id) ?? { ll, people: [], place };
+		spot.people.push(o);
+		spots.set(id, spot);
+	}
 	for (const { ll, people, place } of spots.values()) {
-		const html = el("div", { cls: "uv-person-dot", text: people.length > 1 ? String(people.length) : (people[0].name.charAt(0) || "?").toUpperCase() });
+		// A spot holding only objects, or only creatures, says so by its shape (people are round).
+		const shape = people.every((x) => x.type === "object") ? " is-object" : people.every((x) => x.creature) ? " is-creature" : "";
+		const html = el("div", { cls: "uv-person-dot" + shape, text: people.length > 1 ? String(people.length) : (people[0].name.charAt(0) || "?").toUpperCase() });
 		html.style.setProperty("--pin-color", entityColor(mr.plugin, people[0]));
 		const names = people.map((p) => p.name);
 		L.marker(ll, { icon: L.divIcon({ html, className: "universeview-pin-wrap", iconSize: [0, 0] }), zIndexOffset: 900 })

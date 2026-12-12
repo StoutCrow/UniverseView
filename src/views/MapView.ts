@@ -513,7 +513,7 @@ export class MapView extends UniverseViewBase {
 			["showRoutes", "Routes", "Roads, rivers and sea lanes"],
 			["heatmap", "Event heat map", "A glow where events happened (follows the time slider)"],
 			["showMovements", "Campaigns and migrations", "Arrows for wars, campaigns, migrations and voyages across several places"],
-			["showPeople", "People at this date", "Where each person is on the time slider's date: at an event, on the road, or at home (their residence). Needs a date set on the slider"],
+			["showPeople", "People and things at this date", "Where each person, creature and object is on the time slider's date: at an event, on the road, at home (their residence), or where an object is kept or carried. Needs a date set on the slider"],
 			["showWars", "Battles", "Crossed swords where battles were fought, coloured by who won, joined by their war's campaign (follows the time slider)"],
 			["showNotes", "Map notes", "Your sticky notes, arrows and lines"],
 			...(this.plugin.moduleOn("flags") || this.plugin.moduleOn("arms") ? ([["showFlags", "Flags on the map", "Each realm shown whole flies its flag (or its arms) over its land, as designed in the forge"]] as [keyof MapOptions, string, string][]) : []),
