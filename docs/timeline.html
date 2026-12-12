@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline and roadmap · UniverseView for Obsidian</title>
+<meta name="description" content="Every UniverseView version from the first build to today, and where it goes next.">
+<meta name="claude:search" content="An interactive history and roadmap of the UniverseView Obsidian plugin. A chart of code size, styles, files, tests or commits over time with a play button that steps through every version, the work between versions, and the planned Next, Then and Later stages, above a searchable, sortable table of every change and why it was made.">
+<link rel="icon" href="brand/logo.svg">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f1eee6,#14120f);--card:light-dark(#fff,#1d1b18);--ink:light-dark(#14120f,#f1eee6);--mute:light-dark(#6b665c,#a8a296);--line:light-dark(#d9d4c7,#34302a);--acc:#7c5cff;--acc2:light-dark(#5b3fe0,#a993ff);--soft:light-dark(#e6e1f9,#2a2340);--band:light-dark(#e8e3d6,#1b1916);--gap:light-dark(#b8ad95,#6d6455)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,sans-serif;overflow-x:clip}
+a{color:var(--acc2)}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.4vw,50px);line-height:1.05;font-weight:800;margin:0 0 10px;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;font-weight:800;margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+.lede{color:var(--mute);font-size:17px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;color:var(--ink);text-decoration:none}
+.links{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
+.links a{color:var(--mute);text-decoration:none;padding:6px 0}.links a:hover{color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 28px;margin:22px 0 8px}
+.fig b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-weight:800}
+.fig span{color:var(--mute);font-size:14px}
+.fig.acc b{color:var(--acc2)}
+.stage{background:var(--card);border-radius:14px;padding:16px clamp(12px,2vw,22px) 12px;margin-top:20px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--band);border-radius:10px;padding:4px}
+button,select,input{font:inherit;color:inherit}
+.seg button{border:0;background:none;border-radius:7px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:15px;transition:background .3s}
+.seg button[aria-pressed=true]{background:var(--card);font-weight:600;box-shadow:0 1px 2px #0002}
+.play{border:0;background:var(--acc);color:#fff;border-radius:10px;min-height:44px;padding:0 18px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px}
+button:focus-visible,input:focus-visible,select:focus-visible,tr:focus-visible,a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+#chart{width:100%;height:clamp(280px,40vw,440px);display:block;touch-action:pan-y;cursor:pointer}
+#chart text{font-size:13px;fill:var(--mute)}
+#chart .era text{font-size:13px;fill:var(--ink);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--acc);height:44px;margin:0}
+.now{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:8px 28px;border-top:1px solid var(--line);padding-top:14px;margin-top:4px;min-height:150px;transition:opacity .35s ease}
+.now.fade{opacity:0}
+.now .v{font-size:clamp(26px,3vw,36px);font-weight:800;line-height:1.05}
+.now .v small{display:block;font-size:15px;font-weight:400;color:var(--mute);margin-top:6px}
+.now ul{margin:0;padding:0;list-style:none}
+.now li{padding:4px 0}
+.now li b{font-weight:600}
+.now .stats{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--mute);font-size:14px;margin-top:8px}
+.now .stats b{color:var(--ink)}
+.tbl-head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#q{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;font-size:16px;width:min(280px,100%)}
+#era{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;font-size:16px}
+.tw{overflow-x:auto;background:var(--card);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--mute);font-weight:600;white-space:nowrap}
+th button{border:0;background:none;padding:6px 0;min-height:36px;cursor:pointer;color:inherit;font-weight:600}
+th button[data-dir]::after{content:" ↓"}th button[data-dir=asc]::after{content:" ↑"}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.d{white-space:nowrap}
+tbody tr{cursor:pointer;transition:background .3s}
+tbody tr:hover{background:var(--band)}
+tbody tr.gap td{background:repeating-linear-gradient(90deg,transparent 0 6px,color-mix(in srgb,var(--band) 70%,transparent) 6px 7px)}
+tbody tr.gap td.ver{color:var(--mute)}
+tbody tr.on,tbody tr.on td{background:var(--soft)}
+td ul{margin:4px 0 0;padding-left:18px}
+td li{margin:2px 0}
+.pill{display:inline-block;font-size:13px;border-radius:99px;padding:1px 9px;white-space:nowrap;background:var(--band);color:var(--mute)}
+.pill.rel{background:var(--soft);color:var(--acc2)}
+.pill.plan{border:1px dashed var(--acc2);background:none;color:var(--acc2)}
+.pill.gap{border:1px solid var(--line);background:none}
+.why{color:var(--mute);font-size:14px;display:block;margin-top:2px}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+@media(max-width:700px){.now{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}td.n{text-align:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead.rows[0].cells[i]?.textContent.replace(/[↑↓]/g,'').trim()||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <a class="brand" href="https://stoutcrow.github.io/UniverseView/"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><path fill="#7c5cff" d="M50 10C52.6 35 65 47.4 90 50 65 52.6 52.6 65 50 90 47.4 65 35 52.6 10 50 35 47.4 47.4 35 50 10Z"/><ellipse cx="50" cy="50" rx="47" ry="17" fill="none" stroke="#7c5cff" stroke-width="4.5" transform="rotate(-30 50 50)"/><circle cx="87" cy="23" r="5.5" fill="#7c5cff"/></svg>UniverseView</a>
+    <nav class="links" aria-label="UniverseView"><a href="https://stoutcrow.github.io/UniverseView/">Guide</a><a href="https://github.com/StoutCrow/UniverseView/blob/main/ROADMAP.md">Roadmap</a><a href="https://github.com/StoutCrow/UniverseView/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/StoutCrow/UniverseView">GitHub</a></nav>
+  </div>
+  <h1>UniverseView nearly doubled in six weeks, then spent 5.3 on fixes and polish</h1>
+  <p class="lede" id="lede">Every version from the first build on October 27, the work between versions, and what comes next. Press play to watch it grow, or pick a version.</p>
+  <div class="figs" id="figs"></div>
+
+  <div class="stage">
+    <div class="controls">
+      <button class="play" id="play" type="button" aria-label="Play the timeline"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path id="pi" d="M2 1l11 6-11 6z" fill="#fff"/></svg><span id="pl">Play</span></button>
+      <div class="seg" id="metric" role="group" aria-label="What the chart shows"></div>
+    </div>
+    <svg id="chart" role="img" aria-label="How the plugin grew, version by version, and the planned stages after it"></svg>
+    <input type="range" id="scrub" min="0" max="100" step="any" value="100" aria-label="Move through time">
+    <div class="now" id="now" aria-live="polite"></div>
+  </div>
+  <p class="note">Figures come from the repository at each version tag. The public history starts at 1.1.0 as one commit, so versions before it have dates and notes but no figures. Tests are the checks written in the test file; the test run counts a few more because some checks repeat in loops. The strips under the chart are the work done between two versions. The planned stages have no dates: they are ideas, not promises.</p>
+</div></section>
+
+<section class="band" style="background:var(--band)"><div class="wrap">
+  <div class="tbl-head">
+    <div><h2>Every change, with its reason</h2><p class="lede" id="count"></p></div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Search changes" aria-label="Search changes">
+      <select id="era" aria-label="Show one stretch"></select>
+    </div>
+  </div>
+  <div class="tw"><table class="stack" id="tbl">
+    <thead><tr>
+      <th><button type="button" data-k="start">Date</button></th>
+      <th><button type="button" data-k="ver">Version</button></th>
+      <th>What changed and why</th>
+      <th><button type="button" data-k="status">Status</button></th>
+      <th><button type="button" data-k="lines">Code lines</button></th>
+      <th><button type="button" data-k="commits">Commits</button></th>
+    </tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="note">Code lines are the repository's figure at the version in the row; commits add up the tagged versions in the row. Click a row to see it on the chart.</p>
+  <p class="note">This page reads two files: <a href="https://github.com/StoutCrow/UniverseView/blob/main/docs/data/history.json">history.json</a> for the past and <a href="https://github.com/StoutCrow/UniverseView/blob/main/docs/data/roadmap.json">roadmap.json</a> for the plans, which also draws the roadmap picture.</p>
+</div></section>
+
+<script type="module">
+/* The data: inlined as window.UV_DATA when the page is published on its own, otherwise read from docs/data. */
+const DATA = window.UV_DATA ?? {
+  history: await (await fetch("data/history.json")).json(),
+  roadmap: await (await fetch("data/roadmap.json")).json(),
+};
+const { history, roadmap } = DATA;
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmt = (n) => Math.round(n).toLocaleString("en-GB");
+const day = (d) => Date.parse(d + "T12:00:00Z") / 864e5;
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const short = (d) => (d ? `${MON[+d.slice(5, 7) - 1]} ${+d.slice(8)}` : "No date");
+const span = (a, b) => (!a ? "No date" : a === b ? short(a) : a.slice(5, 7) === b.slice(5, 7) ? `${short(a)} to ${+b.slice(8)}` : `${short(a)} to ${short(b)}`);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+/* Versions with figures */
+const V = history.versions.map(([v, date, commits, ts, css, files, tests]) => ({ v, date, commits, ts, css, files, tests }));
+const first = V[0], last = V.at(-1);
+const num = (v) => v.split(".").map(Number);
+const cmp = (a, b) => { for (let i = 0; i < 3; i++) { const d = (a[i] ?? 0) - (b[i] ?? 0); if (d) return d; } return 0; };
+const nextOf = (v) => V[V.findIndex((x) => x.v === v) + 1];
+
+/* Time: the past runs from the first build to the last version; each planned stage gets a band after it */
+const D0 = day(history.releases[0].start), D1 = Math.max(day(last.date), ...history.releases.map((r) => day(r.end)));
+const STAGE_DAYS = 4, STAGES = roadmap.stages.map((s, i) => ({ ...s, from: D1 + 0.5 + i * STAGE_DAYS, to: D1 + 0.5 + (i + 1) * STAGE_DAYS }));
+const DP = STAGES.at(-1).to;
+const stageAt = (d) => STAGES.find((s) => d >= s.from && d < s.to) ?? (d >= DP ? STAGES.at(-1) : null);
+
+/* Every row of the table: releases, the work between them, and the plans */
+const STATUS = { released: "Released", built: "Built, no tag", local: "Not released yet", gap: "Between versions" };
+const E = [
+  ...history.releases.map((r) => ({ kind: "release", ...r })),
+  ...history.interludes.map((g) => {
+    const nx = nextOf(g.after);
+    return { kind: "gap", start: g.start, end: g.end, era: g.era, status: "gap", after: g.after, ver: nx ? `Between ${g.after} and ${nx.v}` : `Since ${g.after}`, title: g.title, items: g.items };
+  }),
+  ...STAGES.flatMap((s) => s.items.map((it) => ({ kind: "plan", start: null, end: null, era: "plan-" + s.k, status: "plan-" + s.k, stage: s, ver: s.name, title: it.label, what: it.detail }))),
+].map((e, i) => ({ ...e, i }));
+const statusName = (e) => (e.kind === "plan" ? `${e.stage.name}: ${e.stage.sub.split(",")[0]}` : STATUS[e.status]);
+const text = (e) => (e.kind === "gap" ? `${e.title} ${e.items.map(([w, y]) => `${w} ${y}`).join(" ")}` : `${e.title ?? ""} ${e.what} ${e.why ?? ""}`);
+
+/* The tagged versions a release row covers: "2.1 to 2.9", "4.6.0 and 4.6.1", "5.2.0" */
+const tagsOf = (e) => {
+  if (e.kind !== "release") return [];
+  const m = /^(\d+(?:\.\d+)*)(?: (?:to|and) (\d+(?:\.\d+)*))?$/.exec(e.ver); if (!m) return [];
+  const a = num(m[1]), b = num(m[2] ?? m[1]), top = b.length < 3 ? [...b, 999].slice(0, 3) : b;
+  return V.filter((x) => cmp(num(x.v), a) >= 0 && cmp(num(x.v), top) <= 0);
+};
+const atDay = (d) => { let r = null; for (const x of V) if (day(x.date) <= d) r = x; return r; };
+const statsAt = (e) => (e.kind === "gap" ? V.find((x) => x.v === e.after) : e.kind === "release" ? tagsOf(e).at(-1) ?? null : null);
+
+/* Headline figures */
+const total = V.reduce((a, x) => a + x.commits, 0);
+$("#figs").innerHTML = [
+  [`${fmt(first.ts)} → ${fmt(last.ts)}`, `lines of TypeScript, ${first.v} to ${last.v}`, true],
+  [`${V.length}`, "tagged versions, after the ones built before the first tag"],
+  [fmt(total), "commits since the public history began"],
+  [`${roadmap.stages.reduce((a, s) => a + s.items.length, 0)}`, `ideas planned in ${roadmap.stages.length} stages`],
+].map(([b, s, a]) => `<div class="fig${a ? " acc" : ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+
+/* Chart state. cur is a fractional day; the chart eases between values so nothing jumps. */
+const METRICS = [
+  { k: "ts", name: "Code lines" },
+  { k: "css", name: "Style lines" },
+  { k: "files", name: "Source files" },
+  { k: "tests", name: "Tests" },
+  { k: "commits", name: "Commits", bars: true },
+];
+let metric = METRICS[0], prevMetric = null, mix = 1, cur = D1, picked = null;
+try { const m = localStorage.getItem("uv-evo-metric"); metric = METRICS.find((x) => x.k === m) ?? metric; } catch {}
+$("#metric").innerHTML = METRICS.map((m) => `<button type="button" data-k="${m.k}" aria-pressed="${m === metric}">${m.name}</button>`).join("");
+const scrub = $("#scrub");
+scrub.max = DP - D0; scrub.value = cur - D0;
+
+const RISE = 1.2; // a new version's value grows over this many days of play
+const shownValue = (i, k) => {
+  const p = V[i], d = day(p.date), before = i ? V[i - 1][k] : 0;
+  return before + (p[k] - before) * ease((cur - d) / RISE + (cur >= D1 ? 1 : 0));
+};
+const perDay = {}; for (const p of V) perDay[p.date] = (perDay[p.date] ?? 0) + p.commits;
+const barMax = Math.max(...Object.values(perDay)) * 1.08;
+
+const svg = $("#chart");
+let geom = null;
+function draw() {
+  const W = svg.clientWidth, H = svg.clientHeight, L = 52, R = 16, T = 34, B = 46;
+  const x = (d) => L + ((d - D0) / (DP - D0)) * (W - L - R);
+  const yFor = (m) => { const max = Math.max(...V.map((p) => p[m.k])) * 1.08; return (v) => H - B - (v / max) * (H - T - B); };
+  const y = yFor(metric), yOld = prevMetric && !prevMetric.bars && !metric.bars ? yFor(prevMetric) : null;
+  const k = ease(mix);
+  const Y = (i) => { const n = y(shownValue(i, metric.k)); return yOld && k < 1 ? yOld(shownValue(i, prevMetric.k)) * (1 - k) + n * k : n; };
+  let s = "";
+  // era bands of the past
+  history.eras.forEach((e, i) => {
+    const a = x(day(e.from) - 0.5), b = x(day(e.to) + 0.5);
+    s += `<g class="era"><rect x="${a}" y="${T - 26}" width="${Math.max(0, b - a)}" height="${H - B - T + 26}" fill="${i % 2 ? "var(--band)" : "none"}"/>`;
+    if (b - a > 54) s += `<text x="${(a + b) / 2}" y="${T - 10}" text-anchor="middle">${esc(e.name)}</text>`;
+    s += `</g>`;
+  });
+  // planned stages: hatched bands, fainter the further out
+  STAGES.forEach((st, i) => {
+    const a = x(st.from), b = x(st.to), on = cur >= st.from;
+    s += `<g class="era"><rect x="${a}" y="${T - 26}" width="${b - a}" height="${H - B - T + 26}" fill="url(#hatch)" opacity="${(on ? 1 : 0.55) * (1 - i * 0.22)}"/>${b - a > 44 ? `<text x="${(a + b) / 2}" y="${T - 10}" text-anchor="middle">${esc(st.name)}</text>` : ""}</g>`;
+  });
+  if (x(STAGES[0].to) - x(STAGES[0].from) <= 44) s += `<text x="${x(DP)}" y="${T - 10}" text-anchor="end" style="font-weight:600;fill:var(--ink)">Plans</text>`;
+  // grid and axis
+  const top = Math.max(...V.map((p) => p[metric.k]));
+  for (let j = 0; j <= 3; j++) { const v = metric.bars ? (barMax / 1.08) * (j / 3) : top * (j / 3); const yy = metric.bars ? H - B - (v / barMax) * (H - T - B) : y(v); s += `<line x1="${L}" x2="${x(D1 + 0.5)}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L - 8}" y="${yy + 4}" text-anchor="end">${v >= 10000 ? Math.round(v / 1000) + "k" : fmt(v)}</text>`; }
+  const ticks = ["2026-11-01", "2026-11-15", "2026-12-01"].map(day).filter((d) => d > D0 && d < D1 - 3);
+  for (const d of [...ticks, D1]) s += `<text x="${x(d)}" y="${H - 8}" text-anchor="middle">${short(new Date(d * 864e5).toISOString().slice(0, 10))}</text>`;
+  // the work between versions: a dotted strip under the line
+  for (const g of E.filter((e) => e.kind === "gap")) {
+    const a = x(day(g.start) - 0.4), b = x(day(g.end) + 0.4), seen = day(g.start) <= cur, on = picked === g || (!picked && cur >= day(g.start) - 0.5 && cur <= day(g.end) + 0.5);
+    s += `<rect x="${a}" y="${H - B + 8}" width="${Math.max(6, b - a)}" height="8" rx="4" fill="${on ? "var(--acc)" : "var(--gap)"}" opacity="${seen ? 1 : 0.35}"><title>${esc(g.ver)}: ${esc(g.title)}</title></rect>`;
+  }
+  // the past, up to the playhead
+  const shown = V.filter((p) => day(p.date) <= cur);
+  if (metric.bars) {
+    const yb = (v) => H - B - (v / barMax) * (H - T - B), bw = Math.max(4, (W - L - R) / (DP - D0) * 0.7);
+    for (const [d, n] of Object.entries(perDay)) {
+      const grow = ease((cur - day(d)) / RISE + (cur >= D1 ? 1 : 0)); if (grow <= 0) continue;
+      const h = (H - B - yb(n)) * grow;
+      s += `<rect x="${x(day(d)) - bw / 2}" y="${H - B - h}" width="${bw}" height="${h}" rx="2" fill="${day(d) >= D1 - 1 ? "var(--acc)" : "var(--ink)"}"><title>${short(d)}: ${n} commits</title></rect>`;
+    }
+  } else if (shown.length) {
+    let d = `M${x(day(shown[0].date))},${Y(0)}`;
+    for (let i = 1; i < shown.length; i++) d += `H${x(day(shown[i].date))}V${Y(i)}`;
+    d += `H${x(Math.min(cur, D1 + 0.5))}`;
+    s += `<path d="${d}V${H - B}H${x(day(shown[0].date))}Z" fill="var(--soft)"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round"/>`;
+    shown.forEach((p, i) => {
+      if (!((W < 600 ? /^[25]\.0\.0$/ : /\.0\.0$/).test(p.v) || p === last)) return;
+      const a = ease((cur - day(p.date)) / 0.6 + (cur >= D1 ? 1 : 0));
+      s += `<g opacity="${a}"><circle cx="${x(day(p.date))}" cy="${Y(i)}" r="5" fill="var(--card)" stroke="var(--acc)" stroke-width="2.5"><title>${esc(p.v)}</title></circle><text x="${x(day(p.date))}" y="${Y(i) - 10}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${esc(p.v.replace(/\.0$/, ""))}</text></g>`;
+    });
+  }
+  // playhead
+  const px = x(Math.min(cur, DP));
+  s += `<line x1="${px}" x2="${px}" y1="${T - 26}" y2="${H - B + 20}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--soft)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--acc)" stroke-opacity=".35" stroke-width="3"/></pattern></defs>${s}`;
+  geom = { L, R };
+}
+new ResizeObserver(draw).observe(svg);
+
+/* The card under the chart: it fades when what it shows changes */
+let cardKey = "", cardTimer = null;
+function card() {
+  const st = cur > D1 + 0.5 ? stageAt(cur) : null;
+  let key, html;
+  if (picked?.kind === "plan" || st) {
+    const s = picked?.stage ?? st;
+    key = "stage" + s.k + (picked ? picked.i : "");
+    html = `<div class="v">${esc(s.name)}<small>${esc(s.sub[0].toUpperCase() + s.sub.slice(1))}. Planned, no date.</small></div><ul>${s.items.map((it) => `<li${picked && picked.title !== it.label ? ' style="opacity:.55"' : ""}><b>${esc(it.label)}:</b> <span class="why" style="display:inline">${esc(it.detail)}</span></li>`).join("")}</ul>`;
+  } else {
+    const gap = picked?.kind === "gap" ? picked : !picked ? E.find((e) => e.kind === "gap" && cur >= day(e.start) - 0.5 && cur < (nextOf(e.after) ? day(nextOf(e.after).date) - 0.5 : day(e.end) + 0.5) && !V.some((p) => Math.abs(day(p.date) - cur) < 0.5)) : null;
+    const p = picked ? statsAt(picked) : atDay(cur);
+    const era = history.eras.find((e) => day(e.from) - 0.5 <= cur && cur <= day(e.to) + 0.5);
+    const releases = E.filter((e) => e.kind === "release");
+    const covering = releases.filter((e) => day(e.start) <= cur + 0.5 && day(e.end) >= cur - 0.5);
+    const lastRow = covering.at(-1) ?? releases.filter((e) => day(e.start) <= cur + 0.5).at(-1);
+    // between versions the card stays on the last one reached, so it changes once per version
+    const head = picked ? (picked.kind === "gap" ? picked.title : picked.ver) : gap ? gap.title : p ? p.v : lastRow ? lastRow.ver : era?.name ?? "";
+    const sub = picked ? `${span(picked.start, picked.end)}${picked.kind === "gap" ? " · " + picked.ver : ""}` : gap ? `${span(gap.start, gap.end)} · ${gap.ver}` : p ? `${short(p.date)}${era ? " · " + era.name : ""}` : lastRow ? `${span(lastRow.start, lastRow.end)} · ${era?.name ?? ""}` : "";
+    const stats = p ? `<div class="stats"><span>At ${esc(p.v)}:</span><span><b>${fmt(p.ts)}</b> code lines</span><span><b>${fmt(p.css)}</b> style lines</span><span><b>${fmt(p.files)}</b> files</span><span><b>${fmt(p.tests)}</b> tests</span></div>` : `<div class="stats"><span>Built before the public history began, so no figures.</span></div>`;
+    const rowFor = (v) => releases.filter((e) => tagsOf(e).includes(v)).slice(-1);
+    const ents = gap ? gap.items.map(([w, y]) => ({ w, y })) : (picked ? [picked] : covering.length ? covering : p ? rowFor(p) : lastRow ? [lastRow] : []).slice(0, 4).map((e) => ({ v: e.ver, w: e.what, y: e.why }));
+    key = head + sub;
+    html = `<div class="v">${esc(head)}<small>${esc(sub)}</small>${stats}</div><ul>${ents.length ? ents.map((e) => `<li>${e.v ? `<b>${esc(e.v)}:</b> ` : ""}${esc(e.w)}${e.y ? `<span class="why">${esc(e.y)}</span>` : ""}</li>`).join("") : `<li class="why">A quiet day: nothing on the timeline.</li>`}</ul>`;
+  }
+  if (key === cardKey) return;
+  cardKey = key;
+  const box = $("#now");
+  if (reduced || !box.innerHTML) { box.innerHTML = html; return; }
+  clearTimeout(cardTimer); box.classList.add("fade");
+  cardTimer = setTimeout(() => { box.innerHTML = html; box.classList.remove("fade"); }, 260);
+}
+function show() { scrub.value = cur - D0; draw(); card(); mark(); }
+
+/* Motion: one loop drives playing, moving to a picked row, and switching what the chart shows */
+const SPEED = 1.25; // days per second while playing
+const HOLD = 1.4; // seconds to stay on a major version and at each planned stage
+const holdsAt = [...V.filter((p) => /\.0\.0$/.test(p.v)).map((p) => day(p.date)), ...STAGES.map((s) => s.from + 0.6)];
+let mode = null, glide = null, holdLeft = 0, lastT = 0, raf = 0;
+function loop(t) {
+  const dt = Math.min(0.1, (t - lastT) / 1000 || 0); lastT = t;
+  if (mix < 1) mix = Math.min(1, mix + dt / 0.7);
+  if (mode === "play") {
+    if (holdLeft > 0) holdLeft -= dt;
+    else {
+      const next = cur + dt * SPEED;
+      const hit = holdsAt.find((h) => cur < h && next >= h);
+      cur = Math.min(DP, hit ?? next);
+      if (hit !== undefined) holdLeft = HOLD;
+      if (cur >= DP) stop();
+    }
+  } else if (mode === "glide") {
+    glide.t = Math.min(1, glide.t + dt / glide.dur);
+    cur = glide.from + (glide.to - glide.from) * ease(glide.t);
+    if (glide.t >= 1) mode = null;
+  }
+  show();
+  raf = mode || mix < 1 ? requestAnimationFrame(loop) : 0;
+}
+const kick = () => { if (!raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } };
+function stop() { if (mode === "play") mode = null; $("#pl").textContent = "Play"; $("#pi").setAttribute("d", "M2 1l11 6-11 6z"); $("#play").setAttribute("aria-label", "Play the timeline"); }
+function goTo(d, keepPick) {
+  if (!keepPick) picked = null;
+  stop(); d = Math.max(D0, Math.min(DP, d));
+  if (reduced) { cur = d; mode = null; show(); return; }
+  glide = { from: cur, to: d, t: 0, dur: Math.min(1.6, 0.5 + Math.abs(d - cur) / 30) }; mode = "glide"; kick();
+}
+$("#play").addEventListener("click", () => {
+  if (mode === "play") { stop(); return; }
+  picked = null;
+  if (cur >= D1 - 0.01) cur = D0; // from the end or the plans, play again from the start
+  if (reduced) { // no motion: step from version to version
+    const stops = [...new Set([...V.map((p) => day(p.date)), ...STAGES.map((s) => s.from + 0.6)])].sort((a, b) => a - b);
+    cur = stops.find((d) => d > cur + 0.01) ?? D0; show(); return;
+  }
+  mode = "play"; holdLeft = 0;
+  $("#pl").textContent = "Pause"; $("#pi").setAttribute("d", "M2 1h3.5v12H2zM8.5 1H12v12H8.5z"); $("#play").setAttribute("aria-label", "Pause the timeline");
+  kick();
+});
+scrub.addEventListener("input", () => { stop(); picked = null; mode = null; cur = D0 + +scrub.value; show(); });
+$("#metric").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if (!b || b.dataset.k === metric.k) return;
+  prevMetric = metric; metric = METRICS.find((m) => m.k === b.dataset.k); mix = reduced ? 1 : 0;
+  for (const x of $("#metric").children) x.setAttribute("aria-pressed", x === b);
+  try { localStorage.setItem("uv-evo-metric", metric.k); } catch {}
+  draw(); kick();
+});
+svg.addEventListener("click", (ev) => {
+  const r = svg.getBoundingClientRect();
+  goTo(D0 + ((ev.clientX - r.left - geom.L) / (r.width - geom.L - geom.R)) * (DP - D0));
+});
+
+/* The table */
+let sortK = "start", sortDir = "asc";
+const verKey = (e) => (e.kind === "plan" ? "~" + e.stage.k.length + e.i : (e.kind === "gap" ? e.after + ".5" : e.ver).replace(/\d+/g, (n) => n.padStart(3, "0")));
+const rowsFor = () => {
+  const q = $("#q").value.trim().toLowerCase(), era = $("#era").value;
+  const list = E.filter((e) => (!era || e.era === era || (era === "gap" && e.kind === "gap") || (era === "plan" && e.kind === "plan")) && (!q || `${e.ver} ${text(e)} ${statusName(e)}`.toLowerCase().includes(q)));
+  const key = (e) => { const s = statsAt(e); return sortK === "start" ? (e.start ? day(e.start) * 100 + (e.kind === "gap" ? 50 : 0) + e.i / 1000 : 1e9 + e.i) : sortK === "ver" ? verKey(e) : sortK === "status" ? statusName(e) : sortK === "lines" ? (e.kind === "release" ? s?.ts ?? -1 : -1) : tagsOf(e).reduce((a, x) => a + x.commits, -1); };
+  return list.sort((a, b) => { const ka = key(a), kb = key(b); return (ka < kb ? -1 : ka > kb ? 1 : a.i - b.i) * (sortDir === "asc" ? 1 : -1); });
+};
+function table() {
+  const rows = rowsFor();
+  $("#count").textContent = `${rows.length} of ${E.length} entries. Sort by a column, search, or pick a stretch.`;
+  $("#tbl tbody").innerHTML = rows.map((e) => {
+    const s = statsAt(e), tg = tagsOf(e), cm = tg.reduce((a, x) => a + x.commits, 0);
+    const pill = e.status === "released" ? "rel" : e.kind === "plan" ? "plan" : e.kind === "gap" ? "gap" : "";
+    const what = e.kind === "gap" ? `<b>${esc(e.title)}</b><ul>${e.items.map(([w, y]) => `<li>${esc(w)}<span class="why">${esc(y)}</span></li>`).join("")}</ul>` : e.kind === "plan" ? `<b>${esc(e.title)}</b><span class="why">${esc(e.what)}</span>` : `${esc(e.what)}${e.why ? `<span class="why">${esc(e.why)}</span>` : ""}`;
+    return `<tr tabindex="0" data-i="${e.i}"${e.kind === "gap" ? ' class="gap"' : ""}><td class="d">${esc(span(e.start, e.end))}</td><td class="ver"><b>${esc(e.ver)}</b></td><td>${what}</td><td><span class="pill ${pill}">${esc(statusName(e))}</span></td><td class="n">${s && e.kind === "release" ? fmt(s.ts) : ""}</td><td class="n">${tg.length ? fmt(cm) : ""}</td></tr>`;
+  }).join("");
+  for (const b of document.querySelectorAll("thead button")) { if (b.dataset.k === sortK) b.dataset.dir = sortDir; else delete b.dataset.dir; }
+  mark();
+}
+function mark() { for (const tr of document.querySelectorAll("#tbl tbody tr")) tr.classList.toggle("on", picked ? +tr.dataset.i === picked.i : false); }
+$("#era").innerHTML = `<option value="">Every stretch</option>` + history.eras.map((e) => `<option value="${e.k}">${esc(e.name)}</option>`).join("") + `<option value="gap">Between versions</option><option value="plan">Planned</option>` + STAGES.map((s) => `<option value="plan-${s.k}">Planned: ${esc(s.name)}</option>`).join("");
+$("#q").addEventListener("input", table);
+$("#era").addEventListener("change", table);
+document.querySelector("thead").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button"); if (!b) return;
+  sortDir = sortK === b.dataset.k && sortDir === "asc" ? "desc" : "asc"; sortK = b.dataset.k; table();
+});
+const pick = (tr) => {
+  const e = E[+tr.dataset.i]; picked = e; cardKey = "";
+  goTo(e.kind === "plan" ? e.stage.from + 0.6 : e.kind === "gap" ? (day(e.start) + day(e.end)) / 2 : day(e.end), true);
+  mark();
+  $("#chart").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+};
+$("#tbl tbody").addEventListener("click", (ev) => { const tr = ev.target.closest("tr"); if (tr) pick(tr); });
+$("#tbl tbody").addEventListener("keydown", (ev) => { const tr = ev.target.closest("tr"); if (tr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); pick(tr); } });
+
+table(); show();
+</script>
+</body>
+</html>

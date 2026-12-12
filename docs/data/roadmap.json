@@ -1,0 +1,60 @@
+{
+  "about": "The one list of future plans. dev/roadmap.mjs draws docs/media/roadmap.svg and the Next, Then and Later sections of ROADMAP.md from it, and docs/timeline.html reads it for the planned part of the chart. Ideas, not promises: no versions and no dates. Change this file, then run npm run roadmap.",
+  "built": [
+    "Timelines, trees and maps",
+    "One dashboard for a world",
+    "Realms, wars and alliances",
+    "Your own calendars",
+    "Looks and themes you build",
+    "Coats of arms and flags",
+    "Tools for making maps",
+    "One workspace, one creator",
+    "Maps that change over time"
+  ],
+  "stages": [
+    {
+      "k": "next",
+      "name": "Next",
+      "sub": "worldbuilding",
+      "text": "The calm corner layout of the map carried to the timeline, family tree, org chart and connections. Who inherits what, by the rules of each realm, at any date. A rethought \"what is known\" (fog of war exists today as *Seen by*; this overhauls it): pick a person, a realm or the players, and every view shows only what they knew, and from when. *How related?* polished, with the same answer from every view that shows people. Real history as a quick way to start a world.",
+      "items": [
+        { "label": "Calm layout in every view", "detail": "The calm corner layout of the map carried to the timeline, family tree, org chart and connections" },
+        { "label": "Who inherits what", "detail": "Who inherits what, by the rules of each realm, at any date" },
+        { "label": "Fog of war, overhauled", "detail": "Pick a person, a realm or the players, and every view shows only what they knew, and from when" },
+        { "label": "How related?, polished", "detail": "How related? gives the same answer from every view that shows people" },
+        { "label": "Real history as a start", "detail": "Real history as a quick way to start a world" }
+      ]
+    },
+    {
+      "k": "then",
+      "name": "Then",
+      "sub": "maps and stories",
+      "text": "Import from map makers, hex grids, and better travel on top of the journeys, rings and roads that exist today, maps inside maps (the floors of a castle, a city inside a region). A story layer: chapters, scenes and plotlines on the timeline, with a plot grid, scene cards and each plotline drawn as its own track; a life, place or realm told as a story from its events; chains of cause and effect, with \"what if\" branches side by side; dates that follow other dates, and one report of every contradiction; and a label on any fact saying whether it is canon, a draft or a rumour. Sharing a world with players while the secrets stay hidden.",
+      "items": [
+        { "label": "Import from map makers", "detail": "Bring in maps made with other map makers" },
+        { "label": "Hex grids, better travel", "detail": "Hex grids, and travel built on the journeys, rings and roads that exist today" },
+        { "label": "Maps inside maps", "detail": "The floors of a castle, a city inside a region" },
+        { "label": "Chapters, scenes, plotlines", "detail": "Chapters, scenes and plotlines on the timeline, a plot grid with scene cards and word counts, and each plotline drawn as its own track" },
+        { "label": "A life told as a story", "detail": "A life, place or realm told as a story from its events, ties and wars, with any number property drawn as a line over time" },
+        { "label": "Cause and effect, what if", "detail": "Chains of events that lead to each other, and \"what if\" branches shown side by side" },
+        { "label": "Continuity checks", "detail": "Dates that follow other dates (\"three days after the coronation\" stays true when the coronation moves), and one report of every contradiction" },
+        { "label": "Canon, draft and rumour", "detail": "A label on any fact or event saying whether it is canon, a draft or a rumour, so drafts stay hidden from players" },
+        { "label": "Share a world, hide secrets", "detail": "Share a world with players while the secrets stay hidden" }
+      ]
+    },
+    {
+      "k": "later",
+      "name": "Later",
+      "sub": "further out, less certain",
+      "text": "A world from nothing, history that writes itself as suggested notes, sci-fi star maps, weather on the calendar and a richer sky (seasons, moons and eclipses are already there), worlds shared between vaults, a 3D globe. These are the least certain; they may change shape or never happen.",
+      "items": [
+        { "label": "A world from nothing", "detail": "A whole world started from nothing" },
+        { "label": "History that writes itself", "detail": "History that writes itself as suggested notes" },
+        { "label": "Sci-fi star maps", "detail": "Star maps for science fiction worlds" },
+        { "label": "Weather, a richer sky", "detail": "Weather on the calendar and a richer sky (seasons, moons and eclipses are already there)" },
+        { "label": "Worlds shared between vaults", "detail": "One world shared between vaults" },
+        { "label": "A 3D globe", "detail": "A world drawn on a 3D globe" }
+      ]
+    }
+  ]
+}

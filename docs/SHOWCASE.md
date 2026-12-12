@@ -1,6 +1,6 @@
 # UniverseView 5.0: a tour
 
-UniverseView turns ordinary Obsidian notes into timelines, family trees, maps, calendars, organisation charts and more. Every picture below is the real plugin, drawn live on the example world that ships with it (the Tudors), with numbered points explained beside it. What changed in the latest version has its own page: [What's new in 5.2](whats-new/5.2.0.md). In a hurry? [Watch the 45-second trailer](https://www.youtube.com/watch?v=ZJAmUIx-e4o).
+UniverseView turns ordinary Obsidian notes into timelines, family trees, maps, calendars, organisation charts and more. Every picture below is the real plugin, drawn live on the example world that ships with it (the Tudors), with numbered points explained beside it. What changed in the latest version has its own page: [What's new in 5.3](whats-new/5.3.0.md). In a hurry? [Watch the 45-second trailer](https://www.youtube.com/watch?v=ZJAmUIx-e4o).
 
 [![Watch the full tour](media/full/poster.png)](https://www.youtube.com/watch?v=I_OdCQ6nje0)
 

@@ -10,7 +10,9 @@
     "install-example": "node scripts/install-example.mjs",
     "test": "node dev/build-tests.mjs && node dev/out/tests.js",
     "version": "node version-bump.mjs && git add manifest.json versions.json",
-    "lint": "eslint src && node dev/lint-css.mjs"
+    "lint": "eslint src && node dev/lint-css.mjs",
+    "roadmap": "node dev/roadmap.mjs",
+    "history": "node dev/history-figures.mjs"
   },
   "keywords": [
     "obsidian",
