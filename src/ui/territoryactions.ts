@@ -154,6 +154,20 @@ export function newLandSheet(p: UniverseViewPlugin, e: Entity, draw: (file: TFil
 	});
 }
 
+/** Names something new to paint with: a land, a culture or a faith. */
+export function newOwnerSheet(p: UniverseViewPlugin, what: string, intro: string, make: (name: string) => void | Promise<void>) {
+	toolSheet(p, {
+		title: `A new ${what}`,
+		icon: "plus",
+		intro,
+		fields: [{ key: "name", kind: "text", label: "Name" }],
+		check: (v) => (!v.name.trim() ? "Give it a name." : landNameProblem(v.name) ?? (p.index.findByName(v.name.trim()) ? `There's already a note called ${v.name.trim()}.` : undefined)),
+		preview: (v) => `Makes the note ${v.name.trim()}, ready to paint with.`,
+		submit: "Make it",
+		run: (v) => make(v.name.trim()),
+	});
+}
+
 /** Names the land a split takes off. */
 export function splitNameSheet(p: UniverseViewPlugin, owner: Entity, done: (name: string) => void) {
 	toolSheet(p, {

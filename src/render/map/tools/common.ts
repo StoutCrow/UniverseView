@@ -3,7 +3,7 @@ import { Notice, Platform, debounce } from "obsidian";
 import { touchHelp } from "../../touchhelp";
 import { thinWater } from "../../landfill";
 import { formatDay, parseDate } from "../../../dates/parser";
-import { TextPrompt } from "../../../ui/TextPrompt";
+import { toolSheet } from "../../../ui/toolsheet";
 import type { Entity } from "../../../types";
 import { el, icon, resourceUrl } from "../../common";
 import { nearestSet, Pt, Raster, rasterize, simplifyRing, snapPoint, traceOutlines } from "../../fill";
@@ -12,7 +12,6 @@ import { alongRing, traceMask } from "../../follow";
 import { levelFor } from "../../bigimage";
 import { chainOf } from "../../../index/realms";
 import { nearestOnRing } from "../../../index/geometry";
-import { splitSpan } from "../../../index/text";
 import { penOf } from "../../../plugin/mapedit";
 import { blurRaster } from "../../imageread";
 import type { MapRenderer } from "../renderer";
@@ -523,15 +522,25 @@ export function askFrontDates(mr: MapRenderer, owner: Entity, points: Pt[]) {
 		return;
 	}
 	const start = mr.options.at !== undefined ? formatDay(mr.options.at, cal, "year") : "";
-	new TextPrompt(mr.plugin, `When did ${owner.name} hold this? (from – to)`, start, (v) => {
-		const [from, to] = splitSpan(v);
-		if ([from, to].some((d) => d && !parseDate(d, cal))) {
-			new Notice(`Couldn't read "${v}" as dates. Try 1240 – 1241.`);
-			mr.askFrontDates(owner, points);
-			return;
-		}
-		void mr.plugin.saveFront(owner.key, mr.options.map, points.map(([x, y]) => [round(x, 1), round(y, 1)]), from, to).then(() => new Notice(`Occupied area saved for ${owner.name}. It shows at those dates on the time slider.`));
-	}).open();
+	const ring = points.map(([x, y]): Pt => [round(x, 1), round(y, 1)]);
+	toolSheet(mr.plugin, {
+		title: `When did ${owner.name} hold this?`,
+		icon: "calendar-range",
+		intro: "The ground you drew is kept on the note as held for these dates, and shows at them on the time slider. Leave a side empty for open-ended.",
+		fields: [
+			{ key: "from", kind: "date", label: "From", value: start, calendar: cal.id, optional: true },
+			{ key: "to", kind: "date", label: "To", value: "", calendar: cal.id, optional: true },
+		],
+		check: (v) => {
+			const a = v.from.trim() ? parseDate(v.from, cal) : undefined;
+			const b = v.to.trim() ? parseDate(v.to, cal) : undefined;
+			if (a === null) return "From isn't a date yet.";
+			if (b === null) return "To isn't a date yet.";
+			return a && b && b.end < a.start ? "To comes before From." : undefined;
+		},
+		submit: "Keep this ground",
+		run: (v) => void mr.plugin.saveFront(owner.key, mr.options.map, ring, v.from.trim(), v.to.trim()).then(() => new Notice(`Occupied area saved for ${owner.name}. It shows at those dates on the time slider.`)),
+	});
 }
 
 /**

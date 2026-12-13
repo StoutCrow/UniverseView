@@ -18,7 +18,7 @@ import { areaShares } from "../territories";
 import { drawOccupation } from "../occupation";
 import type { Kind } from "../../../ui/soundvoices";
 import { toolSheet } from "../../../ui/toolsheet";
-import { TextPrompt } from "../../../ui/TextPrompt";
+import { newOwnerSheet } from "../../../ui/territoryactions";
 import { panelSection, panelSlider, panelTile, panelRow } from "../../../ui/toolpanel";
 import type { Entity } from "../../../types";
 import { el, entityColor } from "../../common";
@@ -591,13 +591,13 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			el("button", { cls: "uv-painter-name", text: nameAt(e, host.day()) }, r).addEventListener("click", () => useOwner(e.key));
 		}
 		if (!fits.length) el("div", { cls: "universeview-dash-muted", text: `No ${mode} notes yet. Make one below, then paint with it.` }, box);
-		panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New…", hint: `A new ${mode} to paint with`, run: () => new TextPrompt(plugin, `Name of the new ${mode}`, "", (name) => void (async () => {
+		panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New…", hint: `A new ${mode} to paint with`, run: () => newOwnerSheet(plugin, mode, `Makes a note for the ${mode}, gives it a colour, and picks it to paint with.`, async (name) => {
 			const fm = { type: mode === "faith" ? "faith" : "culture", [plugin.fieldName("color")]: nextLandColour(idx.all().map((e) => e.color ?? "")) };
-			const file = await plugin.createEntityNote(name.replace(/[\\/:*?"<>|#^[\]]/g, "-"), plugin.settings.newNoteFolders.culture ?? "", fm, "culture", false);
+			const file = await plugin.createEntityNote(name, plugin.settings.newNoteFolders.culture ?? "", fm, "culture", false);
 			if (!file) return;
 			for (let i = 0; i < 40 && !plugin.index.get(file.path); i++) await new Promise((r) => window.setTimeout(r, 100));
 			useOwner(file.path);
-		})()).open() });
+		}) });
 	};
 
 	const open = (box: HTMLElement) => {
@@ -659,12 +659,12 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 		fillList(list, "");
 		const ruled = settingWords(plugin.settingFor()).realm;
 		const newTip = () => `A new ${ruled.toLowerCase()} to paint for. ${landKinds(ruled).all}`;
-		panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New…", hint: "A new one to paint for", tip: newTip(), run: () => new TextPrompt(plugin, "Name of the new one", "", (name) => void (async () => {
+		panelTile(panelSection(box, undefined, "rows"), { icon: "plus", label: "New…", hint: "A new one to paint for", tip: newTip(), run: () => newOwnerSheet(plugin, ruled.toLowerCase(), landKinds(ruled).all, async (name) => {
 			const file = await plugin.createLand(name, nextLandColour(plugin.index.all().map((e) => e.color ?? "")));
 			if (!file) return;
 			for (let i = 0; i < 40 && !plugin.index.get(file.path); i++) await new Promise((r) => window.setTimeout(r, 100));
 			useOwner(file.path);
-		})()).open() });
+		}) });
 		panelTile(panelSection(box, undefined, "rows"), { icon: "land-plot", label: "Change hands", hint: "The full form: reason, capital, many lands", run: () => void plugin.runAction("change-borders") });
 		paintEventPicker();
 		start();

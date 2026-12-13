@@ -7,7 +7,6 @@ import { nextHeir } from "../../index/succession";
 import { kinGraph } from "../../ui/people";
 import { toolSheet } from "../../ui/toolsheet";
 import { EntityPickerModal } from "../../ui/suggest";
-import { TextPrompt } from "../../ui/TextPrompt";
 import type { Entity } from "../../types";
 import { el, icon } from "../common";
 import type { ModeHost } from "./modehost";
@@ -69,7 +68,15 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 		};
 		const day = host.day();
 		if (day !== undefined) from(host.dayText(day));
-		else new TextPrompt(plugin, `${p.name} holds it from which date?`, "", from).open();
+		else toolSheet(plugin, {
+			title: `${p.name} holds ${e.name}`,
+			icon: "crown",
+			intro: "From this date until the next holder.",
+			fields: [{ key: "from", kind: "date", label: "From", value: "", calendar: e.calendar }],
+			check: (v) => (read(v.from) ? undefined : "Give the date they took over."),
+			submit: "Add the holder",
+			run: (v) => from(v.from.trim()),
+		});
 	}, "Who held it?").open());
 	// Several at once: one per line, each from its date.
 	const many = el("button", { cls: "uv-reign-add", text: "Add a line…" }, head);
