@@ -451,7 +451,7 @@ export class TimeSlider {
 		if (!cal || !(to > from)) return;
 		// As many labels as the bar's width has room for (about 50 px each).
 		const room = Math.max(2, Math.min(8, Math.floor((this.scale.clientWidth || 160) / 50)));
-		for (const m of scaleTicks(from, to, (d) => cal.fromDays(d).y, (y) => cal.toDays(y, 1, 1), room)) this.scale.createSpan({ cls: "uv-time-mark", text: formatDay(m.day, cal, "year") }).style.setProperty("--at", String((m.day - from) / (to - from)));
+		for (const m of scaleTicks(from, to, (d) => cal.fromDays(d).y, (y) => cal.toDays(y, 1, 1), room, cal.eraRuler())) this.scale.createSpan({ cls: "uv-time-mark", text: formatDay(m.day, cal, "year") }).style.setProperty("--at", String((m.day - from) / (to - from)));
 	}
 
 	constructor(

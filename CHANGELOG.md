@@ -6,6 +6,12 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 5.3.2 — not released yet
+
+- **No more black bar above the tabs.** With the Block tab style (Woodcut and others), a style meant for tabs inside a note also reached the whole window, pushing it down and giving it a scrollbar.
+- **The side panel's time slider fills in.** Built before the notes were read, it stayed blank; it now follows your dates.
+- **Time slider labels count by era.** Each era starts at 1 and labels round years from there (1000 C.E., not 1001), BCE years included, and the end labels stay inside the bar.
+
 ## 5.3.1 — 2026-12-12
 
 New borders between two dates, events that repeat in more ways, eclipses and named ages, every Settings page open again, map edits made in quick succession kept, and a round of smaller fixes from a second check of the code.

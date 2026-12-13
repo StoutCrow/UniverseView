@@ -2786,6 +2786,9 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const yr = (d: number) => Math.floor(d / 365);
 	eq(scaleTicks(1431 * 365, 1620 * 365, yr, (y) => y * 365).map((t) => t.year), [1450, 1500, 1550, 1600], "timebar: scale years are round and inside the span");
 	eq(scaleTicks(0, 100, () => undefined, () => 0), [], "timebar: no scale for a calendar without numbered years");
+	const own = (a: number, b: number, starts: number[], back = false) => scaleTicks(a, b, (d) => d, (y) => y, 6, { starts, back }).map((t) => t.year);
+	eq(own(5000, 12000, [1, 5000, 9000]), [5000, 6999, 9000, 10999], "timebar: each era starts at its own 1 and counts round years from there");
+	eq(own(-600, 600, [1], true), [-599, -399, -199, 1, 200, 400, 600], "timebar: years before the first era count back, so 200 BCE is round");
 	eq([phaseOf("yes", 5, 9), phaseOf("maybe", 5, 3), phaseOf("no", 5, 3), phaseOf("no", 5, 9), phaseOf("no", undefined, 9)], ["now", "unsure", "future", "past", "past"], "timebar: past, present, future and unsure on the clock");
 	eq([allTools(() => true).length, new Set(allTools(() => true).map((x) => x.tool.id)).size], [Object.values(TYPE_TOOLS).flat().length, Object.values(TYPE_TOOLS).flat().length], "tools: the one Tools tab lists every tool once");
 	eq(allTools(() => false).some((x) => x.tool.module && x.tool.module !== "heraldry"), false, "tools: the one Tools tab hides tools whose module is off");

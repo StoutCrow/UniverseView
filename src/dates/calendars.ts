@@ -163,6 +163,8 @@ export interface Calendar {
 	eraTokens(): string[];
 	/** Absolute year just before the era containing `year` starts (0 when there are no eras). */
 	eraOffset(year: number): number;
+	/** Where eras begin, for labelling a span of years (see `scaleTicks`). */
+	eraRuler(): { starts: number[]; back: boolean };
 	/** Names of the days of the week; empty when the calendar has no weeks. */
 	weekdays: string[];
 	/** 0-based weekday of a day, or -1 on festival days outside the week (and in calendars without weeks). */
@@ -231,6 +233,9 @@ export class GregorianCalendar implements Calendar {
 	}
 	eraOffset(): number {
 		return 0;
+	}
+	eraRuler() {
+		return { starts: [1], back: true };
 	}
 	eraTokens(): string[] {
 		return ["BCE", "BC", "CE", "AD", "B.C.", "A.D.", "B.C.E.", "C.E."];
@@ -363,6 +368,9 @@ export class CustomCalendar implements Calendar {
 		if (!e) return String(year);
 		const n = year - e.startYear + 1;
 		return this.def.eraAfter ? `${n} ${e.abbr}` : `${e.abbr} ${n}`;
+	}
+	eraRuler() {
+		return { starts: this.def.eras.map((e) => e.startYear), back: false };
 	}
 	eraOffset(year: number): number {
 		const e = [...this.def.eras].sort((a, b) => b.startYear - a.startYear).find((x) => x.startYear <= year);

@@ -326,7 +326,8 @@ button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; paddin
 .uv-time-heat { position: absolute; inset: 0 8px 22px; display: flex; align-items: flex-end; gap: 1px; pointer-events: none; }
 .uv-time-bar { flex: 1; min-width: 1px; height: calc(var(--h) * 100%); border-radius: 1px 1px 0 0; background: color-mix(in srgb, var(--text-muted) 60%, transparent); }
 .uv-time-scale { position: absolute; inset: auto 8px 0; height: 12px; pointer-events: none; color: var(--text-faint); font-size: var(--font-ui-smaller); font-variant-numeric: tabular-nums; line-height: 12px; }
-.uv-time-mark { position: absolute; left: calc(var(--at) * 100%); transform: translateX(-50%); white-space: nowrap; }
+/* Centred on its year, except that the end labels stay inside the bar. */
+.uv-time-mark { position: absolute; left: calc(var(--at) * 100%); transform: translateX(calc(var(--at) * -100%)); white-space: nowrap; }
 .uv-time-ticks { position: absolute; inset: auto 8px 12px; height: 6px; }
 .uv-time-tick { position: absolute; left: calc(var(--at) * 100%); width: 5px; height: 6px; margin-left: -2px; cursor: pointer; background: linear-gradient(90deg, transparent 2px, var(--interactive-accent) 2px 3px, transparent 3px); }
 .uv-strip-row input.uv-strip-date { width: auto; field-sizing: content; min-width: 7em; max-width: 18em;font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
