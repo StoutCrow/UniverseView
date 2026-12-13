@@ -85,6 +85,10 @@ occupied: "[[Virginia]] by [[United States]] (1861 – 1865)"</code></pre>
 <p>An event that comes round again takes <code>repeat:</code>, and an age of history takes a society and, if you like, a look:</p>
 <pre><code>repeat: every 4 years             # yearly, monthly, every other week, every full moon…
 lasts: 3 days                       # each time; end: is the last time
+# also: every Monday and Thursday, second Tuesday of every month, last Friday of November
+times: 6                            # stops after six; or write &quot;monthly, 6 times&quot;
+skip: [1502-05-03]                  # not then (a bare year skips that year)
+also: [1502-05-05]                  # an extra day, such as a moved one
 type: age                           # or era, epoch; kind: golden age, dark age…
 culture: "[[River Towns]]"          # whose age; none for the whole world's
 theme: Manuscript                   # the look while the clock is in it</code></pre>

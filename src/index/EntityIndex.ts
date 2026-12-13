@@ -539,8 +539,20 @@ export class EntityIndex extends Events {
 		if (typeof fm.terrain === "string") e.terrain = fm.terrain.trim().toLowerCase();
 		// `every: 4 years` reads as `repeat: every 4 years`.
 		const rep = fm.repeat ?? fm.repeats ?? fm.recurring ?? fm.recurs ?? (fm.every !== undefined && fm.every !== null && fm.every !== "" ? `every ${asText(fm.every)}` : undefined) ?? (fm.annual === true ? "yearly" : undefined);
-		e.repeat = parseRepeat(rep === true ? rep : asText(rep ?? ""));
-		if (e.repeat) e.lasts = parseLasts(fm.lasts) ?? parseLasts(fm.duration, true);
+		e.repeat = parseRepeat(rep === true ? rep : asText(rep ?? ""), cal.weekdays.length ? cal.weekdays : undefined);
+		if (e.repeat) {
+			e.lasts = parseLasts(fm.lasts) ?? parseLasts(fm.duration, true);
+			const listed = (key: "skip" | "also") => ([] as unknown[]).concat(fm[key] ?? []).filter((v) => v !== null && v !== "").flatMap((v) => {
+				const d = parseDate(v, cal);
+				if (!d) issues.push(`Could not read ${key} "${asText(v)}"`);
+				return d ? [d] : [];
+			});
+			// `skip: 1502` leaves out the whole of that year, `skip: 1502-05-03` the one day.
+			const skip = listed("skip").flatMap((d) => Array.from({ length: Math.min(d.end - d.start + 1, 1000) }, (_, i) => d.start + i));
+			const also = listed("also").map((d) => d.start);
+			const times = Number(fm.times);
+			e.repeat = { ...e.repeat, ...(skip.length ? { skip } : {}), ...(also.length ? { also } : {}), ...(Number.isInteger(times) && times > 0 ? { times } : {}) };
+		}
 		// Cause and effect between events, written on either side.
 		const linksOf = (...keys: string[]) => readRefs(keys.flatMap((k) => (fm[k] === undefined || fm[k] === null || fm[k] === "" ? [] : Array.isArray(fm[k]) ? (fm[k] as unknown[]) : [fm[k]])), resolve);
 		e.causes = linksOf("caused-by", "caused_by", "because-of", "triggered-by");

@@ -267,7 +267,7 @@ export const CREATOR_FIELDS: Record<EntityType, CreatorField[]> = {
 		summary,
 		{ key: "date", label: "Date", input: "date", section: "when" },
 		{ key: "end", label: "End", input: "date", section: "when" },
-		{ key: "repeat", label: "Repeats", input: "text", hint: "yearly, every 4 years, every full moon…", section: "when" },
+		{ key: "repeat", label: "Repeats", input: "text", hint: "yearly, last Friday of November, every full moon…", section: "when" },
 		{ key: "lasts", label: "Lasts", input: "text", hint: "3 days", section: "when" },
 		{ key: "places", label: "Where", input: "links", types: WHERE, section: "when" },
 		{ key: "startPlace", label: "Starts at", input: "link", types: WHERE, section: "when" },

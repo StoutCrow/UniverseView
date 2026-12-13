@@ -35,19 +35,28 @@ const WORDS: Record<string, number> = { other: 2, second: 2, two: 2, three: 3, t
 const UNITS: [RegExp, RepeatUnit][] = [[/^days?$/, "day"], [/^weeks?$/, "week"], [/^months?$/, "month"], [/^years?$/, "year"], [/^(moons?|lunations?|lunar months?)$/, "moon"]];
 
 const ORDINALS: Record<string, number> = { first: 1, "1st": 1, second: 2, "2nd": 2, third: 3, "3rd": 3, fourth: 4, "4th": 4, fifth: 5, "5th": 5, last: -1, final: -1 };
-const DAY = "[a-z]+?(?:day|days)|mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun";
+const ENGLISH_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const flat = (s: string) => s.toLowerCase().replace(/[_-]/g, " ").replace(/\s+/g, " ").trim();
 
-/** "monday, wednesday and fridays" → ["monday", "wednesday", "friday"]; undefined when it isn't a list of day names. */
-function dayList(text: string, loose = false): string[] | undefined {
+/** Which of `names` a word means: the whole name, a short form of three letters or more, or its plural. */
+function dayIndex(word: string, names: string[]): number {
+	const find = (w: string) => {
+		const i = names.indexOf(w);
+		return i < 0 && w.length >= 3 ? names.findIndex((n) => n.startsWith(w)) : i;
+	};
+	const i = find(word);
+	return i < 0 && word.endsWith("s") ? find(word.slice(0, -1)) : i;
+}
+
+/** "monday, wednesday and fridays" → ["monday", "wednesday", "friday"]; undefined unless every part is a weekday. */
+function dayList(text: string, names: string[]): string[] | undefined {
 	const parts = text.split(/\s*(?:,|\band\b|&|\+|\/)\s*/).map((p) => p.trim()).filter(Boolean);
-	// A calendar's own weekday names needn't end in "day": after "on" any single words count.
-	const shape = loose ? /^[a-z]+$/ : new RegExp(`^(?:${DAY})s?$`);
-	if (!parts.length || !parts.every((p) => shape.test(p) && !/^(?:every|each|other|today|holidays?|days?|weekdays?|weekends?|weeks?|months?|years?)$/.test(p))) return undefined;
-	return parts.map((p) => (/^[a-z]+days$/.test(p) ? p.slice(0, -1) : p));
+	const found = parts.map((p) => names[dayIndex(p, names)]);
+	return found.length && found.every(Boolean) ? found : undefined;
 }
 
 /** Reads `repeat:` as written; undefined when it doesn't say how often. */
-export function parseRepeat(value: unknown): Repeat | undefined {
+export function parseRepeat(value: unknown, weekdays: string[] = ENGLISH_DAYS): Repeat | undefined {
 	if (value === true) return { unit: "year", every: 1 };
 	if (typeof value !== "string") return undefined;
 	let t = value.toLowerCase().replace(/[_-]/g, " ").replace(/\s+/g, " ").trim();
@@ -62,18 +71,19 @@ export function parseRepeat(value: unknown): Repeat | undefined {
 			t = count[1].trim();
 		}
 	}
-	const r = parseHow(t);
+	const r = parseHow(t, weekdays.map(flat));
 	return r && times ? { ...r, times } : r;
 }
 
-function parseHow(t: string): Repeat | undefined {
+function parseHow(t: string, names: string[]): Repeat | undefined {
 	// "second Tuesday of every month", "the last friday of each month", "first monday of every 3 months",
 	// "monthly on the second tuesday", "fourth thursday of november", "first sunday of every year".
-	const nthRe = new RegExp(`^(?:(?:monthly|every month|each month) on )?(?:the )?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last|final) (${DAY})(?: of (?:every|each|the) (?:(\\d+|[a-z]+) )?(months?|years?)| of ([a-z ]+?)(?: (?:every|each) year)?| (?:every|each) (months?|years?))?$`);
+	const nthRe = new RegExp(`^(?:(?:monthly|every month|each month) on )?(?:the )?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last|final) (.+?)(?: of (?:every|each|the) (?:(\\d+|[a-z]+) )?(months?|years?)| of ([a-z ]+?)(?: (?:every|each) year)?| (?:every|each) (months?|years?))?$`);
 	const nth = nthRe.exec(t);
-	if (nth && dayList(nth[2])) {
+	const nthDay = nth ? dayList(nth[2], names) : undefined;
+	if (nth && nthDay) {
 		const n = ORDINALS[nth[1]];
-		const on = dayList(nth[2])!;
+		const on = nthDay;
 		const everyN = nth[3] ? (/^\d+$/.test(nth[3]) ? Number(nth[3]) : WORDS[nth[3]]) : 1;
 		if (nth[5] && !/^(every|each|the)\b/.test(nth[5])) return { unit: "year", every: 1, nth: n, on, inMonth: nth[5].trim() };
 		const unit: RepeatUnit = /^year/.test(nth[4] ?? nth[6] ?? "month") ? "year" : "month";
@@ -81,14 +91,15 @@ function parseHow(t: string): Repeat | undefined {
 	}
 	// "every monday and thursday", "mondays and thursdays", "every other tuesday", "every 3 weeks on friday",
 	// "weekly on monday, wednesday", "on tuesdays".
-	if (/^(?:every |each |on )?weekdays?$/.test(t)) return { unit: "week", every: 1, on: ["monday", "tuesday", "wednesday", "thursday", "friday"] };
-	if (/^(?:every |each |on )?weekends?$/.test(t)) return { unit: "week", every: 1, on: ["saturday", "sunday"] };
-	const weekly = /^((?:every|each) (?:(\d+|[a-z]+) weeks? on |(other|second|third|fourth) )?|(?:weekly|biweekly|fortnightly) on |on )?(?:the )?(.+)$/.exec(t);
+	const set = /^(?:every |each |on )?(weekday|weekend)s?$/.exec(t);
+	const named = set && dayList(ENGLISH_DAYS.slice(...(set[1] === "weekday" ? [0, 5] : [5, 7])).join(","), names);
+	if (named) return { unit: "week", every: 1, on: named };
+	const weekly = /^((?:every|each) (?:(?:(\d+|[a-z]+) )?weeks? on |(other|second|2nd|third|3rd|fourth|4th) )?|(?:weekly|biweekly|fortnightly) on |on )?(?:the )?(.+)$/.exec(t);
 	if (weekly) {
-		const on = dayList(weekly[4], / on $|^on $/.test(weekly[1] ?? ""));
+		const on = dayList(weekly[4], names);
 		if (on) {
 			const word = weekly[2] ?? weekly[3];
-			let every = word ? (/^\d+$/.test(word) ? Number(word) : WORDS[word]) : 1;
+			let every = word ? (/^\d+$/.test(word) ? Number(word) : (WORDS[word] ?? ORDINALS[word])) : 1;
 			if (/^(biweekly|fortnightly)/.test(t)) every = 2;
 			if (every && every > 0) return { unit: "week", every, on };
 		}
@@ -100,7 +111,7 @@ function parseSimple(t: string): Repeat | undefined {
 	// Phases of the moon: "full moon", "every new moon", "every full moon of the Red Moon", "full moon (Red Moon)".
 	const moon = /^(?:every |each )?(full|new) moon(?:s)?(?: of (?:the )?(.+?)| \((.+?)\))?$/.exec(t);
 	if (moon) return { unit: "moon", every: 1, phase: moon[1] as "full" | "new", ...(moon[2] || moon[3] ? { moon: (moon[2] || moon[3]).trim() } : {}) };
-	if (/^(yearly|annual|annually|every year|each year|once a year)$/.test(t)) return { unit: "year", every: 1 };
+	if (/^(yearly|annual|annually|every year|each year|once a year|every birthday|every anniversary)$/.test(t)) return { unit: "year", every: 1 };
 	if (/^(biennial|biennially)$/.test(t)) return { unit: "year", every: 2 };
 	if (/^(monthly|every month|each month|once a month)$/.test(t)) return { unit: "month", every: 1 };
 	if (/^(weekly|every week|each week|once a week)$/.test(t)) return { unit: "week", every: 1 };
@@ -140,14 +151,8 @@ export function repeatText(r: Repeat): string {
 /** The calendar's weekday numbers for names as written ("mon", "thursday"); names it doesn't know are left out. */
 export function weekdayIndexes(on: string[] | undefined, cal: Calendar): number[] {
 	if (!on?.length || !cal.weekdays.length) return [];
-	const names = cal.weekdays.map((w) => w.toLowerCase());
-	const out = new Set<number>();
-	for (const word of on) {
-		const w = word.toLowerCase().trim();
-		let i = names.indexOf(w);
-		if (i < 0 && w.length >= 3) i = names.findIndex((n) => n.startsWith(w) || (w.startsWith(n.slice(0, 3)) && n.startsWith(w.slice(0, 3)) && w.length <= n.length));
-		if (i >= 0) out.add(i);
-	}
+	const names = cal.weekdays.map(flat);
+	const out = new Set(on.map((word) => dayIndex(flat(word), names)).filter((i) => i >= 0));
 	return [...out].sort((x, y) => x - y);
 }
 
@@ -198,10 +203,10 @@ export function occurrences(first: number, r: Repeat, cal: Calendar, a: number, 
 	if (r.times && r.times > 0) {
 		const plain = { ...r, times: undefined, skip: undefined, also: undefined };
 		let span = 400;
-		let run = regular(first, plain, cal, first, first + span, until, 1);
+		let run = regular(first, plain, cal, first, first + span, until, 1, r.times);
 		while (run.length < r.times && span < 1e6 && first + span < until) {
 			span *= 4;
-			run = regular(first, plain, cal, first, first + span, until, 1);
+			run = regular(first, plain, cal, first, first + span, until, 1, r.times);
 		}
 		if (run.length >= r.times) until = Math.min(until, run[r.times - 1]);
 	}
@@ -211,13 +216,13 @@ export function occurrences(first: number, r: Repeat, cal: Calendar, a: number, 
 	return r.also?.length ? out.sort((x, y) => x - y) : out;
 }
 
-function regular(first: number, r: Repeat, cal: Calendar, a: number, b: number, until: number, lasts: number): number[] {
+function regular(first: number, r: Repeat, cal: Calendar, a: number, b: number, until: number, lasts: number, cap = 500): number[] {
 	const out: number[] = [];
 	const from = Math.max(first, a - lasts + 1);
 	const to = Math.min(b, until);
 	if (to < from) return out;
 	const push = (day: number) => {
-		if (day >= first && day <= until && day + lasts - 1 >= a && day <= b && out.length < 500) out.push(day);
+		if (day >= first && day <= until && day + lasts - 1 >= a && day <= b && out.length < cap) out.push(day);
 	};
 	const every = Math.max(1, Math.round(r.every));
 	const on = weekdayIndexes(r.on, cal);
@@ -293,13 +298,13 @@ function regular(first: number, r: Repeat, cal: Calendar, a: number, b: number, 
 		}
 	} else if (r.unit === "moon") {
 		const moon = moonFor(r, cal.moons);
-		return moon ? moonOccurrences(first, r, moon, a, b, until, lasts) : out;
+		return moon ? moonOccurrences(first, r, moon, a, b, until, lasts, cap) : out;
 	}
 	return out;
 }
 
 /** The days a moon reaches a phase, for repeats that follow the moon (kept apart: it needs the calendar's moons). */
-export function moonOccurrences(first: number, r: Repeat, moon: MoonDef, a: number, b: number, until = Infinity, lasts = 1): number[] {
+export function moonOccurrences(first: number, r: Repeat, moon: MoonDef, a: number, b: number, until = Infinity, lasts = 1, cap = 500): number[] {
 	const out: number[] = [];
 	if (!(moon.cycle > 0)) return out;
 	const target = r.phase === "new" ? 0 : 0.5;
@@ -311,11 +316,11 @@ export function moonOccurrences(first: number, r: Repeat, moon: MoonDef, a: numb
 	let exact = from - 1 + ((((target - p0) % 1) + 1) % 1) * moon.cycle;
 	// Which of its phases counts as the first: the one on or after the event's own day.
 	const firstExact = first + ((((target - moonPhase(first, moon)) % 1) + 1) % 1) * moon.cycle;
-	for (let n = 0; exact < to + 1 && n < 2000; n++, exact += moon.cycle) {
+	for (let n = 0; exact < to + 1 && n < cap * 4; n++, exact += moon.cycle) {
 		const day = Math.floor(exact);
 		const k = Math.round((exact - firstExact) / moon.cycle);
 		if (k < 0 || k % every !== 0) continue;
-		if (day >= first && day <= until && day + lasts - 1 >= a && day <= b && out.length < 500) out.push(day);
+		if (day >= first && day <= until && day + lasts - 1 >= a && day <= b && out.length < cap) out.push(day);
 	}
 	return out;
 }

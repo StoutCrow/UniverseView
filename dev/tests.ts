@@ -3840,6 +3840,24 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(occurrences(at(1500, 7, 10), { unit: "year", every: 1 }, cal, at(1499, 1, 1), at(1503, 12, 31), at(1502, 1, 1)).length, 2, "repeat: none before the first time or after the end");
 	eq(fmt(occurrences(at(2024, 1, 1), { unit: "moon", every: 1, phase: "full" }, cal, at(2024, 1, 1), at(2024, 4, 30))), ["2024-1-26", "2024-2-24", "2024-3-25", "2024-4-23"], "repeat: every full moon, within a day of our real ones (Jan 25, Feb 24, Mar 25, Apr 23)");
 	eq(moonOccurrences(at(2024, 1, 1), { unit: "moon", every: 2, phase: "full" }, cal.moons[0], at(2024, 1, 1), at(2024, 4, 30)).length, 2, "repeat: every second full moon");
+	{
+		const how = (s: string, days?: string[]) => { const r = parseRepeat(s, days); return r ? repeatText(r) : ""; };
+		eq(["every Monday and Thursday", "mondays", "every other tue", "every week on friday", "every 3 weeks on friday", "every 2nd tuesday", "weekends", "second Tuesday of every month",
+			"the last friday of each month", "last Friday of November", "monthly, 6 times", "every birthday", "every harvest"].map((s) => how(s)), [
+			"Every Monday and Thursday", "Every Monday", "Every other week on Tuesday", "Every Friday", "Every 3 weeks on Friday", "Every other week on Tuesday", "Every Saturday and Sunday",
+			"The second Tuesday of every month", "The last Friday of every month", "The last Friday of November", "Every month, 6 times", "Every year", "",
+		], "repeat: weekdays, the nth of a month and a count");
+		const own = ["Sunsday", "Starfall", "Market"];
+		eq([how("every starfall and market", own), how("first Market of every month", own), how("every monday", own)], ["Every Starfall and Market", "The first Market of every month", ""], "repeat: a calendar's own weekday names");
+		const run = (s: string, from: number, to: number, extra = {}) => fmt(occurrences(from, { ...parseRepeat(s)!, ...extra }, cal, from, to));
+		eq(run("every monday and thursday", at(2024, 1, 2), at(2024, 1, 12)), ["2024-1-4", "2024-1-8", "2024-1-11"], "repeat: two days a week, from the first date on");
+		eq(run("fifth tuesday of every month", at(2024, 1, 1), at(2024, 5, 31)), ["2024-1-30", "2024-4-30"], "repeat: months without a fifth are passed over");
+		eq(run("last friday of november", at(2024, 1, 1), at(2025, 12, 31)), ["2024-11-29", "2025-11-28"], "repeat: the last Friday of a named month");
+		eq(run("every monday, 3 times", at(2024, 1, 2), at(2024, 3, 1)), ["2024-1-8", "2024-1-15", "2024-1-22"], "repeat: a count counts what shows");
+		eq(run("daily, 700 times", at(2000, 1, 1), at(2010, 1, 1), { skip: [at(2000, 1, 2)] }).length, 499, "repeat: a long count, shown a page at a time");
+		eq(occurrences(at(2000, 1, 1), { unit: "day", every: 1, times: 700 }, cal, at(2001, 12, 1), at(2002, 1, 1)).length, 0, "repeat: a count above 500 still ends");
+		eq(run("weekly, 3 times", at(2024, 1, 1), at(2024, 3, 1), { skip: [at(2024, 1, 8)], also: [at(2024, 1, 10)] }), ["2024-1-1", "2024-1-10", "2024-1-15"], "repeat: skipped and added days");
+	}
 	const e = (y: number, m: number, d: number) => eclipseDetail(at(y, m, d), cal.moons[0]);
 	eq([e(2024, 4, 8), e(2022, 10, 25), e(2025, 9, 7), e(2024, 9, 18), e(2024, 6, 1)], [{ kind: "solar", total: true }, { kind: "solar", total: false }, { kind: "lunar", total: true }, { kind: "lunar", total: false }, undefined], "eclipses: total and partial, as our own were");
 	eq([eclipseName({ kind: "solar", total: true }, cal.moons[0]), eclipseName({ kind: "lunar", total: false }, { name: "Red", cycle: 20, offset: 0 }, 2)], ["Total or annular solar eclipse", "Partial lunar eclipse (Red)"], "eclipses: named, our moon's central ones may be rings");
