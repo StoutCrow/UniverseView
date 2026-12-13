@@ -594,6 +594,8 @@ function otherProperties(p: UniverseViewPlugin, e: Entity): [string, string][] {
 	const out: [string, string][] = [];
 	for (const [k, v] of Object.entries(front ?? {})) {
 		if (NOT_FACTS.test(k) || known.has(k.toLowerCase()) || relKind(k)) continue;
+		// Said by the Repeats line; on any other note these are ordinary properties.
+		if (e.repeat && /^(skip|also|times)$/i.test(k)) continue;
 		const values = (Array.isArray(v) ? v : [v]).filter((x) => x !== null && x !== "" && typeof x !== "object");
 		const text = values.map((x) => asText(x).replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, "$1")).join(", ");
 		// A realm's own words get the names the edit form gives them.

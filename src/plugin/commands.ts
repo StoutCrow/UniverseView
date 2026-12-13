@@ -30,6 +30,7 @@ import { ConvertModal } from "../views/CalendarView";
 import { HubView, VIEW_HUB } from "../views/HubView";
 import { EntityPickerModal } from "../ui/suggest";
 import { TextPrompt } from "../ui/TextPrompt";
+import { toolSheet } from "../ui/toolsheet";
 import { BorderChangeModal } from "../ui/BorderChangeModal";
 import { selectedLand } from "../ui/landpicker";
 import { TidyEmptyModal } from "../ui/TidyEmpty";
@@ -541,12 +542,20 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			const file = e && plugin.app.vault.getAbstractFileByPath(e.path);
 			if (!e || e.type !== "place" || !(file instanceof TFile)) return void new Notice("Open a place note first.");
 			const cal = plugin.calendars.get(e.calendar);
-			new TextPrompt(plugin, `${e.name}: from which date?`, "", (when) => {
-				const d = plugin.parseDate(when, cal.id);
-				if (!d) return void new Notice("Couldn't read that date.");
-				new TextPrompt(plugin, "Where is it from then? (x, y on an image map, or latitude, longitude)", "", (where) => {
-					const pair = readPair(where);
-					if (!pair) return void new Notice("A position is two numbers, like 120, 340.");
+			toolSheet(plugin, {
+				title: `Move ${e.name} from a date`,
+				icon: "move",
+				intro: "The place keeps its old position before this date and is drawn at the new one from then on.",
+				fields: [
+					{ key: "from", kind: "date", label: "From", value: "", calendar: cal.id },
+					{ key: "where", kind: "text", label: "Position", placeholder: "120, 340", hint: "x, y on an image map, or latitude, longitude" },
+				],
+				check: (v) => (!plugin.parseDate(v.from, cal.id) ? "Give the date it moves." : !readPair(v.where) ? "A position is two numbers, like 120, 340." : undefined),
+				submit: "Move it",
+				run: (v) => {
+					const d = plugin.parseDate(v.from, cal.id);
+					const pair = readPair(v.where);
+					if (!d || !pair) return;
 					void plugin.editFrontmatter(file, (fm) => {
 						// Moves written as a list stay a list (the move is added to it, not written over it).
 						if (Array.isArray(fm.moves)) {
@@ -557,8 +566,8 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 						moves[formatDay(d.start, cal)] = `${pair[0]}, ${pair[1]}`;
 						fm.moves = moves;
 					}, `${e.name}: moves`);
-				}).open();
-			}).open();
+				},
+			});
 		} });
 		plugin.addCommand({ id: "date-diff", name: "What changed between two dates…", icon: "git-compare", callback: () => askDateDiff(plugin) });
 		plugin.addCommand({ id: "open-flags", name: "Realm flags", icon: "flag", callback: () => {
