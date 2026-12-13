@@ -35,7 +35,7 @@
       "k": "fivethree",
       "name": "5.3",
       "from": "2026-12-10",
-      "to": "2026-12-11"
+      "to": "2026-12-12"
     }
   ],
   "versions": [
@@ -86,7 +86,8 @@
     ["5.1.3", "2026-12-02", 1, 60443, 14088, 593, 867],
     ["5.2.0", "2026-12-07", 160, 72037, 14588, 697, 1290],
     ["5.2.1", "2026-12-08", 3, 72033, 14588, 697, 1290],
-    ["5.3.0", "2026-12-12", 96, 73367, 14561, 709, 1376]
+    ["5.3.0", "2026-12-12", 96, 73367, 14561, 709, 1376],
+    ["5.3.1", "2026-12-13", 13, 74026, 14640, 711, 1406]
   ],
   "releases": [
     {
@@ -295,6 +296,15 @@
       "status": "released",
       "what": "Fixes and polish from a full code audit, a docs check and a run in real Obsidian; one field list, one land window, creatures and objects on the map",
       "why": "One release for all the fixes"
+    },
+    {
+      "start": "2026-12-12",
+      "end": "2026-12-12",
+      "ver": "5.3.1",
+      "era": "fivethree",
+      "status": "released",
+      "what": "New borders between two dates, events that repeat in more ways, eclipses and named ages per society, and a round of fixes from a second code check",
+      "why": "Finish the 5.3 calendar and time features before the launch"
     }
   ],
   "interludes": [

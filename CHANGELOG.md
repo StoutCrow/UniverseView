@@ -6,7 +6,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## 5.3.1 — development build
+## 5.3.1 — 2026-12-12
 
 New borders between two dates, events that repeat in more ways, eclipses and named ages, every Settings page open again, map edits made in quick succession kept, and a round of smaller fixes from a second check of the code.
 
