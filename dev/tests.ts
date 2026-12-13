@@ -36,7 +36,7 @@ import { societySpec } from "../src/index/societies";
 import { sweep } from "./word-sweep.mjs";
 import { timeChecks, couldHaveMet } from "../src/index/timechecks";
 import { saveMoment, forgetMoment, momentOn } from "../src/index/moments";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { StoryClock } from "../src/index/clock";
 import { aliveAt, ageAt, atText, spanAt } from "../src/dates/at";
 import type { ChronDate } from "../src/types";
@@ -46,7 +46,7 @@ import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
 import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
 import { regionLevelChoices, sizeChoices } from "../src/ui/tilechoices";
 import { splitBases, styleFromId, styleId } from "../src/language/styletiles";
-import { applyThemeLook, currentThemeId, savedLooks } from "../src/appearance";
+import { applyThemeLook, currentThemeId, savedLooks, TAB_STYLES } from "../src/appearance";
 import type { UniverseViewSettings } from "../src/settings";
 import { NAME_FORMS, NAME_GROUPS, addForm, applyForms, houseSurname, matchForm, parseCustomForm, personFull, splitPerson, takesThe, titleSplit, withSurname } from "../src/index/nameforms";
 import { NEW_LAND_COLOURS, nextLandColour, paletteOpening } from "../src/render/landpalette";
@@ -3951,5 +3951,11 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 // flags: rows: every written form gives the link's target on the day.
 {
 	eq([valueLink("[[Union Flag]]"), valueLink("![[flag.svg]]"), valueLink("[[Union Flag|the flag]]"), valueLink("[[Note#Part]]"), valueLink("Union Flag")], ["Union Flag", "flag.svg", "Union Flag", "Note", "Union Flag"], "flag rows: the link's target");
-}console.log(`${passed} passed, ${failed} failed`);
+}// <body> takes uv-tabs-<style> for the tab style: no rule may style that bare class as a box (a note's tabs block once did).
+{
+	const css = readdirSync("src").filter((f) => f.endsWith(".css")).map((f) => readFileSync("src/" + f, "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+	const bare = TAB_STYLES.map((s) => `uv-tabs-${s.id}`).filter((c) => new RegExp(`(^|[},])\\s*\\.${c}\\s*[,{]`).test(css));
+	eq(bare, [], "body tab-style classes are not also component classes");
+}
+console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

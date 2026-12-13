@@ -89,6 +89,7 @@ export class ExplorerView extends UniverseViewBase {
 	private detailEl!: HTMLElement;
 	private sortBy: { col: string; dir: 1 | -1 } = { col: "name", dir: 1 };
 	private arc?: ArcRenderer;
+	private slider?: TimeSlider;
 
 	getViewType() {
 		return VIEW_EXPLORER;
@@ -137,7 +138,7 @@ export class ExplorerView extends UniverseViewBase {
 			this.save();
 		});
 		// The story clock at the top of the tree: it moves the date every other view looks at, and the rows follow it.
-		const slider = new TimeSlider(el("div", { cls: "uv-tree-time" }, this.treeEl), this.plugin, () => this.plugin.index.dominantCalendar(), () => undefined, this.plugin.clock.get(), () => undefined);
+		const slider = (this.slider = new TimeSlider(el("div", { cls: "uv-tree-time" }, this.treeEl), this.plugin, () => this.plugin.index.dominantCalendar(), () => undefined, this.plugin.clock.get(), () => undefined));
 		this.register(() => slider.destroy());
 		const list = el("div", { cls: "universeview-dash-list" }, this.treeEl);
 		this.tree = new FileTree(this.plugin, list, () => this.state, {
@@ -266,6 +267,8 @@ export class ExplorerView extends UniverseViewBase {
 
 	private renderAll() {
 		if (!this.statsEl) return;
+		// The dates can arrive after the tree is built (Obsidian still loading), and change with every edit.
+		this.slider?.updateRange();
 		this.renderStats();
 		this.tree.render();
 		this.renderDetail();

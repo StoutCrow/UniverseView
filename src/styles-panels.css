@@ -960,7 +960,8 @@
 .uv-id-views { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; font-size: var(--font-ui-smaller); }
 .uv-id-views-label { color: var(--text-muted); }
 .uv-id-view { padding: 0 6px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-sm); cursor: pointer; }
-.uv-tabs-block { margin: 1em 0; }
+/* div, not the bare class: <body> carries `uv-tabs-block` too, for the Block tab style. */
+div.uv-tabs-block { margin: 1em 0; }
 .uv-tabs-bar { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--background-modifier-border); }
 .uv-tabs-tab { background: none; border: none; box-shadow: none; padding: 4px 12px; color: var(--text-muted); border-bottom: 2px solid transparent; border-radius: 0; cursor: pointer; }
 .uv-tabs-tab.is-active { color: var(--text-normal); border-bottom-color: var(--interactive-accent); }
