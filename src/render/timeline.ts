@@ -159,6 +159,8 @@ export class TimelineRenderer {
 	private resizeObs: ResizeObserver;
 	/** Until the user pans or zooms, the view keeps fitting the data as the pane resizes. */
 	private userMoved = false;
+	/** The width the last fit was made for: a board module is laid out after it is built, so the first fit is for a sliver. */
+	private fitWidth = 0;
 	private highlight?: string;
 	private drag: { x: number; start: number; moved: boolean; id: number } | null = null;
 	/** An event was just dragged to a new date (so the click that ends the drag doesn't open it). */
@@ -206,7 +208,7 @@ export class TimelineRenderer {
 		this.bindEvents();
 		this.resizeObs = new ResizeObserver(() => {
 			const w = this.root.clientWidth;
-			if (w && Math.abs(w - this.width) > 1) {
+			if (w && (Math.abs(w - this.width) > 1 || (!this.userMoved && Math.abs(w - this.fitWidth) > 1))) {
 				const center = this.viewStart + this.width / 2 / this.pxPerDay;
 				this.width = w;
 				if (!this.userMoved) this.fit();
@@ -566,6 +568,7 @@ export class TimelineRenderer {
 	fit(everything = false) {
 		this.userMoved = false;
 		this.width = this.root.clientWidth || this.width;
+		this.fitWidth = this.width;
 		if (!this.items.length) {
 			this.schedule();
 			return;

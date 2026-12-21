@@ -1,4 +1,5 @@
 import { GregorianCalendar } from "../src/dates/calendars";
+import { describeCounts } from "../src/render/counts";
 import { eclipseDetail, eclipseName, eclipseOn, moonsTogether, nextEclipse, stepBy } from "../src/dates/calendars";
 import { moonOccurrences, occurrences, parseLasts, parseRepeat, repeatText } from "../src/index/repeat";
 import { ageSpans, agesAt, agesOf, isAgeKind, isBandKind } from "../src/index/ages";
@@ -3983,6 +3984,13 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 		[true, true, false, false, false],
 		"org chart: only a rank tie between a parent and its child repeats the tree",
 	);
+}
+// Home's header and At a glance share one set of counts.
+{
+	const d = describeCounts({ people: 15, events: 1, places: 9, societies: 14 }, [{ one: "realm", many: "realms", n: 5 }, { one: "faith", many: "faiths", n: 1 }, { one: "house", many: "houses", n: 0 }]);
+	eq(d.main, ["15 people", "1 event", "9 places", "14 societies"], "counts: one list in one order, singular for one");
+	eq(d.kinds, ["5 realms", "1 faith"], "counts: kinds with none are left out");
+	eq(describeCounts({ people: 1, events: 0, places: 0, societies: 1 }, []).main, ["1 person", "0 events", "0 places", "1 society"], "counts: one person, one society");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -2,7 +2,7 @@ import { MarkdownRenderer, Menu, Modal, Notice, Setting, TFile, ViewStateResult,
 import type UniverseViewPlugin from "../main";
 import type { Board, BoardModule, ModuleKind } from "../settings";
 import { buildBlock, Renderer } from "../codeblocks";
-import { MOD_CLICK, clickNotice, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
+import { MOD_CLICK, addSubmenu, clickNotice, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
 import { optionsButton } from "../render/optionsmenu";
 import { ListKind, kinCount, listRows, renderList, renderStats } from "../render/panels";
 import { EntityInputSuggest } from "../ui/suggest";
@@ -275,7 +275,7 @@ export class DashboardView extends UniverseViewBase {
 				this.save();
 				this.boardEl.toggleClass("is-linked", v);
 				if (v) new Notice(`Linked: click a person, place, group or event in any module to focus the whole board on it. ${MOD_CLICK} still opens it.`);
-			}).setAttribute("title", "Picking something in one module focuses every module on it");
+			}).setAttribute("aria-label", "Picking something in one module focuses every module on it");
 			// The same Options button as every view: the layout lock lives in it.
 			if (!this.embedded) optionsButton(slots.options, () => [
 				{ type: "toggle", label: "Lock layout", hint: "Stops modules being dragged or resized while locked.", get: () => this.locked, set: (v) => {
@@ -283,7 +283,6 @@ export class DashboardView extends UniverseViewBase {
 					this.boardEl.toggleClass("is-locked", v);
 				} },
 			]);
-			iconButton(slots.create, "layout-template", "Start from a template", (evt) => this.templateMenu(evt));
 			// The board's own actions are in Tools > This view; on Home's board, which has no Tools menu, they stay behind the ⋯.
 			if (this.embedded) iconButton(slots.more, "more-horizontal", "Board actions", (evt) => {
 				const menu = uvMenu();
@@ -318,21 +317,6 @@ export class DashboardView extends UniverseViewBase {
 		host?.el.scrollIntoView({ behavior: "smooth", block: "nearest" });
 	}
 
-	private templateMenu(evt: MouseEvent) {
-		const menu = uvMenu();
-		for (const p of PRESETS) {
-			menu.addItem((it) =>
-				it.setTitle(`New board: ${p.name}`).setIcon(p.icon).onClick(() => {
-					const b = this.newBoard(p.name, this.board?.scope ?? "", p.id);
-					this.plugin.settings.boards.push(b);
-					this.switchTo(b.id);
-					new Notice(`${p.name}: ${p.desc}`);
-				}),
-			);
-		}
-		menu.showAtMouseEvent(evt);
-	}
-
 	/** The board's own actions go at the top of the Tools menu. */
 	protected moreMenu(menu: Menu) {
 		if (this.board) this.fillBoardMenu(menu);
@@ -358,6 +342,17 @@ export class DashboardView extends UniverseViewBase {
 			this.save();
 			this.layout(true);
 		}));
+		// The toolbar's template button lives here: the right-hand cluster keeps only Options and Add module.
+		addSubmenu(menu, "New board from a template", "layout-template", (m) => {
+			for (const p of PRESETS) {
+				m.addItem((it) => it.setTitle(p.name).setIcon(p.icon).onClick(() => {
+					const b = this.newBoard(p.name, this.board?.scope ?? "", p.id);
+					s.boards.push(b);
+					this.switchTo(b.id);
+					new Notice(`${p.name}: ${p.desc}`);
+				}));
+			}
+		});
 		menu.addSeparator();
 		menu.addItem((it) => {
 			it.setTitle("Delete board").setIcon("trash-2").onClick(() => {
@@ -690,6 +685,7 @@ class ModuleHost {
 		this.renderer = undefined;
 		this.arc?.destroy();
 		this.arc = undefined;
+		this.overflowObs?.disconnect();
 		this.bodyEl.empty();
 		const info = MODULE_KINDS[this.m.kind];
 		const o = this.options();
@@ -709,10 +705,22 @@ class ModuleHost {
 		}
 	}
 
+	private overflowObs?: ResizeObserver;
+
+	/** A list cut off at the card's foot fades out there, so it reads as "scroll for more" instead of a half row. */
+	private watchOverflow(box: HTMLElement) {
+		const check = () => box.toggleClass("has-more", box.scrollHeight - box.scrollTop - box.clientHeight > 2);
+		box.addEventListener("scroll", check, { passive: true });
+		this.overflowObs?.disconnect();
+		this.overflowObs = new ResizeObserver(check);
+		this.overflowObs.observe(box);
+	}
+
 	private renderStatic() {
 		const p = this.plugin;
 		const scope = this.board.scope || undefined;
 		const box = el("div", { cls: "universeview-module-scroll" }, this.bodyEl);
+		this.watchOverflow(box);
 		const limit = Number(this.options().limit) || 10;
 		switch (this.m.kind) {
 			case "stats":
@@ -784,6 +792,7 @@ class ModuleHost {
 		this.renderer = undefined;
 		this.arc?.destroy();
 		this.layout?.destroy();
+		this.overflowObs?.disconnect();
 		this.el.remove();
 	}
 

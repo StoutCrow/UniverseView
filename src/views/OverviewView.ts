@@ -3,8 +3,7 @@ import type { Entity, EntityType } from "../types";
 import { rangeOf } from "../index/EntityIndex";
 import { validate } from "../index/validate";
 import { TYPE_ICONS, TYPE_LABELS, el, icon, iconButton, keyFor, setPressed, uvMenu, retitle } from "../render/common";
-import { GROUP_KINDS, groupKind } from "../render/houses";
-import { kinCount } from "../render/panels";
+import { describeCounts, kinCount, worldCounts } from "../render/panels";
 import { DashboardView } from "./DashboardView";
 import type { ModuleKind } from "../settings";
 import { ValidateModal } from "../ui/ValidateModal";
@@ -19,8 +18,6 @@ import { VIEW_MAP } from "./MapView";
 import { wizardMenu } from "../ui/wizardflows";
 
 export const VIEW_OVERVIEW = "chronicle-overview";
-
-const PLURAL: Record<EntityType, string> = { person: "People", event: "Events", culture: "Societies", place: "Places", map: "Maps", object: "Objects" };
 
 /** The UniverseView "main menu": a summary of one world with ways into every view. */
 export class OverviewView extends UniverseViewBase {
@@ -160,17 +157,16 @@ export class OverviewView extends UniverseViewBase {
 			const r = rangeOf(e);
 			if (r) [min, max] = [Math.min(min, r[0]), Math.max(max, r[1])];
 		}
-		// Groups counted by what they are: realms, houses and the rest apart.
-		const groups = of("culture");
-		const byKind = new Map<string, number>();
-		for (const g of groups) {
-			const k = groupKind(this.plugin, g);
-			byKind.set(k, (byKind.get(k) ?? 0) + 1);
-		}
-		const groupCounts = [...byKind].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n} ${(n === 1 ? GROUP_KINDS[k as keyof typeof GROUP_KINDS].label : GROUP_KINDS[k as keyof typeof GROUP_KINDS].plural).toLowerCase()}`);
-		const counts = [...(["person", "event", "place"] as EntityType[]).map((t) => `${of(t).length} ${PLURAL[t].toLowerCase()}`), ...groupCounts];
-		const span = Number.isFinite(min) ? ` · ${cal.formatYear(cal.fromDays(min).y)} – ${cal.formatYear(cal.fromDays(max).y)}` : "";
-		el("div", { cls: "universeview-ov-sub", text: counts.join(" · ") + span }, hero);
+		// The same counts as At a glance: one list, then what the societies are.
+		const world = worldCounts(this.plugin, this.world || undefined);
+		const counts = describeCounts(world, world.kinds);
+		const sub = el("div", { cls: "universeview-ov-sub" }, hero);
+		counts.main.forEach((t, i) => {
+			if (i) el("span", { text: " · " }, sub);
+			el("span", { cls: "universeview-ov-count", text: t }, sub);
+		});
+		if (counts.kinds.length) el("span", { text: ` (${counts.kinds.join(", ")})` }, sub);
+		if (Number.isFinite(min)) el("span", { cls: "universeview-ov-count", text: ` · ${cal.formatYear(cal.fromDays(min).y)} – ${cal.formatYear(cal.fromDays(max).y)}` }, sub);
 
 		if (!idx.all().length) {
 			hero.remove();
@@ -219,8 +215,8 @@ export class OverviewView extends UniverseViewBase {
 		tile("chronicle-orgchart", "network", "Organisation chart", "Who leads and serves in each faction, house or guild, with a timeline of roles.", `${of("culture").length} organisations`, "R", { options: { folder: this.world ?? "" } });
 		tile(VIEW_MAP, "map", "Map", "Places, territories and journeys on your maps, with what happened where.", `${of("place").filter((x) => x.position || x.coords).length} of ${of("place").length} places placed`, "M", mapState);
 		// ---- Actions ----
-		const grid = el("div", { cls: "universeview-ov-grid" }, page);
-		const actions = el("div", { cls: "universeview-ov-actions" }, grid);
+		// Not inside a grid cell: the buttons then wrapped in 280 px beside empty space.
+		const actions = el("div", { cls: "universeview-ov-actions" }, page);
 		const action = (iconName: string, label: string, run: () => void, badge?: number, cls = "") => {
 			const b = el("button", { cls: `universeview-ov-action ${cls}`.trim() }, actions);
 			const ic = el("span", {}, b);

@@ -4,11 +4,12 @@ import { formatDate, formatSpan } from "../dates/parser";
 import { rangeOf } from "../index/EntityIndex";
 import { TYPE_LABELS, bindHover, el, entityColor, icon, openEntity, showEntityMenu } from "./common";
 import { lifeText } from "./family";
+import { GROUP_KINDS, groupKind } from "./houses";
+import { describeCounts } from "./counts";
+export { describeCounts };
 import { battlesByWar, isBattle, namedAsWar, victorOf } from "../index/wars";
 
 export type ListKind = "events" | "people" | "places" | "cultures" | "recent" | "wars";
-
-const PLURAL: Record<EntityType, string> = { person: "people", event: "events", culture: "societies", place: "places", map: "maps", object: "objects" };
 
 export function inScope(e: Entity, scope?: string): boolean {
 	return !scope || e.path.startsWith(scope + "/");
@@ -92,7 +93,7 @@ export function renderList(plugin: UniverseViewPlugin, parent: HTMLElement, rows
 		const dot = el("span", { cls: "universeview-ov-dot" }, li);
 		dot.style.setProperty("--dot-color", entityColor(plugin, e));
 		const name = el("a", { cls: "universeview-ov-name", text: e.name }, li);
-		name.title = e.name; // a name too long for the row is cut with "…"; hovering shows it whole
+		name.setAttribute("aria-label", e.name); // a name too long for two lines is cut with "…"; hovering shows it whole
 		el("span", { cls: "universeview-ov-detail", text: detail(e) }, li);
 		name.addEventListener("click", (evt) => openEntity(plugin, e.key, evt));
 		li.addEventListener("contextmenu", (evt) => {
@@ -101,6 +102,19 @@ export function renderList(plugin: UniverseViewPlugin, parent: HTMLElement, rows
 		});
 		bindHover(plugin, name, e.key, hoverParent);
 	});
+}
+
+/** What a world holds, counted once for Home's header and At a glance so the two never disagree. */
+export function worldCounts(plugin: UniverseViewPlugin, scope: string | undefined) {
+	const all = plugin.index.all().filter((e) => inScope(e, scope));
+	const of = (t: EntityType) => all.filter((e) => e.type === t);
+	const byKind = new Map<keyof typeof GROUP_KINDS, number>();
+	for (const g of of("culture")) {
+		const k = groupKind(plugin, g);
+		byKind.set(k, (byKind.get(k) ?? 0) + 1);
+	}
+	const kinds = [...byKind].sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ one: GROUP_KINDS[k].label.toLowerCase(), many: GROUP_KINDS[k].plural.toLowerCase(), n }));
+	return { people: of("person").length, events: of("event").length, places: of("place").length, societies: of("culture").length, kinds };
 }
 
 /** Headline numbers for a world: counts per type and the span of time covered. */
@@ -116,9 +130,11 @@ export function renderStats(plugin: UniverseViewPlugin, parent: HTMLElement, sco
 		icon(ic, iconName);
 		el("div", { cls: "universeview-stat-value", text: value }, box);
 		el("div", { cls: "universeview-stat-label", text: label }, box);
+		return box;
 	};
-	const types: [EntityType, string][] = [["person", "users"], ["event", "calendar-clock"], ["culture", "flag"], ["place", "map-pin"]];
-	types.forEach(([t, ic], i) => stat(ic, String(all.filter((e) => e.type === t).length), PLURAL[t], i));
+	const c = worldCounts(plugin, scope);
+	const figures: [number, string, string, string][] = [[c.people, "users", "person", "people"], [c.events, "calendar-clock", "event", "events"], [c.places, "map-pin", "place", "places"], [c.societies, "flag", "society", "societies"]];
+	figures.forEach(([n, ic, one, many], i) => stat(ic, String(n), n === 1 ? one : many, i));
 	let min = Infinity;
 	let max = -Infinity;
 	for (const e of all) {
@@ -127,7 +143,7 @@ export function renderStats(plugin: UniverseViewPlugin, parent: HTMLElement, sco
 	}
 	if (Number.isFinite(min)) {
 		const years = cal.fromDays(max).y - cal.fromDays(min).y;
-		stat("hourglass", years.toLocaleString(), `years, ${cal.formatYear(cal.fromDays(min).y)} – ${cal.formatYear(cal.fromDays(max).y)}`, 4);
+		stat("hourglass", years.toLocaleString(), `years, ${cal.formatYear(cal.fromDays(min).y)} – ${cal.formatYear(cal.fromDays(max).y)}`, 4).addClass("is-span");
 	}
 }
 

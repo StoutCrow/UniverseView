@@ -1,0 +1,61 @@
+/* ==== Board and Home cards: list rows, At a glance, the header counts ======================= */
+
+/* A row: dot, name (up to two lines, whole name on hover), detail on the right.
+   In a narrow card the detail goes under the name on every row, so the rows stay alike. */
+.universeview-ov-list {
+	container-type: inline-size;
+}
+.universeview-ov-list li {
+	display: grid;
+	grid-template-columns: 8px minmax(0, 1fr) auto;
+	align-items: baseline;
+	gap: 0 8px;
+}
+.universeview-ov-name {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	white-space: normal;
+	max-width: none;
+	overflow-wrap: anywhere;
+}
+.universeview-ov-detail {
+	margin-left: 0;
+	max-width: 45cqw;
+	white-space: normal;
+	text-align: right;
+	overflow: visible;
+}
+@container (max-width: 360px) {
+	.universeview-ov-list li {
+		grid-template-columns: 8px minmax(0, 1fr);
+	}
+	.universeview-ov-detail {
+		grid-column: 2;
+		max-width: none;
+		text-align: left;
+	}
+}
+
+/* A list cut off at the card's foot fades out instead of ending in half a row. */
+.universeview-module-scroll.has-more {
+	mask-image: linear-gradient(to bottom, black calc(100% - 28px), transparent);
+}
+
+/* At a glance never wraps to a second row: the years figure is the first to go when the card is narrow. */
+.universeview-stats {
+	grid-template-columns: none;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+}
+@container (max-width: 560px) {
+	.universeview-stat.is-span {
+		display: none;
+	}
+}
+
+/* Header counts break between figures, never inside one. */
+.universeview-ov-count {
+	white-space: nowrap;
+}
