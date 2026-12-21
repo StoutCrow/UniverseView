@@ -131,6 +131,8 @@ import { coalesce } from "../src/index/coalesce";
 import { markPath, shapeFor } from "../src/render/categories";
 import { historyOf } from "../src/render/history";
 import { causePath, packRows, rowLayout, stackLevels } from "../src/render/timelinerows";
+import { labelReserve, labelRoom, packLane } from "../src/render/timelinerows";
+import { cardAboveOrBelow, cardBeside } from "../src/render/cardspot";
 import { factsFromPath, standardTag, standardTagsFor, tagFixes } from "../src/index/tagrules";
 import { dropEmptyProperties, parseQuickAdd, quickAddFrontmatter, withFields } from "../src/import/quickadd";
 import { aliasCandidate, otherNames, readAliases } from "../src/index/aliases";
@@ -3991,6 +3993,31 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(d.main, ["15 people", "1 event", "9 places", "14 societies"], "counts: one list in one order, singular for one");
 	eq(d.kinds, ["5 realms", "1 faith"], "counts: kinds with none are left out");
 	eq(describeCounts({ people: 1, events: 0, places: 0, societies: 1 }, []).main, ["1 person", "0 events", "0 places", "1 society"], "counts: one person, one society");
+}
+// Timeline: long names don't make a staircase, and the hover card doesn't cover the item.
+{
+	eq([labelReserve(500, 1400), labelReserve(500, 375), labelReserve(100, 1400), labelReserve(500, 800)], [240, 140, 100, 144], "timeline labels: a long name reserves a capped width");
+	eq(labelRoom(100, undefined, 300), { show: true }, "timeline labels: nothing next, the whole name");
+	eq(labelRoom(100, 500, 300), { show: true }, "timeline labels: room enough, the whole name");
+	eq(labelRoom(100, 250, 300), { show: true, max: 144 }, "timeline labels: some room, cut with an ellipsis");
+	eq(labelRoom(100, 140, 300), { show: false }, "timeline labels: hardly any room, left off");
+	const long = Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, start: i * 20, end: i * 20 + 5, point: true, labelWidth: 600 }));
+	const wide = packRows(long, 1);
+	const capped = packRows(long, 1, 240);
+	eq(wide.count > capped.count, true, "timeline rows: a cap on label width gives fewer rows");
+	eq(packRows(long.map((l) => ({ ...l, whole: true })), 1, 240).count, wide.count, "timeline rows: a whole label is never capped");
+	eq(packLane(long, 1, 1400, 8).count <= 8, true, "timeline rows: a crowded lane lets labels give way until it fits");
+	eq(packLane(long, 1, 1400, 1000).count, capped.count, "timeline rows: a lane that fits keeps the usual cap");
+	eq(packLane(long, 1, 1400, 8).rows.get("p3"), packLane([...long].reverse(), 1, 1400, 8).rows.get("p3"), "timeline rows: still the same whatever order they arrive in");
+	const item = { left: 100, right: 160, top: 300, bottom: 320 };
+	eq(cardBeside(item, 320, 200, 1400, 800)?.placement, "right", "hover card: beside the item, on the side with room");
+	eq(cardBeside({ ...item, left: 1100, right: 1160 }, 320, 200, 1400, 800)?.placement, "left", "hover card: the left when the right has none");
+	eq(cardBeside(item, 320, 200, 375, 700), undefined, "hover card: none beside on a narrow screen");
+	const sidePlace = cardBeside(item, 320, 200, 1400, 800)!;
+	eq(sidePlace.left >= item.right, true, "hover card: never over the item");
+	eq(cardAboveOrBelow({ ...item, top: 700, bottom: 720 }, 320, 200, 1400, 800).placement, "above", "hover card: above when below has no room");
+	eq(cardAboveOrBelow(item, 320, 200, 1400, 800).placement, "below", "hover card: below when it fits");
+	eq(cardAboveOrBelow({ ...item, top: 400, bottom: 420 }, 320, 500, 1400, 800).placement, "above", "hover card: the roomier side when neither fits");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

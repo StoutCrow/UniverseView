@@ -21,6 +21,7 @@ import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, openEntity,
 import { excerptOf } from "../index/text";
 import { totalPopulation } from "../index/tidy";
 import { miniMap } from "./minimap";
+import { cardAboveOrBelow, cardBeside } from "../render/cardspot";
 
 interface Excerpt {
 	mtime: number;
@@ -398,14 +399,35 @@ export class HoverCards {
 		let r = target.getBoundingClientRect();
 		// A big item (a territory, a lane, a whole row) would put the card far from the pointer, or off screen:
 		// the card follows the pointer instead.
+		// On the timeline the card sits beside the item, or above or below its row, never over the lane it describes.
+		const onTimeline = target.isConnected && target.closest(".universeview-tl-track") !== null;
+		const cw = card.offsetWidth || 320;
+		const ch = card.offsetHeight || 200;
+		const win = card.ownerDocument.defaultView ?? window;
+		if (onTimeline) {
+			if (r.width > 220) {
+				const x = this.px >= 0 ? this.px : r.left;
+				r = new DOMRect(x - 12, r.top, 24, r.height);
+			} else {
+				const beside = cardBeside(r, cw, ch, win.innerWidth, win.innerHeight);
+				if (beside) {
+					card.style.top = `${beside.top}px`;
+					card.style.left = `${beside.left}px`;
+					card.dataset.placement = beside.placement;
+					return;
+				}
+			}
+			const spot = cardAboveOrBelow(r, cw, ch, win.innerWidth, win.innerHeight);
+			card.style.top = `${spot.top}px`;
+			card.style.left = `${spot.left}px`;
+			card.dataset.placement = spot.placement;
+			return;
+		}
 		if (!target.isConnected || r.width > 220 || r.height > 120) {
 			const x = this.px >= 0 ? this.px : r.left;
 			const y = this.py >= 0 ? this.py : r.top;
 			r = new DOMRect(x - 12, y - 8, 24, 16);
 		}
-		const cw = card.offsetWidth || 320;
-		const ch = card.offsetHeight || 200;
-		const win = card.ownerDocument.defaultView ?? window;
 		const vw = win.innerWidth;
 		const vh = win.innerHeight;
 		const gap = 10;

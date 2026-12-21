@@ -1,8 +1,8 @@
-import { Notice, type ViewStateResult } from "obsidian";
+import { Notice, type Menu, type ViewStateResult } from "obsidian";
 import { WHERE } from "../types";
 import { TextPrompt } from "../ui/TextPrompt";
 import { DEFAULT_TIMELINE_OPTIONS, TimelineGroup, TimelineOptions, TimelineRenderer } from "../render/timeline";
-import { el, icon, iconButton, uvMenu } from "../render/common";
+import { addSubmenu, el, icon, iconButton, uvMenu } from "../render/common";
 import { EntityPickerModal } from "../ui/suggest";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import type { TimeRange } from "../render/timelinerows";
@@ -148,12 +148,14 @@ export class TimelineView extends UniverseViewBase {
 			];
 			// Some are on unless turned off (unset counts as on), the rest off unless turned on.
 			const isOn = ([k, , , , onByDefault]: Layer) => (onByDefault ? o[k] !== false : !!o[k]);
-			const show = el("button", { cls: "universeview-chip universeview-overlay-btn uv-has-count", attr: { "aria-haspopup": "menu", title: "Choose what's on the timeline" } }, chips);
+			const show = el("button", { cls: "universeview-chip universeview-overlay-btn uv-has-count", attr: { "aria-haspopup": "menu", "aria-label": "Choose what's on the timeline, and which kinds of event" } }, chips);
 			icon(el("span", { cls: "universeview-chip-icon" }, show), "layers");
 			el("span", { text: "Show" }, show);
 			const count = el("span", { cls: "universeview-chip-count" }, show);
 			const sync = () => count.setText(`${layers.filter(isOn).length}/${layers.length}`);
 			sync();
+			// Kinds left out show as a quiet "on" state, since they no longer have a chip of their own.
+			show.toggleClass("is-active", !!o.hiddenCategories?.length);
 			show.addEventListener("click", (evt) => {
 				const menu = uvMenu();
 				for (const l of layers) {
@@ -163,17 +165,15 @@ export class TimelineView extends UniverseViewBase {
 							sync();
 							this.update();
 						});
-						(i as unknown as { dom?: HTMLElement }).dom?.setAttribute("title", l[3]);
+						(i as unknown as { dom?: HTMLElement }).dom?.setAttribute("aria-label", l[3]);
 					});
 				}
+				menu.addSeparator();
+				addSubmenu(menu, o.hiddenCategories?.length ? `Kinds of event (${o.hiddenCategories.length} left out)` : "Kinds of event", "tags", categoryItems);
 				menu.showAtMouseEvent(evt);
 			});
-			// Categories: battles, treaties, coronations… (and lifespans, groups, places), each shown or hidden.
-			const cats = el("button", { cls: "universeview-chip universeview-overlay-btn" + (o.hiddenCategories?.length ? " is-active" : ""), attr: { "aria-haspopup": "menu", title: "Show or hide kinds of event (from each note's category:, kind: or tag)" } }, chips);
-			icon(el("span", { cls: "universeview-chip-icon" }, cats), "tags");
-			el("span", { text: "Categories" }, cats);
-			if (o.hiddenCategories?.length) el("span", { cls: "universeview-chip-count", text: `−${o.hiddenCategories.length}` }, cats);
-			cats.addEventListener("click", (evt) => {
+			// Kinds of event (battles, treaties, coronations… and lifespans, groups, places), each shown or hidden: a submenu of Show.
+			const categoryItems = (menu: Menu) => {
 				const list = this.renderer?.categories() ?? [];
 				const hidden = new Set(o.hiddenCategories ?? []);
 				const save = () => {
@@ -181,7 +181,6 @@ export class TimelineView extends UniverseViewBase {
 					this.fillToolbar();
 					this.update();
 				};
-				const menu = uvMenu();
 				if (!list.length) menu.addItem((i) => i.setTitle("Nothing on the timeline yet").setDisabled(true));
 				let kinds = false;
 				for (const c of list) {
@@ -212,8 +211,7 @@ export class TimelineView extends UniverseViewBase {
 						save();
 					}));
 				}
-				menu.showAtMouseEvent(evt);
-			});
+			};
 				// Fog of war: shown only while on (it is set from Options), so it can be seen and turned off.
 				if (o.pov) this.povChip(chips, o.pov, "History as this person knew it: click to show everything again", () => {
 					o.pov = undefined;

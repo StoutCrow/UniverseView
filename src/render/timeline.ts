@@ -17,7 +17,7 @@ import { fitRange } from "./layout";
 import { INSPECT_CLICK, bindHover, cssNumber, el, emptyState, entityColor, icon, iconButton, openEntity, showEntityMenu, svg, svgMarkup, TYPE_ICONS, typeColorVar, uvMenu } from "./common";
 import { drawNation, nameFits } from "./nationbar";
 import { battlesOf, eventCategories, isBattle, namedAsWar, occupationsByLand, sidesOf, warOf } from "../index/wars";
-import { causePath, packRows, rowLayout, stackLevels, type Box, type TimeRange } from "./timelinerows";
+import { causePath, labelRoom, packLane, rowLayout, stackLevels, type Box, type TimeRange } from "./timelinerows";
 import { dragToReorder } from "../ui/cardlayout";
 import { KIND_LABELS, categoryColor, categoryOf, shapeFor, type ItemKind, type ItemShape } from "./categories";
 import { historyOf, writtenReigns, type HistoryKind, type HistoryMark } from "./history";
@@ -119,6 +119,8 @@ interface Placed {
 	labelInside: boolean;
 	/** Zoomed out past the layout, there's no room for its label beside the next thing in its row. */
 	noLabel?: boolean;
+	/** The most width its label may take (pixels) before the next thing in its row; longer names end in an ellipsis. */
+	labelMax?: number;
 	/** Points too close to tell apart at this zoom, shown as one marker with a count. */
 	cluster?: Item[];
 }
@@ -143,6 +145,7 @@ export class TimelineRenderer {
 	private bodyEl: HTMLElement;
 	private gridEl: HTMLElement;
 	private lanesEl: HTMLElement;
+	private skyEl: HTMLElement;
 	private storyEl: HTMLElement;
 	private cursorEl: HTMLElement;
 	/** The line for the story clock: drag it, or double-click the axis, to set the date every view shows. */
@@ -187,10 +190,12 @@ export class TimelineRenderer {
 		this.bodyEl = el("div", { cls: "universeview-tl-body" }, this.root);
 		this.gridEl = el("div", { cls: "universeview-tl-grid" }, this.bodyEl);
 		this.lanesEl = el("div", { cls: "universeview-tl-lanes" }, this.bodyEl);
+		// The sky stays at the foot of what is on screen, however far down the lanes are scrolled.
+		this.skyEl = el("div", { cls: "uv-tl-skylayer" }, this.bodyEl);
 		this.cursorEl = el("div", { cls: "universeview-tl-cursor" }, this.root);
 		this.cursorLabel = el("div", { cls: "universeview-tl-cursor-label" }, this.root);
 		this.clockEl = el("div", { cls: "uv-tl-clock is-hidden" }, this.root);
-		const grip = el("div", { cls: "uv-tl-clock-grip", attr: { title: "The story clock: drag to set the date every view shows" } }, this.clockEl);
+		const grip = el("div", { cls: "uv-tl-clock-grip", attr: { "aria-label": "The story clock: drag to set the date every view shows" } }, this.clockEl);
 		const dayAt = (clientX: number) => Math.round(this.viewStart + (clientX - this.root.getBoundingClientRect().left) / this.pxPerDay);
 		grip.addEventListener("pointerdown", (evt) => { grip.setPointerCapture(evt.pointerId); evt.preventDefault(); });
 		grip.addEventListener("pointermove", (evt) => { if (grip.hasPointerCapture(evt.pointerId)) this.plugin.clock.set(dayAt(evt.clientX)); });
@@ -782,6 +787,8 @@ export class TimelineRenderer {
 
 	private render() {
 		this.width = this.root.clientWidth || this.width;
+		// On a phone the picked item's card is a plate along the bottom, so the lanes above it stay in view.
+		this.root.toggleClass("is-narrow", this.width < 600);
 		if (this.pendingCenter !== undefined && this.root.clientWidth) {
 			this.viewStart = this.pendingCenter - this.width / 2 / this.pxPerDay;
 			this.pendingCenter = undefined;
@@ -848,6 +855,8 @@ export class TimelineRenderer {
 				else this.renderItem(track, p, slot(p.row));
 			}
 		}
+		// The grid is positioned, so it would stop at the first screenful; its lines and bands run the whole way down.
+		this.gridEl.setCssProps({ "--uv-grid-h": `${this.lanesEl.offsetHeight}px` });
 		this.bodyEl.scrollTop = this.pendingScroll ?? scrollTop;
 		this.pendingScroll = undefined;
 		const spot = this.pendingKey ? this.lanesEl.querySelector<HTMLElement>(`.universeview-tl-item.is-nation[data-key="${CSS.escape(this.pendingKey)}"]`) : null;
@@ -951,7 +960,7 @@ export class TimelineRenderer {
 	/** The chapter an item is told in, before its name, when chapter labels are on. */
 	private chapterBadge(label: HTMLElement, it: Item) {
 		if (!this.options.chapters || !it.chapter) return;
-		label.prepend(el("span", { cls: "uv-tl-chapter", text: shortChapter(it.chapter), attr: { title: `Told in ${it.chapter.label}` } }));
+		label.prepend(el("span", { cls: "uv-tl-chapter", text: shortChapter(it.chapter), attr: { "aria-label": `Told in ${it.chapter.label}` } }));
 	}
 
 	/**
@@ -1092,7 +1101,7 @@ export class TimelineRenderer {
 		const CLOSE = 14;
 		let fixed = this.rowsByLane.get(lane.id);
 		if (!fixed) {
-			fixed = packRows(lane.items.map((it) => ({ id: it.id, start: it.start, end: it.end, point: it.point, labelWidth: this.labelWidth(it) })), this.layoutScale);
+			fixed = packLane(lane.items.map((it) => ({ id: it.id, start: it.start, end: it.end, point: it.point, labelWidth: this.labelWidth(it), whole: !!it.meta })), this.layoutScale, this.width);
 			this.rowsByLane.set(lane.id, fixed);
 		}
 		lane.rows = fixed.count;
@@ -1124,7 +1133,10 @@ export class TimelineRenderer {
 			flushRun();
 			placed.forEach((p, i) => {
 				const next = placed[i + 1];
-				if (next && !p.labelInside && (p.item.point ? p.x1 + 10 : p.x2) + this.labelWidth(p.item) > next.x1) p.noLabel = true;
+				if (!next || p.labelInside) return;
+				const room = labelRoom(p.item.point ? p.x1 + 10 : p.x2, next.x1, this.labelWidth(p.item));
+				if (!room.show) p.noLabel = true;
+				else p.labelMax = room.max;
 			});
 			lane.placed.push(...placed);
 		}
@@ -1190,7 +1202,11 @@ export class TimelineRenderer {
 			const dot = el("span", { cls: "universeview-tl-dot" }, node);
 				shapeDot(dot, this.shapeIn(it));
 			if (battle) icon(dot, "swords");
-			if (!p.noLabel) this.chapterBadge(el("span", { cls: "universeview-tl-label", text: it.label }, node), it);
+			if (!p.noLabel) {
+				const label = el("span", { cls: "universeview-tl-label", text: it.label }, node);
+				if (p.labelMax) label.setCssProps({ "--uv-tl-room": `${p.labelMax}px` });
+				this.chapterBadge(label, it);
+			}
 		} else {
 			node.addClass("is-span");
 			const nation = it.kind === "culture";
@@ -1207,6 +1223,7 @@ export class TimelineRenderer {
 			if (nation) node.addClass("is-nation");
 			if (nation) this.nationBar(bar, p, at.height);
 			const label = p.noLabel || nation ? undefined : el("span", { cls: "universeview-tl-label", text: it.label }, p.labelInside ? bar : node);
+			if (label && p.labelMax && !p.labelInside) label.setCssProps({ "--uv-tl-room": `${p.labelMax}px` });
 			if (label) this.chapterBadge(label, it);
 			if (p.labelInside && label) {
 				label.addClass("is-inside");
@@ -1240,7 +1257,7 @@ export class TimelineRenderer {
 		node.addClass("is-editable");
 		let handle: HTMLElement | undefined;
 		if (!p.item.point) {
-			handle = el("span", { cls: "universeview-tl-resize", attr: { title: "Drag to change when it ends" } }, node.querySelector<HTMLElement>(".universeview-tl-bar") ?? node);
+			handle = el("span", { cls: "universeview-tl-resize", attr: { "aria-label": "Drag to change when it ends" } }, node.querySelector<HTMLElement>(".universeview-tl-bar") ?? node);
 		}
 		const badge = () => this.root.querySelector<HTMLElement>(".universeview-tl-drag-date") ?? el("div", { cls: "universeview-tl-drag-date" }, this.root);
 		node.addEventListener("pointerdown", (evt) => {
@@ -1436,7 +1453,7 @@ export class TimelineRenderer {
 		const span = d1 - d0;
 		if (span > 20000 || (!cal.moons.length && !cal.seasons.length)) return;
 		const mark = (day: number, cls: string, title: string) => {
-			const m = el("div", { cls: `uv-tl-sky ${cls}`, attr: { title } }, this.gridEl);
+			const m = el("div", { cls: `uv-tl-sky ${cls}`, attr: { "aria-label": title } }, this.skyEl);
 			m.style.left = `${this.x(day)}px`;
 			return m;
 		};
@@ -1469,6 +1486,7 @@ export class TimelineRenderer {
 	private renderAxis() {
 		this.axisEl.empty();
 		this.gridEl.empty();
+		this.skyEl.empty();
 		this.renderEras();
 		this.renderSky();
 		// Drop ticks whose labels would collide; an era start beats a major tick, which beats a minor one.

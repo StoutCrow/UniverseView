@@ -7,13 +7,54 @@ export interface RowEntry {
 	point: boolean;
 	/** The label's width in pixels, with its margin. */
 	labelWidth: number;
+	/** A label that is never cut short (a nation's holds its badge and dates). */
+	whole?: boolean;
+}
+
+/**
+ * A lane's rows at the fitted scale. Labels first reserve what labelReserve gives; a crowded lane
+ * (more than `maxRows` rows) lets its labels give way a step at a time, down to a stub, so the lane
+ * stays a screen or two tall. Names show whole again as soon as the zoom gives them room.
+ */
+export function packLane(entries: RowEntry[], scale: number, viewWidth: number, maxRows = 28): { rows: Map<string, number>; count: number } {
+	const top = labelReserve(Infinity, viewWidth);
+	// Things stacked on the same few days stay tall however short their names, so don't cut names for that.
+	const stub = 56;
+	const target = Math.max(maxRows, Math.ceil(packRows(entries, scale, stub).count * 1.3));
+	let packed = packRows(entries, scale, top);
+	for (const cap of [top * 0.85, top * 0.7, top * 0.55, 100, 80, stub]) {
+		if (packed.count <= target) break;
+		packed = packRows(entries, scale, cap);
+	}
+	return packed;
+}
+
+/**
+ * How much room a lane reserves for one label. A very long name would otherwise claim most of a row and
+ * push everything after it down a row (a staircase); it is cut short there and shows whole where there is room.
+ */
+export function labelReserve(full: number, viewWidth: number): number {
+	const cap = Math.max(140, Math.min(240, viewWidth * 0.18));
+	return Math.min(full, cap);
+}
+
+/**
+ * What a label may use: from where it starts to the next thing in its row. Whole when it fits, cut
+ * with an ellipsis when there is some room, and left off when there is hardly any.
+ */
+export function labelRoom(start: number, nextLeft: number | undefined, full: number, least = 48): { show: boolean; max?: number } {
+	if (nextLeft === undefined) return { show: true };
+	const room = nextLeft - start - 6;
+	if (room >= full) return { show: true };
+	if (room >= least) return { show: true, max: Math.floor(room) };
+	return { show: false };
 }
 
 /**
  * Gives each entry a row, at one fixed scale in pixels per day. Rows don't depend on the zoom: zooming
  * in only spreads things further apart, so everything keeps its row at any scale above this one.
  */
-export function packRows(entries: RowEntry[], scale: number): { rows: Map<string, number>; count: number } {
+export function packRows(entries: RowEntry[], scale: number, cap = Infinity): { rows: Map<string, number>; count: number } {
 	const rowEnds: number[] = [];
 	const rows = new Map<string, number>();
 	const gap = 8;
@@ -21,7 +62,9 @@ export function packRows(entries: RowEntry[], scale: number): { rows: Map<string
 		const x1 = it.start * scale;
 		const w = Math.max((it.end - it.start) * scale, 4);
 		const left = it.point ? x1 - 7 : x1;
-		const right = it.point ? x1 + 10 + it.labelWidth : w >= it.labelWidth + 6 ? x1 + w : x1 + w + it.labelWidth;
+		// Past the cap a label is cut short (see labelRoom), unless the entry says its label must stay whole.
+		const room = it.whole ? it.labelWidth : Math.min(it.labelWidth, cap);
+		const right = it.point ? x1 + 10 + room : w >= it.labelWidth + 6 ? x1 + w : x1 + w + room;
 		let row = rowEnds.findIndex((end) => end + gap <= left);
 		if (row < 0) row = rowEnds.push(right) - 1;
 		else rowEnds[row] = right;
