@@ -80,9 +80,13 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 }
 /* The time bar gives up slider length before a button drops to a second row. */
 .universeview-toolbar .uv-slot-time .uv-time-wrap:not(#uv-strong) {
-	flex: 1 1 90px;
-	width: 100px;
-	min-width: 70px;
+	flex: 1 1 180px;
+	width: 180px;
+	min-width: 120px;
+}
+/* No date set: the clock, the arrows and Play are enough. The bar comes with the date. */
+.universeview-toolbar .uv-slot-time .uv-time-wrap:not(.is-enabled):not(#uv-strong) {
+	display: none;
 }
 /* A small arrow folds a toolbar or a floating panel down to itself, and stays in view to open it again. */
 .uv-fold {

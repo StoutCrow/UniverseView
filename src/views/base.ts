@@ -166,12 +166,10 @@ export abstract class UniverseViewBase extends ItemView {
 		if (!this.undoBtn) return;
 		const label = this.plugin.undoLabel;
 		this.undoBtn.toggleClass("is-disabled", !label);
-		this.undoBtn.title = label ? `Undo: ${label}${keyNote(this.plugin, "undo")}` : "Nothing to undo";
-		this.undoBtn.setAttribute("aria-label", this.undoBtn.title);
+		this.undoBtn.setAttribute("aria-label", label ? `Undo: ${label}${keyNote(this.plugin, "undo")}` : "Nothing to undo");
 		const redo = this.plugin.redoLabel;
 		this.redoBtn?.toggleClass("is-disabled", !redo);
-		if (this.redoBtn) this.redoBtn.title = redo ? `Redo: ${redo}${keyNote(this.plugin, "redo")}` : "Nothing to redo";
-		this.redoBtn?.setAttribute("aria-label", this.redoBtn.title);
+		this.redoBtn?.setAttribute("aria-label", redo ? `Redo: ${redo}${keyNote(this.plugin, "redo")}` : "Nothing to redo");
 	}
 
 	/** A view's own entries at the top of the Tools menu (the map's Travel tools). */
@@ -356,7 +354,7 @@ export abstract class UniverseViewBase extends ItemView {
 
 	/** "Seen by …" while a view shows only what one person knew (fog of war); a click shows everything again. */
 	protected povChip(parent: HTMLElement, key: string, title: string, clear: () => void) {
-		const b = el("button", { cls: "universeview-chip uv-labelled is-active", attr: { title } }, parent);
+		const b = el("button", { cls: "universeview-chip uv-labelled is-active", attr: { "aria-label": title } }, parent);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "eye");
 		// Right after a reload the index may not have the note yet: show its file name, never the path.
 		const name = this.plugin.index.get(key)?.name ?? (key.split("/").pop() ?? key).replace(/\.md$/, "");
@@ -371,7 +369,7 @@ export abstract class UniverseViewBase extends ItemView {
 		input.value = value;
 		const fire = debounce(() => onChange(input.value), 200, true);
 		input.addEventListener("input", fire);
-		const clear = el("div", { cls: "search-input-clear-button", title: "Clear" }, wrap);
+		const clear = el("div", { cls: "search-input-clear-button", attr: { "aria-label": "Clear" } }, wrap);
 		clear.addEventListener("click", () => {
 			input.value = "";
 			onChange("");
@@ -399,7 +397,7 @@ export abstract class UniverseViewBase extends ItemView {
 		const input = el("input", { attr: { type: "text", placeholder, spellcheck: "false" } }, wrap);
 		input.value = value ? this.plugin.index.get(value)?.name ?? "" : "";
 		new EntityInputSuggest(this.app, input, this.plugin, types, (e) => onPick(e.key));
-		const clear = el("div", { cls: "universeview-picker-clear clickable-icon", title: "Clear" }, wrap);
+		const clear = el("div", { cls: "universeview-picker-clear clickable-icon", attr: { "aria-label": "Clear" } }, wrap);
 		icon(clear, "x");
 		clear.addEventListener("click", () => {
 			input.value = "";
@@ -474,7 +472,7 @@ export class TimeSlider {
 	) {
 		this.enabled = value !== undefined;
 		const box = el("div", { cls: "universeview-time" }, parent);
-		this.toggle = el("button", { cls: "universeview-chip is-toggle", title: "The story clock: click for the date menu" }, box);
+		this.toggle = el("button", { cls: "universeview-chip is-toggle", attr: { "aria-label": "The story clock: click for the date menu" } }, box);
 		const ic = el("span", { cls: "universeview-chip-icon" }, this.toggle);
 		icon(ic, "clock");
 		// The chip is the date and the clock menu in one: "No date", or the day the bar is on.
@@ -616,6 +614,8 @@ export class TimeSlider {
 		this.input.disabled = !this.enabled;
 		setPressed(this.playBtn, !!this.timer);
 		this.input.parentElement?.toggleClass("is-enabled", this.enabled);
+		// With a date set the chip says which; without one the bar has nothing to move, and the toolbar hides it.
+		this.toggle.toggleClass("uv-labelled", this.enabled);
 		if (this.value !== undefined) this.input.value = String(this.toSlider(this.value));
 		const cal = this.plugin.calendars.get(this.getCalendar());
 		this.label.setText(this.enabled && this.value !== undefined ? formatDay(this.value, cal, "year") : clockText(this.plugin, undefined));
