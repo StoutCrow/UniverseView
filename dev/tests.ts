@@ -10,6 +10,7 @@ import { moveRing, smoothRing } from "../src/index/areatools";
 import { keyFor, keyProblem, MAP_KEYS, SHAPE_TOOLS, shapeKey, shapeKeyProblem, toolTip } from "../src/index/mapkeys";
 import { cutPieces } from "../src/index/cut";
 import { nextChange } from "../src/index/timesteps";
+import { gridCell, repeatsTree, WRAP_AFTER, wrapColumns, wrapSplit } from "../src/render/orgfold";
 import { applyPen, liveArea, areaAt, areaState, areaSpanWords, changedBorders, endedNotReplaced, penStep, settleHandovers } from "../src/index/outlines";
 import { nationChanges, describeChange } from "../src/index/landgains";
 import { valueLink } from "../src/index/renames";
@@ -3960,6 +3961,28 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const css = readdirSync("src").filter((f) => f.endsWith(".css")).map((f) => readFileSync("src/" + f, "utf8")).join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
 	const bare = TAB_STYLES.map((s) => `uv-tabs-${s.id}`).filter((c) => new RegExp(`(^|[},])\\s*\\.${c}\\s*[,{]`).test(css));
 	eq(bare, [], "body tab-style classes are not also component classes");
+}
+// Organisation chart: big groups wrap into a grid, and a tie the tree already draws is not drawn again.
+{
+	eq([1, 2, 6, 9, 12, 30, 36, 200].map(wrapColumns), [2, 2, 2, 4, 4, 6, 6, 6], "org chart: grid columns are even and at most six");
+	const kids = Array.from({ length: 12 }, (_, i) => ({ id: i, leaf: i % 4 !== 0 }));
+	const split = wrapSplit(kids, (k) => k.leaf);
+	eq([split.block.length, split.row.map((k) => k.id)], [9, [0, 4, 8]], "org chart: more than eight leaves go in the grid, groups with branches keep the row");
+	eq(wrapSplit(kids.slice(0, 8), (k) => k.leaf).block, [], "org chart: eight or fewer leaves stay in the row");
+	eq(WRAP_AFTER, 8, "org chart: the grid starts after eight leaves");
+	eq([0, 5, 6, 13].map((i) => gridCell(i, 6)), [{ col: 0, row: 0 }, { col: 5, row: 0 }, { col: 0, row: 1 }, { col: 1, row: 2 }], "org chart: grid cells fill rows left to right");
+	const parents = new Map([["Ohio", "US"], ["Iowa", "US"]]);
+	eq(
+		[
+			repeatsTree({ a: "US", b: "Ohio", tone: "rank" }, parents),
+			repeatsTree({ a: "Ohio", b: "US", tone: "rank" }, parents),
+			repeatsTree({ a: "Ohio", b: "Iowa", tone: "ally" }, parents),
+			repeatsTree({ a: "US", b: "Ohio", tone: "ally" }, parents),
+			repeatsTree({ a: "Ohio", b: "Iowa", tone: "rank" }, parents),
+		],
+		[true, true, false, false, false],
+		"org chart: only a rank tie between a parent and its child repeats the tree",
+	);
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -13,6 +13,7 @@ import { isHouse } from "./houses";
 import { holdingsOf, type RealmTree } from "../index/realms";
 import { realmsWord } from "../index/worldsetting";
 import { continues, houseTies, successions } from "../index/lineage";
+import { gridCell, repeatsTree, wrapColumns, wrapSplit } from "./orgfold";
 
 /**
  * What the chart is a tree of: titles under their lieges (realms), houses and their cadet branches
@@ -42,6 +43,8 @@ export interface OrgOptions {
 	hiddenTones?: RelTone[];
 	/** Groups whose branches are folded away (the button under each card, or the chevron in the outline). */
 	collapsed?: string[];
+	/** Lands on top of the realms chart that were opened: they start folded, since a land is not a realm. */
+	opened?: string[];
 	/** "chart": the tree of cards; "outline": the same tiers as an indented list; "time": who held each tier, over time. */
 	layout?: "chart" | "outline" | "time";
 }
@@ -77,6 +80,10 @@ export interface Tie {
 interface OrgNode {
 	org: Entity;
 	depth: number;
+	/** The row it is drawn on: the same as `depth`, except in a grid of branches, which takes one row per line. */
+	tier: number;
+	/** Set on a branch drawn in its parent's grid. */
+	cell?: { col: number; row: number; cols: number };
 	children: OrgNode[];
 	people: Tenure[];
 	/** Ties to other groups, on the chart or not. */
@@ -241,8 +248,10 @@ export class OrgChartRenderer {
 	private focusX?: number;
 	private nodes: OrgNode[] = [];
 	private realmTree?: RealmTree;
+	/** Lands drawn at the top of the realms chart. */
+	private placeRoots = new Set<string>();
 	private resizeObs: ResizeObserver;
-	private timelineHeight = 0.38;
+	private timelineHeight = 0.3;
 	/** Where each listed person's row is, for drawing ties between people. */
 	private rowAt = new Map<string, { x: number; y: number; card: string }[]>();
 	/** Labels already placed, so the next one moves aside instead of covering them. */
@@ -276,7 +285,7 @@ export class OrgChartRenderer {
 		}
 		this.outlineEl = el("div", { cls: "universeview-org-outline" }, this.chartEl);
 		this.layer = svg("g", {}, this.svgEl);
-		this.pz = new PanZoom(this.svgEl, this.layer, { requireModifier: embedded, minScale: 0.15, maxScale: 3 });
+		this.pz = new PanZoom(this.svgEl, this.layer, { requireModifier: embedded, minScale: 0.04, maxScale: 3 });
 		this.legendEl = el("div", { cls: "universeview-org-legend" }, this.chartEl);
 		this.splitter = el("div", { cls: "universeview-org-splitter", attr: { title: "Drag to resize the timeline" } }, this.root);
 		this.timelineEl = el("div", { cls: "universeview-org-timeline" }, this.root);
@@ -407,30 +416,46 @@ export class OrgChartRenderer {
 
 		// Build the tree.
 		const seen = new Set<string>();
-		const build = (org: Entity, depth: number): OrgNode => {
+		const shownKids = (org: Entity) => kidsOf(org).filter((c) => !seen.has(c.key) && exists(c) && (o.root || inScope(c)));
+		const build = (org: Entity, depth: number, tier = depth, cell?: OrgNode["cell"]): OrgNode => {
 			seen.add(org.key);
 			const node: OrgNode = {
-				org, depth, children: [], people: peopleOf(org),
+				org, depth, tier, cell, children: [], people: peopleOf(org),
 				ties: [...heldTies(org), ...(o.relations !== false ? allTies.filter((t) => t.a === org.key || t.b === org.key) : [])],
 				x: 0, y: 0, w: CARD_W, h: 0, span: 0,
 			};
 			if (depth < o.depth) {
-				const kids = kidsOf(org).filter((c) => !seen.has(c.key) && exists(c) && (o.root || inScope(c)));
+				const kids = shownKids(org);
 				// Titles come largest first already; groups by age.
 				if (mode !== "realms") kids.sort((a, b) => (a.start?.start ?? 0) - (b.start?.start ?? 0) || a.name.localeCompare(b.name));
-				if (o.collapsed?.includes(org.key)) node.folded = kids.length;
-				else for (const k of kids) if (!seen.has(k.key)) node.children.push(build(k, depth + 1));
+				if (this.placeRoots.has(org.key) ? !o.opened?.includes(org.key) : o.collapsed?.includes(org.key)) node.folded = kids.length;
+				else {
+					// Many branches with none of their own go in a grid, not one row as wide as the whole vault.
+					const leaf = (k: Entity) => depth + 1 >= o.depth || !!o.collapsed?.includes(k.key) || !kidsOf(k).some((c) => c.key !== k.key && exists(c) && (o.root || inScope(c)));
+					const { block } = wrapSplit(kids, leaf);
+					const cols = wrapColumns(block.length);
+					for (const k of kids) {
+						if (seen.has(k.key)) continue;
+						const at = block.indexOf(k);
+						const grid = at < 0 ? undefined : { ...gridCell(at, cols), cols };
+						node.children.push(build(k, depth + 1, tier + 1 + (grid?.row ?? 0), grid));
+					}
+				}
 			}
 			return node;
 		};
 		let roots: Entity[];
 		const rootEntity = o.root ? idx.get(o.root) : undefined;
+		this.placeRoots.clear();
 		if (rootEntity) roots = [rootEntity];
 		else if (mode === "realms") {
 			// Top titles that rule something or someone (a lone place on top isn't a realm).
 			roots = tree!.roots
 				.map((k) => idx.get(k))
 				.filter((e): e is Entity => !!e && inScope(e) && exists(e) && (!!tree!.nodes.get(e.key)?.children.length || !!tree!.nodes.get(e.key)?.holder));
+			// A land on top is not a realm: it goes last and its places stay folded until opened.
+			roots = [...roots.filter((e) => e.type !== "place"), ...roots.filter((e) => e.type === "place")];
+			for (const e of roots) if (e.type === "place") this.placeRoots.add(e.key);
 		} else if (mode === "dynasties") {
 			// Houses that aren't a cadet branch of another house.
 			roots = idx.all("culture")
@@ -465,6 +490,11 @@ export class OrgChartRenderer {
 			n.children.forEach(walk);
 		};
 		forest.forEach(walk);
+		// A liege and its vassal drawn as parent and child are already joined by the tree: no second curve, label or chip.
+		const parentOf = new Map<string, string>();
+		for (const n of this.nodes) for (const c of n.children) parentOf.set(c.org.key, n.org.key);
+		const extraTies = allTies.filter((t) => !repeatsTree(t, parentOf));
+		for (const n of this.nodes) n.ties = n.ties.filter((t) => !repeatsTree(t, parentOf));
 
 		if (!forest.length) {
 			const empty: Record<OrgMode, [string, string]> = {
@@ -495,19 +525,40 @@ export class OrgChartRenderer {
 			n.h = HEAD_H + (n.ties.length ? TIES_H : 0) + (rows ? rows * ROW_H + 10 : 0);
 		}
 		const levelH: number[] = [];
-		for (const n of this.nodes) levelH[n.depth] = Math.max(levelH[n.depth] ?? 0, n.h);
+		for (const n of this.nodes) levelH[n.tier] = Math.max(levelH[n.tier] ?? 0, n.h);
 		const levelY: number[] = [];
-		levelH.forEach((h, i) => (levelY[i] = i === 0 ? 0 : levelY[i - 1] + levelH[i - 1] + GAP_Y));
+		levelH.forEach((h, i) => (levelY[i] = i === 0 ? 0 : levelY[i - 1] + (levelH[i - 1] ?? 0) + GAP_Y));
+		// Branches in a grid share one block; the rest sit beside it in a row, each over its own sub-branches.
+		const blockWidth = (n: OrgNode) => {
+			const cols = n.children.find((c) => c.cell)?.cell?.cols ?? 0;
+			return cols ? cols * CARD_W + (cols - 1) * GAP_X : 0;
+		};
+		const items = (n: OrgNode) => [...(blockWidth(n) ? [blockWidth(n)] : []), ...n.children.filter((c) => !c.cell).map((c) => c.span)];
+		const extent = (n: OrgNode) => {
+			const w = items(n);
+			return w.reduce((s, x) => s + x, 0) + Math.max(0, w.length - 1) * GAP_X;
+		};
 		const measure = (n: OrgNode): number => {
-			const kids = n.children.reduce((s, c) => s + measure(c), 0) + Math.max(0, n.children.length - 1) * GAP_X;
-			n.span = Math.max(CARD_W, kids);
+			n.children.forEach(measure);
+			n.span = Math.max(CARD_W, extent(n));
 			return n.span;
 		};
+		/** The middle line of each grid, which its branches hang from. */
+		const trunk = new Map<OrgNode, number>();
 		const place = (n: OrgNode, left: number) => {
 			n.x = left + (n.span - CARD_W) / 2;
-			n.y = levelY[n.depth];
-			let cx = left + (n.span - (n.children.reduce((s, c) => s + c.span, 0) + Math.max(0, n.children.length - 1) * GAP_X)) / 2;
+			n.y = levelY[n.tier];
+			let cx = left + (n.span - extent(n)) / 2;
+			if (blockWidth(n)) {
+				for (const c of n.children) if (c.cell) {
+					c.x = cx + c.cell.col * (CARD_W + GAP_X);
+					c.y = levelY[c.tier];
+				}
+				trunk.set(n, cx + blockWidth(n) / 2);
+				cx += blockWidth(n) + GAP_X;
+			}
 			for (const c of n.children) {
+				if (c.cell) continue;
 				place(c, cx);
 				cx += c.span + GAP_X;
 			}
@@ -529,8 +580,11 @@ export class OrgChartRenderer {
 				const y1 = n.y + n.h;
 				const x2 = c.x + CARD_W / 2;
 				const y2 = c.y;
-				const mid = y1 + (y2 - y1) / 2;
-				svg("path", { d: `M${x1},${y1} V${mid} H${x2} V${y2}`, class: "universeview-org-link" }, links);
+				const mid = y1 + (levelY[n.tier + 1] - y1) / 2;
+				// A grid's branches hang from the line down its middle, one bus in the gap above each row.
+				const tx = c.cell ? trunk.get(n) : undefined;
+				const d = tx === undefined ? `M${x1},${y1} V${mid} H${x2} V${y2}` : `M${x1},${y1} V${mid} H${tx} V${y2 - GAP_Y / 2} H${x2} V${y2}`;
+				svg("path", { d, class: "universeview-org-link" }, links);
 			}
 			this.drawCard(cards, n);
 		}
@@ -543,7 +597,7 @@ export class OrgChartRenderer {
 		const shownTones = new Set<RelTone>();
 		const drawn: Tie[] = [];
 		if (o.relations !== false) {
-			const onChart = allTies.filter((t) => byKey.has(t.a) && byKey.has(t.b));
+			const onChart = extraTies.filter((t) => byKey.has(t.a) && byKey.has(t.b));
 			onChart.forEach((t, i) => {
 				shownTones.add(t.tone);
 				if (hidden.has(t.tone)) return;
@@ -573,9 +627,11 @@ export class OrgChartRenderer {
 
 	/** Folds a group's branches away, or brings them back. */
 	toggleFold(key: string) {
-		const set = new Set(this.options.collapsed ?? []);
+		// A land on top is folded unless opened, so the list that says what is open is the other way round.
+		const field = this.placeRoots.has(key) ? "opened" : "collapsed";
+		const set = new Set(this.options[field] ?? []);
 		if (!set.delete(key)) set.add(key);
-		this.options.collapsed = [...set];
+		this.options[field] = [...set];
 		this.onOptionsChange?.();
 		this.refresh();
 	}
@@ -796,7 +852,7 @@ export class OrgChartRenderer {
 			// Who holds it, even when they have no note yet.
 			if (node.holder && !node.holder.resolved) stats.push(node.holder.name);
 			if (node.house) stats.push(node.house.name);
-			if (kids) stats.push(!n.folded && n.children.every((c) => c.org.type === "place") ? `${kids} ${kids === 1 ? "place" : "places"} within` : `${kids} ${kids === 1 ? relOne("vassals") : relLabel("vassals").toLowerCase()}`);
+			if (kids) stats.push(o.type === "place" || (!n.folded && n.children.every((c) => c.org.type === "place")) ? `${kids} ${kids === 1 ? "place" : "places"} within` : `${kids} ${kids === 1 ? relOne("vassals") : relLabel("vassals").toLowerCase()}`);
 		} else {
 			if (total) stats.push(`${total} member${total === 1 ? "" : "s"}`);
 			if (kids) stats.push(mode === "dynasties" ? `${kids} cadet branch${kids === 1 ? "" : "es"}` : `${kids} branch${kids === 1 ? "" : "es"}`);

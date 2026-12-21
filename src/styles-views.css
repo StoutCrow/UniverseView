@@ -772,7 +772,7 @@ button.universeview-dash-rel.is-warning .universeview-dash-rel-name {
 /* ==== Organisation chart ======================================================================== */
 
 .universeview-org {
-	--org-timeline: 38%;
+	--org-timeline: 30%;
 	position: absolute;
 	inset: 0;
 	display: flex;
@@ -783,10 +783,13 @@ button.universeview-dash-rel.is-warning .universeview-dash-rel-name {
 	position: relative;
 	flex: 1 1 auto;
 	min-height: 0;
+	display: flex;
+	flex-direction: column;
 }
 .universeview-org-chart > svg {
 	width: 100%;
-	height: 100%;
+	flex: 1 1 auto;
+	min-height: 0;
 	display: block;
 }
 .universeview-org-splitter,
@@ -1010,10 +1013,13 @@ button.universeview-org-outline-fold:disabled { visibility: hidden; }
 .universeview-org-lane:hover .universeview-org-bar {
 	fill: var(--interactive-accent);
 }
-.universeview-org-bar.is-ongoing {
+/* Still going is a solid bar that is a little lighter; only a bar with no dates at all is dashed. */
+.universeview-org-lane .universeview-org-bar.is-ongoing {
 	fill-opacity: 0.7;
+	stroke: none;
+	stroke-dasharray: none;
 }
-.universeview-org-bar.is-undated {
+.universeview-org-lane .universeview-org-bar.is-undated {
 	fill-opacity: 0.15;
 	stroke: var(--item-color);
 	stroke-dasharray: 3 3;
@@ -1173,30 +1179,23 @@ button.universeview-org-outline-fold:disabled { visibility: hidden; }
 	fill: var(--text-normal);
 }
 
-/* Legend: which kinds of tie are on the chart; click to hide or show them. */
+/* Legend: which kinds of tie are on the chart; click to hide or show them. A strip under the chart, so it never covers a card. */
 .universeview-org-legend {
-	position: absolute;
-	right: 12px;
-	top: 12px;
+	flex: 0 0 auto;
 	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	padding: 8px 10px;
-	border-radius: var(--universeview-radius, 10px);
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px var(--size-4-3);
+	padding: var(--size-2-1) var(--size-4-3);
+	border-top: 1px solid var(--background-modifier-border);
 	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
-	box-shadow: var(--shadow-s);
-	z-index: 2;
-	max-width: 240px;
 }
 .universeview-org-legend.is-empty {
 	display: none;
 }
 .universeview-org-legend-title {
 	font-size: var(--font-ui-smaller);
-	font-weight: 700;
 	color: var(--text-muted);
-	margin-bottom: 2px;
 }
 .universeview-org-legend-row {
 	display: flex;
