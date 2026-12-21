@@ -92,6 +92,7 @@ export function renderList(plugin: UniverseViewPlugin, parent: HTMLElement, rows
 		const dot = el("span", { cls: "universeview-ov-dot" }, li);
 		dot.style.setProperty("--dot-color", entityColor(plugin, e));
 		const name = el("a", { cls: "universeview-ov-name", text: e.name }, li);
+		name.title = e.name; // a name too long for the row is cut with "…"; hovering shows it whole
 		el("span", { cls: "universeview-ov-detail", text: detail(e) }, li);
 		name.addEventListener("click", (evt) => openEntity(plugin, e.key, evt));
 		li.addEventListener("contextmenu", (evt) => {

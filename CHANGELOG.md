@@ -11,6 +11,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **No more black bar above the tabs.** With the Block tab style (Woodcut and others), a style meant for tabs inside a note also reached the whole window, pushing it down and giving it a scrollbar.
 - **The side panel's time slider fills in.** Built before the notes were read, it stayed blank; it now follows your dates.
 - **Time slider labels count by era.** Each era starts at 1 and labels round years from there (1000 C.E., not 1001), BCE years included, and the end labels stay inside the bar.
+- **Cut-off event names show in full on hover** in the Overview and Board lists.
 - **Timelines open on the story.** Bars still running to today no longer stretch the opening view over centuries (Timeline and Lineage).
 - **Toolbars stay on one row longer.** The pickers give up width first, and a map's name shows in full when there is room.
 - **Maps with many places read clearly.** A name hidden for lack of room no longer comes back over its neighbours after the next move.
