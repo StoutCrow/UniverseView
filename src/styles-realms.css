@@ -171,6 +171,7 @@
 }
 .universeview-segmented {
 	display: inline-flex;
+	flex-shrink: 0;
 	padding: 2px;
 	border-radius: var(--radius-m);
 	background: var(--background-modifier-hover);
@@ -191,7 +192,8 @@
 	text-transform: inherit;
 	letter-spacing: inherit;
 	line-height: inherit;
-	white-space: inherit;
+	white-space: nowrap;
+	flex-shrink: 0;
 	user-select: auto;
 	justify-content: normal;
 	display: inline-flex;

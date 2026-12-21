@@ -54,6 +54,12 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 	flex: 0 1 auto;
 	min-width: 7ch;
 }
+.universeview-toolbar .uv-slot-subject.has-modes:not(#uv-strong) {
+	flex-wrap: wrap;
+}
+.universeview-toolbar .uv-slot-subject > .universeview-segmented:not(#uv-strong) {
+	flex: 0 0 auto;
+}
 .universeview-toolbar .uv-slot-subject :is(select, input) {
 	width: 100%;
 	min-width: 0;

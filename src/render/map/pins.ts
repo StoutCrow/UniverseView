@@ -379,7 +379,7 @@ export function popup(mr: MapRenderer, place: Entity, events: Entity[]): HTMLEle
 	add.addEventListener("click", () => mr.plugin.createEntityPrompt({ type: "event", places: [place.name] }));
 	// Off the map in one click (the note stays; Undo puts the pin back).
 	const del = el("button", { cls: "uv-popup-delete", attr: { "aria-label": `Remove ${place.name}'s pin from the map` } }, actions);
-	icon(del, "trash-2");
+	icon(del, "map-pin-off");
 	del.addEventListener("click", () => {
 		mr.map?.closePopup();
 		void mr.plugin.removePin(place.key);

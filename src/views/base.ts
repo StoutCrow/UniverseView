@@ -132,6 +132,8 @@ export abstract class UniverseViewBase extends ItemView {
 			this.toolsButton(slots.tools);
 		}
 		for (const name of SLOT_ORDER) slots[name].toggleClass("is-empty", !slots[name].childElementCount);
+		// A mode switch beside the search keeps its words whole: the slot wraps instead of squeezing it.
+		slots.subject.toggleClass("has-modes", !!slots.subject.querySelector(".universeview-segmented"));
 		// The right-hand slots (Tools, Options, history, zoom, New) are one cluster that stays together on the right: when the toolbar is
 		// too narrow, what you look at (the left slots) wraps, never this.
 		const end = el("div", { cls: "universeview-toolbar-end" }, this.toolbar);
