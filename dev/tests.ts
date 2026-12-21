@@ -190,6 +190,7 @@ import { DEFAULT_FIELD_ALIASES } from "../src/settings";
 import { applyMigration, factTag, kindTag, memberTag, migrateBodyTags, migrateTags, parseTag, tidyKinds, type MigrateNote, type MigrateTarget, type MigrateWords } from "../src/index/tagscheme";
 import { DEFAULT_REGION_WORDS as SCHEME_REGIONS, DEFAULT_TIER_WORDS as SCHEME_TIERS } from "../src/index/realms";
 import { SLOT_ORDER, groupTools, setToolsProvider, slotKey, toolsForView } from "../src/ui/slots";
+import { chipLines } from "../src/render/calendarlines";
 
 let failed = 0;
 let passed = 0;
@@ -4083,6 +4084,12 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const ids = allTools(() => true).map((x) => x.tool.id);
 	eq(ids.length, new Set(ids).size, "tools page: no tool twice");
 	eq(allTools(() => true).every((x) => x.tool.group in GROUP_LABELS), true, "tools page: every group has a heading");
+}
+{
+	eq(chipLines(0, "month"), 2, "calendar: an empty day gives names two lines");
+	eq(chipLines(2, "month"), 2, "calendar: two things still get two lines");
+	eq(chipLines(3, "month"), 1, "calendar: a busy day keeps one line each");
+	eq(chipLines(9, "week"), 2, "calendar: week cells are tall, so two lines");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

@@ -93,9 +93,7 @@ export class CalendarView extends UniverseViewBase {
 				o.mode = v as CalendarMode;
 				this.update();
 			}, "Show");
-			if (this.plugin.moduleOn(VIEW_TODAY)) iconButton(s.time, "sunrise", "Today in the world", () => void this.plugin.activateView(VIEW_TODAY, {}));
-			iconButton(s.time, "skip-forward", "Move today on by a day", () => void this.advance(1));
-			iconButton(s.time, "fast-forward", "Move today on by a week (or 7 days)", () => void this.advance(this.renderer?.cal().weekdays.length || 7));
+			// Moving today on is occasional, so it sits in Options and leaves the bar to what you look at.
 			optionsButton(s.options, () => [
 				{ type: "choice", label: "Calendar", options: [["", "World's calendar"], ...this.plugin.calendars.all().map((c) => [c.id, c.name] as [string, string])], get: () => o.calendar ?? "", set: (v) => { o.calendar = v || undefined; o.year = o.month = undefined; this.update(); } },
 				{ type: "toggle", label: "Moons", get: () => !!o.moons, set: (v) => { o.moons = v; this.update(); } },
@@ -103,6 +101,10 @@ export class CalendarView extends UniverseViewBase {
 				{ type: "toggle", label: "Birthdays", get: () => !!o.birthdays, set: (v) => { o.birthdays = v; this.update(); } },
 				{ type: "toggle", label: "Anniversaries", get: () => o.anniversaries !== false, set: (v) => { o.anniversaries = v; this.update(); } },
 				{ type: "toggle", label: "Story dates", get: () => !!o.story, set: (v) => { o.story = v; this.update(); } },
+				{ type: "heading", label: "Today in the world" },
+				...(this.plugin.moduleOn(VIEW_TODAY) ? [{ type: "action", label: "Show today in the world", icon: "sunrise", run: () => void this.plugin.activateView(VIEW_TODAY, {}) } satisfies OptionEntry] : []),
+				{ type: "action", label: "Move today on by a day", icon: "skip-forward", run: () => void this.advance(1) },
+				{ type: "action", label: "Move today on by a week", icon: "fast-forward", run: () => void this.advance(this.renderer?.cal().weekdays.length || 7) },
 				{ type: "action", label: "World settings: calendar, today, travel speeds", icon: "globe", run: () => this.plugin.editWorld(o.folder ?? "") },
 			] satisfies OptionEntry[]);
 			// Right, as in every view: zoom out, zoom in, fit (here: year, month, week; and back to today), then New.

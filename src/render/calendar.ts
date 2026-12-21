@@ -6,6 +6,7 @@ import { type Age, agesAt, isAgeKind } from "../index/ages";
 import { occurrences } from "../index/repeat";
 import { formatDay, formatSpan } from "../dates/parser";
 import { buildFieldAliases } from "../settings";
+import { chipLines } from "./calendarlines";
 import { bindHover, el, emptyState, entityColor, icon, openEntity, showEntityMenu, svg, uvMenu } from "./common";
 
 export type CalendarMode = "month" | "week" | "year" | "agenda";
@@ -433,6 +434,8 @@ export class CalendarRenderer {
 		}
 		const box = el("div", { cls: "universeview-cal-items" }, cell);
 		const shown = list.filter((i) => i.kind !== "season");
+		// A quiet day has room to show a long name whole; a busy one keeps one line each.
+		box.toggleClass("is-roomy", chipLines(shown.length, this.options.mode) === 2);
 		const season = list.find((i) => i.kind === "season");
 		const max = this.options.mode === "week" ? 99 : this.embedded ? 2 : 3;
 		// Several-day events first, each in its own row (a gap where a row is free today), so they run

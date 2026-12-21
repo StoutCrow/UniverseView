@@ -143,7 +143,7 @@ export class TodayView extends UniverseViewBase {
 		// Lately, and coming up.
 		const recent = card("Lately", "history");
 		const past = events.filter((e) => e.start!.start <= today && e.start!.start > today - 10 * YEAR && !ongoing.includes(e)).sort((a, b) => b.start!.start - a.start!.start).slice(0, 10);
-		for (const e of past) row(recent, e, `${formatSpan(e.start, e.end, cal)} · ${agoText(today - e.start!.start)}`);
+		for (const e of past) row(recent, e, e.start!.start === today ? "today" : `${formatSpan(e.start, e.end, cal)} · ${agoText(today - e.start!.start)}`);
 		if (!past.length) empty(recent, "Nothing in the last ten years.");
 		const coming = card("Coming up", "calendar-clock");
 		const next = events.filter((e) => e.start!.start > today).sort((a, b) => a.start!.start - b.start!.start).slice(0, 8);

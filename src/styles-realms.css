@@ -377,21 +377,22 @@ button.uv-std-chip.is-more, button.uv-std-chip.is-add { border-style: dashed; }
 .uv-today { position: absolute; inset: 0; overflow-y: auto; padding: 20px 24px 40px; }
 .uv-today-hero { margin-bottom: 18px; }
 .uv-today-date { font-family: var(--universeview-font-display, inherit); font-size: 2em; margin: 4px 0; }
-.uv-today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.uv-today-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; align-items: start; }
 .uv-today-card { border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-lg); padding: 10px 12px; background: var(--background-secondary); }
 .uv-today-card.is-wide { grid-column: 1 / -1; }
-.uv-today-card.is-wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2px 14px; }
+.uv-today-card.is-wide { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 2px 14px; }
 .uv-today-card.is-wide .uv-today-card-head { grid-column: 1 / -1; }
 .uv-today-card-head { display: flex; align-items: center; gap: 6px; font-size: var(--font-ui-smaller); color: var(--text-muted); margin-bottom: 6px; }
 .uv-today-card-head svg { width: 14px; height: 14px; }
-.uv-today-row { display: flex; align-items: baseline; gap: 7px; min-height: 32px; box-sizing: border-box; padding: 6px; border-radius: var(--uv-r-md); cursor: pointer; }
+.uv-today-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 0 8px; min-height: 32px; box-sizing: border-box; padding: 6px; border-radius: var(--uv-r-md); cursor: pointer; }
 .uv-today-row:hover { background: var(--background-modifier-hover); }
 .uv-today-row:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
 /* Its own colour on the type icon, not a stripe down the row. */
 .uv-today-row-icon { align-self: center; color: var(--row-color, var(--text-muted)); }
 .uv-today-row-icon svg { width: 13px; height: 13px; }
 .uv-today-row-name { font-weight: 500; }
-.uv-today-row-sub { margin-left: auto; font-size: var(--font-ui-smaller); color: var(--text-muted); text-align: right; }
+/* The detail sits under the name, so a long name never squeezes it into a ragged column. */
+.uv-today-row-sub { grid-column: 2; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 /* Tag standard questions as tiles (choiceTiles in tagstandard.ts). */
 .uv-std-choice { margin: 0 0 10px; }
 .uv-std-choice .uv-tp-grid.is-pics { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }

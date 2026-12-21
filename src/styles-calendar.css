@@ -308,6 +308,20 @@ button.universeview-cal-label:hover {
 .universeview-cal-chip:hover {
 	background: var(--background-modifier-hover);
 }
+/* Quiet days show a long name on two lines instead of cutting it. */
+.universeview-cal-items.is-roomy .universeview-cal-chip:not(.is-bar) {
+	align-items: flex-start;
+	white-space: normal;
+}
+.universeview-cal-items.is-roomy .universeview-cal-chip:not(.is-bar) .universeview-cal-chip-label {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+.universeview-cal-items.is-roomy .universeview-cal-chip:not(.is-bar) .universeview-cal-dot,
+.universeview-cal-items.is-roomy .universeview-cal-chip:not(.is-bar) .universeview-cal-chip-icon {
+	margin-top: 0.45em;
+}
 .universeview-cal-chip:focus-visible {
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: -2px;
