@@ -136,7 +136,7 @@ export class MapRenderer {
 	/** Set by the view: a tool started or ended, so its button can show it's on. */
 	onModeChange?: (mode: MapMode) => void;
 	/** The mode rail, on a map view that has one. */
-	modes?: { mode: string; gather: (key: string) => void; picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void; selected: (key: string | undefined) => void; closeMany: () => void; show: (id: "select") => void };
+	modes?: { mode: string; gather: (key: string) => void; picked: (key: string, n: number) => void; paintFor: (key: string) => void; reshape: (key: string, n: number) => void; shape: (key: string, n: number) => void; selected: (key: string | undefined) => void; closeMany: () => void; dateField: (parent: HTMLElement) => HTMLElement; show: (id: "select") => void };
 	/** The open territory editor's land and area, and how to drop its keys. */
 	/** @internal */ editing?: { key: string; n: number; sig: string };
 	/** The map has just been drawn again. */

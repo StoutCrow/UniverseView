@@ -598,7 +598,10 @@ export function openTerritoryEditor(mr: MapRenderer, e: Entity, n: number, show 
 	const STATE_WORDS = { live: "drawn now", before: "not drawn yet", ended: "ended" } as const;
 	const areas = mr.areasHere(e);
 	const list = el("div", { cls: "uv-lw-areas", attr: { role: "list" } }, bar);
-	for (const a of areas) {
+	// One area is a line of summary; the rows to pick between appear only when there are several.
+	const only = areas.length === 1 ? areas[0] : undefined;
+	if (only) el("p", { cls: "uv-lw-summary", text: `${whose}One area · ${areaSpanWords(only.t.fromText, only.t.toText)} · ${STATE_WORDS[areaState(only.t, mr.options.at)]}` }, list);
+	else for (const a of areas) {
 		const state = areaState(a.t, mr.options.at);
 		const row = el("button", { cls: `uv-lw-area${a.n === n ? " is-open" : ""} is-${state}`, attr: { role: "listitem", title: `Area ${a.n + 1}: ${STATE_WORDS[state]}. Click to work on this one.` } }, list);
 		el("span", { text: `${whose}Area ${a.n + 1} · ${areaSpanWords(a.t.fromText, a.t.toText)}` }, row);
@@ -672,22 +675,25 @@ export function selectRealm(mr: MapRenderer, key: string | undefined) {
 	L.DomEvent.disableScrollPropagation(card);
 	const sub = [tierLabel(node), node?.holder ? `ruled by ${node.holder.name}` : "", node?.under ? `under ${mr.plugin.index.get(node.under)?.name ?? ""}` : ""].filter(Boolean).join(" · ");
 	panelHead(card, { title: nameAt(e, mr.options.at), sub: sub || undefined, swatch: true, onClose: () => mr.selectRealm(undefined), closeTip: "Close (Esc)", fold: foldState(mr.plugin, "land-window") });
-	// What you do with the land itself: one row of icons under the name.
+	// The date every tab reads at: the story clock, without a trip to its plate.
+	mr.modes?.dateField(card);
+	// What you do with the land itself: one row of icons under the name, each with its word.
 	const row = el("div", { cls: "uv-lw-actions" }, card);
-	const act = (ic: string, label: string, run: () => void) => void panelTile(row, { icon: ic, label, run: () => run() });
+	// The word under the icon is short (the row is one line wide); the tooltip says it in full.
+	const act = (ic: string, label: string, run: () => void, tip?: string) => void panelTile(row, { icon: ic, label, tip, run: () => run() });
 	// Zooming in or out through the realm's tiers.
-	if (mr.canSplit(e.key)) act("zoom-in", "Zoom in", () => mr.drillTo(e.key));
-	if (node?.under && mr.tierBounds.has(node.under)) act("zoom-out", `Zoom out to ${mr.plugin.index.get(node.under)?.name ?? `the ${realmWord()}`}`, () => {
+	if (mr.canSplit(e.key)) act("zoom-in", "Zoom in", () => mr.drillTo(e.key), "Zoom in to its vassals");
+	if (node?.under && mr.tierBounds.has(node.under)) act("zoom-out", "Zoom out", () => {
 		mr.showWhole(node.under!);
 		mr.selectRealm(node.under);
-	});
+	}, `Zoom out to ${mr.plugin.index.get(node.under)?.name ?? `the ${realmWord()}`}`);
 	const isLand = e.type === "place" || e.type === "culture";
 	const modes = mr.modes;
-	if (modes && isLand) act("brush", "Paint for it", () => modes.paintFor(e.key));
+	if (modes && isLand) act("brush", "Paint", () => modes.paintFor(e.key), "Paint for it");
 	// A land (or a group's land) changing hands: the Change borders window, with this one chosen.
-	if (isLand) act("land-plot", "Change hands", () => new BorderChangeModal(mr.plugin, { lands: [e.key] }).open());
+	if (isLand) act("land-plot", "Transfer", () => new BorderChangeModal(mr.plugin, { lands: [e.key] }).open(), "Change hands");
 	act("panel-right", "Inspect", () => void mr.plugin.inspect(e.key, "edit"));
-	act("file-text", "Open note", () => openEntity(mr.plugin, e.key));
+	act("file-text", "Note", () => openEntity(mr.plugin, e.key), "Open note");
 	// Tabs: Borders (its tools), Holders and History (its dated changes, for lands).
 	const tabs: [typeof landTab, string][] = isLand ? [["borders", "Borders"], ["holders", "Holders"], ["history", "History"]] : [["borders", "Borders"]];
 	if (tabs.length > 1) {

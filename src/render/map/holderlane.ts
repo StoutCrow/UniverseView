@@ -48,7 +48,7 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 	const precision = last - first > 365 * 30 ? "year" : "day";
 
 	const head = el("div", { cls: "uv-reign-head" }, box);
-	el("strong", { text: `Holders of ${e.name}` }, head);
+	el("strong", { text: "Holders" }, head);
 	const problems = reignProblems(rows, read);
 	if (problems.length) {
 		const warn = el("span", { cls: "uv-reign-warn", attr: { role: "status" } }, head);
@@ -79,7 +79,7 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 		});
 	}, "Who held it?").open());
 	// Several at once: one per line, each from its date.
-	const many = el("button", { cls: "uv-reign-add", text: "Add a line…" }, head);
+	const many = el("button", { cls: "uv-reign-add", text: "Add several…" }, head);
 	many.addEventListener("click", () => toolSheet(plugin, {
 		title: `Holders of ${e.name}`,
 		icon: "list-ordered",
@@ -117,13 +117,38 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 	}
 
 	if (!rows.length && !told.length) {
-		el("div", { cls: "universeview-dash-muted", text: "No one is recorded as holding it. Set the story clock, then add a holder." }, box);
+		el("div", { cls: "universeview-dash-muted", text: "No one is recorded as holding it. Pick a date above, then add a holder." }, box);
 		return { first, last };
+	}
+
+	// Who holds it, by name and dates: the bars below are for dragging, this is for reading (they are cramped over centuries).
+	const nowDay = host.day();
+	const list = el("ul", { cls: "uv-lw-holder-list" }, box);
+	const held = (from?: number, to?: number) => nowDay !== undefined && (from === undefined || from <= nowDay) && (to === undefined || nowDay <= to);
+	rows.forEach((r, i) => {
+		const li = el("li", { cls: held(r.from ? read(r.from)?.start : undefined, r.to ? read(r.to)?.end : undefined) ? "is-now" : "" }, list);
+		const name = el("button", { cls: "uv-lw-holder-name", text: r.holder, attr: { "aria-label": `${r.holder}: go to when they took it` } }, li);
+		name.addEventListener("click", () => {
+			const d = r.from ? read(r.from)?.start : undefined;
+			if (d !== undefined) plugin.clock.set(d);
+		});
+		el("span", { cls: "uv-lw-holder-when", text: `${r.from || "…"} – ${r.to || ""}`.trim() }, li);
+		const gone = el("button", { cls: "clickable-icon uv-lw-holder-x", attr: { "aria-label": `Remove ${r.holder}` } }, li);
+		icon(gone, "x");
+		gone.addEventListener("click", () => save((all) => removeReign(all, i), `Remove ${r.holder} from ${e.name}`));
+	});
+	for (const h of told) {
+		const li = el("li", { cls: held(h.from?.start, h.to?.end) ? "is-now" : "", attr: { title: `Written on ${h.ref.name}'s note: edit it there` } }, list);
+		el("span", { cls: "uv-lw-holder-name", text: h.ref.name }, li);
+		el("span", { cls: "uv-lw-holder-when", text: `${h.from?.raw || "…"} – ${h.to?.raw || ""}`.trim() }, li);
 	}
 
 	// Bars that would cover each other go on their own line.
 	const lines: number[] = [];
-	const track = el("div", { cls: "uv-reign-track" }, box);
+	// Closed by default: over centuries the bars are slivers, and the list says the same in words. Open it to drag an end.
+	const fold = el("details", { cls: "uv-lw-fold" }, box);
+	el("summary", { text: "Drag on a timeline" }, fold);
+	const track = el("div", { cls: "uv-reign-track" }, fold);
 	rows.forEach((r, i) => {
 		const a = (r.from ? read(r.from)?.start : undefined) ?? first;
 		const b = (r.to ? read(r.to)?.start : undefined) ?? (rows[i + 1]?.from ? read(rows[i + 1].from)?.start : undefined) ?? last;
@@ -140,9 +165,6 @@ export function holderLane(box: HTMLElement, host: ModeHost, e: Entity, extra: n
 			const d = r.from ? read(r.from)?.start : undefined;
 			if (d !== undefined) plugin.clock.set(d);
 		});
-		const x = el("button", { cls: "clickable-icon uv-reign-x", attr: { "aria-label": `Remove ${r.holder}` } }, bar);
-		icon(x, "x");
-		x.addEventListener("click", () => save((all) => removeReign(all, i), `Remove ${r.holder} from ${e.name}`));
 		for (const end of ["from", "to"] as const) {
 			const grip = el("span", { cls: `uv-reign-grip is-${end}`, attr: { role: "slider", tabindex: "0", "aria-label": `${end === "from" ? "Start" : "End"} of ${r.holder}'s time: ${r[end] || "none"}. Arrow keys move it` } }, bar);
 			const dayAt = (x2: number) => {

@@ -177,6 +177,28 @@ export class ModeHost {
 		return this.env.plugin.clock.textAt(day) ?? formatDay(day, this.env.plugin.calendars.get(this.env.calendar()));
 	}
 
+	/** A date field for the land window: the same story clock as the plate, so "add a holder" and the dated lanes need no trip to it. */
+	dateField(parent: HTMLElement): HTMLElement {
+		const clock = this.env.plugin.clock;
+		const row = el("label", { cls: "uv-lw-date" }, parent);
+		el("span", { text: "Date" }, row);
+		const box = el("input", { cls: "uv-lw-date-box", attr: { type: "text", placeholder: "No date", "aria-label": "Story clock date" } }, row);
+		const fill = () => {
+			if (box.doc.activeElement === box) return;
+			const day = this.day();
+			box.value = day === undefined ? "" : this.dayText(day);
+		};
+		fill();
+		const off = clock.on(() => (row.isConnected ? fill() : off()));
+		box.addEventListener("keydown", (evt) => {
+			evt.stopPropagation();
+			if (evt.key === "Enter") box.blur();
+		});
+		box.addEventListener("change", () => this.typeDate(box.value));
+		box.addEventListener("blur", fill);
+		return row;
+	}
+
 	/** Enters a mode (again, to redraw its panel). */
 	show(id: ModeId) {
 		this.leave();
@@ -373,7 +395,7 @@ export class ModeHost {
 		history?.empty();
 		if (!e || (e.type !== "place" && e.type !== "culture") || !holders || !history) return;
 		landLanes(history, this, e, holderLane(holders, this, e, laneDays(this, e)));
-		if (!history.childElementCount) el("p", { cls: "uv-lw-empty", text: "Nothing dated yet. Set the story clock, then paint or reshape to record a change." }, history);
+		if (!history.childElementCount) el("p", { cls: "uv-lw-empty", text: "Nothing dated yet. Pick a date above, then paint or reshape to record a change." }, history);
 	}
 
 	/** Paint, with this one as who is painted for. */

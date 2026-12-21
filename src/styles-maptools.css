@@ -310,15 +310,13 @@ button.uv-rail-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, va
 .uv-reign { position: absolute; left: var(--at); width: var(--len); min-width: 14px; top: calc(var(--line, 0) * 28px); height: 24px; display: flex; align-items: center; background: color-mix(in srgb, var(--interactive-accent) 18%, var(--uv-hud-bg, var(--background-primary))); border: 1px solid color-mix(in srgb, var(--interactive-accent) 55%, transparent); border-radius: var(--uv-r-sm); }
 .uv-reign.is-open { border-right-style: dashed; }
 button.uv-reign-name:not(#uv-strong) { flex: 1; min-width: 0; height: 100%; padding: 0 8px; background: none; box-shadow: none; border: none; color: inherit; font-size: var(--font-ui-smaller); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; justify-content: flex-start; }
-button.uv-reign-x { display: none; flex: none; width: 18px; height: 18px; padding: 0; margin-right: 8px; }
-.uv-reign:hover button.uv-reign-x, .uv-reign:focus-within button.uv-reign-x { display: flex; }
 .uv-reign-grip { position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 1; }
 .uv-reign-grip.is-from { left: -2px; }
 .uv-reign-grip.is-to { right: -2px; }
 .uv-reign-grip:hover, .uv-reign-grip:focus-visible { background: var(--interactive-accent); border-radius: 2px; }
 .uv-reign-grip[data-date]::after { content: attr(data-date); position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 1px 6px; white-space: nowrap; background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-sm); }
 .uv-reign-now { position: absolute; top: 0; bottom: 0; left: var(--at); width: 1px; background: var(--text-normal); pointer-events: none; }
-@media (pointer: coarse) { .uv-reign-grip { width: 18px; } button.uv-reign-x { display: flex; } }
+@media (pointer: coarse) { .uv-reign-grip { width: 18px; } }
 /* Change marks along the date strip's slider. */
 .uv-time-wrap { position: relative; display: flex; align-items: flex-end; flex: 1 1 220px; min-width: 160px; height: 44px; }
 .uv-time-wrap > input { position: relative; flex: 1; min-width: 0; width: auto; margin: 0 0 14px; height: 18px; }
@@ -361,16 +359,25 @@ button.uv-strip-step, .uv-strip-row > .clickable-icon { padding: 2px; }
 .uv-land-window.is-folded > :not(.uv-tp-head) { display: none; }
 
 /* Icon rows: the window's actions and the Borders tab's tools. Names live in the tooltips. */
-.uv-lw-actions,
-.uv-lw-borders .uv-tp-grid.is-pics:not(#uv-strong) { display: flex; flex-wrap: wrap; gap: 2px; }
+.uv-lw-borders .uv-tp-grid.is-pics:not(#uv-strong) { display: flex; flex-wrap: wrap; gap: 2px; width: fit-content; }
+.uv-lw-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); gap: 2px; margin: 2px 0 8px; }
 .uv-lw-actions > button.uv-tp-tile,
-.uv-lw-borders .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong) { width: 32px; height: 32px; min-height: 0; padding: 0; gap: 0; border-color: transparent; background: transparent; }
+.uv-lw-borders .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong) { min-height: 0; padding: 0; gap: 0; border-color: transparent; background: transparent; }
+.uv-lw-borders .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong) { width: 32px; height: 32px; }
+/* The window's actions carry their word under the icon (the tooltip keeps the long form). */
+.uv-lw-actions > button.uv-tp-tile { flex-direction: column; justify-content: flex-start; align-items: center; gap: 2px; height: auto; padding: 4px 2px; }
+.uv-lw-actions .uv-tp-name { font-size: var(--font-ui-smaller); line-height: 1.15; text-align: center; color: var(--uv-tp-muted); white-space: nowrap; }
 .uv-lw-actions > button.uv-tp-tile:hover,
 .uv-lw-borders .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong):hover { background: var(--uv-tp-raise); border-color: var(--uv-tp-line); }
-:is(.uv-lw-actions, .uv-lw-borders) .uv-tp-name { display: none; }
+.uv-lw-actions > button.uv-tp-tile:hover .uv-tp-name { color: var(--uv-hud-text, var(--text-normal)); }
+.uv-lw-borders .uv-tp-name { display: none; }
 :is(.uv-lw-actions, .uv-lw-borders) .uv-tp-icon svg { width: 18px; height: 18px; }
-.uv-lw-actions { margin: 2px 0 8px; }
-.uv-lw-actions, .uv-lw-borders .uv-tp-grid.is-pics:not(#uv-strong) { width: fit-content; }
+
+/* The date every tab reads at: the story clock in the window itself. */
+.uv-lw-fold { margin-top: 4px; }
+.uv-lw-fold > summary { cursor: pointer; color: var(--uv-tp-muted); font-size: var(--font-ui-smaller); }
+.uv-lw-date { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px; font-size: var(--font-ui-small); color: var(--uv-tp-muted); }
+.uv-lw-date .uv-lw-date-box { flex: 1; min-width: 0; height: 26px; font-size: var(--font-ui-small); font-variant-numeric: tabular-nums; }
 
 /* Tabs: Borders, Holders, History. The open one is underlined in the land's colour. */
 .uv-lw-tabs { display: flex; gap: 2px; margin: 0 -12px 8px; padding: 0 12px; border-bottom: 1px solid var(--uv-tp-line); }
@@ -389,6 +396,19 @@ body.uv-tools-hud button.uv-lw-tab { font-family: var(--uv-hud-font); }
 .uv-nation-changes a { cursor: pointer; }
 .uv-lw-empty { margin: 4px 0; color: var(--uv-tp-muted); font-size: var(--font-ui-small); }
 .uv-lw-holders, .uv-lw-history { font-size: var(--font-ui-small); }
+.uv-lw-summary { margin: 0 0 6px; color: var(--uv-tp-muted); font-size: var(--font-ui-small); }
+.uv-lw-holders .uv-reign-head > strong { flex-basis: 100%; }
+.uv-lw-holders .uv-reign-add { margin-left: 0; }
+.uv-lw-holder-list { list-style: none; margin: 6px 0 4px; padding: 0; max-height: 168px; overflow-y: auto; scrollbar-width: thin; }
+.uv-lw-holder-list li { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; border-bottom: 1px solid var(--uv-tp-line); }
+.uv-lw-holder-list li.is-now { font-weight: var(--font-semibold); }
+.uv-lw-holder-list li.is-now .uv-lw-holder-name::before { content: "Now: "; font-weight: var(--font-normal); color: var(--uv-tp-muted); }
+.uv-lw-holder-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+button.uv-lw-holder-name:not(#uv-strong) { height: auto; padding: 0; background: none; box-shadow: none; border: none; color: inherit; font-weight: inherit; text-align: left; justify-content: flex-start; }
+button.uv-lw-holder-name:hover { text-decoration: underline; }
+.uv-lw-holder-when { flex: none; color: var(--uv-tp-muted); font-size: var(--font-ui-smaller); font-variant-numeric: tabular-nums; }
+button.uv-lw-holder-x:not(#uv-strong) { flex: none; width: 18px; height: 18px; padding: 0; align-self: center; opacity: 0.5; }
+.uv-lw-holder-list li:hover button.uv-lw-holder-x, button.uv-lw-holder-x:focus-visible { opacity: 1; }
 
 /* The story clock: a small plate, top right. Date, previous and next change, play, speed; the slider, Before and Every era unfold from the arrows. */
 .universeview-map .uv-strip.uv-tp.is-float {
