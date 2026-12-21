@@ -5,12 +5,22 @@ import { el, icon, uvMenu } from "../render/common";
 import { TextPrompt } from "./TextPrompt";
 import { forgetMoment, momentOn, saveMoment, type Moment } from "../index/moments";
 import { agesAt } from "../index/ages";
+import { stepBy, type TimeUnit } from "../dates/calendars";
 
-const YEAR = 365.25;
+/** How far a step, a play beat and a wheel notch move the clock: one choice for every view. */
+export const STEP_UNITS: [TimeUnit, string][] = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"], ["decade", "Decade"]];
+let stepUnit: TimeUnit = "year";
+export const clockStep = {
+	get: (): TimeUnit => stepUnit,
+	set: (u: TimeUnit) => {
+		stepUnit = u;
+	},
+	name: (): string => STEP_UNITS.find(([u]) => u === stepUnit)?.[1] ?? "Year",
+};
 
-/** The story clock's date as text: "Now" when none is set. */
+/** The story clock's date as text: "No date" when none is set (the same words on every clock). */
 export function clockText(plugin: UniverseViewPlugin, day: number | undefined): string {
-	return day === undefined ? "Now" : formatDate(dayDate(day), plugin.calendars.get());
+	return day === undefined ? "No date" : formatDate(dayDate(day), plugin.calendars.get());
 }
 
 /** The days events start on, oldest first (for stepping from event to event). */
@@ -25,15 +35,15 @@ export function stopLapse() {
 	if (lapse !== undefined) window.clearInterval(lapse);
 	lapse = undefined;
 }
-/** Steps the clock a year at a time (or to the next event) until stopped, or until nothing is left ahead. */
-export function startLapse(plugin: UniverseViewPlugin, by: "year" | "event") {
+/** Steps the clock by the chosen step (or to the next event) until stopped, or until nothing is left ahead. A time bar's own play stops this first, so only one timer runs. */
+export function startLapse(plugin: UniverseViewPlugin, by: "step" | "event") {
 	stopLapse();
 	let steps = 0;
 	lapse = window.setInterval(() => {
 		const now = plugin.clock.get();
-		const next = by === "event" ? eventDays(plugin).find((d) => d > (now ?? -Infinity)) : Math.round((now ?? 0) + YEAR);
+		const next = by === "event" ? eventDays(plugin).find((d) => d > (now ?? -Infinity)) : stepBy(now ?? 0, stepUnit, plugin.calendars.get());
 		const last = eventDays(plugin).slice(-1)[0];
-		if (next === undefined || ++steps > 2000 || (by === "year" && last !== undefined && (now ?? 0) > last + YEAR * 5)) return stopLapse();
+		if (next === undefined || ++steps > 2000 || (by === "step" && last !== undefined && (now ?? 0) > last + 365.25 * 5)) return stopLapse();
 		plugin.clock.set(next);
 	}, by === "event" ? 1400 : 700);
 }
@@ -53,7 +63,13 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 	};
 	paint(plugin.clock.get());
 	const off = plugin.clock.on((day) => (chip.isConnected ? paint(day) : off()));
-	chip.addEventListener("click", (evt) => {
+	chip.addEventListener("click", (evt) => showClockMenu(plugin, evt));
+	return chip;
+}
+
+/** The one clock menu: every view's date control opens it (the chip, a time bar's date, the map's plate). */
+export function showClockMenu(plugin: UniverseViewPlugin, evt: MouseEvent) {
+	{
 		const now = plugin.clock.get();
 		const menu = uvMenu();
 		const go = (title: string, ic: string, to: () => number | undefined) => menu.addItem((i) => i.setTitle(title).setIcon(ic).onClick(() => plugin.clock.set(to())));
@@ -64,7 +80,7 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 		};
 		// An example in the world's own calendar: the date in view, else the last event's.
 		const example = now ?? days[days.length - 1];
-		go("Back to now", "rotate-ccw", () => undefined);
+		go("Clear the date", "rotate-ccw", () => undefined);
 		menu.addSeparator();
 		menu.addItem((i) => i.setTitle("Set a date…").setIcon("calendar").onClick(() => new TextPrompt(plugin, "Show the world on this date", now === undefined ? "" : clockText(plugin, now), (v) => {
 			const d = parseDate(v, plugin.calendars.get());
@@ -73,21 +89,28 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 		}, example === undefined ? "A year, or a full date" : `A year, or a date such as ${clockText(plugin, example)}`).open()));
 		menu.addItem((i) => i.setTitle("Previous event").setIcon("skip-back").setDisabled(!days.some((d) => d < at)).onClick(() => plugin.clock.set([...days].reverse().find((d) => d < at))));
 		menu.addItem((i) => i.setTitle("Next event").setIcon("skip-forward").setDisabled(!days.some((d) => d > after)).onClick(() => plugin.clock.set(days.find((d) => d > after))));
-		menu.addItem((i) => i.setTitle(lapsing() ? "Pause the timelapse" : "Play a year at a time").setIcon(lapsing() ? "pause" : "play").setDisabled(!days.length && !lapsing()).onClick(() => {
+		menu.addItem((i) => i.setTitle(lapsing() ? "Pause the timelapse" : `Play a ${clockStep.get()} at a time`).setIcon(lapsing() ? "pause" : "play").setDisabled(!days.length && !lapsing()).onClick(() => {
 			if (lapsing()) return stopLapse();
 			fromStart();
-			startLapse(plugin, "year");
+			startLapse(plugin, "step");
 		}));
 		menu.addItem((i) => i.setTitle("Play event to event").setIcon("fast-forward").setDisabled(!days.length).onClick(() => {
 			fromStart();
 			startLapse(plugin, "event");
 		}));
 		menu.addItem((i) => i.setTitle("What changed between two dates…").setIcon("git-compare").onClick(() => plugin.runAction("date-diff")));
-		// A year either way needs a date to count from.
+		// A step either way needs a date to count from.
+		const unit = clockStep.get();
 		if (now !== undefined) {
-			menu.addItem((i) => i.setTitle("Back a year").setIcon("chevron-left").onClick(() => plugin.clock.set(Math.round(now - YEAR))));
-			menu.addItem((i) => i.setTitle("Forward a year").setIcon("chevron-right").onClick(() => plugin.clock.set(Math.round(now + YEAR))));
+			menu.addItem((i) => i.setTitle(`Back a ${unit}`).setIcon("chevron-left").onClick(() => plugin.clock.set(stepBy(now, unit, plugin.calendars.get(), -1))));
+			menu.addItem((i) => i.setTitle(`Forward a ${unit}`).setIcon("chevron-right").onClick(() => plugin.clock.set(stepBy(now, unit, plugin.calendars.get(), 1))));
 		}
+		// How far a step, the play and the wheel move: the same for every view's clock.
+		menu.addItem((i) => i.setTitle(`Step: a ${unit} at a time`).setIcon("ruler").onClick(() => {
+			const pick = uvMenu();
+			for (const [u, name] of STEP_UNITS) pick.addItem((j) => j.setTitle(name).setChecked(u === unit).onClick(() => clockStep.set(u)));
+			pick.showAtMouseEvent(evt);
+		}));
 		menu.addSeparator();
 		const moments = plugin.settings.moments ?? [];
 		const keep = (list: Moment[]) => {
@@ -102,6 +125,5 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 			forget.showAtMouseEvent(evt);
 		}));
 		menu.showAtMouseEvent(evt);
-	});
-	return chip;
+	}
 }

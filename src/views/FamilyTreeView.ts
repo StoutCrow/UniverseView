@@ -188,7 +188,6 @@ export class FamilyTreeView extends UniverseViewBase {
 						},
 					});
 					if (o.collapsed?.length && layout === "tree") list.push({ type: "action", label: `Unfold all branches (${o.collapsed.length})`, icon: "unfold-vertical", run: () => { o.collapsed = []; this.update(); } });
-					list.push({ type: "action", label: "How are two people related?", icon: "git-compare", run: () => this.plugin.openKinship(o.root) });
 					return list;
 				});
 

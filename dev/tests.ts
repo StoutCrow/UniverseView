@@ -2804,7 +2804,8 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(toolsForView("chronicle-map"), [], "slots: no tools until a provider is set");
 	setToolsProvider((vt) => (vt === "chronicle-map" ? [{ id: "land-palette", name: "Land palette", icon: "palette", group: "make" }, { id: "check-borders", name: "Check borders", icon: "shield-check", group: "check" }, { id: "new-place", name: "New place", icon: "plus", group: "make" }] : []));
 	eq([toolsForView("chronicle-map").length, toolsForView("chronicle-family")], [3, []], "slots: tools come from the provider");
-	eq(groupTools(toolsForView("chronicle-map")).map(([g, list]) => [g, list.map((t) => t.id)]), [["Make", ["land-palette", "new-place"]], ["Check", ["check-borders"]]], "slots: tools grouped in first-seen order, headings capitalised");
+	eq(groupTools(toolsForView("chronicle-map")).map(([g, list]) => [g, list.map((t) => t.id)]), [["Make", ["land-palette", "new-place"]], ["Check", ["check-borders"]]], "slots: tools grouped in a fixed order, headings capitalised");
+	eq(groupTools([{ id: "a", name: "A", icon: "x", group: "share" }, { id: "b", name: "B", icon: "x", group: "check" }, { id: "c", name: "C", icon: "x", group: "design" }, { id: "d", name: "D", icon: "x", group: "make" }, { id: "e", name: "E", icon: "x", group: "ask" }]).map(([g]) => g), ["Make", "Design", "Ask", "Check", "Share"], "slots: every view's Tools menu lists its groups in the same order");
 	setToolsProvider(() => []);
 }
 {

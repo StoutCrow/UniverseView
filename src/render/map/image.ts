@@ -142,7 +142,7 @@ export async function createBase(mr: MapRenderer, base: string, token: number): 
 	const s = mr.plugin.settings;
 	const zoomAnimation = motionMs(s, 1) > 0;
 	if (base === WORLD_MAP) {
-		const map = leafletMap(mr.mapEl, { zoomControl: true, worldCopyJump: true, attributionControl: true, scrollWheelZoom: !mr.embedded, zoomAnimation, fadeAnimation: zoomAnimation });
+		const map = leafletMap(mr.mapEl, { zoomControl: mr.embedded, worldCopyJump: true, attributionControl: true, scrollWheelZoom: !mr.embedded, zoomAnimation, fadeAnimation: zoomAnimation });
 		L.tileLayer(s.tileUrl, { attribution: s.tileAttribution, maxZoom: s.tileMaxZoom }).addTo(map);
 		map.setView(s.defaultCenter, s.defaultZoom);
 		mr.setup(map);
@@ -160,7 +160,7 @@ export async function createBase(mr: MapRenderer, base: string, token: number): 
 		mr.stage = "showing the phone copy (the picture itself isn't on this device)";
 		[mr.imageWidth, mr.imageHeight] = noted;
 		const bounds: L.LatLngBoundsExpression = [[0, 0], [noted[1], noted[0]]];
-		const map = leafletMap(mr.mapEl, { crs: L.CRS.Simple, minZoom: -5, maxZoom: 4, zoomSnap: 0.25, zoomDelta: 0.5, wheelDebounceTime: 90, wheelPxPerZoomLevel: 90, attributionControl: false, scrollWheelZoom: !mr.embedded, maxBounds: L.latLngBounds(bounds).pad(0.5), zoomAnimation, fadeAnimation: zoomAnimation });
+		const map = leafletMap(mr.mapEl, { zoomControl: mr.embedded, crs: L.CRS.Simple, minZoom: -5, maxZoom: 4, zoomSnap: 0.25, zoomDelta: 0.5, wheelDebounceTime: 90, wheelPxPerZoomLevel: 90, attributionControl: false, scrollWheelZoom: !mr.embedded, maxBounds: L.latLngBounds(bounds).pad(0.5), zoomAnimation, fadeAnimation: zoomAnimation });
 		mr.imageLayer = L.imageOverlay(mr.plugin.app.vault.getResourcePath(copyOnly), bounds, { className: "universeview-map-image" }).addTo(map);
 		mr.currentImage = undefined;
 		mr.shownImage = copyOnly.path;
@@ -197,6 +197,8 @@ export async function createBase(mr: MapRenderer, base: string, token: number): 
 	if (!recorded) mr.checkImageSize(mapEntity, size);
 	const bounds: L.LatLngBoundsExpression = [[0, 0], [size[1], size[0]]];
 	const map = leafletMap(mr.mapEl, {
+		// Zoom buttons: in the toolbar on the full view (like every view), on the map itself only where there is no toolbar.
+		zoomControl: mr.embedded,
 		crs: L.CRS.Simple,
 		minZoom: -5,
 		maxZoom: 4,

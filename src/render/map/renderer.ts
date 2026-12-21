@@ -297,6 +297,12 @@ export class MapRenderer {
 		return this.embedded ? undefined : this.options.views?.[this.options.map];
 	}
 
+	/** The toolbar's zoom buttons: one notch in or out. */
+	zoomStep(dir: 1 | -1) {
+		if (dir > 0) this.map?.zoomIn();
+		else this.map?.zoomOut();
+	}
+
 	fit(animate = true) {
 		if (!this.map) return;
 		const pts = this.pins.map((p) => L.latLng(p.latlng));

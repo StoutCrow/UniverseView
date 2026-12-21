@@ -38,7 +38,10 @@ export function toolsForView(viewType: string): ToolItem[] {
 	return provider?.(viewType) ?? [];
 }
 
-/** Tools in groups, in the order each group first appears, each headed by its capitalised name. */
+/** The same group order in every view's Tools menu; a group not named here comes after, in the order it first appears. */
+export const TOOL_GROUP_ORDER = ["make", "design", "ask", "check", "tidy", "share"];
+
+/** Tools in groups in that fixed order, each headed by its capitalised name. */
 export function groupTools(items: ToolItem[]): [string, ToolItem[]][] {
 	const groups = new Map<string, ToolItem[]>();
 	for (const t of items) {
@@ -46,5 +49,6 @@ export function groupTools(items: ToolItem[]): [string, ToolItem[]][] {
 		if (list) list.push(t);
 		else groups.set(t.group, [t]);
 	}
-	return [...groups].map(([g, list]) => [g.charAt(0).toUpperCase() + g.slice(1), list]);
+	const rank = (g: string) => (TOOL_GROUP_ORDER.includes(g) ? TOOL_GROUP_ORDER.indexOf(g) : TOOL_GROUP_ORDER.length);
+	return [...groups].sort((a, b) => rank(a[0]) - rank(b[0])).map(([g, list]) => [g.charAt(0).toUpperCase() + g.slice(1), list]);
 }

@@ -11,6 +11,7 @@ import { BorderChangeModal } from "../../ui/BorderChangeModal";
 import { areaAt, liveArea } from "../../index/outlines";
 import { keyFor, type MapKeyId } from "../../index/mapkeys";
 import { MapKeysModal } from "../../ui/MapKeysModal";
+import { showClockMenu } from "../../ui/clockchip";
 import { el, entityColor, icon, setPressed } from "../common";
 import { spacePan } from "./spacepan";
 import { holderLane } from "./holderlane";
@@ -101,6 +102,10 @@ export class ModeHost {
 		const row = (this.stripRow = el("div", { cls: "uv-strip-row" }, this.strip));
 		this.dateBox = el("input", { cls: "uv-strip-date", attr: { type: "text", placeholder: "No date", "aria-label": "Date: type any date, or leave empty for all time", spellcheck: "false" } }, row);
 		this.dateBox.addEventListener("change", () => this.typeDate(this.dateBox.value));
+		// The one clock menu (set a date, jump between events, play, step, saved moments), the same as in every other view.
+		const menuBtn = el("button", { cls: "clickable-icon uv-strip-menu", attr: { "aria-label": "Story clock: date menu" } }, row);
+		icon(menuBtn, "clock");
+		menuBtn.addEventListener("click", (evt) => showClockMenu(env.plugin, evt));
 		const step = (dir: 1 | -1, ic: string, label: string) => {
 			const b = el("button", { cls: "clickable-icon uv-strip-step", attr: { "aria-label": label, "data-step": String(dir) } }, row);
 			icon(b, ic);

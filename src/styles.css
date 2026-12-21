@@ -99,8 +99,18 @@ body {
 	gap: 6px;
 	flex-wrap: wrap;
 }
-.universeview-toolbar-spacer {
-	flex: 1;
+/* The right-hand cluster (Tools, Options, history, zoom, New): one fixed place at the right end; it wraps as a whole onto its own line, still at the right. */
+.universeview-toolbar-end {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 6px 10px;
+	margin-left: auto;
+	max-width: 100%;
+}
+.universeview-toolbar-end.is-empty {
+	display: none;
 }
 /* Every view's toolbar has the same slots; one with nothing in it takes no room. */
 .universeview-toolbar-group.is-empty {

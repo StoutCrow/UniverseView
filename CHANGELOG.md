@@ -18,6 +18,9 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Charts open readable.** The Organisation chart starts at a larger zoom, and Organisation and Houses start at their top.
 - **Narrow windows.** At a glance tiles wrap evenly and the card grows to hold them; in lists, a date or type drops under a long name instead of cutting it.
 - **Hover cards** keep a year-only date as written ("927", not "1 January 927"), line up "Held by", and close when the page changes or a window opens.
+- **One clock in every view.** Every date control (the toolbar's clock, a time bar's date, the map's plate) opens the same menu: set a date, jump between events, play, step, saved moments. The step (day to decade) is one choice for all of them, and "No date" is the one word for no date. Playing from the menu or from a bar never runs twice.
+- **The same toolbar everywhere.** Tools, Options, undo, redo, zoom and New stay together at the right end of every view and never split across the toolbar. The Map's zoom buttons are in the toolbar like the other views (on the map itself only in embeds and boards). Every view has an Options button; the Board's layout lock is in it and its board actions are under Tools.
+- **Tools menus in one order.** Make, Design, Ask, Check, Tidy, Share in every view; "Settings for this view" only in Options; no tool listed twice.
 - **Small fixes.** The Change hands window no longer opens with its help showing; New note boxes line up with less empty space; names stay readable in dark Library rows; branch lines no longer strike through names in Houses; the duplicate "Open dashboard to the right" action is gone; the dashboard tab says Home.
 
 ## 5.3.1 — 2026-12-12

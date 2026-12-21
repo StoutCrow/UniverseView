@@ -4,7 +4,7 @@
  * Pure: no Obsidian import, so the node tests can read it.
  */
 
-export type ToolGroup = "make" | "ask" | "check" | "tidy" | "share";
+export type ToolGroup = "make" | "design" | "ask" | "check" | "tidy" | "share";
 
 export interface ToolEntry {
 	id: string;
@@ -17,7 +17,7 @@ export interface ToolEntry {
 	views?: string[];
 }
 
-export const GROUP_LABELS: Record<ToolGroup, string> = { make: "Make", ask: "Ask", check: "Check", tidy: "Tidy", share: "Share" };
+export const GROUP_LABELS: Record<ToolGroup, string> = { make: "Make", design: "Design", ask: "Ask", check: "Check", tidy: "Tidy", share: "Share" };
 
 const FAMILY = "chronicle-family";
 const MAP = "chronicle-map";
@@ -36,21 +36,21 @@ export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time"
 		{ id: "name-ideas", name: "Name ideas", icon: "pencil", group: "make" },
 		{ id: "how-related", name: "How are two people related?", icon: "users", group: "ask", views: [FAMILY] },
 		{ id: "who-knows", name: "Who knows what", icon: "eye", group: "ask" },
-		{ id: "open-house-arms", name: "House arms", icon: "shield", group: "ask", module: "heraldry" },
+		{ id: "open-house-arms", name: "House arms", icon: "shield", group: "design", module: "heraldry" },
 		{ id: "find-duplicates", name: "Find duplicates", icon: "copy", group: "check" },
 	],
 	groups: [
 		{ id: "new-culture", name: "New society", icon: "crown", group: "make" },
-		{ id: "open-heraldry", name: "Coats of arms and flags", icon: "shield", group: "make", module: "heraldry" },
-		{ id: "heraldry-finish", name: "Heraldry finish (light and outline)", icon: "sun", group: "make", module: "heraldry" },
+		{ id: "open-heraldry", name: "Coats of arms and flags", icon: "shield", group: "design", module: "heraldry" },
+		{ id: "heraldry-finish", name: "Heraldry finish (light and outline)", icon: "sun", group: "design", module: "heraldry" },
 		{ id: "succession", name: "Line of succession", icon: "crown", group: "ask" },
 		{ id: "export-emblems", name: "Export all arms and flags", icon: "download", group: "share", module: "heraldry" },
 	],
 	places: [
 		{ id: "new-place", name: "New place", icon: "map-pin-plus", group: "make" },
 		{ id: "new-map", name: "New map", icon: "map", group: "make" },
-		{ id: "open-flags", name: "Realm flags", icon: "flag", group: "make", module: "heraldry" },
-		{ id: "land-palette", name: "Land palette", icon: "palette", group: "make", module: MAP, views: [MAP] },
+		{ id: "open-flags", name: "Realm flags", icon: "flag", group: "design", module: "heraldry" },
+		{ id: "land-palette", name: "Land palette", icon: "palette", group: "design", module: MAP, views: [MAP] },
 		{ id: "check-borders", name: "Check borders", icon: "shield-check", group: "check", module: MAP, views: [MAP] },
 	],
 	time: [

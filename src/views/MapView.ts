@@ -428,6 +428,8 @@ export class MapView extends UniverseViewBase {
 			optionsButton(s.options, () => this.lookOptions());
 			this.makingShown = this.plugin.moduleOn(MAPMAKING_MODULE);
 			iconButton(s.create, "plus", "New place, then its pin (or use the Pins tool on the left)", () => this.plugin.createEntityPrompt({ type: "place" }), "mod-cta-icon");
+			iconButton(s.zoom, "zoom-out", "Zoom out", () => this.renderer?.zoomStep(-1));
+			iconButton(s.zoom, "zoom-in", "Zoom in", () => this.renderer?.zoomStep(1));
 			iconButton(s.zoom, "maximize", "Fit everything", () => this.renderer?.fit());
 		});
 	}

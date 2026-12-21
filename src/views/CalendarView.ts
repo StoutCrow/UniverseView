@@ -103,7 +103,6 @@ export class CalendarView extends UniverseViewBase {
 				{ type: "toggle", label: "Birthdays", get: () => !!o.birthdays, set: (v) => { o.birthdays = v; this.update(); } },
 				{ type: "toggle", label: "Anniversaries", get: () => o.anniversaries !== false, set: (v) => { o.anniversaries = v; this.update(); } },
 				{ type: "toggle", label: "Story dates", get: () => !!o.story, set: (v) => { o.story = v; this.update(); } },
-				{ type: "action", label: "Convert a date between calendars", icon: "arrow-left-right", run: () => new ConvertModal(this.plugin, this.renderer?.cal().id, this.options.selected ?? this.renderer?.today()).open() },
 				{ type: "action", label: "World settings: calendar, today, travel speeds", icon: "globe", run: () => this.plugin.editWorld(o.folder ?? "") },
 			] satisfies OptionEntry[]);
 			// Right, as in every view: zoom out, zoom in, fit (here: year, month, week; and back to today), then New.

@@ -1,8 +1,9 @@
-import { MarkdownRenderer, Modal, Notice, Setting, TFile, ViewStateResult, debounce } from "obsidian";
+import { MarkdownRenderer, Menu, Modal, Notice, Setting, TFile, ViewStateResult, debounce } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Board, BoardModule, ModuleKind } from "../settings";
 import { buildBlock, Renderer } from "../codeblocks";
 import { MOD_CLICK, clickNotice, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
+import { optionsButton } from "../render/optionsmenu";
 import { ListKind, kinCount, listRows, renderList, renderStats } from "../render/panels";
 import { EntityInputSuggest } from "../ui/suggest";
 import { UniverseViewBase } from "./base";
@@ -275,12 +276,20 @@ export class DashboardView extends UniverseViewBase {
 				this.boardEl.toggleClass("is-linked", v);
 				if (v) new Notice(`Linked: click a person, place, group or event in any module to focus the whole board on it. ${MOD_CLICK} still opens it.`);
 			}).setAttribute("title", "Picking something in one module focuses every module on it");
-			if (!this.embedded) toggleChip(slots.options, "Lock layout", "lock", this.locked, (v) => {
-				this.locked = v;
-				this.boardEl.toggleClass("is-locked", v);
-			});
+			// The same Options button as every view: the layout lock lives in it.
+			if (!this.embedded) optionsButton(slots.options, () => [
+				{ type: "toggle", label: "Lock layout", hint: "Stops modules being dragged or resized while locked.", get: () => this.locked, set: (v) => {
+					this.locked = v;
+					this.boardEl.toggleClass("is-locked", v);
+				} },
+			]);
 			iconButton(slots.create, "layout-template", "Start from a template", (evt) => this.templateMenu(evt));
-			iconButton(slots.more, "more-horizontal", "Board options", (evt) => this.boardMenu(evt));
+			// The board's own actions are in Tools > This view; on Home's board, which has no Tools menu, they stay behind the ⋯.
+			if (this.embedded) iconButton(slots.more, "more-horizontal", "Board actions", (evt) => {
+				const menu = uvMenu();
+				this.fillBoardMenu(menu);
+				menu.showAtMouseEvent(evt);
+			});
 			iconButton(slots.create, "plus", "Add module", (evt) => this.addMenu(evt)).addClass("mod-cta-icon");
 		});
 	}
@@ -324,10 +333,14 @@ export class DashboardView extends UniverseViewBase {
 		menu.showAtMouseEvent(evt);
 	}
 
-	private boardMenu(evt: MouseEvent) {
+	/** The board's own actions go at the top of the Tools menu. */
+	protected moreMenu(menu: Menu) {
+		if (this.board) this.fillBoardMenu(menu);
+	}
+
+	private fillBoardMenu(menu: Menu) {
 		const s = this.plugin.settings;
 		const board = this.board!;
-		const menu = uvMenu();
 		menu.addItem((it) => it.setTitle("Rename board…").setIcon("pencil").onClick(() => new TextPrompt(this.plugin, "Rename board", board.name, (v) => {
 			board.name = v;
 			this.save();
@@ -360,7 +373,6 @@ export class DashboardView extends UniverseViewBase {
 			});
 			(it as unknown as { setWarning?: (v: boolean) => void }).setWarning?.(true);
 		});
-		menu.showAtMouseEvent(evt);
 	}
 
 	private promptNewBoard() {

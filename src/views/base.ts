@@ -6,7 +6,7 @@ import type { EntityType } from "../types";
 import { formatDay } from "../dates/parser";
 import { barHeights, heatBins, scaleTicks } from "../index/timebar";
 import { nextChange } from "../index/timesteps";
-import { stepBy, type TimeUnit } from "../dates/calendars";
+import { stepBy } from "../dates/calendars";
 import type { TimeRange } from "../render/timelinerows";
 import { rangeOf } from "../index/EntityIndex";
 import { renameInState } from "../index/mapmaking";
@@ -14,9 +14,9 @@ import { dropdown, el, icon, iconButton, keyNote, pressWithKeys, setPressed, uvM
 import { SLOT_ORDER, groupTools, slotKey, toolsForView, type Slot } from "../ui/slots";
 import { foldArrow } from "../ui/fold";
 import { isFolded, toggleFolded } from "../ui/foldstate";
-import { openSettingsFrom, setOptionsSettingsOpener } from "../render/optionsmenu";
+import { optionsButton, setOptionsSettingsOpener } from "../render/optionsmenu";
 import { t } from "../i18n";
-import { clockChip } from "../ui/clockchip";
+import { clockChip, clockStep, clockText, showClockMenu, stopLapse } from "../ui/clockchip";
 import { exportMenu, type ExportExtras } from "../ui/export";
 import { EntityInputSuggest } from "../ui/suggest";
 
@@ -116,10 +116,7 @@ export abstract class UniverseViewBase extends ItemView {
 		this.toolbar.dataset.uvSettings = this.settingsTab;
 		setOptionsSettingsOpener((tab) => this.plugin.openSettings(tab));
 		const slots = {} as Record<Slot, HTMLElement>;
-		for (const name of SLOT_ORDER) {
-			if (name === "tools") this.spacer();
-			slots[name] = this.group(`uv-slot-${name}`);
-		}
+		for (const name of SLOT_ORDER) slots[name] = this.group(`uv-slot-${name}`);
 		fill(slots);
 		this.watchKeys();
 		if (this.toolbarExtras) {
@@ -129,10 +126,17 @@ export abstract class UniverseViewBase extends ItemView {
 			this.syncUndo();
 			// The shared date sits in the time slot, after a view's own time controls; views with their own time slider already follow and set it.
 			if (!["chronicle-map", "chronicle-network", "chronicle-orgchart", "chronicle-explorer", "chronicle-files"].includes(this.getViewType())) clockChip(slots.time, this.plugin);
+			// Every view has an Options button; one with nothing of its own still holds the link to the view's settings.
+			if (!slots.options.childElementCount) optionsButton(slots.options, () => []);
 			// One place for every tool: this view's, this kind of note's, the other areas', history and help.
 			this.toolsButton(slots.tools);
 		}
 		for (const name of SLOT_ORDER) slots[name].toggleClass("is-empty", !slots[name].childElementCount);
+		// The right-hand slots (Tools, Options, history, zoom, New) are one cluster that stays together on the right: when the toolbar is
+		// too narrow, what you look at (the left slots) wraps, never this.
+		const end = el("div", { cls: "universeview-toolbar-end" }, this.toolbar);
+		for (const name of SLOT_ORDER.slice(SLOT_ORDER.indexOf("tools"))) end.appendChild(slots[name]);
+		end.toggleClass("is-empty", Array.from(end.children).every((c) => c.hasClass("is-empty")));
 		// A small arrow folds the whole toolbar down to itself, for more room; the choice is kept per kind of view.
 		if (this.toolbarExtras) {
 			const id = `toolbar:${this.getViewType()}`;
@@ -192,7 +196,6 @@ export abstract class UniverseViewBase extends ItemView {
 		this.moreMenu(menu);
 		add("Save this view…", "bookmark-plus", () => void this.plugin.saveCurrentView(this));
 		if (this.exportable) add("Export as an image or PDF…", "image-down", () => exportMenu(this.plugin, this.body, this.getDisplayText(), evt, this.exportExtras()));
-		add("Settings for this view", "settings", () => openSettingsFrom(this.containerEl, this.settingsTab, (tab) => this.plugin.openSettings(tab)));
 		const own = toolsForView(this.getViewType());
 		for (const [label, items] of groupTools(own)) {
 			menu.addSeparator();
@@ -426,8 +429,6 @@ export class TimeSlider {
 	private playBtn: HTMLElement;
 	private timer = 0;
 	private until?: number;
-	/** How far each beat of play (and each wheel notch over the bar) moves. */
-	private unit: TimeUnit = "year";
 	private heat: HTMLElement;
 	private scale: HTMLElement;
 	private watchSize: ResizeObserver;
@@ -465,11 +466,11 @@ export class TimeSlider {
 	) {
 		this.enabled = value !== undefined;
 		const box = el("div", { cls: "universeview-time" }, parent);
-		this.toggle = el("button", { cls: "universeview-chip is-toggle", title: "Show a moment in time" }, box);
+		this.toggle = el("button", { cls: "universeview-chip is-toggle", title: "The story clock: click for the date menu" }, box);
 		const ic = el("span", { cls: "universeview-chip-icon" }, this.toggle);
 		icon(ic, "clock");
-		// The chip is the switch and the date in one: "All time", or the day the bar is on.
-		this.label = el("span", { cls: "universeview-time-label", text: "All time" }, this.toggle);
+		// The chip is the date and the clock menu in one: "No date", or the day the bar is on.
+		this.label = el("span", { cls: "universeview-time-label", text: clockText(plugin, undefined) }, this.toggle);
 		icon(el("span", { cls: "universeview-chip-check" }, this.toggle), "check");
 		// The arrows jump from one change to the next (a view with its own arrows hides these).
 		for (const dir of [-1, 1] as const) {
@@ -489,35 +490,15 @@ export class TimeSlider {
 		this.watchSize.observe(wrap);
 		this.playBtn = el("div", { cls: "clickable-icon universeview-icon-btn", attr: { "aria-label": "Play through time", role: "button" } }, box);
 		icon(pressWithKeys(this.playBtn), "play");
-		// Step: how far each beat of play and each wheel notch moves. Takes effect at once, even while playing.
-		const units: [TimeUnit, string][] = [["day", "Day"], ["week", "Week"], ["month", "Month"], ["year", "Year"], ["decade", "Decade"]];
-		const speedBtn = el("button", { cls: "universeview-chip uv-speed", text: "Year", attr: { "aria-label": "Step: a year at a time. Click to change" } }, box);
-		speedBtn.addEventListener("click", (evt) => {
-			const menu = new Menu();
-			for (const [u, name] of units)
-				menu.addItem((i) =>
-					i.setTitle(name).setChecked(u === this.unit).onClick(() => {
-						this.unit = u;
-						speedBtn.setText(name);
-						speedBtn.setAttribute("aria-label", `Step: a ${u} at a time. Click to change`);
-					}),
-				);
-			menu.showAtMouseEvent(evt);
-		});
-		// Scrolling over the bar steps by the chosen unit.
+		// Scrolling over the bar steps by the clock's one step (chosen in the clock menu, the same in every view).
 		wrap.addEventListener("wheel", (evt) => {
 			evt.preventDefault();
 			evt.stopPropagation();
 			const cal = this.plugin.calendars.get(this.getCalendar());
-			this.set(Math.max(this.range[0], Math.min(this.range[1], stepBy(this.value ?? this.range[1], this.unit, cal, evt.deltaY > 0 ? 1 : -1))));
+			this.set(Math.max(this.range[0], Math.min(this.range[1], stepBy(this.value ?? this.range[1], clockStep.get(), cal, evt.deltaY > 0 ? 1 : -1))));
 		}, { passive: false });
-		this.toggle.addEventListener("click", () => {
-			this.enabled = !this.enabled;
-			if (this.enabled && this.value === undefined) this.value = this.range[1];
-			this.stop();
-			this.sync();
-			this.emit();
-		});
+		// The date chip opens the one clock menu (set a date, jump between events, play, step, saved moments).
+		this.toggle.addEventListener("click", (evt) => showClockMenu(this.plugin, evt));
 		this.input.addEventListener("input", () => {
 			this.value = this.fromSlider(+this.input.value);
 			this.sync();
@@ -629,7 +610,7 @@ export class TimeSlider {
 		this.input.parentElement?.toggleClass("is-enabled", this.enabled);
 		if (this.value !== undefined) this.input.value = String(this.toSlider(this.value));
 		const cal = this.plugin.calendars.get(this.getCalendar());
-		this.label.setText(this.enabled && this.value !== undefined ? formatDay(this.value, cal, "year") : "All time");
+		this.label.setText(this.enabled && this.value !== undefined ? formatDay(this.value, cal, "year") : clockText(this.plugin, undefined));
 	}
 
 	/** Plays from one day to another, however wide the slider's range. */
@@ -642,6 +623,8 @@ export class TimeSlider {
 	}
 
 	private play() {
+		// One timer at a time: the clock menu's timelapse gives way to this play.
+		stopLapse();
 		if (!this.enabled) {
 			this.enabled = true;
 			this.value = this.range[0];
@@ -654,7 +637,7 @@ export class TimeSlider {
 		this.timer = window.setInterval(() => {
 			if (!this.input.isConnected) return this.stop();
 			const at = this.value ?? this.range[0];
-			this.value = Math.min(end, step !== undefined ? at + step : stepBy(at, this.unit, cal));
+			this.value = Math.min(end, step !== undefined ? at + step : stepBy(at, clockStep.get(), cal));
 			this.sync();
 			this.emit();
 			if (this.value >= end) this.stop();
