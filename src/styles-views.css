@@ -584,6 +584,13 @@ button.universeview-dash-rel {
 	color: var(--text-normal);
 	cursor: pointer;
 }
+button.universeview-dash-rel {
+	flex-wrap: wrap;
+	row-gap: 0;
+}
+.universeview-dash-rel > .universeview-dash-rel-name {
+	max-width: calc(100% - 22px);
+}
 button.universeview-dash-rel:hover {
 	background: var(--background-modifier-hover);
 }
@@ -613,10 +620,9 @@ button.universeview-dash-rel.is-warning .universeview-dash-rel-name {
 	white-space: nowrap;
 }
 .universeview-dash-rel-note {
-	/* The short type or note keeps its room; a long name gives way first ("Mary Tudor, Que…  Person", not "Per…"). */
+	/* The type or note keeps its room; where both don't fit it drops under the name. */
 	flex-shrink: 0;
-	/* ...but never more than two fifths of a narrow card. */
-	max-width: 40%;
+	max-width: 100%;
 	margin-left: auto;
 	padding-left: 8px;
 	font-size: var(--font-ui-smaller);

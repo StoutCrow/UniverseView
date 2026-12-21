@@ -45,8 +45,8 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 }
 /* The pickers give up width before any control drops to a second row. */
 .universeview-toolbar .uv-slot-subject {
-	flex: 1 1 280px;
-	min-width: min(280px, 100%);
+	flex: 1 1 240px;
+	min-width: min(240px, 100%);
 	max-width: max-content;
 	flex-wrap: nowrap;
 }
@@ -67,7 +67,16 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 	max-width: 260px;
 }
 .universeview-toolbar .uv-slot-subject > :is(.universeview-picker, .universeview-search) {
-	min-width: 13ch;
+	min-width: 9ch;
+}
+.universeview-toolbar .uv-slot-subject > .universeview-search:not(#uv-strong) {
+	flex: 0 1 auto;
+}
+/* The time bar gives up slider length before a button drops to a second row. */
+.universeview-toolbar .uv-slot-time .uv-time-wrap:not(#uv-strong) {
+	flex: 1 1 90px;
+	width: 100px;
+	min-width: 70px;
 }
 /* A small arrow folds a toolbar or a floating panel down to itself, and stays in view to open it again. */
 .uv-fold {
@@ -182,16 +191,17 @@ button.universeview-ov-tile {
 .universeview-ov-list li:hover {
 	background: var(--background-modifier-hover);
 }
-/* In a narrow card the date gives way before the name does, and names read like every other list (no link underline). */
+/* In a narrow card the date drops under the name rather than cutting either, and names read like every other list (no link underline). */
+.universeview-ov-list li {
+	flex-wrap: wrap;
+}
 .universeview-ov-name {
-	flex: 0 1 auto;
-	min-width: 9ch;
+	min-width: 0;
+	max-width: calc(100% - 16px);
 	text-decoration: none;
 }
 .universeview-ov-detail {
-	flex: 0 1 auto;
-	min-width: 0;
-	max-width: 48%;
+	max-width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }

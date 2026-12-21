@@ -15,7 +15,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **Toolbars stay on one row longer.** The pickers give up width first, and a map's name shows in full when there is room.
 - **Maps with many places read clearly.** A name hidden for lack of room no longer comes back over its neighbours after the next move.
 - **Charts open readable.** The Organisation chart starts at a larger zoom, and Organisation and Houses start at their top.
-- **Narrow windows.** At a glance tiles wrap evenly and the card grows to hold them; Key events and Library lists give names more room.
+- **Narrow windows.** At a glance tiles wrap evenly and the card grows to hold them; in lists, a date or type drops under a long name instead of cutting it.
 - **Hover cards** keep a year-only date as written ("927", not "1 January 927"), line up "Held by", and close when the page changes or a window opens.
 - **Small fixes.** The Change hands window no longer opens with its help showing; New note boxes line up with less empty space; names stay readable in dark Library rows; branch lines no longer strike through names in Houses; the duplicate "Open dashboard to the right" action is gone; the dashboard tab says Home.
 

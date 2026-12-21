@@ -146,6 +146,8 @@ export class BorderChangeModal extends Modal {
 		this.saveBtn = buttons.createEl("button", { cls: "mod-cta", text: "Save" });
 		this.saveBtn.addEventListener("click", () => void this.save().catch((err: Error) => new Notice(`Couldn't change the borders: ${err.message}`)));
 		this.paint();
+		// Start on a control, not the title's "?" (focused by keyboard, it opens its help). Not a search box: that opens its list.
+		window.setTimeout(() => (box.querySelector<HTMLElement>(".uv-border-pick") ?? date).focus(), 0);
 	}
 
 	/** Hides this window, lets the person click lands on the open map, then opens it again with them chosen. */
