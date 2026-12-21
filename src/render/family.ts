@@ -11,6 +11,7 @@ import { groupLine, type CardGroups } from "../ui/groupsplit";
 import { everyoneLayout, generationName, type FamilyGraph } from "../index/kinlayout";
 import { relationship, shortKin, type KinGraph } from "../index/kinship";
 import { endedTieLabel, tieEnded } from "../index/ties";
+import { busSteps, coupleLevels, openingView, shortName } from "./familylayout";
 
 /** Down from a parent, along the line between the generations and down to a child, with rounded corners. */
 function elbow(x1: number, y1: number, busY: number, x2: number, y2: number, style: "rounded" | "square" | "curved" = "rounded"): string {
@@ -106,7 +107,10 @@ export class FamilyTreeRenderer {
 	private H = 64;
 	private HG = 28;
 	private PG = 18;
-	private VG = 64;
+	// Room between rows for the brackets of later marriages and one line per family's children.
+	private VG = 72;
+	/** The generation names, pinned to the left edge of the view (HTML, so they stay put as the tree pans). */
+	private genTags: { el: HTMLElement; y: number }[] = [];
 	onRecenter?: (key: string) => void;
 
 	constructor(
@@ -128,7 +132,13 @@ export class FamilyTreeRenderer {
 			maxScale: 2.5,
 			surface: this.root,
 			// The SVG fills the tree's box from its corner, so the cards share its origin.
-			onChange: (t) => (this.cardBox.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.k})`),
+			onChange: (t) => {
+				this.cardBox.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.k})`;
+				// Zoomed far out, the small print is unreadable anyway: names only, larger.
+				this.root.toggleClass("is-far", t.k < 0.5);
+				this.root.toggleClass("is-tiny", t.k < 0.33);
+				for (const g of this.genTags) g.el.setCssProps({ top: `${t.y + g.y * t.k - 24}px` });
+			},
 		});
 		this.root.toggleClass("is-touch", Platform.isMobile);
 		// Arrow keys walk from card to card, Enter centres the tree on the one marked, Esc lets go.
@@ -184,6 +194,8 @@ export class FamilyTreeRenderer {
 			this.cardBox.replaceChildren();
 			this.cardEls = [];
 			this.slotsByKey.clear();
+			for (const g of this.genTags) g.el.remove();
+			this.genTags = [];
 			this.root.querySelector(".universeview-empty")?.remove();
 			this.root.querySelector(".uv-family-note")?.remove();
 		};
@@ -236,11 +248,31 @@ export class FamilyTreeRenderer {
 		const b = this.bounds();
 		const rect = this.svgEl.getBoundingClientRect();
 		if (!rect.width || !rect.height) return;
-		if (b && r && (b.width * 0.9 > rect.width || b.height * 0.9 > rect.height)) {
-			// Large trees: keep the root readable instead of shrinking everything.
-			this.pz.k = Math.max(0.6, Math.min(1, (rect.width - 60) / b.width));
-			this.pz.centerOn(r.x + this.W / 2, r.y + this.H / 2);
-		} else this.fit();
+		if (!b || !r) return;
+		// Everything when it stays readable; else cards at a readable size, centred on the person's own family.
+		const view = openingView(b, this.focusBounds(r) ?? b, rect);
+		if (view.fit) this.fit();
+		else {
+			this.pz.k = view.k;
+			this.pz.centerOn(view.cx, view.cy);
+		}
+	}
+
+	/** The centre person with their partners, children and parents (and siblings): where a big tree opens. */
+	private focusBounds(root: CardNode) {
+		const ids = new Set([root.id]);
+		for (const f of this.families) {
+			if (f.parents.includes(root.id) || f.children.includes(root.id)) [...f.parents, ...f.children].forEach((i) => ids.add(i));
+		}
+		let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+		for (const id of ids) {
+			const n = this.nodes[id];
+			x0 = Math.min(x0, n.x);
+			y0 = Math.min(y0, n.y);
+			x1 = Math.max(x1, n.x + this.W);
+			y1 = Math.max(y1, n.y + this.H);
+		}
+		return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 	}
 
 	// ---- Building the structure ----------------------------------------------------------------
@@ -528,10 +560,21 @@ export class FamilyTreeRenderer {
 		const byId = (id: number) => this.nodes[id];
 		const { W, H, VG } = this;
 
-		for (const f of this.families) {
-			const ps = f.parents.map(byId).sort((a, b) => a.x - b.x);
-			const cs = f.children.map(byId);
-			const dashedCouple = f.ended || f.kind === "co-parent" || /divorc|separat|affair|betroth|engag/i.test(f.kind ?? "");
+		const pairs: { key: number; a: CardNode; b: CardNode }[] = [];
+		this.families.forEach((f, key) => {
+			const ps = f.parents.map(byId).sort((p, q) => p.x - q.x);
+			if (ps.length === 2 && Math.abs(ps[0].y - ps[1].y) < 1) pairs.push({ key, a: ps[0], b: ps[1] });
+		});
+		// A partner with other cards between them and their spouse is joined by a bracket under the cards, never behind a neighbour.
+		const levels = coupleLevels(pairs.map((p) => ({ key: p.key, ax: p.a.x, bx: p.b.x, row: p.a.y })), W, this.PG + 6);
+		const origin = new Map<number, { ox: number; oy: number }>();
+		const BRACKET = 11;
+		this.families.forEach((f, key) => {
+			const ps = f.parents.map(byId).sort((p, q) => p.x - q.x);
+			// What kind of tie: ended ones stay solid (hollow ring), only unmarried or uncertain ones are dashed.
+			const kind = f.kind ?? "";
+			const unsure = f.kind === "co-parent" || /separat|affair|betroth|engag/i.test(kind);
+			const ended = !!f.ended || /divorc|annul/i.test(kind);
 			let ox: number;
 			let oy: number;
 			if (ps.length === 2) {
@@ -539,18 +582,34 @@ export class FamilyTreeRenderer {
 				const y = a.y + H / 2;
 				const sameRow = Math.abs(a.y - b.y) < 1;
 				if (sameRow) {
-					svg("path", { d: `M${a.x + W},${y} H${b.x}`, class: "universeview-edge is-partner" + (dashedCouple ? " is-dashed" : "") }, edges);
-					// A ring where the couple meet: filled while together, hollow once it ended.
-					svg("circle", { cx: (a.x + W + b.x) / 2, cy: y, r: 4.5, class: "uv-couple-ring" + (dashedCouple ? " is-ended" : "") }, edges);
+					const level = levels.get(key) ?? -1;
+					const tip = [f.reason, f.why ? `worked out from ${f.why}` : undefined].filter(Boolean).join(" · ");
+					const word = f.label ?? (ended && !/divorc|annul|separat/i.test(kind) ? endedTieLabel(f.kind, f.reason) : kindWord(f.kind ?? "") || "Married");
 					const plainKind = !f.kind || ["co-parent", "marriage", "married", "spouse"].includes(f.kind.toLowerCase());
-						// The custom text if there is one, else the kind when it is more than an ordinary marriage; the reason it ended goes in the tooltip.
-						if ((f.label || f.ended || !plainKind) && b.x - (a.x + W) > 30) {
-						const t = svg("text", { x: (a.x + W + b.x) / 2, y: y - 9, class: "universeview-edge-label", "text-anchor": "middle" }, edges);
-						t.textContent = f.label ?? (f.ended ? endedTieLabel(f.kind, f.reason) : kindWord(f.kind ?? ""));
-							if (f.reason || f.why) svg("title", {}, t).textContent = [f.reason, f.why ? `worked out from ${f.why}` : undefined].filter(Boolean).join(" · ");
+					const cls = "universeview-edge is-partner" + (unsure ? " is-dashed" : "") + (ended ? " is-ended" : "");
+					if (level < 0) {
+						const line = svg("path", { d: `M${a.x + W},${y} H${b.x}`, class: cls }, edges);
+						// A ring where the couple meet: filled while together, hollow once it ended.
+						const ring = svg("circle", { cx: (a.x + W + b.x) / 2, cy: y, r: 4.5, class: "uv-couple-ring" + (ended || unsure ? " is-ended" : "") }, edges);
+						for (const part of [line, ring]) svg("title", {}, part).textContent = [word, tip].filter(Boolean).join(" · ");
+						ox = (a.x + W + b.x) / 2;
+						oy = y + 4.5;
+					} else {
+						const ly = a.y + H + BRACKET + level * BRACKET;
+						const x1 = a.x + W / 2;
+						const x2 = b.x + W / 2;
+						const r = 6;
+						svg("path", { d: `M${x1},${a.y + H} V${ly - r} Q${x1},${ly} ${x1 + r},${ly} H${x2 - r} Q${x2},${ly} ${x2},${ly - r} V${b.y + H}`, class: cls }, edges);
+						ox = (x1 + x2) / 2;
+						oy = ly;
+						svg("circle", { cx: ox, cy: ly, r: 4.5, class: "uv-couple-ring" + (ended || unsure ? " is-ended" : "") }, edges);
+						// The word for the tie sits on the bracket, left of where the children come down, with a halo so the line never strikes through it.
+						if ((f.label || ended || !plainKind) && x2 - x1 > 90) {
+							const t = svg("text", { x: ox - 9, y: ly + 3.5, class: "universeview-edge-label", "text-anchor": "end" }, edges);
+							t.textContent = word;
+							if (tip) svg("title", {}, t).textContent = tip;
+						}
 					}
-					ox = (a.x + W + b.x) / 2;
-					oy = y + 4.5;
 				} else {
 					ox = a.x + W / 2;
 					oy = a.y + H;
@@ -559,14 +618,21 @@ export class FamilyTreeRenderer {
 				ox = ps[0].x + W / 2;
 				oy = ps[0].y + H;
 			}
-			if (!cs.length) continue;
+			origin.set(key, { ox, oy });
+		});
+		// One line along for each family's children: families off the same row sit at different heights.
+		const steps = busSteps(this.families.map((f, key) => ({ f, key })).filter(({ f }) => f.children.length).map(({ f, key }) => ({ key, ox: origin.get(key)!.ox, row: byId(f.parents[0]).y })));
+		this.families.forEach((f, key) => {
+			const cs = f.children.map(byId);
+			if (!cs.length) return;
+			const { ox, oy } = origin.get(key)!;
 			const childTop = Math.min(...cs.map((c) => c.y));
-			const busY = childTop - VG / 2;
+			const busY = childTop - VG / 2 + 4 + (steps.get(key) ?? 0) * 5;
 			// One rounded line from the parents to each child: down, along and down again.
 			for (const c of cs) {
 				svg("path", { d: elbow(ox, oy, busY, c.x + W / 2, c.y, this.options.lines ?? "rounded"), class: "universeview-edge" + (f.adoptive.has(c.id) ? " is-dashed" : "") }, edges);
 			}
-		}
+		});
 
 		for (const n of this.nodes) this.drawCard(cards, n);
 	}
@@ -582,8 +648,10 @@ export class FamilyTreeRenderer {
 		for (const y of rows) {
 			const gen = Math.round(y / step);
 			svg("rect", { x: b.x - 40, y: y - this.VG / 2 + 6, width: b.width + 80, height: step - 12, rx: 6, class: "uv-gen-band" + (gen === 0 ? " is-root" : Math.abs(gen) % 2 ? " is-odd" : "") }, bands);
-			const t = svg("text", { x: b.x - 28, y: y - this.VG / 2 + 22, class: "uv-gen-label" }, bands);
-			t.textContent = generationName(gen, rootName);
+			// Pinned to the left edge as the tree pans (a band is wider than the view), and short even for a long title.
+			const tag = el("div", { cls: "uv-gen-tag", text: generationName(gen, shortName(rootName)) }, this.root);
+			this.genTags.push({ el: tag, y });
+			tag.setCssProps({ top: `${this.pz.y + y * this.pz.k - 24}px` });
 		}
 	}
 
@@ -620,6 +688,8 @@ export class FamilyTreeRenderer {
 		else if (ghost?.gender) card.addClass(ghost.gender === "female" ? "gender-f" : "gender-m");
 		if (e?.end) card.addClass("is-deceased");
 		const name = e?.name ?? idx.ghostName(n.key) ?? (n.key.startsWith("?") ? n.key.slice(1) : n.key);
+		// A long name takes two lines (and the card's last line makes room) instead of ending in an ellipsis.
+		if (name.length > 19) card.addClass("has-long-name");
 		const accent = e?.color ?? (e?.cultures[0] ? cultureColor(this.plugin, e.cultures[0].ref.key) : undefined);
 		if (accent) card.style.setProperty("--card-accent", accent);
 

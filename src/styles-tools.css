@@ -1154,7 +1154,7 @@
 	fill: var(--interactive-accent);
 }
 .universeview-house-person-name {
-	font-size: 11px;
+	font-size: 12px;
 	fill: var(--text-normal);
 }
 .universeview-house-person.is-head .universeview-house-person-name,
@@ -1285,6 +1285,8 @@
 	stroke-width: 1.25;
 	stroke-dasharray: 4 3;
 }
+/* A life with no end date is estimated, not missing: lighter, not dashed (a dozen dashed bars read as a broken chart). */
+.universeview-house-life.is-open { stroke-dasharray: none; stroke-width: 1; stroke-opacity: 0.55; fill-opacity: 0.4; }
 /* A place drawn as an area: its icon sits in the area's name, fading with it. */
 .universeview-territory-label {
 	display: inline-flex;

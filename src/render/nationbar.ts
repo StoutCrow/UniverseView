@@ -6,10 +6,8 @@ import { drawArms, emblemOf } from "../ui/arms";
 
 export const NATION_BAR = 26;
 
-/** Whether a name, with its dates when given, fits inside the part of a bar that's in view. */
-export function nameFits(name: string, shownWidth: number, meta = ""): boolean {
-	return name.length * 7 + 40 + (meta ? meta.length * 6 + 8 : 0) <= shownWidth;
-}
+export { labelPlan, nameFits, type LabelPlan } from "./familylayout";
+import { labelPlan } from "./familylayout";
 
 export interface NationBar {
 	/** Unique among what's drawn in this SVG: names its gradient and clip. */
@@ -65,9 +63,11 @@ export function drawNation(plugin: UniverseViewPlugin, e: Entity, g: SVGGElement
 		if (!glyph(holder, e.icon ?? kindIcon)) icon(holder, kindIcon);
 	}
 	if (o.label === false) return;
-	const shownFrom = Math.max(o.left, o.viewLeft);
-	const inside = nameFits(e.name, Math.min(o.left + o.width, o.viewRight) - shownFrom, o.meta);
-	const label = svg("text", { x: inside ? shownFrom + h + 4 : o.left + o.width + 8, y: o.top + h / 2 + 4, class: "universeview-lineage-label" + (inside ? "" : " is-outside") }, g);
-	svg("tspan", { class: "universeview-lineage-name" }, label).textContent = e.name;
-	if (o.meta) svg("tspan", { class: "universeview-lineage-meta", dx: 8 }, label).textContent = o.meta;
+	const plan = labelPlan({ name: e.name, meta: o.meta, left: o.left, width: o.width, h, viewLeft: o.viewLeft, viewRight: o.viewRight });
+	if (!plan.name) return;
+	const label = svg("text", { x: plan.x, y: o.top + h / 2 + 4, class: "universeview-lineage-label" + (plan.inside ? "" : " is-outside"), "text-anchor": plan.end ? "end" : "start" }, g);
+	svg("tspan", { class: "universeview-lineage-name" }, label).textContent = plan.name;
+	if (plan.meta) svg("tspan", { class: "universeview-lineage-meta", dx: 8 }, label).textContent = plan.meta;
+	// The full name, when it had to be cut.
+	if (plan.name !== e.name) svg("title", {}, label).textContent = e.name;
 }

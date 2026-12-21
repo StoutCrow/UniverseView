@@ -32,7 +32,7 @@ export interface LineageOptions {
 	subrealms?: boolean;
 }
 
-const ROW = 40;
+const ROW = 44;
 const LEFT = 20;
 const AXIS = 38;
 const LANE = 30;
@@ -104,11 +104,16 @@ export class LineageRenderer {
 		// The mark key stacks above the kind chips, however many rows the chips wrap to (a phone).
 		const foot = el("div", { cls: "uv-lin-foot" }, this.chart);
 		this.keyEl = el("div", { cls: "uv-lin-key" }, foot);
-		this.legend = el("div", { cls: "uv-lin-legend" }, foot);
+		// The kind chips and the "not dated yet" list share one strip, so nothing floats over the bars.
+		const row = el("div", { cls: "uv-lin-foot-row" }, foot);
+		this.legend = el("div", { cls: "uv-lin-legend" }, row);
+		this.undated = el("div", { cls: "uv-lin-undated" }, row);
 		this.scroller = el("div", { cls: "uv-lin-scroll" }, this.chart);
+		// The strip floats over the foot of the chart: leave room to scroll the last lane clear of it, however many rows it wraps to.
+		this.footObs = new ResizeObserver(() => this.scroller.setCssProps({ "padding-bottom": `${foot.offsetHeight + 12}px` }));
+		this.footObs.observe(foot);
 		this.svgEl = svg("svg", { class: "universeview-canvas" }, this.scroller);
 		this.layer = svg("g", {}, this.svgEl);
-		this.undated = el("div", { cls: "uv-lin-undated" }, this.chart);
 		if (embedded) {
 			const box = el("div", { cls: "universeview-embed-controls" }, this.root);
 			iconButton(box, "zoom-in", t("toolbar.zoom-in"), () => this.zoomBy(1.3));
@@ -129,9 +134,11 @@ export class LineageRenderer {
 	}
 
 	private resizeObs: ResizeObserver;
+	private footObs: ResizeObserver;
 
 	destroy() {
 		this.resizeObs.disconnect();
+		this.footObs.disconnect();
 		window.cancelAnimationFrame(this.frame);
 		this.root.remove();
 	}
@@ -236,7 +243,7 @@ export class LineageRenderer {
 				}
 				// Plain wheel zooms unless the lanes need scrolling; over the dates it always zooms.
 				const overAxis = evt.clientY - sc.getBoundingClientRect().top < AXIS;
-				const canScroll = sc.scrollHeight > sc.clientHeight + 2;
+				const canScroll = sc.scrollHeight - (parseFloat(getComputedStyle(sc).paddingBottom) || 0) > sc.clientHeight + 2;
 				const zoom = evt.ctrlKey || evt.metaKey || (!this.embedded && (overAxis || !canScroll));
 				if (!zoom) return;
 				evt.preventDefault();
@@ -510,7 +517,8 @@ export class LineageRenderer {
 			const levels = stackLevels(history.map((m) => x(m.day)));
 			history.forEach((m, i) => {
 				const mx = x(m.day);
-				const my = yy + 1 - levels[i] * 11;
+				// On the bar's top edge, one more row above it at most: higher marks would sit on the bar above.
+				const my = yy - 1 - Math.min(levels[i], 1) * 10;
 				const mark = svg("path", { d: markPath(m.shape, mx, my, 4.5), class: "uv-lin-event" }, g);
 				mark.style.setProperty("--mark-color", categoryColor(m.categoryId));
 				svg("title", {}, mark).textContent = m.text;
@@ -610,9 +618,9 @@ export class LineageRenderer {
 		if (!list.length || this.embedded) return;
 		// Folded to one button, so it never sits over the chart until asked for.
 		this.undated.toggleClass("is-open", this.undatedOpen);
-		const head = el("button", { cls: "uv-lin-undated-head" }, this.undated);
-		icon(el("span", {}, head), "calendar-off");
-		el("span", { text: `Not dated yet (${list.length})` }, head);
+		const head = el("button", { cls: "uv-lin-chip uv-lin-undated-head" + (this.undatedOpen ? " is-active" : "") }, this.undated);
+		el("span", { text: "Not dated yet" }, head);
+		el("span", { cls: "uv-lin-chip-n", text: String(list.length) }, head);
 		icon(el("span", { cls: "uv-lin-undated-caret" }, head), this.undatedOpen ? "chevron-up" : "chevron-down");
 		head.addEventListener("click", () => {
 			this.undatedOpen = !this.undatedOpen;

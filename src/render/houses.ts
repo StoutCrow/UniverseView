@@ -6,7 +6,8 @@ import type { Entity } from "../types";
 import { formatSpan } from "../dates/parser";
 import { spacedLabels, yearTicks } from "../dates/calendars";
 import { PanZoom } from "./panzoom";
-import { bindHover, cultureColor, el, emptyState, entityColor, iconButton, openEntity, resourceUrl, showEntityMenu, svg } from "./common";
+import { shortName } from "./familylayout";
+import { bindHover, clickOrDouble, cultureColor, el, emptyState, entityColor, iconButton, openEntity, resourceUrl, showEntityMenu, svg } from "./common";
 import { pickLogo } from "../ui/suggest";
 import { armsOf, drawArms, editArms } from "../ui/arms";
 
@@ -25,8 +26,10 @@ const HOUSE = /\b(house|family|dynasty|clan|lineage|line|kin|kindred|tribe|blood
 const HEAD = /\b(head|lord|lady|king|queen|patriarch|matriarch|chief|ruler|duke|duchess|count|countess|baron|prince|princess|emperor|empress|monarch|sovereign|president|chairman|chairwoman|chair|ceo|director|founder)\b/i;
 const NOT_HOUSE = /\b(church|faith|religion|order|guild|company|army|navy|kingdom|realm|empire|nation|council|crown|republic|city|league|society|cult|temple|corporation|corp|agency|commission|ministry|party|government|federation|commonwealth|military|fleet|union|bank)\b/i;
 const YEAR = 365.2425;
+/** A person's name beside their bar: titles after a comma and anything past 36 characters stay in the tooltip. */
+const shortLabel = (name: string) => shortName(name, 36);
 const LABEL_W = 230;
-const ROW_H = 20;
+const ROW_H = 22;
 const BAND_PAD = 30;
 const GAP = 16;
 
@@ -175,7 +178,7 @@ export class HousesRenderer {
 		const paneW = this.svgEl.getBoundingClientRect().width;
 		this.drawnW = paneW;
 		const room = (paneW || 1100) - LABEL_W - 40;
-		const plotW = Math.max(500, Math.min(6000, Math.max(room, years * 4)));
+		const plotW = Math.max(500, Math.min(6000, Math.max(room, years * 3)));
 		const x = (d: number) => LABEL_W + ((d - min) / (max - min)) * plotW;
 		// Pack each house's members into rows, eldest first.
 		let y = 34;
@@ -186,7 +189,7 @@ export class HousesRenderer {
 			band.members.sort((p, q) => p.a - q.a);
 			for (const m of band.members) {
 				const left = x(m.a);
-				const right = Math.max(x(m.b), left + 6) + m.p.name.length * 6.2 + 12;
+				const right = Math.max(x(m.b), left + 6) + shortLabel(m.p.name).length * 6.8 + 12;
 				let row = ends.findIndex((e) => e + 6 <= left);
 				if (row < 0) {
 					row = ends.length;
@@ -216,7 +219,7 @@ export class HousesRenderer {
 		}
 		this.bbox = { x: 0, y: 0, width: LABEL_W + boxW + 40, height: totalH + 10 };
 		// Start at the top left, the width fitted but never too small to read (a narrow pane pans across); zoom out to see more.
-		window.requestAnimationFrame(() => this.pz.fit(this.bbox, 4, 1, { readable: 0.6, focusX: 0 }));
+		window.requestAnimationFrame(() => this.pz.fit(this.bbox, 4, 1, { readable: 0.85, focusX: 0 }));
 	}
 
 	private cal() {
@@ -276,7 +279,7 @@ export class HousesRenderer {
 		const sub = svg("text", { x: 70, y: band.y + 43, class: "universeview-house-sub" }, g);
 		const heads = band.members.filter((m) => m.head).length;
 		sub.textContent = [formatSpan(h.start, h.end, this.cal()), `${band.members.length} ${band.members.length === 1 ? "person" : "people"}`, heads ? `${heads} head${heads === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
-		name.addEventListener("click", (evt) => openEntity(this.plugin, h.key, evt));
+		clickOrDouble(name, () => {}, (evt) => openEntity(this.plugin, h.key, evt), () => this.pz.justPanned);
 		name.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
 			showEntityMenu(this.plugin, h.key, evt);
@@ -292,11 +295,10 @@ export class HousesRenderer {
 			pg.setAttribute("style", `--person-color: ${entityColor(this.plugin, m.p)}`);
 			svg("rect", { x: x1, y: yy, width: x2 - x1, height: ROW_H - 6, rx: 7, class: "universeview-house-life" + (m.p.end ? "" : " is-open") }, pg);
 			const label = svg("text", { x: x2 + 5, y: yy + 11, class: "universeview-house-person-name" }, pg);
-			label.textContent = (m.head ? "♛ " : "") + m.p.name;
+			label.textContent = (m.head ? "♛ " : "") + shortLabel(m.p.name);
 			svg("title", {}, pg).textContent = `${m.p.name}\n${formatSpan(m.p.start, m.p.end, this.plugin.calendars.get(m.p.calendar))}${m.head ? "\nHead of the house" : ""}`;
-			pg.addEventListener("click", (evt) => {
-				if (!this.pz.justPanned) openEntity(this.plugin, m.p.key, evt);
-			});
+			// Like every view: double-click opens the note, Alt+click inspects (the hover card), right-click has the menu.
+			clickOrDouble(pg, () => {}, (evt) => openEntity(this.plugin, m.p.key, evt), () => this.pz.justPanned);
 			pg.addEventListener("contextmenu", (evt) => {
 				evt.preventDefault();
 				showEntityMenu(this.plugin, m.p.key, evt);

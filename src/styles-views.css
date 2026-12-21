@@ -1666,6 +1666,20 @@ button.uv-card-add::before { content: ""; position: absolute; inset: -12px; bord
 	font-size: 13px;
 }
 
+/* ---- Family tree, crowded: generation names pinned left, one reading of ties, long names kept whole ---- */
+.uv-gen-tag { position: absolute; left: 8px; top: 0; z-index: 2; padding: 1px 8px; border-radius: var(--uv-r-md); border: 1px solid var(--background-modifier-border); background: color-mix(in srgb, var(--background-primary) 90%, transparent); color: var(--text-muted); font-size: 11px; font-weight: 500; line-height: 15px; white-space: nowrap; pointer-events: none; }
+.universeview-family.is-tiny .uv-gen-tag { display: none; }
+.universeview-edge-label { fill: var(--text-muted); font-size: 10.5px; paint-order: stroke; stroke: var(--background-primary); stroke-width: 4px; stroke-linejoin: round; }
+/* A tie that ended is still a tie: solid and quiet (its ring is hollow); only unmarried or uncertain ones are dashed. */
+.universeview-edge.is-partner.is-ended { stroke: var(--text-faint); stroke-width: 1.5; }
+.universeview-family .universeview-card.has-long-name .universeview-card-meta { display: none; }
+.universeview-family:not(.uv-fam-compact) .universeview-card.has-long-name .universeview-card-name { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+/* Far out the small print cannot be read: names only, larger. */
+.universeview-family.is-far :is(.uv-card-rel, .universeview-card-sub, .universeview-card-meta) { display: none; }
+.universeview-family.is-far .universeview-card-name { font-size: 20px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; }
+.universeview-family.uv-fam-compact.is-far .universeview-card-name { font-size: 17px; white-space: nowrap; display: block; }
+.universeview-family.is-far .universeview-card-avatar { display: none; }
+
 /* The story clock's line on the timeline: a thin accent line with a grip at the top to drag. */
 .uv-tl-clock { position: absolute; top: 0; bottom: 0; left: var(--uv-clock-x, 0); width: 0; border-left: 2px solid var(--interactive-accent); z-index: 3; pointer-events: none; }
 .uv-tl-clock.is-hidden { display: none; }

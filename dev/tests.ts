@@ -40,6 +40,7 @@ import { timeChecks, couldHaveMet } from "../src/index/timechecks";
 import { saveMoment, forgetMoment, momentOn } from "../src/index/moments";
 import { readFileSync, readdirSync } from "node:fs";
 import { StoryClock } from "../src/index/clock";
+import { busSteps, coupleLevels, labelPlan, openingView, shortName } from "../src/render/familylayout";
 import { aliveAt, ageAt, atText, spanAt } from "../src/dates/at";
 import type { ChronDate } from "../src/types";
 import { changesOf, changeSentence, successorTies } from "../src/index/changes";
@@ -4042,6 +4043,40 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	eq(nameWidth("abcd") < nameWidth("abcdefgh"), true, "net labels: longer names take more room");
 	eq(labelPriority(5, true, 3) > labelPriority(5, false, 3) && labelPriority(9, false, 3) > labelPriority(2, false, 3), true, "net labels: societies and well-tied notes rank first");
 	eq([labelAnchor("below", 6).anchor, labelAnchor("right", 6).anchor, labelAnchor("left", 6).anchor, labelAnchor("above", 6).y < 0], ["middle", "start", "end", true], "net labels: text sits against its side of the dot");
+}
+// 5.4 family tree and lineage: crowded-tree layout and labels that stay on screen.
+{
+	eq([shortName("Sir Roger Vane, 3rd Earl of Ashbury"), shortName("Alexandra Montgomery-Ashworth-Delacroix", 20), shortName("Anne")], ["Sir Roger Vane", "Alexandra Montgomer…", "Anne"], "short names: before the comma, then cut");
+	// A first partner is joined in the gap; later marriages by brackets under the cards, nested so none crosses a card.
+	const W = 180;
+	const levels = coupleLevels([
+		{ key: 0, ax: 0, bx: 198, row: 0 },
+		{ key: 1, ax: 0, bx: 396, row: 0 },
+		{ key: 2, ax: 0, bx: 594, row: 0 },
+		{ key: 3, ax: 0, bx: 198, row: 1 },
+	], W, 24);
+	eq([levels.get(0), levels.get(1), levels.get(2), levels.get(3)], [-1, 0, 1, -1], "couple levels: adjacent in the gap, the shorter bracket nearer the cards");
+	eq(coupleLevels([{ key: 0, ax: 0, bx: 400, row: 0 }, { key: 1, ax: 600, bx: 1000, row: 0 }], W, 24).get(1), 0, "couple levels: brackets that share no ground stay level");
+	const steps = busSteps([{ key: 0, ox: 500, row: 0 }, { key: 1, ox: 100, row: 0 }, { key: 2, ox: 300, row: 1 }]);
+	eq([steps.get(1), steps.get(0), steps.get(2)], [0, 1, 0], "bus steps: left to right within a row, a row of its own starts again");
+	const all = { x: 0, y: 0, width: 3600, height: 560 };
+	const mine = { x: 1400, y: 0, width: 800, height: 300 };
+	const v = openingView(all, mine, { width: 1200, height: 800 });
+	eq([v.fit, v.k, v.cx, v.cy], [false, 1, 1800, 280], "opening view: a wide tree keeps readable cards, centred across on the family and down on the whole drawing");
+	eq(openingView({ x: 0, y: 0, width: 800, height: 400 }, mine, { width: 1200, height: 800 }).fit, true, "opening view: a small tree fits");
+	eq(openingView({ x: 0, y: 0, width: 3600, height: 2400 }, mine, { width: 1200, height: 800 }).cy, 150, "opening view: a tall one centres on the family");
+	// A bar's name: inside when it fits, else beside, else cut; never off screen, never lost.
+	const lab = (left: number, width: number, name = "House of Calloway", meta = "1620 – 1800") => labelPlan({ name, meta, left, width, h: 26, viewLeft: 0, viewRight: 1000 });
+	eq([lab(100, 600).inside, lab(100, 600).meta], [true, "1620 – 1800"], "label plan: roomy bar holds its name and dates");
+	const beside = lab(100, 60);
+	eq([beside.inside, beside.x, beside.end, beside.meta], [false, 168, false, "1620 – 1800"], "label plan: a short bar's name goes after it");
+	const edge = lab(700, 900);
+	eq([edge.inside, edge.name, edge.x >= 700], [true, "House of Calloway", true], "label plan: a bar running off the right keeps its name inside the part in view");
+	const tight = labelPlan({ name: "House of Calloway", meta: "1620 – 1800", left: 900, width: 60, h: 26, viewLeft: 700, viewRight: 1000 });
+	eq([tight.inside, tight.end, tight.x, tight.meta], [false, true, 892, ""], "label plan: no room after a bar, so before it, without the dates");
+	const cut = labelPlan({ name: "Order of the Silver Stag", meta: "", left: 20, width: 90, h: 26, viewLeft: 0, viewRight: 120 });
+	eq([cut.inside, cut.name.endsWith("…"), cut.name.length < 24], [true, true, true], "label plan: nowhere else, cut short inside");
+	eq(labelPlan({ name: "Order of the Silver Stag", meta: "", left: 20, width: 40, h: 26, viewLeft: 0, viewRight: 60 }).name, "", "label plan: too small for a name draws none");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
