@@ -191,6 +191,8 @@ import { applyMigration, factTag, kindTag, memberTag, migrateBodyTags, migrateTa
 import { DEFAULT_REGION_WORDS as SCHEME_REGIONS, DEFAULT_TIER_WORDS as SCHEME_TIERS } from "../src/index/realms";
 import { SLOT_ORDER, groupTools, setToolsProvider, slotKey, toolsForView } from "../src/ui/slots";
 import { chipLines } from "../src/render/calendarlines";
+}
+import { nameMatches, sortGroupKeys } from "../src/index/emblemgroups";
 
 let failed = 0;
 let passed = 0;
@@ -4090,6 +4092,16 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	eq(chipLines(2, "month"), 2, "calendar: two things still get two lines");
 	eq(chipLines(3, "month"), 1, "calendar: a busy day keeps one line each");
 	eq(chipLines(9, "week"), 2, "calendar: week cells are tall, so two lines");
+}
+// Heraldry page: group order and the name filter.
+{
+	const named = (k: string) => ["realm", "house", "faith"].includes(k);
+	eq(sortGroupKeys(["place", "house", "faith", "realm", "culture"], named), ["realm", "house", "faith", "culture", "place"], "heraldry groups: realms, houses, other named kinds, then the rest");
+	eq(sortGroupKeys([], named), [], "heraldry groups: none");
+	eq(nameMatches("House of Lancaster", "lanc"), true, "heraldry filter: a part of a word");
+	eq(nameMatches("House of Lancaster", "house  LANC"), true, "heraldry filter: words in any case, any gaps");
+	eq(nameMatches("House of Lancaster", "york"), false, "heraldry filter: no match");
+	eq(nameMatches("House of Lancaster", "  "), true, "heraldry filter: empty shows all");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

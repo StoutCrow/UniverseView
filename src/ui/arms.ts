@@ -4,7 +4,7 @@ import type { Entity } from "../types";
 import { valueLink, valueAt } from "../index/renames";
 import { EMBLEM_CHOICE_KEY, LOGO_KEYS, emblemOrder, type EmblemChoice } from "../index/emblems";
 export { EMBLEM_CHOICE_KEY, LOGO_KEYS, emblemOrder, type EmblemChoice };
-import { MOD_KEY, cultureColor, el, emptyState, helpTip, resourceUrl, svg, uvMenu } from "../render/common";
+import { MOD_KEY, cultureColor, el, emptyState, helpTip, icon, resourceUrl, svg, uvMenu } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ARMORIA_KEYS, ARMS_KEYS, readArms, toCoa } from "../render/heraldry";
 import type { Charge, Coa, Ordinary } from "../armoria/types";
@@ -15,6 +15,7 @@ import { charges, chargeSets } from "../armoria/chargedata";
 import { chargeCredit, isCharge, normalizeCoa, renderCoa } from "../armoria/render";
 import { generate, sizeFor } from "../armoria/generate";
 import { chargeAt, copyCentre, fromShield, placesOf, toShield } from "../armoria/forge";
+import { nameMatches, sortGroupKeys } from "../index/emblemgroups";
 import { exportAll, exportEmblem, exportFolder, type ExportFormat } from "./armsexport";
 import { panelSection, panelTile } from "./toolpanel";
 import { LIGHTS, LIGHT_NAMES, emblemStyle, onEmblemStyle, setEmblemTheme, type EmblemRender, type EmblemStyle } from "../armoria/themes";
@@ -536,23 +537,33 @@ export class ArmsModal extends Modal {
 		this.stage = el("div", { cls: "uv-forge-stage" }, left);
 		this.preview = el("img", { cls: "uv-arms-big", attr: { alt: "", draggable: "false" } }, this.stage);
 		el("div", { cls: "uv-forge-hint", text: "Drag a charge to move it · its corner to resize · its dot to turn" }, left);
-		// One toolbar on the picture's corner: plain icons, not buttons, so no button style frames them.
-		const tools = el("div", { cls: "uv-forge-tools", attr: { role: "toolbar", "aria-label": "Design" } }, this.stage);
-		iconTool(tools, "dices", target.kind === "flag" ? "Random flag" : "Random arms", () => this.change(() => {
+		// Whole-design actions under the picture, each with its word: nothing to guess.
+		const tools = el("div", { cls: "uv-forge-tools", attr: { role: "toolbar", "aria-label": "Design" } }, left);
+		const action = (ic: string, label: string, tip: string, run: (evt: MouseEvent) => void) => {
+			const b = el("button", { cls: "universeview-chip uv-forge-action", attr: { "aria-label": tip } }, tools);
+			icon(el("span", { cls: "universeview-chip-icon" }, b), ic);
+			el("span", { text: label }, b);
+			b.addEventListener("click", run);
+		};
+		action("dices", "Random", target.kind === "flag" ? "A random flag" : "Random arms", () => this.change(() => {
 			const { seed: _seed, ...made } = generate();
 			this.coa = { ...made, shield: this.coa.shield };
 			this.layer = { kind: "field" };
 		}));
-		iconTool(tools, "undo-2", `Undo (${MOD_KEY}+Z)`, () => this.undo());
-		iconTool(tools, "image-down", "Export as an image…", (evt) => this.exportMenu(evt));
-		if (target.pickFile) iconTool(tools, "image", "Use a picture from your files", () => target.pickFile?.());
-		const right = el("div", { cls: "uv-forge-right" }, wrap);
-		this.strip = el("div", { cls: "uv-forge-strip uv-tp-grid is-pics", attr: { role: "tablist", "aria-label": "Layers" } }, right);
-		this.panel = el("div", { cls: "uv-forge-panel" }, right);
+		action("undo-2", "Undo", `Undo the last change (${MOD_KEY}+Z)`, () => this.undo());
+		action("image-down", "Save image", "Save or copy as SVG or PNG", (evt) => this.exportMenu(evt));
+		if (target.pickFile) action("image", "Use a picture", "Use a picture from your files instead of the drawn design", () => target.pickFile?.());
+		this.strip = el("div", { cls: "uv-forge-layers", attr: { role: "tablist", "aria-label": "Layers" } }, wrap);
+		this.panel = el("div", { cls: "uv-forge-panel" }, wrap);
 		this.credits = el("div", { cls: "uv-arms-credits" }, this.contentEl);
-		const foot = new Setting(this.contentEl);
-		if (target.coa) foot.addButton((b) => b.setButtonText(target.kind === "flag" ? "Remove flag" : "Remove arms").setDestructive().onClick(() => void Promise.resolve(target.save(null)).then(() => this.close())));
-		foot.addButton((b) => b.setButtonText("Save").setCta().onClick(() => void Promise.resolve(target.save(normalizeCoa(this.coa))).then(() => this.close())));
+		// Cancel and Save on the right; taking the design away is quiet and on the left.
+		const foot = el("div", { cls: "uv-forge-foot" }, this.contentEl);
+		if (target.coa) {
+			const remove = el("button", { cls: "uv-forge-remove", text: target.kind === "flag" ? "Remove flag" : "Remove arms" }, foot);
+			remove.addEventListener("click", () => void Promise.resolve(target.save(null)).then(() => this.close()));
+		}
+		el("button", { text: "Cancel" }, foot).addEventListener("click", () => this.close());
+		el("button", { cls: "mod-cta", text: "Save" }, foot).addEventListener("click", () => void Promise.resolve(target.save(normalizeCoa(this.coa))).then(() => this.close()));
 		this.dragOnStage();
 		this.draw();
 	}
@@ -709,39 +720,38 @@ export class ArmsModal extends Modal {
 		this.credits.setText(`Drawn with Armoria by Azgaar (MIT).${used.length ? " Charges: " + used.map(creditLine).join("; ") + "." : ""}`);
 	}
 
-	/** The layers as pictures: shape, field, division, each ordinary and charge alone, then Add buttons. */
+	/** The layers as a list down the middle: shape, field, division, each ordinary and charge, then the Add rows. */
 	private drawStrip() {
 		const s = this.strip;
 		s.empty();
 		const coa = this.coa;
 		const shield = coa.shield ?? "heater";
 		const same = (a: Layer) => a.kind === this.layer.kind && (!("i" in a) || ("i" in this.layer && a.i === this.layer.i));
-		const tab = (l: Layer, label: string, picture: string) => {
-			const b = panelTile(s, {
-				picture: (box) => el("img", { attr: { src: picture, alt: "" } }, box),
-				label,
-				on: same(l),
-				cls: "uv-forge-layer",
-				run: () => {
-					this.layer = l;
-					this.draw();
-				},
+		const row = (l: Layer, label: string, picture: string) => {
+			const on = same(l);
+			const b = el("button", { cls: "uv-forge-layer" + (on ? " is-on" : ""), attr: { role: "tab", "aria-selected": String(on) } }, s);
+			el("img", { attr: { src: picture, alt: "" } }, b);
+			el("span", { cls: "uv-forge-layer-name", text: label }, b);
+			b.addEventListener("click", () => {
+				this.layer = l;
+				this.draw();
 			});
-			b.setAttribute("role", "tab");
-			b.setAttribute("aria-selected", String(same(l)));
-			b.removeAttribute("aria-pressed");
 		};
-		tab({ kind: "shield" }, this.target.kind === "flag" ? "Shape" : "Shield", armsUrl({ t1: "argent", shield }, false));
-		tab({ kind: "field" }, "Field", armsUrl({ t1: coa.t1, shield }, false));
-		if (coa.division) tab({ kind: "division" }, nameLabel(coa.division.division), armsUrl({ t1: coa.t1, shield, division: coa.division }, false));
-		(coa.ordinaries ?? []).forEach((o, i) => tab({ kind: "ordinary", i }, nameLabel(o.ordinary), armsUrl({ t1: "argent", shield, ordinaries: [{ ...o, t: o.t }] }, false)));
-		(coa.charges ?? []).forEach((c, i) => tab({ kind: "charge", i }, nameLabel(c.charge), armsUrl({ t1: "argent", shield, charges: [{ ...c, p: "e", size: 1.4 }] }, false)));
-		tab({ kind: "finish" }, "Finish", armsUrl({ t1: coa.t1, shield }, true));
-		const add = el("div", { cls: "uv-forge-add uv-tp-grid is-pics" }, s);
+		row({ kind: "shield" }, this.target.kind === "flag" ? "Shape" : "Shield", armsUrl({ t1: "argent", shield }, false));
+		row({ kind: "field" }, "Field", armsUrl({ t1: coa.t1, shield }, false));
+		if (coa.division) row({ kind: "division" }, nameLabel(coa.division.division), armsUrl({ t1: coa.t1, shield, division: coa.division }, false));
+		(coa.ordinaries ?? []).forEach((o, i) => row({ kind: "ordinary", i }, nameLabel(o.ordinary), armsUrl({ t1: "argent", shield, ordinaries: [{ ...o, t: o.t }] }, false)));
+		(coa.charges ?? []).forEach((c, i) => row({ kind: "charge", i }, nameLabel(c.charge), armsUrl({ t1: "argent", shield, charges: [{ ...c, p: "e", size: 1.4 }] }, false)));
+		row({ kind: "finish" }, "Finish", armsUrl({ t1: coa.t1, shield }, true));
+		const add = el("div", { cls: "uv-forge-add" }, s);
+		el("div", { cls: "uv-forge-sub", text: "Add" }, add);
 		const addBtn = (label: string, ic: string, run: () => void) => {
-			panelTile(add, { icon: ic, label, cls: "uv-forge-add-btn", run });
+			const b = el("button", { cls: "uv-forge-add-btn" }, add);
+			icon(el("span", { cls: "uv-forge-add-icon" }, b), ic);
+			el("span", { text: label }, b);
+			b.addEventListener("click", run);
 		};
-		if (!coa.division) addBtn("Divide", "split", () => this.change(() => {
+		if (!coa.division) addBtn("Division", "split", () => this.change(() => {
 			coa.division = { division: "perPale", t: coa.t1 === "argent" ? "gules" : "argent" };
 			this.layer = { kind: "division" };
 		}));
@@ -754,7 +764,6 @@ export class ArmsModal extends Modal {
 			this.layer = { kind: "charge", i: coa.charges.length - 1 };
 		})).open());
 	}
-
 	/** The chosen layer's choices. */
 	private drawPanel() {
 		const p = this.panel;
@@ -817,7 +826,7 @@ export class ArmsModal extends Modal {
 			head("Field");
 			tincturePicker(p, coa.t1, (v) => this.change(() => (coa.t1 = v)), true, (done) => new ChargePickModal(this.plugin, done).open());
 			// Zoom: the whole design drawn larger or smaller inside its shape.
-			slider("Zoom", 0.5, 2, 0.05, coa.zoom ?? 1, (v) => (coa.zoom = v === 1 ? undefined : v));
+			slider("Zoom the whole design", 0.5, 2, 0.05, coa.zoom ?? 1, (v) => (coa.zoom = v === 1 ? undefined : v));
 			return;
 		}
 		if (l.kind === "division" && coa.division) {
@@ -977,26 +986,32 @@ export function editArms(p: UniverseViewPlugin, e: Entity, onSaved?: () => void,
 	modal.open();
 }
 
-/** A gallery's bar: save every design shown as pictures in the export folder. */
-function exportBar(p: UniverseViewPlugin, host: HTMLElement, rows: { e: Entity; coa: Coa }[], kind: EmblemKind) {
-	if (!rows.length) return;
-	const bar = el("div", { cls: "uv-forge-exportbar" }, host);
-	el("span", { cls: "universeview-dash-muted", text: `${rows.length} ${kind === "flag" ? "flag" : "coat"}${rows.length === 1 ? "" : "s"}${kind === "flag" ? "" : " of arms"} · save them all in ${exportFolder(p)}:` }, bar);
-	for (const f of ["svg", "png"] as ExportFormat[]) {
-		el("button", { text: `As ${f.toUpperCase()}` }, bar).addEventListener("click", () => void exportAll(p, rows, kind, f, creditLine));
-	}
+/** Every design a tab shows as a picture (a drawn image is left out), for "Save all" in the page's Options. */
+export function emblemRows(p: UniverseViewPlugin, kind: EmblemKind): { e: Entity; coa: Coa }[] {
+	const list = kind === "flag" ? flagEntities(p) : armsEntities(p);
+	const rows = kind === "flag" ? list.map((e) => ({ e, coa: coaOf(p, e, "flag") })) : list.flatMap((e) => (readArms(e.props)?.image ? [] : [{ e, coa: coaOf(p, e) }]));
+	return rows.filter((r): r is { e: Entity; coa: Coa } => !!r.coa);
 }
+
+/** Saves every design of a tab in the export folder, as SVG or PNG. */
+export function exportEmblems(p: UniverseViewPlugin, kind: EmblemKind, format: ExportFormat) {
+	const rows = emblemRows(p, kind);
+	if (!rows.length) return void new Notice(`No ${kind === "flag" ? "flags" : "coats of arms"} to save yet.`);
+	void exportAll(p, rows, kind, format, creditLine);
+}
+
+/** The card the page has picked (a click); a double click or Enter opens it. */
+let pickedKey = "";
 
 /**
  * Shields or flags laid out in groups named with the vault's own words for each kind of society (Realms, Houses…),
  * places last, and the ones still without a design gathered at the end, so a page never opens on empty tiles.
- * Plain pictures with their names, no boxes; a click (or Enter) edits one.
+ * Plain pictures with their names, no boxes. A click picks one, a double click (or Enter) edits it, Alt+click inspects it.
  */
 function emblemGroups(p: UniverseViewPlugin, host: HTMLElement, list: Entity[], kind: EmblemKind, redraw: () => void) {
 	const shownOf = (e: Entity) => (kind === "flag" ? flagOf(p, e) : armsOf(p, e));
 	const groups = new Map<string, Entity[]>();
 	const without: Entity[] = [];
-	const ORDER = ["realm", "house"];
 	for (const e of list) {
 		if (!shownOf(e)) {
 			without.push(e);
@@ -1005,22 +1020,28 @@ function emblemGroups(p: UniverseViewPlugin, host: HTMLElement, list: Entity[], 
 		const k = e.type === "culture" ? groupKind(p, e) : e.type;
 		groups.set(k, [...(groups.get(k) ?? []), e]);
 	}
-	const keys = [...groups.keys()].sort((a, b) => (a in GROUP_KINDS ? 0 : 1) - (b in GROUP_KINDS ? 0 : 1) || ((ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9)) || a.localeCompare(b));
+	const keys = sortGroupKeys([...groups.keys()], (k) => k in GROUP_KINDS);
 	const title = (k: string) => GROUP_KINDS[k as keyof typeof GROUP_KINDS]?.plural ?? (k === "place" ? "Places" : `${k.charAt(0).toUpperCase()}${k.slice(1)}s`);
 	const section = (heading: string, items: Entity[], empty: boolean) => {
 		const box = el("section", { cls: "uv-emblem-group" + (empty ? " is-without" : "") }, host);
-		el("h3", { cls: "universeview-module-title uv-emblem-group-head", text: heading }, box);
+		el("h3", { cls: "uv-emblem-group-head", text: heading }, box);
 		const grid = el("div", { cls: "uv-arms-gallery" + (kind === "flag" ? " is-flags" : "") }, box);
 		for (const e of items) {
 			const shown = shownOf(e);
-			const card = el("div", { cls: "uv-arms-card", attr: { role: "button", tabindex: "0", title: `Edit the ${kind === "flag" ? "flag" : "arms"} of ${e.name}` } }, grid);
+			const card = el("div", { cls: "uv-arms-card" + (e.key === pickedKey ? " is-picked" : ""), attr: { role: "button", tabindex: "0", "aria-label": `${e.name}: double-click to edit its ${kind === "flag" ? "flag" : "arms"}, Alt+click to inspect` } }, grid);
 			const pic = el("div", { cls: "uv-arms-card-pic" + (shown ? "" : " is-empty") }, card);
 			const size = empty ? 40 : kind === "flag" ? 104 : 88;
 			if (shown) drawArms(pic, shown, kind === "flag" ? { width: size, height: size } : { width: size });
 			else svg("path", { d: shields.data[kind === "flag" ? "flag" : "heater"].path, class: "uv-arms-blank" }, svg("svg", { viewBox: "0 0 200 200", width: size, height: size }, pic));
 			el("span", { cls: "uv-arms-card-name", text: e.name }, card);
 			const open = () => editArms(p, e, () => host.isConnected && redraw(), kind);
-			card.addEventListener("click", open);
+			card.addEventListener("click", (evt) => {
+				if (evt.altKey) return void p.inspect(e.key, "about");
+				pickedKey = e.key;
+				host.querySelectorAll(".uv-arms-card.is-picked").forEach((c) => c.removeClass("is-picked"));
+				card.addClass("is-picked");
+			});
+			card.addEventListener("dblclick", open);
 			card.addEventListener("keydown", (evt) => {
 				if (evt.key !== "Enter" && evt.key !== " ") return;
 				evt.preventDefault();
@@ -1032,73 +1053,77 @@ function emblemGroups(p: UniverseViewPlugin, host: HTMLElement, list: Entity[], 
 	if (without.length) section(kind === "flag" ? "No flag yet" : "No arms yet", without, true);
 }
 
-/** The module's page: every house's shield (and any society with arms), grouped by kind. A click edits them. */
-export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement) {
+/** Every house's shield and any society with arms. */
+function armsEntities(p: UniverseViewPlugin): Entity[] {
+	return p.index.all().filter((c) => (c.type === "culture" && groupKind(p, c) === "house") || readArms(c.props) || c.props[ARMORIA_KEYS.coa]).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Societies that are realms, the top lands of the realm tree, and anything that already has a flag. */
+function flagEntities(p: UniverseViewPlugin): Entity[] {
+	const tree = p.realms();
+	const tops = [...tree.nodes.values()].filter((n) => n.depth === 0 && n.nature === "realm").map((n) => p.index.get(n.key));
+	return [...new Set([...p.index.all("culture").filter((c) => flies(p, c)), ...tops, ...p.index.all().filter((x) => x.type !== "culture" && x.props[FLAG_KEY])])]
+		.filter((x): x is Entity => !!x)
+		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The module's page: every house's shield (and any society with arms), grouped by kind. */
+export function renderArmsGallery(p: UniverseViewPlugin, host: HTMLElement, filter = "") {
 	host.empty();
-	const houses = p.index.all().filter((c) => (c.type === "culture" && groupKind(p, c) === "house") || readArms(c.props) || c.props[ARMORIA_KEYS.coa]).sort((a, b) => a.name.localeCompare(b.name));
-	if (!houses.length) {
+	const all = armsEntities(p);
+	if (!all.length) {
 		emptyState(host, "shield", "No houses yet", "Houses (and any society with a coat of arms) show their shields here.");
 		return;
 	}
-	exportBar(p, host, houses.flatMap((e) => (readArms(e.props)?.image ? [] : [{ e, coa: coaOf(p, e) }])).filter((r): r is { e: Entity; coa: Coa } => !!r.coa), "arms");
-	emblemGroups(p, host, houses, "arms", () => renderArmsGallery(p, host));
+	const houses = all.filter((e) => nameMatches(e.name, filter));
+	if (!houses.length) return void emptyState(host, "search", "Nothing matches", "Nothing here has a name like that.");
+	emblemGroups(p, host, houses, "arms", () => renderArmsGallery(p, host, filter));
 }
 
-/** The Flags module's page: every realm's flag (and any society with one), grouped by kind. A click edits them. */
-export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement) {
+/** The Flags module's page: every realm's flag (and any society with one), grouped by kind. */
+export function renderFlagsGallery(p: UniverseViewPlugin, host: HTMLElement, filter = "") {
 	host.empty();
-	// Societies that are realms, the top lands of the realm tree, and anything that already has a flag.
-	const tree = p.realms();
-	const tops = [...tree.nodes.values()].filter((n) => n.depth === 0 && n.nature === "realm").map((n) => p.index.get(n.key));
-	const realms = [...new Set([...p.index.all("culture").filter((c) => flies(p, c)), ...tops, ...p.index.all().filter((x) => x.type !== "culture" && x.props[FLAG_KEY])])]
-		.filter((x): x is Entity => !!x)
-		.sort((a, b) => a.name.localeCompare(b.name));
-	if (!realms.length) {
+	const all = flagEntities(p);
+	if (!all.length) {
 		emptyState(host, "flag", `No ${GROUP_KINDS.realm.plural.toLowerCase()} yet`, `${GROUP_KINDS.realm.plural} (and any society with a flag) show their flags here.`);
 		return;
 	}
-	exportBar(p, host, realms.map((e) => ({ e, coa: coaOf(p, e, "flag") })).filter((r): r is { e: Entity; coa: Coa } => !!r.coa), "flag");
-	emblemGroups(p, host, realms, "flag", () => renderFlagsGallery(p, host));
+	const realms = all.filter((e) => nameMatches(e.name, filter));
+	if (!realms.length) return void emptyState(host, "search", "Nothing matches", "Nothing here has a name like that.");
+	emblemGroups(p, host, realms, "flag", () => renderFlagsGallery(p, host, filter));
 }
 /** Which Heraldry tab was last open (for the session). */
 let heraldryTab: EmblemChoice = "arms";
 /** Opens the Heraldry page on its Coats of arms or Flags tab next time it draws. */
 export const showHeraldryTab = (k: EmblemKind) => void (heraldryTab = k);
 
-/**
- * The Heraldry page: coats of arms and flags on one page, a tab for each module that is on (each module
- * keeps its own switch). Each tab is the gallery it used to be a page for.
- */
-export function renderHeraldry(p: UniverseViewPlugin, host: HTMLElement) {
-	host.empty();
-	const kinds = ([["arms", "Coats of arms", "shield", ARMS_MODULE], ["flag", "Flags", "flag", FLAGS_MODULE], ["logo", "Logos", "image", ""]] as const).filter(([, , , m]) => !m || p.moduleOn(m));
-	if (kinds.length < 2) return;
-	if (!kinds.some(([k]) => k === heraldryTab)) heraldryTab = kinds[0][0];
-	if (kinds.length > 1) {
-		// The dashboard's own sub-tabs (as in Settings), so every tab style in Appearance applies.
-		const bar = el("div", { cls: "uv-subtabs uv-heraldry-tabs", attr: { role: "tablist" } }, host);
-		for (const [k, label] of kinds) {
-			const b = el("button", { cls: "uv-subtab" + (k === heraldryTab ? " is-on" : ""), text: label, attr: { role: "tab", "aria-selected": String(k === heraldryTab) } }, bar);
-			b.addEventListener("click", () => {
-				heraldryTab = k;
-				renderHeraldry(p, host);
-			});
-		}
-	}
-	// The finish (light, outline) is one click away from the page that shows every shield.
-	const finish = el("button", { cls: "clickable-icon uv-heraldry-finish", attr: { "aria-label": "Heraldry finish: light and outline" } }, host);
-	setIcon(finish, "sun");
-	finish.addEventListener("click", () => new FinishModal(p).open());
-	// Heraldry for anything: pick any note (a person, an event, an item, a place) and design its arms or flag.
-	const tab = heraldryTab;
-	const another = el("button", { cls: "uv-heraldry-another", text: tab === "flag" ? "Design a flag for another note…" : tab === "logo" ? "Give another note a logo…" : "Design arms for another note…" }, host);
-	another.addEventListener("click", () => new EntityPickerModal(p, undefined, (e) => (tab === "logo" ? logoMenu(p, e, another, () => host.isConnected && renderHeraldry(p, host)) : editArms(p, e, () => host.isConnected && renderHeraldry(p, host), tab)), "Which note?").open());
-	const page = el("div", { cls: "uv-heraldry-page" }, host);
-	if (tab === "flag") renderFlagsGallery(p, page);
-	else if (tab === "logo") renderLogos(p, page);
-	else renderArmsGallery(p, page);
+/** The Heraldry page's tabs: coats of arms and flags, one for each module that is on, and logos. The tab open is kept to this one. */
+export function heraldryTabs(p: UniverseViewPlugin): { tabs: [EmblemChoice, string, string][]; tab: EmblemChoice } {
+	const tabs = ([["arms", "Coats of arms", "shield", ARMS_MODULE], ["flag", "Flags", "flag", FLAGS_MODULE], ["logo", "Logos", "image", ""]] as const).filter(([, , , m]) => !m || p.moduleOn(m)).map(([k, label, ic]) => [k, label, ic] as [EmblemChoice, string, string]);
+	if (tabs.length && !tabs.some(([k]) => k === heraldryTab)) heraldryTab = tabs[0][0];
+	return { tabs, tab: heraldryTab };
 }
 
+export function setHeraldryTab(k: EmblemChoice) {
+	heraldryTab = k;
+}
+
+/** What the "New" button of the Heraldry page says for a tab. */
+export const ANOTHER_WORDS: Record<EmblemChoice, string> = { arms: "Design arms for another note…", flag: "Design a flag for another note…", logo: "Give another note a logo…" };
+
+/** The Heraldry page's body for a tab (its toolbar is the Heraldry view's). */
+export function renderHeraldryBody(p: UniverseViewPlugin, host: HTMLElement, tab: EmblemChoice, filter: string) {
+	host.empty();
+	const page = el("div", { cls: "uv-heraldry-page" }, host);
+	if (tab === "flag") renderFlagsGallery(p, page, filter);
+	else if (tab === "logo") renderLogos(p, page, filter);
+	else renderArmsGallery(p, page, filter);
+}
+
+/** Heraldry for anything: pick any note (a person, an event, an item, a place) and design its arms, flag or logo. */
+export function designForAnother(p: UniverseViewPlugin, tab: EmblemChoice, at: HTMLElement, done: () => void) {
+	new EntityPickerModal(p, undefined, (e) => (tab === "logo" ? logoMenu(p, e, at, done) : editArms(p, e, done, tab)), "Which note?").open();
+}
 /**
  * A logo for a note: a picture from the vault, or one drawn in the forge (saved as a picture in the export folder
  * and linked as its logo, so it draws the same everywhere a logo does).
@@ -1129,24 +1154,34 @@ function logoMenu(p: UniverseViewPlugin, e: Entity, at: HTMLElement, done: () =>
 }
 
 /** Every note with a logo picture; a click changes it (a picture from the vault, or drawn in the forge). */
-function renderLogos(p: UniverseViewPlugin, host: HTMLElement) {
-	const list = p.index.all().filter((e) => logoOf(p, e)).sort((a, b) => a.name.localeCompare(b.name));
+function renderLogos(p: UniverseViewPlugin, host: HTMLElement, filter = "") {
+	const all = p.index.all().filter((e) => logoOf(p, e)).sort((a, b) => a.name.localeCompare(b.name));
 	const redraw = () => {
 		if (!host.isConnected) return;
 		host.empty();
-		renderLogos(p, host);
+		renderLogos(p, host, filter);
 	};
-	if (!list.length) {
-		el("div", { cls: "universeview-dash-muted", text: "No note has a logo yet: Give another note a logo, above." }, host);
-		return;
-	}
-	const grid = el("div", { cls: "uv-arms-gallery" }, host);
+	if (!all.length) return void emptyState(host, "image", "No logos yet", "Use the New button to give a note a logo: a picture from your files, or one drawn in the forge.");
+	const list = all.filter((e) => nameMatches(e.name, filter));
+	if (!list.length) return void emptyState(host, "search", "Nothing matches", "No note with a logo has a name like that.");
+	const box = el("section", { cls: "uv-emblem-group" }, host);
+	const grid = el("div", { cls: "uv-arms-gallery" }, box);
 	for (const e of list) {
-		const card = el("div", { cls: "uv-arms-card", attr: { role: "button", tabindex: "0", title: `Change the logo of ${e.name}` } }, grid);
+		const card = el("div", { cls: "uv-arms-card" + (e.key === pickedKey ? " is-picked" : ""), attr: { role: "button", tabindex: "0", "aria-label": `${e.name}: double-click to change its logo, Alt+click to inspect` } }, grid);
 		drawArms(el("div", { cls: "uv-arms-card-pic" }, card), logoOf(p, e)!, { width: 88 });
 		el("span", { cls: "uv-arms-card-name", text: e.name }, card);
 		const open = () => logoMenu(p, e, card, redraw);
-		card.addEventListener("click", open);
-		card.addEventListener("keydown", (evt) => evt.key === "Enter" && open());
+		card.addEventListener("click", (evt) => {
+			if (evt.altKey) return void p.inspect(e.key, "about");
+			pickedKey = e.key;
+			grid.querySelectorAll(".uv-arms-card.is-picked").forEach((c) => c.removeClass("is-picked"));
+			card.addClass("is-picked");
+		});
+		card.addEventListener("dblclick", open);
+		card.addEventListener("keydown", (evt) => {
+			if (evt.key !== "Enter" && evt.key !== " ") return;
+			evt.preventDefault();
+			open();
+		});
 	}
 }

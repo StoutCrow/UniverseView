@@ -8,7 +8,8 @@ import { MOD_CLICK, el, helpTip, icon, uvMenu, retitle } from "../render/common"
 import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
 import { HUB_SETTINGS_EVENT } from "../render/optionsmenu";
 import { dragToReorder } from "../ui/cardlayout";
-import { ARMS_MODULE, FLAGS_MODULE, renderHeraldry } from "../ui/arms";
+import { ARMS_MODULE, FLAGS_MODULE } from "../ui/arms";
+import { HeraldryView } from "./HeraldryView";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { LANGUAGES_MODULE, renderLanguages } from "../ui/languages";
 import { PORTRAITS_MODULE, renderPortraits } from "../ui/portraits";
@@ -148,7 +149,7 @@ export const HUB_SECTIONS: HubSection[] = [
 			{ id: VIEW_REALMS, name: "Realms", icon: "crown", desc: "Realms and groups, tier by tier.", view: (l, p) => new RealmsView(l, p) },
 			{ id: VIEW_ORG, name: "Organisation", icon: "network", desc: "Who leads and serves, over time.", view: (l, p) => new OrgChartView(l, p), modeOf: VIEW_REALMS },
 			// Coats of arms and flags are two modules (two switches) shown on one page, Heraldry, with a tab for each that is on.
-			{ id: "heraldry", name: "Heraldry", icon: "shield", desc: "Coats of arms and flags, designed in the forge.", draw: (host, hub) => renderHeraldry(hub.owner, host), unlisted: true, when: (p) => p.moduleOn(ARMS_MODULE) || p.moduleOn(FLAGS_MODULE) },
+			{ id: "heraldry", name: "Heraldry", icon: "shield", desc: "Coats of arms and flags, designed in the forge.", view: (l, p) => new HeraldryView(l, p), unlisted: true, when: (p) => p.moduleOn(ARMS_MODULE) || p.moduleOn(FLAGS_MODULE) },
 			{ id: ARMS_MODULE, name: "Coats of arms", icon: "shield", desc: "Each house's shield, drawn from its properties, on cards, bars and the inspector.", tabless: true },
 			{ id: FLAGS_MODULE, name: "Flags", icon: "flag", desc: "Each realm's flag, designed like its arms, on its bars, cards and the inspector.", tabless: true },
 			{ id: LANGUAGES_MODULE, name: "Languages", icon: "languages", desc: "How each language sounds (an invented one, or like Elven, Nordic…) and names in it.", draw: (host, hub) => renderLanguages(hub.owner, host) },
@@ -672,8 +673,8 @@ export class HubView extends ItemView {
 
 	/** Pages that show the vault's data follow it; settings pages keep what you're typing. */
 	private redrawPages = debounce(() => {
-		// (Heraldry and Portraits too: drawn before the index had loaded, they stayed empty.)
-		for (const p of this.panes.values()) if (["stats", "heraldry", PORTRAITS_MODULE].includes(p.module.id)) this.drawPage(p.el, p.module);
+		// (Portraits too: drawn before the index had loaded, they stayed empty.)
+		for (const p of this.panes.values()) if (["stats", PORTRAITS_MODULE].includes(p.module.id)) this.drawPage(p.el, p.module);
 	}, 400, true);
 
 	run(id: string) {
