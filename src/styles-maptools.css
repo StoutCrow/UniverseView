@@ -457,13 +457,28 @@ body.uv-tools-hud.uv-hud-fixed .universeview-map :is(.uv-strip, .uv-issues, .uv-
 /* Bottom left: the ranking and the key, clear of the mode rail. */
 .universeview-map.has-rail .leaflet-bottom.leaflet-left { margin-left: 46px; }
 
-/* Bottom right: the map modes, icons only (their names and what they show are the tooltips). */
+/* Bottom right: the map modes as icons; the one on shows its name, the rest are named by their tooltips. */
 .universeview-map .uv-modebar:not(#uv-strong) { right: 10px; bottom: 24px; max-width: calc(100% - 24px); background: var(--uv-hud-bg, var(--background-primary)); border-color: var(--uv-hud-line, var(--background-modifier-border)); box-shadow: var(--shadow-s); }
 .uv-modebar-btn > span { display: none; }
+.uv-modebar-btn.is-active > span { display: inline; }
 .uv-modebar-btn { width: 30px; height: 30px; padding: 0; justify-content: center; color: var(--uv-hud-muted, var(--text-muted)); }
 .uv-modebar-btn svg { width: 16px; height: 16px; }
-.uv-modebar-btn.is-active:not(#uv-strong) { background: color-mix(in srgb, var(--interactive-accent) 22%, transparent); color: var(--uv-hud-text, var(--text-normal)); }
+.uv-modebar-btn.is-active:not(#uv-strong) { width: auto; padding: 0 10px 0 8px; gap: 6px; background: color-mix(in srgb, var(--interactive-accent) 22%, transparent); color: var(--uv-hud-text, var(--text-normal)); }
 
+/* Bottom left: the ranking and the key side by side, folded to their heads, the same size of type. */
+.universeview-map.has-rail .leaflet-bottom.leaflet-left:not(#uv-strong) { display: flex; flex-wrap: wrap; align-items: flex-end; max-width: calc(100% - 56px); }
+.universeview-map .uv-ranking.is-collapsed:not(#uv-strong) { min-width: 0; width: auto; }
+.universeview-map :is(.uv-ranking-head, .universeview-legend-head):not(#uv-strong) { font-size: var(--font-ui-small); }
+/* The date plate on a narrow map: date, steps and play only; the slider unfolds from the arrows. */
+.universeview-map.is-narrow .uv-strip:not(.is-open) .uv-time-wrap:not(#uv-strong) { display: none; }
+.universeview-map.is-narrow .uv-strip:not(.is-open) .universeview-time:not(#uv-strong) { flex: none; }
+/* A phone: the plates sit above the mode icons, which stay one row of icons; the date box shrinks so Play stays on the plate's row. */
+@media (max-width: 600px) {
+	.universeview-map.has-rail .leaflet-bottom.leaflet-left:not(#uv-strong) { bottom: 56px; }
+	.universeview-map .uv-modebar-btn.is-active:not(#uv-strong) { width: 30px; padding: 0; }
+	.universeview-map .uv-modebar-btn.is-active > span { display: none; }
+	.universeview-map .uv-strip-row input.uv-strip-date { min-width: 5em; max-width: 9em; }
+}
 /* Bracket buttons: one pair of brackets round each group of icons, not one per icon. */
 body.uv-btn-bracket :is(.uv-lw-actions, .uv-lw-borders .uv-tp-grid.is-pics, .universeview-map .uv-modebar, .uv-strip-row .universeview-time):not(#uv-strong):not(#uv-strong) {
 	padding-left: 6px;

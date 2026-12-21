@@ -37,3 +37,14 @@ export function whyHeld(changes: Change[] | undefined, at: number | undefined, n
 	const when = dateText(c.day!, c.event);
 	return { text: [changeSentence(c, name), when].filter(Boolean).join(", "), event: c.event };
 }
+
+/** One entry for each name (ignoring case), the first kept: the Paint list names a realm once, not once for its place note and again for its society note. */
+export function oneEach<T>(items: T[], nameOf: (item: T) => string): T[] {
+	const seen = new Set<string>();
+	return items.filter((x) => {
+		const k = nameOf(x).trim().toLowerCase();
+		if (seen.has(k)) return false;
+		seen.add(k);
+		return true;
+	});
+}

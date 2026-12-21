@@ -4181,5 +4181,10 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	eq(wholeYears(d("1640-06-01"), d("1640"), g), 0, "card text: never below nothing");
 	eq(byBirth([{ n: "x" }, { n: "late", start: d("1610") }, { n: "early", start: d("1601") }] as { n: string; start?: ReturnType<typeof d> }[]).map((x) => x.n), ["early", "late", "x"], "card text: eldest first, no date last");
 }
+{
+	// Paint's realm list: one entry for each name, the first kept.
+	const { oneEach } = require("../src/index/mapmodes");
+	eq(oneEach(["England", "england ", "Kingdom of England", "London"], (s: string) => s), ["England", "Kingdom of England", "London"], "paint list: a name appears once");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

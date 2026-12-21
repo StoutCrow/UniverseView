@@ -25,7 +25,7 @@ export function tileTools(host: ModeHost): MapTool[] {
 	const plugin = env.plugin;
 	const picker = (types: ("place" | "culture" | "person")[] | undefined, title: string, run: (e: Entity) => void) => new EntityPickerModal(plugin, types, run, title).open();
 
-	const mode = (id: ModeId, letter: string, icon: string, label: string, tiles: () => Tile[], dated = false): MapTool => {
+	const mode = (id: ModeId, letter: string, icon: string, label: string, tiles: () => Tile[], dated = false, pics = false): MapTool => {
 		// The tiles this map offers now, and the land they work on.
 		const shown = () => {
 			const image = env.options().map !== WORLD_MAP;
@@ -54,7 +54,7 @@ export function tileTools(host: ModeHost): MapTool[] {
 				const { list, e, picked } = shown();
 				if (list.some((t) => t.needsLand)) el("div", { cls: "uv-tp-sub", text: e ? e.name : "Pick a land first: Select (V), then click it." }, panel);
 				for (const section of [...new Set(list.map((t) => t.section))]) {
-					const grid = panelSection(panel, section, "rows");
+					const grid = panelSection(panel, section, pics ? "pics" : "rows");
 					for (const t of list.filter((x) => x.section === section)) {
 						const b = panelTile(grid, { icon: t.icon, label: t.label, hint: t.hint, tip: toolTip(t), on: t.on, run: () => runTile(t, e, picked?.n ?? 0) });
 						if (t.needsLand && !e) b.disabled = true;
@@ -78,34 +78,35 @@ export function tileTools(host: ModeHost): MapTool[] {
 	};
 
 	return [
+		// Icon rows of at most five, named by their tooltips: the whole list fits without scrolling.
 		mode("shape", "r", "pencil-ruler", "Shape", () => [
-			{ ...S.reshape, needsLand: true, run: (mr, e, n) => mr.startEdit(e!.key, n) },
-			{ ...S.simplify, needsLand: true, run: (mr, e, n) => mr.startSimplify(e!.key, n) },
-			{ ...S.split, needsLand: true, run: (mr, e) => mr.startSplit(e!.key) },
-			{ ...S.cut, needsLand: true, run: (mr, e, n) => cutSeveral(mr, e!, n) },
-			{ ...S.grow, needsLand: true, run: (mr, e, n) => mr.startGrow(e!.key, n) },
-			{ ...S.expand, needsLand: true, run: (mr, e, n) => mr.startExpand(e!.key, n) },
+			{ section: "Outline", ...S.reshape, needsLand: true, run: (mr, e, n) => mr.startEdit(e!.key, n) },
+			{ section: "Outline", ...S.simplify, needsLand: true, run: (mr, e, n) => mr.startSimplify(e!.key, n) },
+			{ section: "Outline", ...S.smooth, needsLand: true, run: (mr, e, n) => void smoothArea(mr, e!, n) },
+			{ section: "Outline", ...S.move, needsLand: true, run: (mr, e, n) => moveArea(mr, e!, n) },
+			{ section: "Outline", ...S.takeIn, needsLand: true, run: (mr, e, n) => takeIn(mr, e!, n) },
+			{ section: "Split and grow", ...S.split, needsLand: true, run: (mr, e) => mr.startSplit(e!.key) },
+			{ section: "Split and grow", ...S.cut, needsLand: true, run: (mr, e, n) => cutSeveral(mr, e!, n) },
+			{ section: "Split and grow", ...S.grow, needsLand: true, run: (mr, e, n) => mr.startGrow(e!.key, n) },
+			{ section: "Split and grow", ...S.expand, needsLand: true, run: (mr, e, n) => mr.startExpand(e!.key, n) },
+			{ section: "Split and grow", ...S.newLand, needsLand: true, run: (mr, e) => newLandSheet(plugin, e!, (file) => mr.startPaint(file.path)) },
 			{ section: "More ground", ...S.brush, needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n) },
-			{ section: "Less ground", ...S.erase, needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n, true) },
 			{ section: "More ground", ...S.newArea, needsLand: true, run: (mr, e) => mr.startPaint(e!.key) },
 			{ section: "More ground", ...S.fill, needsLand: true, image: true, run: (mr, e, n) => void mr.startFill(e!.key, n) },
 			{ section: "More ground", ...S.occupied, needsLand: true, run: (mr, e) => mr.startPaint(e!.key, true) },
-			{ section: "More ground", ...S.newLand, needsLand: true, run: (mr, e) => newLandSheet(plugin, e!, (file) => mr.startPaint(file.path)) },
-			{ section: "Tidy the outline", ...S.takeIn, needsLand: true, run: (mr, e, n) => takeIn(mr, e!, n) },
-			{ section: "Tidy the outline", ...S.move, needsLand: true, run: (mr, e, n) => moveArea(mr, e!, n) },
-			{ section: "Tidy the outline", ...S.smooth, needsLand: true, run: (mr, e, n) => void smoothArea(mr, e!, n) },
-			{ section: "Over time", ...S.borders, needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
-			{ section: "Over time", ...S.end, needsLand: true, run: (mr, e, n) => endAreaSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
-			{ section: "Over time", ...S.dates, needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
-			{ section: "Remove", ...S.remove, needsLand: true, run: (mr, e, n) => {
+			// One home for each kind of erasing: the brush, the box, and the whole area.
+			{ section: "Take away", ...S.erase, needsLand: true, run: (mr, e, n) => mr.startBrush(e!.key, n, true) },
+			{ section: "Take away", ...S.box, run: (mr) => mr.startErase() },
+			{ section: "Take away", ...S.remove, needsLand: true, run: (mr, e, n) => {
 				host.land = undefined;
 				deleteAreaFlow(plugin, e!, mr.options.map, n, mr.areasHere(e!));
 				host.show("shape");
 			} },
-			{ ...S.box, run: (mr) => mr.startErase() },
-			{ ...S.check, run: (mr) => void mr.checkBorders(!mr.checkingBorders) },
-		], true),
-		mode("draw", "d", "pen-line", "Draw", () => [
+			{ section: "Over time", ...S.borders, needsLand: true, run: (mr, e, n) => mr.bordersFrom(e!, n) },
+			{ section: "Over time", ...S.end, needsLand: true, run: (mr, e, n) => endAreaSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
+			{ section: "Over time", ...S.dates, needsLand: true, run: (mr, e, n) => areaDatesSheet(plugin, e!, mr.options.map, n, mr.areasHere(e!).find((a) => a.n === n)?.t) },
+			{ section: "Over time", ...S.check, run: (mr) => void mr.checkBorders(!mr.checkingBorders) },
+		], true, true),		mode("draw", "d", "pen-line", "Draw", () => [
 			{ icon: "route", label: "Route", hint: "A road, river or sea lane", run: (mr) => picker(undefined, "Whose route?", (x) => mr.startRoute(x.key)) },
 			{ icon: "sticky-note", label: "Notes", hint: "Sticky notes, arrows, lines", run: (mr) => mr.startAnnotate() },
 			{ icon: "trees", label: "Land cover", hint: "Forest, desert, mountains…", making: true, image: true, run: (mr) => mr.startCover() },

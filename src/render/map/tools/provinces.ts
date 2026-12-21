@@ -16,6 +16,7 @@ import { peaceDefault, peacePlan, type PeaceChoice, type Running } from "../../.
 import { formatDay } from "../../../dates/parser";
 import { areaShares } from "../territories";
 import { drawOccupation } from "../occupation";
+import { oneEach } from "../../../index/mapmodes";
 import type { Kind } from "../../../ui/soundvoices";
 import { toolSheet } from "../../../ui/toolsheet";
 import { newOwnerSheet } from "../../../ui/territoryactions";
@@ -476,7 +477,7 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			return i >= 0 ? i - 10 : tree.nodes.get(e.key)?.children.length ? 0 : 1;
 		};
 		const all = plugin.index.all().filter((e) => (e.type === "culture" || e.type === "place") && tree.nodes.get(e.key)?.nature !== "region" && (q ? e.name.toLowerCase().includes(q) : holds(e) || state.recent.includes(e.key)));
-		for (const e of all.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).slice(0, 60)) row(e.key, nameAt(e, host.day()), e);
+		for (const e of oneEach(all.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)), (x) => nameAt(x, host.day())).slice(0, 60)) row(e.key, nameAt(e, host.day()), e);
 	};
 
 	/** Wars going on at a day: the ones a change can belong to. */
@@ -625,6 +626,8 @@ export function paintTool(host: ModeHost): MapTool & { state: PaintState } {
 			redraw();
 		});
 		const occupy = el("input", { attr: { type: "checkbox" } }, panelRow(box, "Occupation", "Held for a while: the holder of record doesn't change. Needs a date"));
+		// Said once, where it applies: a greyed box alone never says why.
+		if (host.day() === undefined) el("div", { cls: "uv-tp-sub", text: "Occupation needs a date: type one in the clock first." }, box);
 		occupy.checked = state.occupy && host.day() !== undefined;
 		occupy.disabled = host.day() === undefined;
 		state.occupy = occupy.checked;
