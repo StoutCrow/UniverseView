@@ -458,7 +458,7 @@ export function renamePrompt(plugin: UniverseViewPlugin, path: string) {
 		if (!name || name === base) return;
 		const dir = target.parent && !target.parent.isRoot() ? `${target.parent.path}/` : "";
 		void plugin.renameFile(target, `${dir}${name}${target instanceof TFile ? `.${target.extension}` : ""}`, `Rename ${base}`);
-	}).open();
+	}, "", "Rename").open();
 }
 
 /** Deleting asks first, and goes to the trash the way Obsidian is set to; a note can also be brought back with Undo. */

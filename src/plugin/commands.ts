@@ -321,7 +321,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		});
 		plugin.addCommand({
 			id: "undo",
-			name: "Undo the last change it made",
+			name: "Undo the last change",
 			icon: "undo-2",
 			...plugin.keys(["Mod", "Alt"], "Z"),
 			callback: () => void plugin.undo(),

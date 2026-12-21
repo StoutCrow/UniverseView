@@ -86,7 +86,7 @@ export function showClockMenu(plugin: UniverseViewPlugin, evt: MouseEvent) {
 			const d = parseDate(v, plugin.calendars.get());
 			if (d) plugin.clock.set(d.start);
 			else new Notice("Couldn't read that date.");
-		}, example === undefined ? "A year, or a full date" : `A year, or a date such as ${clockText(plugin, example)}`).open()));
+		}, example === undefined ? "A year, or a full date" : `A year, or a date such as ${clockText(plugin, example)}`, "Show").open()));
 		menu.addItem((i) => i.setTitle("Previous event").setIcon("skip-back").setDisabled(!days.some((d) => d < at)).onClick(() => plugin.clock.set([...days].reverse().find((d) => d < at))));
 		menu.addItem((i) => i.setTitle("Next event").setIcon("skip-forward").setDisabled(!days.some((d) => d > after)).onClick(() => plugin.clock.set(days.find((d) => d > after))));
 		menu.addItem((i) => i.setTitle(lapsing() ? "Pause the timelapse" : `Play a ${clockStep.get()} at a time`).setIcon(lapsing() ? "pause" : "play").setDisabled(!days.length && !lapsing()).onClick(() => {

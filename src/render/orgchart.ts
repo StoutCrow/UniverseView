@@ -806,13 +806,14 @@ export class OrgChartRenderer {
 			st.textContent = stats.join(" · ");
 		}
 		const title = svg("title", {}, head);
-		title.textContent = `${o.name}${span ? `\n${span}` : ""}\nDouble-click to put it at the top`;
+		title.textContent = `${o.name}${span ? `\n${span}` : ""}\n${this.embedded ? "Click" : "Double-click"} to open · right-click to put it at the top`;
+		// The same gestures as every view: double-click opens the note (a click in an embed), right-click has "Put at the top of the chart".
 		head.addEventListener("click", (evt) => {
-			if (!this.pz.justPanned) openEntity(this.plugin, o.key, evt);
+			if (!this.pz.justPanned && (this.embedded || evt.ctrlKey || evt.metaKey)) openEntity(this.plugin, o.key, evt);
 		});
 		head.addEventListener("dblclick", (evt) => {
 			evt.preventDefault();
-			this.onReroot?.(o.key);
+			if (!this.pz.justPanned) openEntity(this.plugin, o.key, evt);
 		});
 		g.addEventListener("mouseenter", () => this.focusCard(o.key, true));
 		g.addEventListener("mouseleave", () => this.focusCard(o.key, false));

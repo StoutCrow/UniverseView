@@ -7,8 +7,8 @@ export type DrawHow = "paint" | "split" | "edit" | "grow" | "borders" | "shape" 
 import { STAT_NAMES, type StatKey } from "../index/realmstats";
 import { tierName } from "../index/realms";
 import { Menu, Notice, ViewStateResult } from "obsidian";
-import { DEFAULT_MAP_OPTIONS, MapMode, MapOptions, MapRenderer, paintModes, WORLD_MAP } from "../render/map";
-import { addSubmenu, dropdown, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
+import { DEFAULT_MAP_OPTIONS, MapOptions, MapRenderer, WORLD_MAP } from "../render/map";
+import { dropdown, el, icon, iconButton, toggleChip, uvMenu, retitle } from "../render/common";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { GROUP_KINDS } from "../render/houses";
@@ -434,20 +434,6 @@ export class MapView extends UniverseViewBase {
 		});
 	}
 
-	/** Measure, plan a journey, how far in a day: in ⋯, under Travel. */
-	private travelTools(): [MapMode, string, string, () => void][] {
-		const pickPlace = (title: string, run: (key: string, name: string) => void) => new EntityPickerModal(this.plugin, ["place"], (p) => run(p.key, p.name), title).open();
-		return [
-			["measure", "ruler", "Measure distance and travel time", () => this.renderer?.startMeasure()],
-			["journey", "navigation", "Plan a journey along roads, rivers and sea lanes", () => pickPlace("Journey from which place?", (k) => this.renderer?.journeyFrom(k))],
-			["rings", "radar", "Rings of 1, 3, 7 and 14 days' travel around a place", () => pickPlace("Rings around which place?", (k, name) => {
-				const ll = this.renderer?.latLngOf(k);
-				if (ll) this.renderer?.startRings(ll, name);
-				else new Notice(`${name} isn't on this map.`);
-			})],
-		];
-	}
-
 	/** Through someone's eyes: the journey they made, or the map as only they know it (fog of war). */
 	private lensMenu(menu: Menu) {
 		const o = this.options;
@@ -457,9 +443,9 @@ export class MapView extends UniverseViewBase {
 			this.fillToolbar();
 			this.update();
 		}, title).open();
-		menu.addItem((i) => i.setTitle(o.trace ? `Trace another journey (now ${nameOf(o.trace)})…` : "Trace a journey (a person or an object)…").setIcon("footprints").onClick(() => pick("Whose or which object's journey?", (k) => (o.trace = k))));
+		menu.addItem((i) => i.setTitle(o.trace ? `Follow another journey (now ${nameOf(o.trace)})…` : "Follow a journey made by a person or object…").setIcon("footprints").onClick(() => pick("Whose or which object's journey?", (k) => (o.trace = k))));
 		menu.addItem((i) => i.setTitle(o.pov ? `Seen by someone else (now ${nameOf(o.pov)})…` : "Seen by… (only what they know)").setIcon("eye").onClick(() => pick("The map as who knows it?", (k) => (o.pov = k))));
-		if (o.trace) menu.addItem((i) => i.setTitle("Stop tracing").setIcon("x").onClick(() => {
+		if (o.trace) menu.addItem((i) => i.setTitle("Stop following").setIcon("x").onClick(() => {
 			o.trace = undefined;
 			this.fillToolbar();
 			this.update();
@@ -471,14 +457,13 @@ export class MapView extends UniverseViewBase {
 		}));
 	}
 
-	/** The map's own entries at the top of ⋯: Travel and the person lens. */
+	/** Tools the rail already holds (Paint's palette, Shape's Check borders, Pins' New place): one home each. */
+	protected railTools(): string[] {
+		return ["land-palette", "check-borders", "new-place"];
+	}
+
+	/** The map's own entries at the top of Tools: the person lens (Travel's tools are on the rail). */
 	protected moreMenu(menu: Menu) {
-		addSubmenu(menu, "Travel", "navigation", (m) => {
-			for (const [, ic, text, start] of this.travelTools()) m.addItem((i) => i.setTitle(text).setIcon(ic).onClick(() => {
-				if (this.placing) this.setPlacing(false);
-				start();
-			}));
-		});
 		this.lensMenu(menu);
 	}
 
@@ -525,13 +510,12 @@ export class MapView extends UniverseViewBase {
 			{ type: "heading", label: "Map" },
 			...(folders.length >= 2 ? [{ type: "choice" as const, label: "Folder", options: [["", "All folders"], ...folders.map((f) => [f, f] as [string, string])] as [string, string][], get: () => o.folder ?? "", set: (v: string) => { o.folder = v || undefined; this.slider?.updateRange(); this.update(); }, hint: "Show only what is in this folder" }] : []),
 			...(o.paint === "house" || o.paint === "culture" || o.paint === "faith" ? [{ type: "choice" as const, label: "Coloured by", options: [["smallest", "Smallest areas"], ["ruled", "As they are ruled"]] as [string, string][], get: () => (o.smallest === false ? "ruled" : "smallest"), set: (v: string) => { o.smallest = v === "ruled" ? false : undefined; this.update(); }, hint: "Smallest areas shows each one's own house, or its own mix of people, as wide a stripe as their part" }] : []),
-			{ type: "choice", label: "Map mode", options: paintModes().map(([k, label]) => [k, label] as [string, string]), get: () => o.paint ?? "realm", set: (v) => { o.paint = v as MapOptions["paint"]; this.update(); }, hint: "What the lands are coloured by" },
 			{ type: "choice", label: "Map style", options: [["strategy", "Strategy"], ["atlas", "Atlas"]], get: () => o.style ?? "strategy", set: (v) => { o.style = v as "strategy" | "atlas"; this.update(); }, hint: `Strategy: solid ${many}, bold borders, names across the land. Atlas: light colours, every area outlined and named` },
 			{ type: "heading", label: "Colours" },
 			{ type: "choice", label: "Pins", options: colorBy, get: () => (by === "region" ? "realm" : by), set: (v) => { o.colorBy = v as PinColorBy; o.hidden = []; this.update(); } },
 			{ type: "choice", label: w.realms, options: shades, get: () => o.shadeBy ?? "", set: (v) => { o.shadeBy = (v || undefined) as StatKey | undefined; this.update(); } },
-			{ type: "choice", label: `${w.realm} tiers`, options: tierLevels, get: () => (o.tierLevel ? String(o.tierLevel) : ""), set: (v) => { o.tierLevel = v ? Number(v) : undefined; this.update(); } },
 			{ type: "heading", label: "Show on the map" },
+			{ type: "choice", label: `${w.realm} level drawn`, hint: `Which level of land is drawn: by zoom, or one level all the time (${tierName(1, true).toLowerCase()}, ${tierName(3, true).toLowerCase()}, ${tierName(4, true).toLowerCase()}…)`, options: tierLevels, get: () => (o.tierLevel ? String(o.tierLevel) : ""), set: (v) => { o.tierLevel = v ? Number(v) : undefined; this.update(); } },
 			...overlays.map(([k, label, hint]): OptionEntry => ({ type: "toggle", label, hint, get: () => isOn(k), set: (v) => { (o as unknown as Record<string, boolean>)[k] = v; this.update(); } })),
 			{
 				type: "action", label: o.within ? `Only in ${this.plugin.index.get(o.within)?.name ?? "a place"}: change…` : "Only in a place…", icon: "map-pin",

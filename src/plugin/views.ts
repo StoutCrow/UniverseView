@@ -40,7 +40,7 @@ export const VIEWS: { type: string; name: string; icon: string; key: string }[] 
 	{ type: VIEW_DASHBOARD, name: "Board", icon: "layout-dashboard", key: "B" },
 	{ type: VIEW_TIMELINE, name: "Timeline", icon: "calendar-range", key: "T" },
 	{ type: VIEW_FAMILY, name: "Family tree", icon: "git-fork", key: "F" },
-	{ type: VIEW_NETWORK, name: "Relationships", icon: "waypoints", key: "G" },
+	{ type: VIEW_NETWORK, name: "Connections", icon: "waypoints", key: "G" },
 	{ type: VIEW_LINEAGE, name: "Lineage", icon: "git-branch", key: "L" },
 	{ type: VIEW_REALMS, get name() { return realmsWord() ?? "Realms"; }, icon: "crown", key: "K" },
 	{ type: VIEW_ORG, name: "Organisation", icon: "network", key: "R" },

@@ -37,7 +37,7 @@ export class OverviewView extends UniverseViewBase {
 		return VIEW_OVERVIEW;
 	}
 	getDisplayText() {
-		return this.world ? `${this.world} home` : "Home";
+		return this.world ? `${this.world} overview` : "Overview";
 	}
 	getIcon() {
 		return "library";

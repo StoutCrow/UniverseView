@@ -346,7 +346,7 @@ export class DashboardView extends UniverseViewBase {
 			this.save();
 			this.fillToolbar();
 			retitle(this);
-		}).open()));
+		}, "", "Rename").open()));
 		menu.addItem((it) => it.setTitle("Duplicate board").setIcon("copy").onClick(() => {
 			const copy: Board = { ...structuredClone(board), id: uid(), name: `${board.name} (copy)` };
 			copy.modules.forEach((m) => (m.id = uid()));
@@ -380,7 +380,7 @@ export class DashboardView extends UniverseViewBase {
 			const b = this.newBoard(name, this.board?.scope ?? "", "world");
 			this.plugin.settings.boards.push(b);
 			this.switchTo(b.id);
-		}).open();
+		}, "", "Create").open();
 	}
 
 	private switchTo(id: string) {

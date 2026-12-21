@@ -319,12 +319,9 @@ export class NetworkRenderer {
 			let dragged = false;
 			clickOrDouble(
 				g,
-				// A click picks it (its neighbours stay lit, the rest fade); Ctrl/Cmd-click, or any click in an embed, opens it.
+				// A click picks it (its neighbours stay lit, the rest fade); Ctrl/Cmd-click, or any click in an embed, opens it, and so does a double-click (as in every view). Right-click: "Focus graph here".
 				(evt) => (this.embedded || evt.ctrlKey || evt.metaKey ? openEntity(this.plugin, n.key, evt) : this.pick(n.key)),
-				() => {
-					this.options.focus = n.key;
-					this.refresh();
-				},
+				(evt) => openEntity(this.plugin, n.key, evt),
 				() => dragged,
 			);
 			this.bindDrag(g, n, (moved) => (dragged = moved));

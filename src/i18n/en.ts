@@ -257,7 +257,7 @@ export const en = {
 	"hub.stats.desc": "People alive over time, group balance, lifespans, names.",
 	"hub.family": "Family tree",
 	"hub.family.desc": "Ancestors and descendants of anyone.",
-	"hub.network": "Relationships",
+	"hub.network": "Connections",
 	"hub.network.desc": "How people, groups, places and events link.",
 	"hub.realms": "Realms",
 	"hub.realms.desc": "Realms and groups, tier by tier.",

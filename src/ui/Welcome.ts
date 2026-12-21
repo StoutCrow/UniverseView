@@ -93,7 +93,7 @@ export class WelcomeVideoModal extends Modal {
 			this.close();
 			openWorldWizard(this.plugin);
 		});
-		right.createEl("button", { cls: "mod-cta", text: "Skip" }).addEventListener("click", () => this.close());
+		right.createEl("button", { cls: "mod-cta", text: this.after ? "Continue" : "Close" }).addEventListener("click", () => this.close());
 	}
 
 	/** Stops the sound and the download; emptying the window alone can leave it playing. */

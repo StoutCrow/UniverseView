@@ -64,7 +64,7 @@ export class FamilyTreeView extends UniverseViewBase {
 		this.registerEvent(
 			this.app.workspace.on("file-open", (file: TFile | null) => {
 				if (!file) return;
-				// A note opened by clicking its card here: the click opens it, only a double-click centres the tree.
+				// A note opened by clicking its card here: a double-click opens it; centring the tree is in the right-click menu.
 				const own = this.openedHere === file.path;
 				this.openedHere = undefined;
 				if (!this.follow || own) return;

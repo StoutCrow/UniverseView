@@ -346,7 +346,7 @@ export class InspectorView extends ItemView {
 		const s = el("section", { cls: "universeview-insp-section universeview-insp-danger" }, body);
 		const h = el("div", { cls: "universeview-insp-section-head" }, s);
 		icon(el("span", {}, h), "trash-2");
-		el("span", { text: "Remove" }, h);
+		el("span", { text: "Remove or delete" }, h);
 		helpTip(h, "Remove from the map takes away its pin or painted areas but keeps the note and everything in it; Undo" + keyNote(this.plugin, "undo") + " brings them back.\n\nDelete note moves the note itself to Obsidian's trash (as set in Settings → Files and links). Links to it from other notes stay, as unresolved links.");
 		const row = el("div", { cls: "universeview-insp-actions" }, s);
 		const pinKeys = ["position", "map-position", "pos", "xy", "coordinates", "coords", "latlng", "lat-lng", "custom_coordinates", "custom_coordinates_x", "custom_coordinates_y", "custom_coordinates_map", "coordinates_lat", "coordinates_long"];

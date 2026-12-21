@@ -66,19 +66,26 @@ abstract class SvgChart {
 	}
 
 	protected wire(g: Element, key: string) {
-		// Click opens the note, double-click centres here: the same as the tree's cards.
+		// Double-click opens the note (a click in an embed), as in every view; right-click centres the tree here.
+		const open = (evt: MouseEvent) => {
+			this.onOpenNote?.(key);
+			openEntity(this.plugin, key, evt);
+		};
 		clickOrDouble(
 			g,
 			(evt) => {
-				this.onOpenNote?.(key);
-				openEntity(this.plugin, key, evt);
+				if (this.embedded || evt.ctrlKey || evt.metaKey) open(evt);
 			},
-			() => this.onRecenter?.(key),
+			open,
 			() => this.pz.justPanned,
 		);
 		g.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
-			showEntityMenu(this.plugin, key, evt as MouseEvent);
+			showEntityMenu(this.plugin, key, evt as MouseEvent, {
+				extra: (menu) => {
+					if (this.onRecenter) menu.addItem((i) => i.setTitle("Centre tree here").setIcon("locate-fixed").onClick(() => this.onRecenter?.(key)));
+				},
+			});
 		});
 		bindHover(this.plugin, g, key, this.hoverParent);
 	}
@@ -271,7 +278,7 @@ export class TimeTreeRenderer extends SvgChart {
 			const shown = !span ? (r.guessed ? "  (no dates)" : "") : (r.e.name.length + span.length + 2) * 6.2 <= barW ? `  ${span}` : `  ${years}`;
 			label.textContent = r.e.name + shown;
 			const title = svg("title", {}, g);
-			title.textContent = `${r.e.name}${span ? `\n${span}` : "\nNo birth date: placed about 25 years after their parent"}\nDouble-click to start the tree from them`;
+			title.textContent = `${r.e.name}${span ? `\n${span}` : "\nNo birth date: placed about 25 years after their parent"}\n${this.embedded ? "Click" : "Double-click"} to open · right-click to start the tree from them`;
 			this.wire(g, r.e.key);
 		});
 		this.bbox = { x: 0, y: 0, width: width + 260, height };

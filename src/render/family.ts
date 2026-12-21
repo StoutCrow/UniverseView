@@ -672,19 +672,21 @@ export class FamilyTreeRenderer {
 			});
 			t.addEventListener("dblclick", (evt) => evt.stopPropagation());
 		}
-		card.setAttribute("aria-label", e ? `${name}\nClick to open · double-click to centre here · ${INSPECT_CLICK} to inspect` : `${name} has no note yet. Click for what you can do.`);
+		card.setAttribute("aria-label", e ? `${name}\n${this.embedded ? "Click" : "Double-click"} to open · ${INSPECT_CLICK} to inspect · right-click to centre the tree here` : `${name} has no note yet. Click for what you can do.`);
 
+		// The same gestures as every view: double-click opens the note (a click in an embed, which has no room to select), Alt+click inspects, right-click has the view's own actions (centre here).
+		const open = (evt: MouseEvent) => {
+			this.onOpenNote?.(n.key);
+			openEntity(this.plugin, n.key, evt);
+		};
 		clickOrDouble(
 			card,
 			(evt) => {
 				// A relative with no note: the click opens what can be done with them (it used to start a new note at once).
 				if (!e) this.ghostMenu(n.key, name, evt);
-				else {
-					this.onOpenNote?.(n.key);
-					openEntity(this.plugin, n.key, evt);
-				}
+				else if (this.embedded || evt.ctrlKey || evt.metaKey) open(evt);
 			},
-			() => e && this.recenter(n.key),
+			(evt) => e && open(evt),
 			() => this.pz.justPanned,
 			() => this.markKey(n.key),
 		);

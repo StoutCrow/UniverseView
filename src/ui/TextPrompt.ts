@@ -4,7 +4,7 @@ import { el } from "../render/common";
 
 /** A one-line text question ("Name of the new board?"). */
 export class TextPrompt extends Modal {
-	constructor(plugin: UniverseViewPlugin, private heading: string, private value: string, private onSubmit: (v: string) => void, private example = "") {
+	constructor(plugin: UniverseViewPlugin, private heading: string, private value: string, private onSubmit: (v: string) => void, private example = "", private action = "Save") {
 		super(plugin.app);
 	}
 	onOpen() {
@@ -25,7 +25,7 @@ export class TextPrompt extends Modal {
 		});
 		const buttons = el("div", { cls: "modal-button-container" }, this.contentEl);
 		el("button", { text: "Cancel" }, buttons).addEventListener("click", () => this.close());
-		const ok = el("button", { cls: "mod-cta", text: "OK" }, buttons);
+		const ok = el("button", { cls: "mod-cta", text: this.action }, buttons);
 		ok.addEventListener("click", submit);
 		window.setTimeout(() => input.focus(), 30);
 	}

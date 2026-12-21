@@ -18,11 +18,12 @@ export class ShortcutsModal extends Modal {
 		const key = (id: string) => keyFor(this.plugin, id) || "No shortcut set";
 		const sections: [string, [string, string][]][] = [
 			["Open and inspect", [
+				["Double-click", "Open the note (a single click in an embed). A single click only picks it"],
 				[`${alt}+click`, "Open anything with a hover card (a card, a pin, a bar, a row) in the inspector"],
 				[`${mod}+click`, "Open the note itself (with Shift, beside this view)"],
 				[key("inspector"), "Open the inspector for the open note"],
 				[key("quick-add"), "New note: a line or a form, into a linked note"],
-				["Right-click", "The same menu everywhere: Inspect, Open, Show in, Find out, then this view's tools"],
+				["Right-click", "The same menu everywhere: Inspect, Open, Show in, Find out, then this view's own actions (centre the tree here, put it at the top, focus the graph)"],
 			]],
 			["In a view (not while typing)", [
 				["N", "New: make one of what this view shows"],

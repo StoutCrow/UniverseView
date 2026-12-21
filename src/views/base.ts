@@ -175,6 +175,11 @@ export abstract class UniverseViewBase extends ItemView {
 	/** A view's own entries at the top of the Tools menu (the map's Travel tools). */
 	protected moreMenu(_menu: Menu) {}
 
+	/** Tool ids this view already has in its own panels (the map's rail), so its Tools menu does not list them again. */
+	protected railTools(): string[] {
+		return [];
+	}
+
 	private toolsButton(parent: HTMLElement) {
 		const b = el("button", { cls: "universeview-chip uv-tools-btn", attr: { "aria-haspopup": "menu", "aria-label": t("toolbar.tools") } }, parent);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "wrench");
@@ -196,7 +201,8 @@ export abstract class UniverseViewBase extends ItemView {
 		this.moreMenu(menu);
 		add("Save this view…", "bookmark-plus", () => void this.plugin.saveCurrentView(this));
 		if (this.exportable) add("Export as an image or PDF…", "image-down", () => exportMenu(this.plugin, this.body, this.getDisplayText(), evt, this.exportExtras()));
-		const own = toolsForView(this.getViewType());
+		const railTools = this.railTools();
+		const own = toolsForView(this.getViewType()).filter((x) => !railTools.includes(x.id));
 		for (const [label, items] of groupTools(own)) {
 			menu.addSeparator();
 			heading(label);
