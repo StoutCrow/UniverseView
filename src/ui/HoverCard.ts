@@ -633,7 +633,11 @@ export class HoverCards {
 			}
 		}
 		// Why it is as it is at the story clock's date: its last change, linked to the event it was read from.
-		const why = whyHeld(storyOf.get(e.key), p.clock.get(), (k) => idx.get(k)?.name ?? k, (d) => formatDate(dayDate(d, e.calendar), p.calendars.get(e.calendar)));
+		const why = whyHeld(storyOf.get(e.key), p.clock.get(), (k) => idx.get(k)?.name ?? k, (d, ev) => {
+			// The written date keeps its precision, the event's or this note's own founded/ended: a year-only "927" stays "927", not "1 January 927".
+			const own = [ev ? idx.get(ev)?.start : undefined, e.start, e.end].find((x) => x?.start === d);
+			return formatDate(own ?? dayDate(d, e.calendar), p.calendars.get(e.calendar));
+		});
 		if (why) add("Since", why.event && idx.get(why.event) ? [{ key: why.event, name: why.text, resolved: true }] : why.text);
 		// In the map's Diplomacy mode: how this stands with the picked group at that date, its opinion phrase, and the note that says so.
 		const focus = p.diplomacyFocus;

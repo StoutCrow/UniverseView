@@ -307,7 +307,7 @@ export class OrgChartRenderer {
 
 	/** On open (`opening`) it fits the width and starts at the top, names still readable (on the first card when too wide); the Fit button shows the whole chart. */
 	fit(opening = false) {
-		this.pz.fit(this.bbox, 24, 1, opening ? { readable: 0.6, focusX: this.focusX } : undefined);
+		this.pz.fit(this.bbox, 24, 1, opening ? { readable: 0.85, focusX: this.focusX } : undefined);
 	}
 
 	zoomBy(f: number) {

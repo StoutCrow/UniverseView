@@ -42,7 +42,8 @@ export function declutter(mr: MapRenderer) {
 		if (label.offsetParent === null) continue;
 		const r = label.getBoundingClientRect();
 		if (!r.width || r.right < view.left || r.left > view.right || r.bottom < view.top || r.top > view.bottom) continue;
-		if (getComputedStyle(label).opacity === "0") continue;
+		// Asked of the classes, not the computed opacity: a name just un-crowded is still fading back from 0, and skipping it left it over its neighbours.
+		if (label.closest(".is-layer-hidden, .is-clustered")) continue;
 		boxes.push({ label, r });
 	}
 	// Dots, count badges and cluster counts always show, so a name that runs under another pin's

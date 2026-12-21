@@ -127,6 +127,12 @@
 .uv-file-tinted.uv-tint-text .nav-folder-title-content {
 	color: color-mix(in srgb, var(--uv-file-color) var(--uv-file-strength), var(--nav-item-color, var(--text-muted)));
 }
+/* In a dark theme a deep colour (a navy, a dark red) vanishes on its own tint: lift the name toward white. */
+.theme-dark .uv-file-tinted.uv-tint-text,
+.theme-dark .uv-file-tinted.uv-tint-text .nav-file-title-content,
+.theme-dark .uv-file-tinted.uv-tint-text .nav-folder-title-content {
+	color: color-mix(in srgb, color-mix(in srgb, var(--uv-file-color) var(--uv-file-strength), var(--nav-item-color, var(--text-muted))) 55%, white);
+}
 .uv-file-tinted.uv-tint-bar {
 	box-shadow: inset 3px 0 0 color-mix(in srgb, var(--uv-file-color) var(--uv-file-strength), transparent);
 }

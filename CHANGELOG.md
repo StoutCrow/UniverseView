@@ -11,6 +11,13 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 - **No more black bar above the tabs.** With the Block tab style (Woodcut and others), a style meant for tabs inside a note also reached the whole window, pushing it down and giving it a scrollbar.
 - **The side panel's time slider fills in.** Built before the notes were read, it stayed blank; it now follows your dates.
 - **Time slider labels count by era.** Each era starts at 1 and labels round years from there (1000 C.E., not 1001), BCE years included, and the end labels stay inside the bar.
+- **Timelines open on the story.** Bars still running to today no longer stretch the opening view over centuries (Timeline and Lineage).
+- **Toolbars stay on one row longer.** The pickers give up width first, and a map's name shows in full when there is room.
+- **Maps with many places read clearly.** A name hidden for lack of room no longer comes back over its neighbours after the next move.
+- **Charts open readable.** The Organisation chart starts at a larger zoom, and Organisation and Houses start at their top.
+- **Narrow windows.** At a glance tiles wrap evenly, and Key events gives names room before dates.
+- **Hover cards** keep a year-only date as written ("927", not "1 January 927"), line up "Held by", and close when the page changes or a window opens.
+- **Small fixes.** The Change hands window no longer opens with its help showing; New note boxes line up with less empty space; names stay readable in dark Library rows; branch lines no longer strike through names in Houses; the duplicate "Open dashboard to the right" action is gone; the dashboard tab says Home.
 
 ## 5.3.1 — 2026-12-12
 

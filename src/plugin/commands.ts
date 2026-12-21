@@ -263,7 +263,8 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			},
 		});
 		for (const v of VIEWS) {
-			if (v.type === VIEW_OVERVIEW) continue;
+			// The dashboard has its own "Open another dashboard to the right" above.
+			if (v.type === VIEW_OVERVIEW || v.type === VIEW_HUB) continue;
 			plugin.addCommand(liveName(() => `Open ${v.name.toLowerCase()} to the right`, {
 				id: `open-${v.type.replace("chronicle-", "")}-right`,
 				icon: v.icon,

@@ -43,6 +43,27 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 	padding: calc(7px * var(--universeview-density)) 12px;
 	background: var(--background-primary);
 }
+/* The pickers give up width before any control drops to a second row. */
+.universeview-toolbar .uv-slot-subject {
+	flex: 1 1 280px;
+	min-width: min(280px, 100%);
+	max-width: max-content;
+	flex-wrap: nowrap;
+}
+.universeview-toolbar .uv-slot-subject > * {
+	flex: 0 1 auto;
+	min-width: 7ch;
+}
+.universeview-toolbar .uv-slot-subject :is(select, input) {
+	width: 100%;
+	min-width: 0;
+	text-overflow: ellipsis;
+}
+/* A picker is as wide as its longest name (a map's), and still gives way when the row is full. */
+.universeview-toolbar .uv-slot-subject > select.dropdown:not(#uv-strong) {
+	width: auto;
+	max-width: 260px;
+}
 /* A small arrow folds a toolbar or a floating panel down to itself, and stays in view to open it again. */
 .uv-fold {
 	flex: none;
@@ -155,6 +176,19 @@ button.universeview-ov-tile {
 }
 .universeview-ov-list li:hover {
 	background: var(--background-modifier-hover);
+}
+/* In a narrow card the date gives way before the name does, and names read like every other list (no link underline). */
+.universeview-ov-name {
+	flex: 0 1 auto;
+	min-width: 9ch;
+	text-decoration: none;
+}
+.universeview-ov-detail {
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 48%;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 .universeview-ov-action {
 	border-radius: var(--uv-r-md);
@@ -920,6 +954,15 @@ button.universeview-ov-tile {
 .universeview-stat:first-child {
 	border-left: none;
 	padding-left: 4px;
+}
+/* Wrapped into rows, the hairlines would sit on some tiles and not on the first of each row: drop them, even the padding, and give the rows room. */
+.universeview-stats { container-type: inline-size; }
+@container (max-width: 760px) {
+	.universeview-stat,
+	.universeview-stat:first-child {
+		border-left: none;
+		padding: 6px 4px;
+	}
 }
 .universeview-stat-icon {
 	display: none;

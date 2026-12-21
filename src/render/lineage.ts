@@ -384,9 +384,9 @@ export class LineageRenderer {
 		}
 		// Groups still standing run to the current date (fading out); without one, a little past the last date.
 		const today = p.todayFor(this.options.folder ?? "", cal.id);
-		for (const c of dated) {
-			const to = this.openTo(c);
-			if (to !== undefined) max = Math.max(max, to);
+		// Bars still going run off the right edge and don't stretch the opening fit, unless nothing has ended.
+		if (dated.every((c) => this.openTo(c) !== undefined)) {
+			for (const c of dated) max = Math.max(max, this.openTo(c)!);
 		}
 		const span = Math.max(365 * 10, max - min);
 		const ongoingEnd = max + span * 0.06;

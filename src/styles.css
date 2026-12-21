@@ -1237,7 +1237,18 @@ g.is-dimmed .universeview-net-link.is-lit {
 	overflow: hidden;
 }
 .universeview-create-modal .universeview-create-fields {
-	min-height: 24rem;
+	min-height: 20rem;
+}
+/* Every box starts at the same place, whatever its row holds. */
+.universeview-create-modal :is(.universeview-name-setting, .universeview-create-essentials > .setting-item) > .setting-item-control {
+	flex: 0 0 60%;
+	flex-wrap: nowrap;
+}
+.universeview-create-modal :is(.universeview-name-setting, .universeview-create-essentials > .setting-item) > .setting-item-control > :is(input[type="text"], .universeview-linklist, .universeview-picker) {
+	flex: 1 1 auto;
+	width: 100%;
+	max-width: none;
+	min-width: 0;
 }
 .universeview-sub-btn {
 	display: inline-flex;

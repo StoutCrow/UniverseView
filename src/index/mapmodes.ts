@@ -31,9 +31,9 @@ export function lastChange(changes: Change[] | undefined, at: number | undefined
 }
 
 /** "Conquered by X, 1066" and the key of the event it was read from (for a link), or nothing when no change is known. */
-export function whyHeld(changes: Change[] | undefined, at: number | undefined, name: (key: string) => string, dateText: (day: number) => string): { text: string; event?: string } | undefined {
+export function whyHeld(changes: Change[] | undefined, at: number | undefined, name: (key: string) => string, dateText: (day: number, event?: string) => string): { text: string; event?: string } | undefined {
 	const c = lastChange(changes, at);
 	if (!c) return undefined;
-	const when = dateText(c.day!);
+	const when = dateText(c.day!, c.event);
 	return { text: [changeSentence(c, name), when].filter(Boolean).join(", "), event: c.event };
 }

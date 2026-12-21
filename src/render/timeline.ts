@@ -243,7 +243,7 @@ export class TimelineRenderer {
 		this.items = this.collectItems();
 		this.width = this.root.clientWidth || this.width;
 		this.rowsByLane.clear();
-		this.layoutScale = this.fitScale(fitRange(this.items));
+		this.layoutScale = this.fitScale(fitRange(this.fitItems()));
 		// Ids carry their place in the list, which can shift: the card follows the same thing, updated.
 		if (this.selected) {
 			const base = this.selected.replace(/:\d+$/, "");
@@ -570,7 +570,7 @@ export class TimelineRenderer {
 			this.schedule();
 			return;
 		}
-		let [min, max] = everything ? [Infinity, -Infinity] : fitRange(this.items);
+		let [min, max] = everything ? [Infinity, -Infinity] : fitRange(this.fitItems());
 		if (everything) {
 			for (const it of this.items) {
 				min = Math.min(min, it.start);
@@ -582,6 +582,12 @@ export class TimelineRenderer {
 		this.viewStart = min - span * 0.06;
 		if (max - min < 60) this.viewStart = (min + max) / 2 - this.width / 2 / this.pxPerDay;
 		this.schedule();
+	}
+
+	/** What the opening fit frames: bars still going are left out (a kingdom from 927 to now would stretch it over centuries), unless hardly anything has ended. */
+	private fitItems(): { start: number; end: number }[] {
+		const ended = this.items.filter((i) => !i.open);
+		return ended.length * 4 >= this.items.length ? ended : this.items;
 	}
 
 	/** The scale that frames a range of days. */

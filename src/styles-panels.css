@@ -89,7 +89,7 @@
 	--link-decoration: none; --link-decoration-hover: none; --link-external-decoration: none; --link-external-decoration-hover: none;
 }
 .universeview-hc-owner {
-	padding: 0 12px 6px;
+	padding: 6px 0 0;
 	font-size: var(--font-ui-smaller);
 }
 .universeview-hc-grip {

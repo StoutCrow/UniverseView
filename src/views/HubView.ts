@@ -231,7 +231,9 @@ export class HubView extends ItemView {
 		const id = this.tabs.get(this.section);
 		const m = list.find((x) => x.id === id) ?? list[0];
 		const mode = m?.modeOf ? list.find((x) => x.id === m.modeOf) : undefined;
-		return m ? `UniverseView: ${hubText((mode ?? m).id, (mode ?? m).name)}` : "UniverseView";
+		// Home's first page is called Overview among its tabs; the dashboard's own tab says Home.
+		const named = m?.id === VIEW_OVERVIEW ? s : mode ?? m;
+		return named ? `UniverseView: ${hubText(named.id, named.name)}` : "UniverseView";
 	}
 
 	/** Where this dashboard is, to open another one on the same page. */
@@ -620,6 +622,8 @@ export class HubView extends ItemView {
 		// The page being left is kept as it stands.
 		const leaving = [...this.panes.values()].find((p) => p.el.hasClass("is-active"));
 		if (leaving?.module !== m) this.remember(leaving?.view);
+		// A card belonging to the page being left would hang over the next one.
+		if (leaving?.module !== m) this.plugin.hoverCards?.hide(true);
 		// Between a view's modes, however it's reached, the same years stay in view.
 		const sameView = leaving && leaving.module !== m && (m.modeOf === leaving.module.id || leaving.module.modeOf === m.id);
 		const range = sameView ? leaving.view?.timeRange() : undefined;

@@ -1157,8 +1157,16 @@
 	font-size: 11px;
 	fill: var(--text-normal);
 }
-.universeview-house-person.is-head .universeview-house-person-name {
+.universeview-house-person.is-head .universeview-house-person-name,
+.universeview-house-person-name.is-head {
 	font-weight: 700;
+}
+.universeview-house-person-name.is-over {
+	paint-order: stroke;
+	stroke: var(--background-primary);
+	stroke-width: 3px;
+	stroke-linejoin: round;
+	pointer-events: none;
 }
 .universeview-house-succession {
 	fill: none;

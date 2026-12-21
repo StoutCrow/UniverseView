@@ -207,6 +207,13 @@ export class HousesRenderer {
 		for (const band of order) this.drawBand(band, x, plotW, where, boxW);
 		this.drawBranches(order, x, bands);
 		this.drawMarriages(where, x);
+		// Names again on top, haloed, so a branch or marriage line never strikes through one (the copy takes no clicks).
+		for (const name of Array.from(this.layer.querySelectorAll(".universeview-house-person-name"))) {
+			const over = name.cloneNode(true) as SVGTextElement;
+			over.classList.add("is-over");
+			if (name.parentElement?.classList.contains("is-head")) over.classList.add("is-head");
+			this.layer.appendChild(over);
+		}
 		this.bbox = { x: 0, y: 0, width: LABEL_W + boxW + 40, height: totalH + 10 };
 		// Start at the top left, the width fitted but never too small to read (a narrow pane pans across); zoom out to see more.
 		window.requestAnimationFrame(() => this.pz.fit(this.bbox, 4, 1, { readable: 0.6, focusX: 0 }));

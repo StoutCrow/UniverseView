@@ -249,7 +249,8 @@ export function helpTip(parent: HTMLElement, text: string, delay?: number): HTML
 	};
 	q.addEventListener("mouseenter", show);
 	q.addEventListener("mouseleave", hide);
-	q.addEventListener("focus", show);
+	// Only when it was tabbed to: a dialog's first focus lands on its "?" by itself and must not open the help.
+	q.addEventListener("focus", () => { if (q.matches(":focus-visible")) show(); });
 	q.addEventListener("blur", hide);
 	q.addEventListener("click", (evt) => evt.stopPropagation());
 	return q;

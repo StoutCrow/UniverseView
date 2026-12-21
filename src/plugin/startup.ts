@@ -120,6 +120,8 @@ export function keepNewModalsOnTop(plugin: UniverseViewPlugin) {
 			for (const r of records) {
 				for (const node of Array.from(r.addedNodes)) {
 					if (!isA(node, HTMLElement) || !node.classList.contains("modal-container")) continue;
+					// Hover cards sit above any window: one left open from before would cover the dialog.
+					plugin.hoverCards?.hide(true);
 					const others = Array.from(node.doc.body.querySelectorAll(":scope > .modal-container")).filter((c) => c !== node);
 					if (!others.length) continue;
 					// Themes may raise the container or the window inside it: beat both.

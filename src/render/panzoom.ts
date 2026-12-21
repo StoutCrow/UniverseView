@@ -191,8 +191,8 @@ export class PanZoom {
 		// Floored, the chart is wider than the view: the focus is centred, but no gap opens beside the chart.
 		const edges = (x: number) => Math.max(w - padding - (box.x + box.width) * this.k, Math.min(padding - box.x * this.k, x));
 		this.x = floored && open.focusX !== undefined ? edges(w / 2 - open.focusX * this.k) : centred;
-		const tall = box.height * this.k > h - padding * 2;
-		this.y = open && tall ? padding - box.y * this.k : (h - box.height * this.k) / 2 - box.y * this.k;
+		// Opening a chart starts at its top (no empty band above it); Fit centres it.
+		this.y = open ? padding - box.y * this.k : (h - box.height * this.k) / 2 - box.y * this.k;
 		this.apply();
 	}
 
