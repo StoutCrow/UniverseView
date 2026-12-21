@@ -133,6 +133,8 @@ import { markPath, shapeFor } from "../src/render/categories";
 import { historyOf } from "../src/render/history";
 import { causePath, packRows, rowLayout, stackLevels } from "../src/render/timelinerows";
 import { labelReserve, labelRoom, packLane } from "../src/render/timelinerows";
+import { tableRows } from "../src/index/tablerows";
+import { moreToRight } from "../src/ui/edgefade";
 import { cardAboveOrBelow, cardBeside } from "../src/render/cardspot";
 import { factsFromPath, standardTag, standardTagsFor, tagFixes } from "../src/index/tagrules";
 import { dropEmptyProperties, parseQuickAdd, quickAddFrontmatter, withFields } from "../src/import/quickadd";
@@ -4101,6 +4103,16 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	eq(nameMatches("House of Lancaster", "house  LANC"), true, "heraldry filter: words in any case, any gaps");
 	eq(nameMatches("House of Lancaster", "york"), false, "heraldry filter: no match");
 	eq(nameMatches("House of Lancaster", "  "), true, "heraldry filter: empty shows all");
+}
+{
+	const note = (name: string, type: string, creature?: boolean) => ({ name, type, creature }) as never;
+	const all = [note("Mary I", "person"), note("Red Dragon", "person", true), note("Hampton Court", "place")];
+	eq(tableRows(all.slice(0, 2), "person").map((e) => e.name), ["Mary I"], "table rows: people leave the creatures out");
+	eq(tableRows(all, "creature").map((e) => e.name), ["Red Dragon"], "table rows: creatures list only creatures");
+	eq(tableRows(all, "place").length, 3, "table rows: other types are untouched");
+	eq(moreToRight(0, 300, 600), true, "edge fade: more to the right at the start");
+	eq(moreToRight(300, 300, 600), false, "edge fade: none at the end");
+	eq(moreToRight(0, 300, 300), false, "edge fade: none when it all fits");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

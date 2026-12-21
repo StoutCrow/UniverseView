@@ -1045,6 +1045,11 @@
 }
 .universeview-table-name a {
 	cursor: pointer;
+	display: inline-block;
+	max-width: 240px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	vertical-align: middle;
 }
 .universeview-table-dot {
 	display: inline-block;

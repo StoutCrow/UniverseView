@@ -10,13 +10,22 @@
 	box-sizing: border-box;
 	overflow: hidden;
 }
+/* One row that scrolls sideways, never two: a fade at the right edge says there are more tiles. */
 .universeview-dash-stats {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
+	flex-wrap: nowrap;
+	gap: 4px;
 	flex-shrink: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.universeview-dash-stats.is-clipped,
+.universeview-table-scroll.is-clipped {
+	mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
 }
 button.universeview-dash-stat {
+	flex: none;
+	white-space: nowrap;
 	display: flex;
 	align-items: center;
 	gap: 9px;

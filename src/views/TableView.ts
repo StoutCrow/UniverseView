@@ -6,6 +6,8 @@ import { TextPrompt } from "../ui/TextPrompt";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { UniverseViewBase } from "./base";
 import { asText } from "../index/text";
+import { tableRows, type TableKind } from "../index/tablerows";
+import { fadeWhenClipped } from "../ui/edgefade";
 
 export const VIEW_TABLE = "chronicle-table";
 
@@ -81,6 +83,8 @@ const COLUMNS: Record<Exclude<EntityType, never>, Column[]> = {
 
 interface TableState {
 	type: EntityType;
+	/** Type is "person" and this lists the creatures instead of the people. */
+	creatures?: boolean;
 	folder?: string;
 	search?: string;
 	sort?: { col: string; desc: boolean };
@@ -107,12 +111,16 @@ const unlink = (v: unknown): string => {
 export class TableView extends UniverseViewBase {
 	private state: TableState = { type: "person", extra: [] };
 	private tableEl?: HTMLElement;
+	private stopFade?: () => void;
 
 	getViewType() {
 		return VIEW_TABLE;
 	}
 	getDisplayText() {
-		return `Table: ${TYPE_LABELS[this.state.type] ?? this.state.type}`;
+		return `Table: ${this.state.creatures ? "Creatures" : TYPE_LABELS[this.state.type] ?? this.state.type}`;
+	}
+	private kind(): TableKind {
+		return this.state.creatures ? "creature" : this.state.type;
 	}
 	getIcon() {
 		return "table";
@@ -125,7 +133,10 @@ export class TableView extends UniverseViewBase {
 		if (s) {
 			this.state = { ...this.state, ...s, extra: s.extra ?? this.state.extra };
 			// A saved table of creatures is the table of people now.
-			if ((this.state.type as string) === "creature") this.state.type = "person";
+			if ((this.state.type as string) === "creature") {
+				this.state.type = "person";
+				this.state.creatures = true;
+			}
 			if (this.isBuilt) {
 				this.fillToolbar();
 				this.draw();
@@ -156,8 +167,9 @@ export class TableView extends UniverseViewBase {
 			const s = this.state;
 			const left = slots.subject;
 			this.modeSwitch(slots.mode, this.getViewType());
-			dropdown(left, [["person", "People"], ["place", "Places"], ["event", "Events"], ["culture", "Societies"], ["map", "Maps"]], s.type, (v) => {
-				s.type = v as EntityType;
+			dropdown(left, [["person", "People"], ["creature", "Creatures"], ["place", "Places"], ["event", "Events"], ["culture", "Societies"], ["map", "Maps"]], this.kind(), (v) => {
+				s.creatures = v === "creature";
+				s.type = s.creatures ? "person" : (v as EntityType);
 				s.sort = undefined;
 				retitle(this);
 				this.save();
@@ -215,7 +227,7 @@ export class TableView extends UniverseViewBase {
 		const s = this.state;
 		const idx = this.plugin.index;
 		const cols = this.columns();
-		let rows = idx.all(s.type).filter((e) => !s.folder || e.path.startsWith(s.folder + "/"));
+		let rows = tableRows(idx.all(s.type), this.kind()).filter((e) => !s.folder || e.path.startsWith(s.folder + "/"));
 		if (s.search) {
 			const q = s.search.toLowerCase();
 			rows = rows.filter((e) => e.name.toLowerCase().includes(q) || cols.some((c) => this.raw(e, c).toLowerCase().includes(q)));
@@ -236,6 +248,8 @@ export class TableView extends UniverseViewBase {
 		});
 		el("div", { cls: "universeview-table-count", text: `${rows.length} ${rows.length === 1 ? "note" : "notes"} · click a cell to change it` }, box);
 		const scroller = el("div", { cls: "universeview-table-scroll" }, box);
+		this.stopFade?.();
+		this.stopFade = fadeWhenClipped(scroller).stop;
 		const table = el("table", { cls: "universeview-table" }, scroller);
 		const head = el("tr", {}, el("thead", {}, table));
 		const th = (text: string, id: string, width?: number) => {
@@ -277,7 +291,7 @@ export class TableView extends UniverseViewBase {
 			});
 			for (const c of cols) this.cell(tr, e, c);
 		}
-		if (!rows.length) el("div", { cls: "universeview-dash-muted universeview-table-empty", text: s.search ? "No rows match." : `No ${(TYPE_LABELS[s.type] ?? s.type).toLowerCase()} notes here yet.` }, box);
+		if (!rows.length) el("div", { cls: "universeview-dash-muted universeview-table-empty", text: s.search ? "No rows match." : `No ${s.creatures ? "creature" : (TYPE_LABELS[s.type] ?? s.type).toLowerCase()} notes here yet.` }, box);
 	}
 
 	private cell(tr: HTMLElement, e: Entity, c: Column) {

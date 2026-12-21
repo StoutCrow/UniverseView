@@ -47,7 +47,7 @@ interface FolderNode {
 type TreeOptions = Required<NonNullable<UniverseViewSettings["fileTree"]>>;
 
 function treeOptions(plugin: UniverseViewPlugin): TreeOptions {
-	return { colors: "both", folderNotes: true, kinds: true, counts: true, compact: false, others: true, atDate: "dim", ...plugin.settings.fileTree };
+	return { colors: "both", folderNotes: true, kinds: true, counts: true, compact: false, others: false, atDate: "dim", ...plugin.settings.fileTree };
 }
 
 /** An icon for a file that is not a note. */

@@ -35,6 +35,7 @@ import { COLOUR_FIELD, IMPORTANCE_FIELD, descentGuess, fieldWidget } from "../ui
 import { FileTree, TREE_OPTIONS_CHANGED, folderViews, plural, treeOptionEntries, type TreeState } from "../ui/filetree";
 import { TREE_SHARED_CHANGED, fillShared, linkTreeState, ownPart, seedShared, sharedKey, treeStateOf } from "../ui/treestate";
 import { optionsButton } from "../render/optionsmenu";
+import { fadeWhenClipped } from "../ui/edgefade";
 
 export const VIEW_EXPLORER = "chronicle-explorer";
 
@@ -82,6 +83,7 @@ export class ExplorerView extends UniverseViewBase {
 	/** In the sidebar the same view is the files panel: the tree alone, a click opens the note. */
 	protected panel = false;
 	private statsEl!: HTMLElement;
+	private syncStatsFade = () => {};
 	private treeEl!: HTMLElement;
 	private tree!: FileTree;
 	private layout = new CardLayout(this.plugin, () => this.fillToolbar());
@@ -129,6 +131,9 @@ export class ExplorerView extends UniverseViewBase {
 		this.fillToolbar();
 		const root = el("div", { cls: "universeview-dash" + (this.panel ? " uv-files" : "") }, this.body);
 		this.statsEl = el("div", { cls: "universeview-dash-stats" }, root);
+		const fade = fadeWhenClipped(this.statsEl);
+		this.syncStatsFade = fade.sync;
+		this.register(fade.stop);
 		const main = (this.mainEl = el("div", { cls: "universeview-dash-main" }, root));
 		this.treeEl = el("div", { cls: "universeview-dash-tree" }, main);
 		const head = el("div", { cls: "universeview-dash-tree-head" }, this.treeEl);
@@ -383,6 +388,7 @@ export class ExplorerView extends UniverseViewBase {
 			this.state.selected = undefined;
 			this.renderDetail();
 		});
+		this.syncStatsFade();
 	}
 
 	private setKindFilter(k: string | undefined) {
