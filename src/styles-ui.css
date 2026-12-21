@@ -61,8 +61,13 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 }
 /* A picker is as wide as its longest name (a map's), and still gives way when the row is full. */
 .universeview-toolbar .uv-slot-subject > select.dropdown:not(#uv-strong) {
+	flex: 0 1 auto;
 	width: auto;
+	min-width: 11ch;
 	max-width: 260px;
+}
+.universeview-toolbar .uv-slot-subject > :is(.universeview-picker, .universeview-search) {
+	min-width: 13ch;
 }
 /* A small arrow folds a toolbar or a floating panel down to itself, and stays in view to open it again. */
 .uv-fold {

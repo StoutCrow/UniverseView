@@ -456,8 +456,13 @@ export class DashboardView extends UniverseViewBase {
 				const host = this.hosts.get(m.id);
 				if (!host) continue;
 				const h = m.h * ROW + (m.h - 1) * GAP;
-				host.place({ left: PAD, top, width: width - PAD * 2, height: h });
-				top += h + GAP;
+				const at = { left: PAD, top, width: width - PAD * 2, height: h };
+				host.place(at);
+				// At a glance wraps when narrow: its card grows rather than scrolls. One column, so nothing is overlapped.
+				const inner = m.kind === "stats" ? host.el.querySelector(".universeview-module-scroll") : null;
+				const over = inner ? inner.scrollHeight - inner.clientHeight : 0;
+				if (over > 0) host.place({ ...at, height: h + over });
+				top += h + Math.max(0, over) + GAP;
 			}
 			bottom = top;
 		} else {

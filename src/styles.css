@@ -1237,7 +1237,7 @@ g.is-dimmed .universeview-net-link.is-lit {
 	overflow: hidden;
 }
 .universeview-create-modal .universeview-create-fields {
-	min-height: 20rem;
+	min-height: 15rem;
 }
 /* Every box starts at the same place, whatever its row holds. */
 .universeview-create-modal :is(.universeview-name-setting, .universeview-create-essentials > .setting-item) > .setting-item-control {
