@@ -10,6 +10,7 @@ import { TextPrompt } from "../ui/TextPrompt";
 import type { Entity, EntityFilter, EntityType, TimedRef } from "../types";
 import { activeAt } from "../index/EntityIndex";
 import { PanZoom } from "./panzoom";
+import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from "./netlabels";
 import { bindHover, clickOrDouble, el, emptyState, entityColor, icon, iconButton, openEntity, showEntityMenu, svg, uvMenu } from "./common";
 
 export interface NetworkOptions {
@@ -65,12 +66,28 @@ const GROUP_OF: Record<EdgeKind, LinkGroup> = {
 	in: "places",
 };
 
+/** The link kind that draws each group's line, for the key under the graph. */
+const GROUP_SAMPLE: Record<LinkGroup, EdgeKind> = {
+	family: "parent",
+	relationships: "relation",
+	deduced: "deduced",
+	membership: "member",
+	events: "participant",
+	places: "at",
+};
+
 interface Node extends SimulationNodeDatum {
 	key: string;
 	entity: Entity;
 	degree: number;
 	r: number;
 	g?: SVGGElement;
+	/** The name under the dot: placed (or hidden) by `layoutLabels` as the view moves. */
+	label?: SVGGElement;
+	labelText?: SVGTextElement;
+	labelW: number;
+	/** Too minor for a name unless the room is free. */
+	minor?: boolean;
 	/** Not alive / not yet founded at the chosen date (shown faded). */
 	inactive?: boolean;
 }
@@ -88,6 +105,20 @@ export class NetworkRenderer {
 	private svgEl: SVGSVGElement;
 	private layer: SVGGElement;
 	private pz: PanZoom;
+	private legend: HTMLElement;
+	/** Kinds of link the notes have at all, shown or not: the key lists these. */
+	private groupsSeen = new Set<LinkGroup>();
+	/** Called when a kind of link is switched in the key. */
+	private toggleLinks?: (group: LinkGroup, show: boolean) => void;
+	get onToggleLinks() {
+		return this.toggleLinks;
+	}
+	set onToggleLinks(fn) {
+		this.toggleLinks = fn;
+		this.drawKey();
+	}
+	private hovered?: string;
+	private labelsQueued = false;
 	private sim?: Simulation<Node, Link>;
 	private nodes: Node[] = [];
 	private links: Link[] = [];
@@ -108,7 +139,8 @@ export class NetworkRenderer {
 		this.root = el("div", { cls: "universeview-network" + (embedded ? " is-embedded" : "") }, container);
 		this.svgEl = svg("svg", { class: "universeview-canvas" }, this.root);
 		this.layer = svg("g", {}, this.svgEl);
-		this.pz = new PanZoom(this.svgEl, this.layer, { requireModifier: embedded, minScale: 0.1, maxScale: 4 });
+		this.pz = new PanZoom(this.svgEl, this.layer, { requireModifier: embedded, minScale: 0.1, maxScale: 4, onChange: () => this.scheduleLabels() });
+		this.legend = el("div", { cls: "uv-net-legend" }, this.root);
 		if (embedded) {
 			const box = el("div", { cls: "universeview-embed-controls" }, this.root);
 			iconButton(box, "zoom-in", t("toolbar.zoom-in"), () => this.pz.zoomBy(1.3));
@@ -151,6 +183,7 @@ export class NetworkRenderer {
 		this.layer.replaceChildren();
 		this.root.querySelector(".universeview-empty")?.remove();
 		this.build();
+		this.drawKey();
 		if (!this.nodes.length) {
 			emptyState(this.root, "waypoints", "Nothing to connect yet", "Notes with a `type` (person, culture, place, event) and links between them appear here.");
 			return;
@@ -193,8 +226,11 @@ export class NetworkRenderer {
 		const links: Link[] = [];
 		const seen = new Set<string>();
 		const hidden = new Set(options.hiddenLinks ?? []);
+		this.groupsSeen = new Set();
 		const link = (a: string, b: string, kind: EdgeKind, label?: string, timed?: TimedRef) => {
-			if (a === b || !allowed.has(a) || !allowed.has(b) || hidden.has(GROUP_OF[kind])) return;
+			if (a === b || !allowed.has(a) || !allowed.has(b)) return;
+			this.groupsSeen.add(GROUP_OF[kind]);
+			if (hidden.has(GROUP_OF[kind])) return;
 			const off = (timed && at !== undefined && !activeAt(timed, at)) || inactive.has(a) || inactive.has(b);
 			if (off && !fade) return;
 			const id = [a, b].sort().join("→") + kind;
@@ -246,8 +282,26 @@ export class NetworkRenderer {
 			const d = degree.get(k) ?? 0;
 			const e = allowed.get(k)!;
 			const base = e.type === "culture" ? 9 : e.type === "event" ? 5 : 6;
-			return { key: k, entity: e, degree: d, r: base + Math.sqrt(d) * 2.2, inactive: inactive.has(k) };
+			return { key: k, entity: e, degree: d, r: base + Math.sqrt(d) * 2.2, inactive: inactive.has(k), labelW: 0 };
 		});
+	}
+
+	/** The key under the graph: one line sample per kind of link, which also switches that kind on and off. */
+	private drawKey() {
+		this.legend.replaceChildren();
+		const hidden = new Set(this.options.hiddenLinks ?? []);
+		for (const [g, text] of LINK_GROUPS) {
+			const off = hidden.has(g);
+			if (!this.groupsSeen.has(g) && !off) continue;
+			const item = el(this.onToggleLinks ? "button" : "span", { cls: "uv-net-key" + (off ? " is-off" : "") }, this.legend);
+			const sample = svg("svg", { width: 22, height: 8, class: "uv-net-key-line" }, item);
+			svg("line", { x1: 1, y1: 4, x2: 21, y2: 4, class: `universeview-net-link kind-${GROUP_SAMPLE[g]}` }, sample);
+			el("span", { text }, item);
+			if (!this.onToggleLinks) continue;
+			item.setAttribute("aria-pressed", String(!off));
+			item.setAttribute("aria-label", off ? `Show ${text.toLowerCase()}` : `Hide ${text.toLowerCase()}`);
+			item.addEventListener("click", () => this.onToggleLinks?.(g, off));
+		}
 	}
 
 	private draw() {
@@ -293,15 +347,26 @@ export class NetworkRenderer {
 						: svg("circle", { r: n.r }, g);
 			shape.setAttribute("class", "universeview-net-shape");
 			shape.setAttribute("style", `--node-color: ${entityColor(this.plugin, n.entity)}`);
-			if (this.options.labels || n.degree > 3 || n.entity.type === "culture") {
-				const t = svg("text", { y: n.r + 12, "text-anchor": "middle", class: "universeview-net-label" }, g);
-				t.textContent = n.entity.name;
-			}
+			// Every note has a name ready; `layoutLabels` keeps only the ones with room, and shows the rest on hover.
+			const text = shortName(n.entity.name);
+			n.label = svg("g", { class: "universeview-net-label-g is-hidden" }, g);
+			n.labelText = svg("text", { class: "universeview-net-label" }, n.label);
+			n.labelText.textContent = text;
+			n.labelW = nameWidth(text);
+			n.minor = !(this.options.labels || n.degree > 3 || n.entity.type === "culture");
 			n.g = g;
 			bindHover(this.plugin, g, n.key, this.hoverParent);
-			g.addEventListener("mouseenter", () => this.light(n.key));
+			g.addEventListener("mouseenter", () => {
+				this.hovered = n.key;
+				this.light(n.key);
+				this.scheduleLabels();
+			});
 			// Back to the picked note's neighbourhood, or to everything.
-			g.addEventListener("mouseleave", () => this.light(this.picked));
+			g.addEventListener("mouseleave", () => {
+				this.hovered = undefined;
+				this.light(this.picked);
+				this.scheduleLabels();
+			});
 			g.addEventListener("contextmenu", (evt) => {
 				evt.preventDefault();
 				showEntityMenu(this.plugin, n.key, evt, {
@@ -325,6 +390,43 @@ export class NetworkRenderer {
 				() => dragged,
 			);
 			this.bindDrag(g, n, (moved) => (dragged = moved));
+		}
+	}
+
+	private scheduleLabels() {
+		if (this.labelsQueued) return;
+		this.labelsQueued = true;
+		window.requestAnimationFrame(() => {
+			this.labelsQueued = false;
+			this.layoutLabels();
+		});
+	}
+
+	/** Names stay one size on screen at any zoom, and only go where they touch no dot and no other name. */
+	private layoutLabels() {
+		const k = this.pz.k;
+		const box = this.svgEl.getBoundingClientRect();
+		const near = this.picked ? this.neighbors.get(this.picked) : undefined;
+		const items = [];
+		for (const n of this.nodes) {
+			const x = (n.x ?? 0) * k + this.pz.x;
+			const y = (n.y ?? 0) * k + this.pz.y;
+			// Off screen: no name to place, and no dot to keep clear of from that far.
+			if (box.width && (x < -120 || y < -40 || x > box.width + 120 || y > box.height + 40)) continue;
+			const must = n.key === this.picked || n.key === this.hovered || n.key === this.options.focus;
+			const next = !!near?.has(n.key);
+			items.push({ key: n.key, x, y, r: n.r * k, w: n.labelW, must, quiet: !!n.minor && !next, priority: labelPriority(n.degree, n.entity.type === "culture", n.entity.importance) + (next ? 100 : 0) });
+		}
+		const placed = placeLabels(items);
+		for (const n of this.nodes) {
+			const side = placed.get(n.key);
+			n.label?.classList.toggle("is-hidden", !side);
+			if (!side || !n.label || !n.labelText) continue;
+			const a = labelAnchor(side, n.r * k);
+			n.label.setAttribute("transform", `scale(${1 / k})`);
+			n.labelText.setAttribute("x", String(a.x));
+			n.labelText.setAttribute("y", String(a.y));
+			n.labelText.setAttribute("text-anchor", a.anchor);
 		}
 	}
 
@@ -357,13 +459,13 @@ export class NetworkRenderer {
 		this.cardEl?.remove();
 		this.cardEl = undefined;
 		this.light(key);
+		this.scheduleLabels();
 		const n = key ? this.nodes.find((x) => x.key === key) : undefined;
 		if (!n) return;
 		n.g?.classList.add("is-picked");
 		const e = n.entity;
 		const card = el("div", { cls: "uv-net-card" }, this.root);
 		this.cardEl = card;
-		card.style.setProperty("--node-color", entityColor(this.plugin, e));
 		const head = el("div", { cls: "uv-net-card-head" }, card);
 		const name = el("a", { cls: "uv-net-card-name", text: e.name }, head);
 		name.addEventListener("click", (evt) => openEntity(this.plugin, e.key, evt));
@@ -548,5 +650,6 @@ export class NetworkRenderer {
 			l.path.setAttribute("y2", String(t.y ?? 0));
 		}
 		for (const n of this.nodes) n.g?.setAttribute("transform", `translate(${n.x ?? 0},${n.y ?? 0})`);
+		this.scheduleLabels();
 	}
 }

@@ -2,7 +2,7 @@ import { type ViewStateResult } from "obsidian";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import { EntityPickerModal } from "../ui/suggest";
 import type { EntityType } from "../types";
-import { DEFAULT_NETWORK_OPTIONS, LINK_GROUPS, NetworkOptions, NetworkRenderer } from "../render/network";
+import { DEFAULT_NETWORK_OPTIONS, NetworkOptions, NetworkRenderer } from "../render/network";
 import { iconButton } from "../render/common";
 import { UniverseViewBase, TimeSlider } from "./base";
 
@@ -52,6 +52,13 @@ export class NetworkView extends UniverseViewBase {
 		this.options.filter.folder ??= this.defaultScope();
 		this.fillToolbar();
 		this.renderer = new NetworkRenderer(this.body, this.plugin, this.options, false, this.hoverHost);
+		this.renderer.onToggleLinks = (group, show) => {
+			const hidden = new Set(this.options.hiddenLinks ?? []);
+			if (show) hidden.delete(group);
+			else hidden.add(group);
+			this.options.hiddenLinks = [...hidden];
+			this.update();
+		};
 		this.renderer.onPinned = () => {
 			this.app.workspace.requestSaveLayout();
 			this.fillToolbar();
@@ -63,17 +70,6 @@ export class NetworkView extends UniverseViewBase {
 		this.renderer.options = this.options;
 		this.renderer.refresh();
 		if (save) this.app.workspace.requestSaveLayout();
-	}
-
-	/** How much of the web shows, for the Show button: kinds of note on, then kinds of link on. */
-	private showCount(): string {
-		const o = this.options;
-		const hidden = new Set(o.hiddenLinks ?? []);
-		return `${TYPE_CHIPS.filter(([t]) => o.types.includes(t)).length}/${TYPE_CHIPS.length} · ${LINK_GROUPS.length - hidden.size}/${LINK_GROUPS.length}`;
-	}
-
-	private syncShowCount(btn: HTMLElement) {
-		btn.querySelector(".universeview-chip-count")?.setText(this.showCount());
 	}
 
 	private fillToolbar() {
@@ -95,7 +91,15 @@ export class NetworkView extends UniverseViewBase {
 					this.update();
 				});
 				optionsButton(s.options, () => {
-					const list: OptionEntry[] = [];
+					// Kinds of link are switched in the key under the graph; kinds of note here, with how it is drawn.
+					const list: OptionEntry[] = [{ type: "heading", label: "Notes shown" }];
+					for (const [type, label] of TYPE_CHIPS) {
+						list.push({ type: "toggle", label, get: () => o.types.includes(type), set: (v) => {
+							o.types = v ? [...o.types, type] : o.types.filter((t) => t !== type);
+							this.update();
+						} });
+					}
+					list.push({ type: "heading", label: "Drawing" });
 					list.push({ type: "choice", label: "Steps from the focus", options: [["1", "1 step"], ["2", "2 steps"], ["3", "3 steps"], ["4", "4 steps"]], get: () => String(o.depth), set: (v) => { o.depth = +v; this.update(); } });
 					list.push({ type: "toggle", label: "Names on the dots", get: () => o.labels, set: (v) => { o.labels = v; this.update(); } });
 					list.push({
@@ -116,29 +120,6 @@ export class NetworkView extends UniverseViewBase {
 					return list;
 				});
 				const chips = s.subject;
-				// What the web shows (kinds of note, kinds of link) in one panel of switches that stays open while
-				// you change several, instead of a row of chips; the button counts what's on.
-				const hidden = new Set(o.hiddenLinks ?? []);
-				const showBtn = optionsButton(chips, () => [
-					{ type: "heading", label: "Notes" },
-					...TYPE_CHIPS.map(([type, label]): OptionEntry => ({
-						type: "toggle", label, get: () => o.types.includes(type), set: (v) => {
-							o.types = v ? [...o.types, type] : o.types.filter((t) => t !== type);
-							this.update();
-							this.syncShowCount(showBtn);
-						},
-					})),
-					{ type: "heading", label: "Links" },
-					...LINK_GROUPS.map(([g, label]): OptionEntry => ({
-						type: "toggle", label, get: () => !hidden.has(g), set: (v) => {
-							if (v) hidden.delete(g);
-							else hidden.add(g);
-							o.hiddenLinks = [...hidden];
-							this.update();
-							this.syncShowCount(showBtn);
-						},
-					})),
-				], "Show", { icon: "eye", title: "What the web shows: kinds of note and kinds of link", count: this.showCount() });
 				if (o.pov) this.povChip(chips, o.pov, "The web as this person knows it: click to show everything again", () => {
 					o.pov = undefined;
 					this.fillToolbar();

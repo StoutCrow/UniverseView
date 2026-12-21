@@ -4019,5 +4019,29 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	eq(cardAboveOrBelow(item, 320, 200, 1400, 800).placement, "below", "hover card: below when it fits");
 	eq(cardAboveOrBelow({ ...item, top: 400, bottom: 420 }, 320, 500, 1400, 800).placement, "above", "hover card: the roomier side when neither fits");
 }
+// Connections: names go only where they touch no dot and no other name.
+import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from "../src/render/netlabels";
+{
+	const dot = (key: string, x: number, y: number, priority = 1, more: object = {}) => ({ key, x, y, r: 6, w: 60, priority, ...more });
+	eq([...placeLabels([dot("a", 100, 100)]).entries()], [["a", "below"]], "net labels: a lone dot is named below it");
+	const five = placeLabels([1, 2, 3, 4, 5].map((i) => dot(`d${i}`, 100, 100, i)));
+	eq([five.size, five.has("d5"), five.has("d1")], [4, true, false], "net labels: five dots on one spot, four sides: the least important waits");
+	eq(placeLabels([dot("a", 100, 100, 1), dot("b", 400, 100, 1)]).size, 2, "net labels: dots far apart both keep names");
+	// A name never lands on another dot: "b" sits right below "a", so "a" is named above instead.
+	eq(placeLabels([dot("a", 100, 100, 9), dot("b", 100, 118, 1)]).get("a"), "above", "net labels: a name moves to a free side instead of covering a dot");
+	eq(placeLabels([dot("a", 100, 100, 1, { quiet: true })]).size, 0, "net labels: a quiet note has no name unless it must");
+	eq(placeLabels([dot("a", 100, 100, 1, { quiet: true, must: true })]).get("a"), "below", "net labels: a picked or hovered note always has its name");
+	// Must-show names go first even over higher priority ones.
+	const must = placeLabels([dot("a", 100, 100, 99), dot("b", 100, 105, 1, { must: true })]);
+	eq([must.has("a"), must.has("b")], [true, true], "net labels: a must-show name still finds a side beside a busy one");
+	const crowd = Array.from({ length: 300 }, (_, i) => dot(`n${i}`, (i % 20) * 12, Math.floor(i / 20) * 12, i));
+	const got = placeLabels(crowd);
+	eq([got.size > 0, got.size < 300, got.has("n299")], [true, true, true], "net labels: a packed grid keeps some names, the top-priority one among them");
+	eq(shortName("Short"), "Short", "net labels: a short name stays whole");
+	eq([shortName("A".repeat(40)).length, shortName("A".repeat(40)).endsWith("…")], [26, true], "net labels: a long name is cut with an ellipsis");
+	eq(nameWidth("abcd") < nameWidth("abcdefgh"), true, "net labels: longer names take more room");
+	eq(labelPriority(5, true, 3) > labelPriority(5, false, 3) && labelPriority(9, false, 3) > labelPriority(2, false, 3), true, "net labels: societies and well-tied notes rank first");
+	eq([labelAnchor("below", 6).anchor, labelAnchor("right", 6).anchor, labelAnchor("left", 6).anchor, labelAnchor("above", 6).y < 0], ["middle", "start", "end", true], "net labels: text sits against its side of the dot");
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
