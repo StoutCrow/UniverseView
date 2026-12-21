@@ -40,7 +40,7 @@ import { timeChecks, couldHaveMet } from "../src/index/timechecks";
 import { saveMoment, forgetMoment, momentOn } from "../src/index/moments";
 import { readFileSync, readdirSync } from "node:fs";
 import { StoryClock } from "../src/index/clock";
-import { busSteps, coupleLevels, labelPlan, openingView, shortName } from "../src/render/familylayout";
+import { busSteps, coupleLevels, labelPlan, openingView, shortName as familyName } from "../src/render/familylayout";
 import { aliveAt, ageAt, atText, spanAt } from "../src/dates/at";
 import type { ChronDate } from "../src/types";
 import { changesOf, changeSentence, successorTies } from "../src/index/changes";
@@ -4046,7 +4046,7 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 }
 // 5.4 family tree and lineage: crowded-tree layout and labels that stay on screen.
 {
-	eq([shortName("Sir Roger Vane, 3rd Earl of Ashbury"), shortName("Alexandra Montgomery-Ashworth-Delacroix", 20), shortName("Anne")], ["Sir Roger Vane", "Alexandra Montgomer…", "Anne"], "short names: before the comma, then cut");
+	eq([familyName("Sir Roger Vane, 3rd Earl of Ashbury"), familyName("Alexandra Montgomery-Ashworth-Delacroix", 20), familyName("Anne")], ["Sir Roger Vane", "Alexandra Montgomer…", "Anne"], "short names: before the comma, then cut");
 	// A first partner is joined in the gap; later marriages by brackets under the cards, nested so none crosses a card.
 	const W = 180;
 	const levels = coupleLevels([
