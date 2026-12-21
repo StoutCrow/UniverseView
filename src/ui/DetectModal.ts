@@ -189,9 +189,10 @@ export class DetectModal extends Modal {
 
 		// ---- Types ----
 		const typesHead = el("div", { cls: "universeview-detect-head" }, contentEl);
-		el("h3", { text: `Notes without a type (${suggested.length} look like entities)` }, typesHead);
-		const list = el("div", { cls: "universeview-detect-list" }, contentEl);
-		if (!this.typeRows.length) el("div", { cls: "universeview-detect-empty", text: "Every note that looks like an entity already has a type." }, list);
+		el("h3", { text: suggested.length ? `Notes without a type (${suggested.length} look like entities)` : "Notes without a type" }, typesHead);
+		// An empty section is one line, not an empty box.
+		if (!suggested.length) el("p", { cls: "universeview-detect-none", text: this.typeRows.length ? "None looks like a person, place, group or event." : "Every note that looks like an entity already has a type." }, contentEl);
+		const list = suggested.length || this.showSkipped ? el("div", { cls: "universeview-detect-list" }, contentEl) : contentEl;
 		for (const row of suggested) this.typeRow(list, row);
 		if (skipped.length) {
 			const toggle = el("button", { cls: "universeview-chip", text: `${this.showSkipped ? "Hide" : "Show"} ${plural("note", skipped.length)} that ${skipped.length === 1 ? "looks" : "look"} like concepts or articles` }, list);
@@ -204,18 +205,18 @@ export class DetectModal extends Modal {
 
 		// ---- Relationships ---- (read from people's notes, so not asked about one untyped note)
 		if (!this.only) {
-			el("h3", { cls: "universeview-detect-h", text: `Relationships written in the text (${this.kinRows.length})` }, contentEl);
-			const kin = el("div", { cls: "universeview-detect-list" }, contentEl);
-			if (!this.kinRows.length) el("div", { cls: "universeview-detect-empty", text: "No new family relationships found in people’s notes." }, kin);
+			el("h3", { cls: "universeview-detect-h", text: this.kinRows.length ? `Relationships written in the text (${this.kinRows.length})` : "Relationships written in the text" }, contentEl);
+			const kin = this.kinRows.length ? el("div", { cls: "universeview-detect-list" }, contentEl) : contentEl;
+			if (!this.kinRows.length) el("p", { cls: "universeview-detect-none", text: "No new family relationships found in people’s notes." }, kin);
 			for (const row of this.kinRows) this.kinRow(kin, row);
 		}
 
 		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
 		const count = this.typeRows.filter((r) => r.checked && r.chosen).length + this.kinRows.filter((r) => r.checked).length;
-		el("span", { cls: "universeview-detect-count", text: `${count} change${count === 1 ? "" : "s"} selected` }, footer);
-		const cancel = el("button", { text: "Cancel" }, footer);
+		el("span", { cls: "universeview-detect-count", text: count ? `${count} change${count === 1 ? "" : "s"} selected` : "Nothing selected" }, footer);
+		const cancel = el("button", { text: count || suggested.length || this.kinRows.length ? "Cancel" : "Close" }, footer);
 		cancel.addEventListener("click", () => this.close());
-		const apply = el("button", { cls: "mod-cta", text: "Apply" }, footer);
+		const apply = el("button", { cls: "mod-cta", text: count ? `Apply ${count}` : "Apply" }, footer);
 		apply.disabled = count === 0;
 		apply.addEventListener("click", () => void this.apply());
 	}

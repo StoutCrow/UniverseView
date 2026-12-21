@@ -99,12 +99,12 @@ export class ValidateModal extends Modal {
 				}
 				new Notice(`Created ${n === 1 ? fix.items[0].name : `${n} notes`}${folder ? ` in ${folder}` : ""}.`);
 				window.setTimeout(() => this.render(), 600);
-			}, "mod-cta");
+			});
 		} else if (fix?.kind === "place") {
 			btn("map-pin-plus", "Place it on the map", () => {
 				this.close();
 				void this.plugin.placeOnMap(issue.key);
-			}, "mod-cta");
+			});
 		} else if (fix?.kind === "alias") {
 			const target = this.plugin.index.get(fix.target);
 			btn("tag", `Make it an alias of ${target?.name ?? "that note"}`, async () => {
@@ -116,14 +116,14 @@ export class ValidateModal extends Modal {
 				}, "Add an alias");
 				new Notice(`${fix.name} now finds ${file.basename}.`);
 				window.setTimeout(() => this.render(), 600);
-			}, "mod-cta");
+			});
 		} else if (fix?.kind === "create-map") {
 			btn("map", `Create the map note “${fix.name}”`, async () => {
 				const from = this.app.vault.getAbstractFileByPath(issue.key);
 				await this.plugin.createEntityNote(fix.name, this.plugin.settings.newNoteFolders?.map || from?.parent?.path || "", { type: "map" }, "map");
 				new Notice(`Created the map note ${fix.name}: add its picture with image: in the note.`);
 				window.setTimeout(() => this.render(), 600);
-			}, "mod-cta");
+			});
 		}
 		btn("panel-right", "Inspect", () => {
 			this.close();

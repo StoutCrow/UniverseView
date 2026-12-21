@@ -39,6 +39,7 @@ export const SHOWCASE: Video[] = [
  */
 export class WelcomeVideoModal extends Modal {
 	private video?: HTMLVideoElement;
+	private proceed = false;
 
 	constructor(private plugin: UniverseViewPlugin, private after?: () => void) {
 		super(plugin.app);
@@ -93,7 +94,10 @@ export class WelcomeVideoModal extends Modal {
 			this.close();
 			openWorldWizard(this.plugin);
 		});
-		right.createEl("button", { cls: "mod-cta", text: this.after ? "Continue" : "Close" }).addEventListener("click", () => this.close());
+		right.createEl("button", { cls: "mod-cta", text: this.after ? "Continue" : "Close" }).addEventListener("click", () => {
+			this.proceed = true;
+			this.close();
+		});
 	}
 
 	/** Stops the sound and the download; emptying the window alone can leave it playing. */
@@ -109,6 +113,7 @@ export class WelcomeVideoModal extends Modal {
 	onClose() {
 		this.stop();
 		this.contentEl.empty();
-		this.after?.();
+		// Only Continue goes on to the tour or What's new; closing the video (or starting a new world) is the one skip.
+		if (this.proceed) this.after?.();
 	}
 }

@@ -121,7 +121,7 @@ import { BUILT_IN_PRESETS, applyLook, currentLook, matchingPreset } from "../src
 import { occupationsAt, occupationsByLand, sidesOf } from "../src/index/wars";
 import { MAX_UNDO, addBodyToStep, addToStep, changesBetween, readHistory, remember, renameInSteps, restoreFront, splitBody, writeHistory, type UndoStep } from "../src/index/undo";
 import { clearInferred, noteSignature } from "../src/index/derived";
-import { OLD_TOOL_IDS, TYPE_TOOLS, allTools, orderSections, toolsFor } from "../src/ui/tools";
+import { GROUP_LABELS, OLD_TOOL_IDS, TYPE_TOOLS, allTools, orderSections, toolsFor } from "../src/ui/tools";
 import { barHeights, heatBins, niceStep, phaseOf, scaleTicks } from "../src/index/timebar";
 import { resourcePaths, splitSpan } from "../src/index/text";
 import { followPath, moveTarget } from "../src/index/moves";
@@ -4077,6 +4077,12 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const cut = labelPlan({ name: "Order of the Silver Stag", meta: "", left: 20, width: 90, h: 26, viewLeft: 0, viewRight: 120 });
 	eq([cut.inside, cut.name.endsWith("…"), cut.name.length < 24], [true, true, true], "label plan: nowhere else, cut short inside");
 	eq(labelPlan({ name: "Order of the Silver Stag", meta: "", left: 20, width: 40, h: 26, viewLeft: 0, viewRight: 60 }).name, "", "label plan: too small for a name draws none");
+}
+{
+	// 5.4: the Tools page lists every tool once, each in a group that has a heading.
+	const ids = allTools(() => true).map((x) => x.tool.id);
+	eq(ids.length, new Set(ids).size, "tools page: no tool twice");
+	eq(allTools(() => true).every((x) => x.tool.group in GROUP_LABELS), true, "tools page: every group has a heading");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

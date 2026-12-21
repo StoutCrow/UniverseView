@@ -389,7 +389,18 @@ export class CreateEntityModal extends Modal {
 		const { contentEl } = this;
 		// A sentence fills the fields below as you type it; the fields stay editable and win over it.
 		const line = el("div", { cls: "universeview-create-line" }, contentEl);
-		this.lineEl = el("textarea", { cls: "universeview-create-line-input", attr: { rows: "1", placeholder: "Type it as a sentence: Anne Boleyn, born 1501, daughter of …", "aria-label": "Describe it in a sentence" } }, line);
+		const lineRow = el("div", { cls: "uv-create-line-row" }, line);
+		this.lineEl = el("textarea", { cls: "universeview-create-line-input", attr: { rows: "1", placeholder: "Type it as a sentence: Anne Boleyn, born 1501, daughter of …", "aria-label": "Describe it in a sentence" } }, lineRow);
+		// The guided version of the type on show: one question at a time. Only for types that have one.
+		const guided = el("button", { cls: "uv-create-guided", attr: { "aria-label": "Answer one question at a time" } }, lineRow);
+		icon(el("span", {}, guided), "wand-2");
+		el("span", { text: "Guided" }, guided);
+		guided.addEventListener("click", () => {
+			const id = GUIDED[this.type];
+			this.close();
+			if (id) openWizard(this.plugin, id, this.prefill.scope);
+		});
+		this.guidedBtn = guided;
 		this.lineNote = el("div", { cls: "universeview-create-line-note", attr: { "aria-live": "polite" } }, line);
 		this.lineEl.addEventListener("input", () => {
 			this.lineEl.rows = Math.min(6, Math.max(1, this.lineEl.value.split("\n").length));
@@ -469,8 +480,9 @@ export class CreateEntityModal extends Modal {
 			void this.submit();
 		});
 		this.fieldsEl = el("div", { cls: "universeview-create-fields" }, contentEl);
-		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
-		const folderWrap = el("div", { cls: "universeview-create-folder" }, footer);
+		// One folder line: where the note goes, editable, with the link to the setting; a caption under it only when the place was worked out or chosen.
+		const folderRow = el("div", { cls: "uv-create-folder-row" }, contentEl);
+		const folderWrap = el("div", { cls: "universeview-create-folder" }, folderRow);
 		const fi = el("span", {}, folderWrap);
 		icon(fi, "folder");
 		const folderInput = el("input", { attr: { type: "text", placeholder: "Vault root", list: "uv-folders" } }, folderWrap);
@@ -483,18 +495,9 @@ export class CreateEntityModal extends Modal {
 			this.showPlacement();
 		});
 		this.folderInput = folderInput;
-		this.folderHint = el("div", { cls: "uv-create-placement" });
-		footer.before(this.folderHint);
-		// The guided version of the type on show: one question at a time. Only for types that have one.
-		const guided = el("button", { cls: "uv-create-guided", attr: { "aria-label": "Answer one question at a time" } }, footer);
-		icon(el("span", {}, guided), "wand-2");
-		el("span", { text: "Guided" }, guided);
-		guided.addEventListener("click", () => {
-			const id = GUIDED[this.type];
-			this.close();
-			if (id) openWizard(this.plugin, id, this.prefill.scope);
-		});
-		this.guidedBtn = guided;
+		this.settingsLink(folderRow, "Change where notes go", "notes");
+		this.folderHint = el("div", { cls: "uv-create-placement" }, contentEl);
+		const footer = el("div", { cls: "modal-button-container uv-tp-foot" }, contentEl);
 		const cancel = el("button", { text: "Cancel" }, footer);
 		cancel.addEventListener("click", () => this.close());
 		const create = el("button", { cls: "mod-cta", text: "Create", attr: { title: `Create (${MOD_KEY}+Enter)` } }, footer);
@@ -876,14 +879,14 @@ export class CreateEntityModal extends Modal {
 		hint.empty();
 		const pl = this.placement;
 		const placed = pl && this.folder === pl.folder;
-		icon(el("span", {}, hint), placed ? "folder-tree" : this.folderManual ? "folder-pen" : "folder");
+		// The folder box already says it for the plain case.
+		hint.toggleClass("is-gone", !placed && !this.folderManual);
+		if (!placed && !this.folderManual) return;
+		icon(el("span", {}, hint), placed ? "folder-tree" : "folder-pen");
 		const text = placed
 			? `Inside ${pl.under}${pl.convert ? ` (made into a folder note)` : ""}${pl.folder.split("/").pop() !== pl.under ? ` › ${pl.folder.split("/").pop()}` : ""}`
-			: this.folderManual
-				? "In the folder you chose"
-				: "In the folder for new notes of this type";
+			: "In the folder you chose";
 		el("span", { text }, hint);
-		this.settingsLink(hint, "Change where notes go", "notes");
 		if (this.folderManual) {
 			const reset = el("a", { cls: "uv-create-placement-reset", text: "Place it for me" }, hint);
 			reset.addEventListener("click", () => {

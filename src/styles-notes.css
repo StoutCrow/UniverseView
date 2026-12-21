@@ -2,7 +2,15 @@
 
 /* ---- The New note window: a sentence box on top, the essentials, the rest folded ---- */
 .universeview-create-line { margin-bottom: 10px; }
-.universeview-create-line-input { display: block; width: 100%; min-height: 0; resize: none; box-sizing: border-box; }
+.uv-create-line-row { display: flex; align-items: flex-start; gap: 8px; }
+.universeview-create-line-input { display: block; flex: 1 1 auto; min-width: 0; width: 100%; min-height: 0; resize: none; box-sizing: border-box; }
+.uv-create-line-row .uv-create-guided { flex: none; }
+/* One folder line above the buttons. */
+.uv-create-folder-row { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.uv-create-folder-row .universeview-create-folder { flex: 1 1 auto; margin-right: 0; min-width: 0; }
+.uv-create-folder-row .universeview-create-folder input { flex: 1 1 auto; width: auto; min-width: 0; }
+.uv-create-folder-row .uv-create-link { margin-left: 0; flex: none; }
+.uv-create-placement.is-gone { display: none; }
 .universeview-create-line-note { margin-top: 4px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .universeview-create-line-note:empty { display: none; }
 .universeview-name-forms-wrap > summary { margin: 4px 0; font-size: var(--font-ui-smaller); color: var(--text-muted); cursor: pointer; }
@@ -58,6 +66,12 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 .uv-quickadd-warn { font-size: var(--font-ui-smaller); color: var(--color-orange); }
 .uv-quickadd-warn:empty { display: none; }
 
+/* One footer for every UniverseView window: the buttons at the right, Cancel first and the verb of the result last, the same gap and spacing. */
+.modal.universeview-scope .modal-button-container { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 12px; }
+
+.universeview-detect-none { margin: 4px 0 12px; color: var(--text-muted); }
+.modal.universeview-scope .modal-button-container button:disabled { opacity: 0.5; cursor: default; }
+
 /* ---- Guided windows (wizards) ---- */
 .uv-wizard { width: min(520px, 100%); max-width: 100%; }
 .uv-wizard-icon { display: inline-flex; margin-right: 6px; vertical-align: middle; }
@@ -78,8 +92,10 @@ button.uv-creator-tag.is-off { color: var(--text-faint); background-image: linea
 .uv-wizard-write-body { margin: 4px 0 0; max-height: 9em; overflow: auto; white-space: pre-wrap; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .uv-wizard-write-body.is-tall { max-height: 22em; }
 .uv-wizard .uv-setting-gallery { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-bottom: 0; }
-.uv-wizard-foot { flex-wrap: wrap; gap: 6px; }
-.uv-create-guided { margin-right: auto; display: inline-flex; align-items: center; gap: 6px; }
+.uv-wizard-foot { flex-wrap: wrap; gap: 8px; }
+.uv-wizard-foot > :first-child { margin-right: auto; }
+.uv-wizard-foot .is-gone, .uv-wizard-write.is-gone { display: none; }
+.uv-create-guided { display: inline-flex; align-items: center; gap: 6px; }
 .uv-create-guided.is-gone { display: none; }
 .uv-guided-pop { position: fixed; z-index: var(--layer-menu, 65); left: var(--uv-pop-x, 8px); top: var(--uv-pop-y, 8px); display: flex; flex-direction: column; min-width: 220px; padding: 4px; border: 1px solid var(--background-modifier-border); border-radius: var(--uv-r-md); background: var(--background-primary); }
 .uv-guided-pop-item { display: flex; align-items: center; gap: 8px; justify-content: flex-start; min-height: 44px; padding: 0 12px; border: 0; background: transparent; box-shadow: none; color: var(--text-normal); text-align: left; }

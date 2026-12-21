@@ -34,6 +34,7 @@ export class Wizard extends Modal {
 	private dots!: HTMLElement;
 	private note!: HTMLElement;
 	private previewEl!: HTMLElement;
+	private writeEl!: HTMLElement;
 	private back!: HTMLButtonElement;
 	private next!: HTMLButtonElement;
 	private list?: LinkList;
@@ -52,7 +53,8 @@ export class Wizard extends Modal {
 		this.dots = el("ol", { cls: "uv-wizard-dots", attr: { "aria-label": "Steps" } }, this.contentEl);
 		this.body = el("div", { cls: "uv-wizard-step" }, this.contentEl);
 		this.note = el("div", { cls: "uv-wizard-note", attr: { "aria-live": "polite" } }, this.contentEl);
-		const box = el("div", { cls: "uv-wizard-write" }, this.contentEl);
+		this.writeEl = el("div", { cls: "uv-wizard-write" }, this.contentEl);
+		const box = this.writeEl;
 		el("div", { cls: "uv-wizard-write-head", text: "This will write" }, box);
 		this.previewEl = el("pre", { cls: "uv-wizard-write-body" }, box);
 		const foot = el("div", { cls: "modal-button-container uv-tp-foot uv-wizard-foot" }, this.contentEl);
@@ -156,7 +158,7 @@ export class Wizard extends Modal {
 		el("div", { cls: "uv-wizard-count", text: `Step ${this.at + 1} of ${steps.length}${step.optional ? " (optional)" : ""}` }, this.body);
 		el("h3", { cls: "uv-wizard-ask", text: step.ask }, this.body);
 		this.field(step);
-		this.back.disabled = this.at === 0;
+		this.back.toggleClass("is-gone", this.at === 0);
 		this.next.setText(this.at === steps.length - 1 ? this.def.createLabel ?? "Create" : step.optional && !this.filled(step) ? "Skip" : "Next");
 		this.previewEl.toggleClass("is-tall", step.type === "note");
 		this.refresh();
@@ -234,7 +236,10 @@ export class Wizard extends Modal {
 	/** The live preview, and the Next label (an empty optional step says Skip). */
 	private refresh() {
 		const p = this.def.preview(this.a);
-		this.previewEl.setText([p.file ? `# ${p.file}` : "", ...p.lines].filter(Boolean).join("\n") || "Nothing yet.");
+		const written = [p.file ? `# ${p.file}` : "", ...p.lines].filter(Boolean).join("\n");
+		this.previewEl.setText(written);
+		// Nothing to show yet: no empty box.
+		this.writeEl.toggleClass("is-gone", !written);
 		const steps = this.steps();
 		const step = steps[this.at];
 		if (step && this.at < steps.length - 1) this.next.setText(step.optional && !this.filled(step) ? "Skip" : "Next");
