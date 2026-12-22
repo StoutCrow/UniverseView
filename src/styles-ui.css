@@ -90,7 +90,7 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 }
 /* A very narrow pane: the groups dissolve, so the buttons fill each row instead of leaving one alone on its own.
    A phone keeps its one scrolling row. */
-@container (max-width: 520px) {
+@container (max-width: 700px) {
 	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) {
 		gap: 5px;
 		padding-inline: 8px;

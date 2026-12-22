@@ -460,7 +460,7 @@ export class ExplorerView extends UniverseViewBase {
 		// One row for a note, however many problems it has: the worst first, then how many more.
 		const byNote = new Map<string, typeof issues>();
 		for (const i of issues) byNote.set(i.key, [...(byNote.get(i.key) ?? []), i]);
-		const notes = Array.from(byNote.values()).map((list) => ({ list, worst: list.find((i) => i.severity === "error") ?? list[0]! }));
+		const notes = Array.from(byNote.values()).map((list) => ({ list, worst: list.find((i) => i.severity === "error") ?? list[0] }));
 		for (const { list, worst } of notes.slice(0, 8)) {
 			const row = el("button", { cls: "universeview-dash-rel is-issue is-" + worst.severity }, pb);
 			el("span", { cls: "universeview-dash-rel-name", text: worst.name }, row);

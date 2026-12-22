@@ -424,11 +424,11 @@ button.uv-lw-holder-x:not(#uv-strong) { flex: none; width: 18px; height: 18px; p
 }
 .universeview-map .uv-strip.uv-tp.is-float.is-open { width: 400px; }
 .uv-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: var(--font-ui-small); }
-.uv-strip-row .universeview-time { display: flex; align-items: center; gap: 2px; flex: none; }
+.uv-strip-row .universeview-time { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; }
 .uv-strip.is-open .uv-strip-row .universeview-time { flex: 1 1 100%; order: 5; }
 .uv-strip.is-open .uv-strip-row .universeview-time-range { flex: 1; }
 .uv-strip:not(.is-open) :is(.universeview-time > .is-toggle, .universeview-time-label, .uv-strip-before, .uv-strip-eras):not(#uv-strong) { display: none; }
-.uv-strip:not(.is-open) .uv-time-wrap { flex: 0 0 240px; }
+.uv-strip:not(.is-open) .uv-time-wrap { flex: 0 1 240px; }
 /* The plate has its own arrows beside the date. */
 .uv-strip-row .uv-time-jump:not(#uv-strong) { display: none; }
 .uv-strip.is-open :is(.uv-strip-before, .uv-strip-eras) { order: 6; }
