@@ -249,8 +249,8 @@ export class FamilyTreeRenderer {
 		const rect = this.svgEl.getBoundingClientRect();
 		if (!rect.width || !rect.height) return;
 		if (!b || !r) return;
-		// Everything when it stays readable; else cards at a readable size, centred on the person's own family.
-		const view = openingView(b, this.focusBounds(r) ?? b, rect);
+		// Everything when it stays readable (a tree in a note may be smaller, so it isn't cut at the edges); else cards at a readable size, centred on the person's own family.
+		const view = openingView(b, this.focusBounds(r) ?? b, rect, this.embedded ? 0.5 : undefined);
 		if (view.fit) this.fit();
 		else {
 			this.pz.k = view.k;

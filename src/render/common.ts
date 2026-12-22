@@ -606,7 +606,7 @@ export function pressWithKeys(b: HTMLElement): HTMLElement {
 }
 
 export function iconButton(parent: HTMLElement, iconName: string, label: string, onClick: (evt: MouseEvent) => void, cls = ""): HTMLElement {
-	const b = el("div", { cls: `clickable-icon universeview-icon-btn ${cls}`.trim(), title: label }, parent);
+	const b = el("div", { cls: `clickable-icon universeview-icon-btn ${cls}`.trim() }, parent);
 	b.setAttribute("aria-label", label);
 	// Reachable with Tab and pressed with Enter or Space, like a real button; a menu it opens shows under it.
 	b.setAttribute("role", "button");
@@ -627,10 +627,7 @@ export function iconButton(parent: HTMLElement, iconName: string, label: string,
 
 export function dropdown(parent: HTMLElement, options: [string, string][], value: string, onChange: (v: string) => void, label?: string): HTMLSelectElement {
 	const s = el("select", { cls: "dropdown universeview-select" }, parent);
-	if (label) {
-		s.setAttribute("aria-label", label);
-		s.title = label;
-	}
+	if (label) s.setAttribute("aria-label", label);
 	for (const [v, text] of options) {
 		const o = el("option", { text }, s);
 		o.value = v;
@@ -697,7 +694,7 @@ export function toggleChip(parent: HTMLElement, label: string, iconName: string,
 	icon(check, "check");
 	const sync = (v: boolean) => {
 		setPressed(chip, v);
-		chip.title = `${label}: ${v ? "on" : "off"}${CHIP_TIPS[label] ? `. ${CHIP_TIPS[label]}` : ""}`;
+		chip.setAttribute("aria-label", `${label}: ${v ? "on" : "off"}${CHIP_TIPS[label] ? `. ${CHIP_TIPS[label]}` : ""}`);
 	};
 	sync(value);
 	chip.addEventListener("click", () => {
