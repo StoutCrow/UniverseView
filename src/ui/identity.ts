@@ -63,7 +63,11 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 
 	// What it is.
 	const badges = el("div", { cls: "uv-id-badges" }, main);
+	const said = new Set<string>();
 	const badge = (text: string, ic?: string, cls = "") => {
+		// Its type, its kind and its tier can be the same word ("Realm"): said once.
+		if (said.has(text.toLowerCase())) return;
+		said.add(text.toLowerCase());
 		const b = el("span", { cls: `uv-id-badge ${cls}`.trim() }, badges);
 		if (ic) icon(el("span", {}, b), ic);
 		el("span", { text }, b);

@@ -159,7 +159,11 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	name.addEventListener("click", (evt) => openEntity(p, e.key, evt));
 	if (e.aka.length) el("div", { cls: "universeview-ep-aka", text: `Also called ${e.aka.join(", ")}` }, titles);
 	const chips = el("div", { cls: "universeview-ep-chips" }, titles);
+	const said = new Set<string>();
 	const chip = (text: string, ic?: string, cls = "") => {
+		// Its kind, its category and its tier can be the same word: said once.
+		if (said.has(text.toLowerCase())) return;
+		said.add(text.toLowerCase());
 		const c = el("span", { cls: "universeview-ep-tag " + cls }, chips);
 		if (ic) icon(el("span", { cls: "universeview-ep-tag-icon" }, c), ic);
 		el("span", { text }, c);
@@ -171,7 +175,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	if (e.category) chip(cap(e.category), "tag");
 	// A ruler's title, as on their family tree card ("Queen of England"); how they are addressed is its hover.
 	const held = personTitle(p, e);
-	if (held?.lead) chip(held.lead, "crown").setAttribute("title", [held.address, held.titles.join(", ")].filter(Boolean).join(" · "));
+	if (held?.lead) chip(held.lead, "crown")?.setAttribute("title", [held.address, held.titles.join(", ")].filter(Boolean).join(" · "));
 	const tier = node ? tierLabel(node) || undefined : undefined;
 	if (tier && tier !== kind?.label && tier.toLowerCase() !== e.category?.toLowerCase()) chip(tier, "crown");
 	if (e.importance >= 4) chip("★".repeat(Math.min(5, e.importance)), undefined, "is-stars");
@@ -200,8 +204,8 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const top = chain[chain.length - 1];
 		const further = top?.locatedIn && !top.locatedIn.resolved ? top.locatedIn.name : undefined;
 		// A title that lies in the land it answers to has just said the same line, the other way round.
-		const said = !!node && !further && chainOf(tree, e.key).join("|") === chain.map((x) => x.key).reverse().join("|");
-		if ((chain.length > 1 || further) && !said) {
+		const twice = !!node && !further && chainOf(tree, e.key).join("|") === chain.map((x) => x.key).reverse().join("|");
+		if ((chain.length > 1 || further) && !twice) {
 			const line = el("div", { cls: "universeview-ep-crumbs uv-where", attr: { "aria-label": "Where it is: each place is inside the next" } }, root);
 			chain.forEach((place, i) => {
 				if (i) el("span", { cls: "universeview-ep-crumb-sep", text: "," }, line);
@@ -658,8 +662,11 @@ export function noteChip(p: UniverseViewPlugin, into: HTMLElement, r: { key: str
 	av.style.setProperty("--avatar", target ? entityColor(p, target) : "var(--text-faint)");
 	const url = target ? resourceUrl(p, target.image ?? target.logo) : undefined;
 	if (url) el("img", { attr: { src: url, alt: "" } }, av);
-	else if (target) icon(av, TYPE_ICONS[target.type]);
-	else av.setText(r.name.charAt(0).toUpperCase());
+	else if (target) {
+		// Its own kind's icon, as in the panel's heading: a castle, a house, a creature rather than a person.
+		const { type, kind } = noteIcons(p, target.key);
+		if (!(kind && glyph(av, kind))) icon(av, type ?? TYPE_ICONS[target.type]);
+	} else av.setText(r.name.charAt(0).toUpperCase());
 	const txt = el("span", { cls: "universeview-ep-person-text" }, c);
 	el("span", { cls: "universeview-ep-person-name", text: r.label ?? target?.name ?? r.name }, txt);
 	// A place with nothing else to say says where it is: "Oklahoma County, Oklahoma".

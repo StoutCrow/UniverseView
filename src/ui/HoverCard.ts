@@ -11,13 +11,15 @@ import { settingWords } from "../index/worldsetting";
 import { storyOf } from "../index/polities";
 import { placeChain } from "../index/placepath";
 import { capitalOf } from "../index/capitals";
-import { dayDate, formatDate, formatSpan, yearsBetween } from "../dates/parser";
+import { dayDate, formatDate, formatSpan } from "../dates/parser";
+import { wholeYears } from "./cardtext";
 import { GROUP_KINDS, groupKind } from "../render/houses";
 import { ROW_INFO } from "../index/membership";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
 import { addCrest, drawArms, emblemOf } from "./arms";
-import { TYPE_ICONS, TYPE_LABELS, el, entityColor, icon, iconButton, openEntity, ownershipLines, resourceUrl, svg, initials } from "../render/common";
+import { noteIcons } from "./icons";
+import { TYPE_ICONS, TYPE_LABELS, el, entityColor, glyph, icon, iconButton, openEntity, ownershipLines, resourceUrl, svg, initials } from "../render/common";
 import { excerptOf } from "../index/text";
 import { totalPopulation } from "../index/tidy";
 import { miniMap } from "./minimap";
@@ -38,6 +40,8 @@ const IMAGE_EXT = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
  */
 /** Above windows that themes push up high (some set Obsidian's own to 1000+). */
 const CARD_Z = 10000;
+
+const INSPECT_TIP = "Inspect (I), or Alt+click anything";
 
 export class HoverCards {
 	private card?: HTMLElement;
@@ -112,6 +116,8 @@ export class HoverCards {
 			this.px = evt.clientX;
 			this.py = evt.clientY;
 		}, { passive: true }));
+		// Another tab or pane was opened: a card belongs to the view it was opened over. Pinned cards stay.
+		plugin.registerEvent(plugin.app.workspace.on("active-leaf-change", hideNow));
 		plugin.register(() => {
 			this.hide(true);
 			this.pinned.splice(0).forEach((c) => c.remove());
@@ -123,6 +129,7 @@ export class HoverCards {
 		if (card.hasClass("is-pinned")) return;
 		card.addClass("is-pinned");
 		if (this.card === card) {
+			window.clearInterval(this.watch);
 			this.card = undefined;
 			this.anchor = undefined;
 			this.key = undefined;
@@ -210,6 +217,36 @@ export class HoverCards {
 	/** The item a card is currently on its way for. */
 	private pending?: Element;
 
+	/** Looks now and then at whether the open card's item is still on screen. */
+	private watch = 0;
+	/** The open card was handed to a redrawn item: the pointer never entered that one, so it may never be told that it left. */
+	private adopted = false;
+
+	/** Whether an item is on screen: a view that was switched away from is hidden or gone, and its items with it. */
+	private onScreen(target?: Element): boolean {
+		return !!target?.isConnected && target.getClientRects().length > 0;
+	}
+
+	/** The item under the pointer that stands for this note, if there is one. */
+	private itemUnderPointer(doc: Document, key: string): Element | undefined {
+		let node = this.px < 0 ? null : doc.elementFromPoint(this.px, this.py);
+		for (; node; node = node.parentElement) if (this.keys.get(node)?.() === key || node.getAttribute("data-hover") === key) return node;
+		return undefined;
+	}
+
+	/**
+	 * An item taken off the screen under a still pointer never says the pointer left it, so its card would stay
+	 * over the next view. A redraw that put the same note back under the pointer keeps the card.
+	 */
+	private checkAnchor() {
+		const card = this.card;
+		if (!card || !this.key || (this.onScreen(this.anchor) && !this.adopted) || this.pointerNear()) return;
+		const again = this.itemUnderPointer(card.ownerDocument, this.key);
+		if (!again) return this.hide(false, true);
+		this.anchor = again;
+		this.adopted = true;
+	}
+
 	private schedule(target: Element, key: string, evt: MouseEvent) {
 		if (!this.plugin.settings.hoverCards || Keymap.isModEvent(evt)) return;
 		// No cards over a map while a tool runs there (drawing, filling), or a tree during a drag: they'd cover the work.
@@ -229,10 +266,10 @@ export class HoverCards {
 			this.showTimer = 0;
 			this.pending = undefined;
 			this.stopRing();
-			// A view that redraws while you wait (hover highlights, live updates) replaces the item; if the
-			// pointer is still where it started, the card still belongs there.
-			if (!target.isConnected && Math.hypot(this.px - evt.clientX, this.py - evt.clientY) > 40) return;
-			this.show(target, key);
+			// A view that redraws while you wait (hover highlights, live updates) replaces the item: the card goes
+			// to the one now under the pointer. None there means the view itself was left, and the card with it.
+			const item = this.onScreen(target) ? target : this.itemUnderPointer(target.ownerDocument, key);
+			if (item) this.show(item, key);
 		}, delay);
 	}
 
@@ -324,6 +361,7 @@ export class HoverCards {
 			this.stopRing();
 		}
 		window.clearTimeout(this.hideTimer);
+		window.clearInterval(this.watch);
 		this.closedAt = [this.px, this.py];
 		const card = this.card;
 		if (!card) return;
@@ -351,6 +389,8 @@ export class HoverCards {
 		const card = el("div", { cls: "universeview-hovercard universeview-scope" }, (target.ownerDocument ?? activeDocument).body);
 		card.style.setProperty("--card-accent", entityColor(this.plugin, e));
 		this.card = card;
+		this.adopted = false;
+		this.watch = window.setInterval(() => this.checkAnchor(), 300);
 		try {
 			this.fill(card, e);
 		} catch (err) {
@@ -379,8 +419,8 @@ export class HoverCards {
 				run();
 			});
 		};
-		// One button for the inspector, which reads and edits (I or E).
-		tool("panel-right", "Inspect (I), or Alt+click anything", () => void this.plugin.inspect(key));
+		// The row at the foot of the card has Inspect; with that row left out, it is here.
+		if (this.plugin.settings.hoverHide?.includes("actions")) tool("panel-right", INSPECT_TIP, () => void this.plugin.inspect(key));
 		const pinBtn = el("button", { cls: "clickable-icon universeview-hc-pin", attr: { "aria-label": "Keep this card open (P, or drag it)" } }, tools);
 		icon(pinBtn, "pin");
 		pinBtn.addEventListener("click", () => this.pin(card));
@@ -535,15 +575,18 @@ export class HoverCards {
 		if (e.type === "place" || e.type === "map" || e.places.length || e.territories.length) act("map", "Show on the map", () => void p.openMap(e.key));
 		act("waypoints", "Connections", () => void p.openNetwork(e.key));
 		// Fix a date, the kind, the size or the names without opening the note.
-		act("panel-right", "Inspect", () => void p.inspect(e.key));
+		act("panel-right", INSPECT_TIP, () => void p.inspect(e.key));
 	}
 
 	private glyph(thumb: HTMLElement, e: Entity) {
 		thumb.addClass("is-glyph");
 		const ic = e.icon;
 		if (ic && !/^[a-z0-9-]+$/.test(ic)) thumb.setText(ic);
-		else if (e.type === "person") thumb.setText(initials(e.name));
-		else icon(thumb, ic ?? TYPE_ICONS[e.type]);
+		else if (e.type === "person" && !e.creature) thumb.setText(initials(e.name));
+		else {
+			const { type, kind } = noteIcons(this.plugin, e.key);
+			if (!(kind && glyph(thumb, kind))) icon(thumb, type ?? TYPE_ICONS[e.type]);
+		}
 	}
 
 	private links(parent: HTMLElement, refs: Ref[]) {
@@ -566,11 +609,13 @@ export class HoverCards {
 		const parts: string[] = [];
 		if (span) parts.push(span);
 		if (e.start && e.end) {
-			const d = duration(e.start.start, e.end.end, cal);
-			const age = yearsBetween(e.start.start, e.end.start, cal);
+			const years = wholeYears(e.start, e.end, cal);
 			if (e.type === "person") {
-				if (age >= 0) parts.push(`aged ${age}`);
-			} else if (d) parts.push(d);
+				if (e.end.end >= e.start.start) parts.push(`aged ${years}`);
+			} else {
+				const d = years >= 2 ? `${years.toLocaleString()} years` : duration(e.start.start, e.end.end, cal);
+				if (d) parts.push(d);
+			}
 		}
 		return parts.join(" · ");
 	}

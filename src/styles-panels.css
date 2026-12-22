@@ -409,7 +409,7 @@
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr));
 	align-items: start;
 	gap: 0 8px;
-	margin: 0 -6px;
+	margin: 0 0 0 -6px;
 }
 .universeview-ep .universeview-ep-person {
 	/* Not styled as a button. */
@@ -709,7 +709,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
-	margin: 0 -8px;
+	margin-left: -8px;
 	padding: 4px 0 0;
 }
 .universeview-ep .universeview-ep-action {
@@ -906,6 +906,18 @@
 }
 .universeview-hovercard:not(.is-interactive):not(.is-pinned) {
 	pointer-events: none;
+}
+/* The whole name shows, under the line that says what it is; that line leaves room for the card's own buttons. */
+.universeview-hovercard .universeview-hc-head {
+	align-items: flex-start;
+}
+.universeview-hovercard .universeview-hc-eyebrow {
+	padding-right: 84px;
+}
+.universeview-hovercard .universeview-hc-name {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	line-height: 1.25;
 }
 
 /* The eraser's box. */

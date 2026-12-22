@@ -46,7 +46,8 @@ export function noteIcons(plugin: UniverseViewPlugin, path: string): { type?: st
 		const own: unknown = f instanceof TFile ? plugin.app.metadataCache.getFileCache(f)?.frontmatter?.icon : undefined;
 		return typeof own === "string" && own.trim() ? { kind: own.trim() } : {};
 	}
-	const type = TYPE_ICONS[e.type];
+	// A creature is read as a person, but is not drawn as one.
+	const type = e.creature ? "paw-print" : TYPE_ICONS[e.type];
 	const cat = e.category ? placeCategories(plugin.settings.mapCategories).get(styleKeyOf(e.category, e.tags) ?? e.category)?.icon : undefined;
 	const group = e.type === "culture" ? GROUP_KINDS[groupKind(plugin, e)].icon : undefined;
 	const kind = e.icon ?? cat ?? group;
