@@ -373,7 +373,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				if (keep) found.push(child);
 			}
 			if (!found.length) continue;
-			el("div", { cls: "uv-settings-hit-where", text: `${pageName(page)} · ${heading}` }, box);
+			el("div", { cls: "uv-settings-hit-where", text: page.label === heading ? pageName(page) : `${pageName(page)} · ${heading}` }, box);
 			box.append(...found);
 		}
 		return shown;
@@ -400,7 +400,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				await keep(true);
 			}));
 		rows.forEach((r, i) => {
-			const row = new Setting(containerEl).setName(r.name || `Period ${i + 1}`).setClass("uv-live-desc");
+			const row = new Setting(containerEl).setName(r.name || `Period ${i + 1}`).setClass("uv-live-desc").setClass("uv-compact-fields");
 			const check = () => row.setDesc(!this.plugin.parseDate(r.from, s.defaultCalendar) ? "Type the date it begins, such as 1485." : r.to && !this.plugin.parseDate(r.to, s.defaultCalendar) ? "Couldn't read the end. Type a date, such as 1603, or leave it empty to run until the next period." : "");
 			check();
 			row

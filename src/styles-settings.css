@@ -107,6 +107,8 @@
 }
 .uv-settings-section {
 	border-top: 1px solid var(--background-modifier-border);
+	/* A link to a tab's first section leaves the search box in view. */
+	scroll-margin-top: 80px;
 }
 .uv-settings-section:last-child {
 	border-bottom: 1px solid var(--background-modifier-border);
@@ -205,6 +207,7 @@
 /* Beside a sidebar or on a phone: what you set goes under its name, and nothing runs off the side. */
 .universeview-settings .setting-item-info, .universeview-settings .setting-item-control {
 	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .universeview-settings .setting-item-control :is(input, select, textarea) {
 	max-width: 100%;
