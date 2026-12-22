@@ -87,6 +87,10 @@ export class MapRenderer {
 	private destroyed = false;
 	private resizeObs: ResizeObserver;
 	/** @internal */ pins: Pin[] = [];
+	/** The pins' markers kept between draws, by place, with the date-dependent state each was made for. */
+	/** @internal */ pinCache?: { layer: L.LayerGroup; sig: string; items: Map<string, { state: string; marker: L.Marker }> };
+	/** The journey's line and numbered marks, redrawn with each draw. */
+	/** @internal */ traceGroup?: L.LayerGroup;
 	private hasFitted = false;
 	/** @internal */ token = 0;
 	private sizedFit = false;

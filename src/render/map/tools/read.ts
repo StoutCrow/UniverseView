@@ -950,7 +950,8 @@ export function drawTrace(mr: MapRenderer) {
 	stops.sort((a, b) => a.day - b.day);
 	if (!stops.length) return;
 	const color = entityColor(mr.plugin, person);
-	L.polyline(stops.map((s) => s.ll), { className: "universeview-trace", color: "currentColor", weight: 3, dashArray: "6 6" }).addTo(mr.layers);
+	const group = (mr.traceGroup = L.layerGroup().addTo(mr.layers));
+	L.polyline(stops.map((s) => s.ll), { className: "universeview-trace", color: "currentColor", weight: 3, dashArray: "6 6" }).addTo(group);
 	stops.forEach((s, i) => {
 		const html = el("div", { cls: "universeview-trace-stop", text: String(i + 1) });
 		html.style.setProperty("--pin-color", color);
@@ -958,7 +959,7 @@ export function drawTrace(mr: MapRenderer) {
 		L.marker(s.ll, { icon: L.divIcon({ html, className: "universeview-pin-wrap", iconSize: [0, 0] }), zIndexOffset: 1000 })
 			.bindTooltip(`${i + 1}. ${s.label}`, { direction: "top", offset: [0, -10] })
 			.on("click", (evt: L.LeafletMouseEvent) => openEntity(mr.plugin, s.key, evt.originalEvent))
-			.addTo(mr.layers!);
+			.addTo(group);
 	});
 	mr.root.style.setProperty("--trace-color", color);
 }

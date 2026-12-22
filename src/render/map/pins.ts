@@ -15,6 +15,7 @@ import { bindHover, clickNotice, cssVar, cultureColor, el, entityColor, glyph, h
 import { totalPopulation } from "../../index/tidy";
 import { chainOf } from "../../index/realms";
 import { nameAt } from "../../index/renames";
+import { textKey } from "../../index/geometry";
 import { landAt } from "../../index/mapmaking";
 import type { MapRenderer } from "./renderer";
 import { WORLD_MAP, Pin, Group } from "./shared";
@@ -96,9 +97,38 @@ export function groupOf(mr: MapRenderer, place: Entity): Group {
 	}
 }
 
+/** Something is going on at the story clock's date, so the pin pulses. */
+function happeningAt(events: Entity[], at: number | undefined): boolean {
+	return at !== undefined && events.some((ev) => ev.start && ev.start.start <= at && (ev.end?.end ?? ev.start.end) + 45 >= at);
+}
+
+/**
+ * Everything a pin is made from that does not change with the date: the notes, the options (but the date), the settings, the look.
+ * While it holds, a pin whose own date-dependent state (`pinState`) is the same keeps its marker; only the others are rebuilt.
+ */
+function pinLayerSig(mr: MapRenderer): string {
+	const { index, settings } = mr.plugin;
+	const opts = JSON.stringify(mr.options, (k, v: unknown) => (k === "at" || k === "views" || k === "focus" ? undefined : v));
+	return [index.version, opts, textKey(JSON.stringify(settings)), mr.root.doc.body.className, mr.isImageMap, mr.imageWidth, mr.imageHeight].join("|");
+}
+
+/** What one pin shows that follows the date: its name, who has events there, its group and size, whether it pulses, where it is. */
+function pinState(place: Entity, ll: L.LatLngExpression, events: Entity[], group: Group, scale: { size?: string; layer: number }, at: number | undefined): string {
+	return [nameAt(place, at), events.map((e) => e.key).join(","), group.id, group.color, group.icon ?? "", scale.size ?? "", scale.layer, happeningAt(events, at), JSON.stringify(ll)].join("|");
+}
+
 export function drawPins(mr: MapRenderer) {
 	if (!mr.map || !mr.layers) return;
-	mr.layers.clearLayers();
+	const sig = pinLayerSig(mr);
+	if (mr.pinCache?.layer !== mr.layers || mr.pinCache.sig !== sig) {
+		mr.layers.clearLayers();
+		mr.pinCache = { layer: mr.layers, sig, items: new Map() };
+	}
+	const cache = mr.pinCache.items;
+	const used = new Set<string>();
+	// The journey's marks are the only other things in the layer: they are redrawn with each draw.
+	mr.traceGroup?.remove();
+	mr.traceGroup = undefined;
 	mr.pins = [];
 	mr.categories = placeCategories(mr.plugin.settings.mapCategories);
 	mr.root.toggleClass("hide-pins", mr.options.showPins === false);
@@ -124,8 +154,25 @@ export function drawPins(mr: MapRenderer) {
 		const group = mr.groupOf(place);
 		if (hidden.has(group.id)) continue;
 		const scale = mr.scaleOf(place);
-		const marker = mr.makeMarker(place, ll, events, group, i++, scale.size);
+		const state = pinState(place, ll, events, group, scale, at);
+		const kept = cache.get(place.key);
+		let marker: L.Marker;
+		if (kept && kept.state === state) {
+			marker = kept.marker;
+			marker.getElement()?.querySelector<HTMLElement>(".universeview-pin")?.style.setProperty("--i", String(i % 24));
+			i++;
+		} else {
+			if (kept) mr.layers.removeLayer(kept.marker);
+			marker = mr.makeMarker(place, ll, events, group, i++, scale.size);
+			cache.set(place.key, { state, marker });
+		}
+		used.add(place.key);
 		mr.pins.push({ place, latlng: ll, events, marker, group: group.id, layer: scale.layer, explicitLayer: scale.explicitLayer });
+	}
+	for (const [key, item] of cache) {
+		if (used.has(key)) continue;
+		mr.layers.removeLayer(item.marker);
+		cache.delete(key);
 	}
 	mr.applyLayers();
 	mr.root.toggleClass("has-few-pins", mr.pins.length <= 20);
@@ -216,7 +263,7 @@ export function makeMarker(mr: MapRenderer, place: Entity, ll: L.LatLngExpressio
 	html.style.setProperty("--i", String(i % 24));
 	// Something is going on here at the time slider's date: the pin pulses.
 	const at = mr.options.at;
-	if (at !== undefined && events.some((ev) => ev.start && ev.start.start <= at && (ev.end?.end ?? ev.start.end) + 45 >= at)) html.addClass("is-happening");
+	if (happeningAt(events, at)) html.addClass("is-happening");
 	const dot = el("span", { cls: "universeview-pin-dot" }, html);
 	// A sigil or crest wins; then a photo (when asked for); then the note's own icon; then its category's icon.
 	const firstCulture = place.cultures[0] ? mr.plugin.index.get(place.cultures[0].ref.key) : undefined;

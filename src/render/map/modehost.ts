@@ -234,9 +234,15 @@ export class ModeHost {
 		this.root.removeClass("has-modepanel");
 	}
 
+	/** The marks under the slider, redrawn only when what they come from changed: every date step used to rebuild them. */
+	private tickSig = "";
+
 	private syncDate() {
 		const day = this.day();
 		if (this.dateBox.doc.activeElement !== this.dateBox) this.dateBox.value = day === undefined ? "" : this.dayText(day);
+		const sig = [this.env.plugin.index.version, this.mode === "select" ? this.sel ?? "" : "", this.mode === "paint" ? this.paint.war ?? "" : ""].join("|");
+		if (sig === this.tickSig) return;
+		this.tickSig = sig;
 		this.slider.ticks(this.changeDays());
 	}
 
@@ -469,10 +475,19 @@ export class ModeHost {
 		})(), 1200);
 	}
 
+	private rangeSig = "";
+
 	redrawn() {
 		this.unpan ??= spacePan(() => this.renderer);
 		// The bar's span comes from the dated notes: a map opened before the index was ready spanned a single year.
-		this.slider.updateRange();
+		// It reads every note, so only when the notes, the folder or the calendar changed.
+		const idx = this.env.plugin.index;
+		const rangeSig = `${idx.version}|${this.env.options().folder ?? ""}|${this.env.calendar()}`;
+		if (rangeSig !== this.rangeSig) {
+			this.rangeSig = rangeSig;
+			this.slider.updateRange();
+			this.tickSig = "";
+		}
 		this.syncDate();
 		this.lookForProblems();
 		// A map opened on a saved date hands it to the story clock, so outline edits are dated from what is shown.
