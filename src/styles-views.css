@@ -641,6 +641,15 @@ button.universeview-dash-rel.is-warning .universeview-dash-rel-name {
 	text-overflow: ellipsis;
 	max-width: 55%;
 }
+/* A problem reads as a sentence under the note's name, on its own full-width line. */
+button.universeview-dash-rel.is-issue .universeview-dash-rel-note {
+	flex: 1 1 100%;
+	max-width: 100%;
+	margin-left: 0;
+	padding-left: 0;
+	text-align: left;
+	white-space: normal;
+}
 .universeview-dash-ego {
 	display: block;
 	width: 100%;

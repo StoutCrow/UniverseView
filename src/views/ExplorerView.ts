@@ -457,13 +457,20 @@ export class ExplorerView extends UniverseViewBase {
 		const issues = validate(this.plugin.index).filter((i) => i.severity !== "info");
 		const pb = this.card(grid, issues.length ? `${plural("problem", issues.length)} to look at` : "No problems found", issues.length ? "shield-alert" : "shield-check");
 		if (!issues.length) el("div", { cls: "universeview-dash-muted", text: "Dates, families and links all check out." }, pb);
-		for (const i of issues.slice(0, 12)) {
-			const row = el("button", { cls: "universeview-dash-rel is-" + i.severity }, pb);
-			el("span", { cls: "universeview-dash-rel-name", text: i.name }, row);
-			el("span", { cls: "universeview-dash-rel-note", text: i.message }, row);
-			row.addEventListener("click", () => this.select(i.key, false));
+		// One row for a note, however many problems it has: the worst first, then how many more.
+		const byNote = new Map<string, typeof issues>();
+		for (const i of issues) byNote.set(i.key, [...(byNote.get(i.key) ?? []), i]);
+		const notes = Array.from(byNote.values()).map((list) => ({ list, worst: list.find((i) => i.severity === "error") ?? list[0]! }));
+		for (const { list, worst } of notes.slice(0, 8)) {
+			const row = el("button", { cls: "universeview-dash-rel is-issue is-" + worst.severity }, pb);
+			el("span", { cls: "universeview-dash-rel-name", text: worst.name }, row);
+			el("span", { cls: "universeview-dash-rel-note", text: worst.message + (list.length > 1 ? ` (and ${list.length - 1} more)` : "") }, row);
+			row.addEventListener("click", () => this.select(worst.key, false));
 		}
-		if (issues.length > 12) el("div", { cls: "universeview-dash-muted", text: `+ ${issues.length - 12} more (Actions… → “Check data”)` }, pb);
+		if (issues.length) {
+			const all = el("button", { cls: "universeview-dash-rel", text: notes.length > 8 ? `Check data: ${notes.length - 8} more notes` : "Check data" }, pb);
+			all.addEventListener("click", () => this.plugin.runAction("check-data"));
+		}
 
 		// Recent edits
 		const recent = this.plugin.index.all().sort((a, b) => b.file.stat.mtime - a.file.stat.mtime).slice(0, 10);
