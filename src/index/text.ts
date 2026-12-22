@@ -68,7 +68,7 @@ export function excerptOf(md: string, max = 240): string {
 			.replace(/\[\[([^\]]+)\]\]/g, (_, t: string) => t.split("#")[0].split("/").pop() ?? t)
 			.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
 			.replace(/(\*\*|__|==|~~|`)/g, "")
-			.replace(/(^|\s)[*_]([^*_]+)[*_]/g, "$1$2")
+			.replace(/(^|[\s(])[*_]([^*_]+)[*_]/g, "$1$2")
 			.replace(/\s+/g, " ")
 			.trim();
 	const pick = paras.map(clean).find((s) => s.length >= 30 && /[a-z]/i.test(s)) ?? paras.map(clean).find(Boolean) ?? "";

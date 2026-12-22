@@ -24,6 +24,7 @@ Every view gone over: the same tools, laid out so they are easier to read and us
 - **Statistics.** The charts are drawn at their real size, start at zero and mark the clock's date.
 - **Blocks in notes.** A timeline is as tall as its rows, the zoom buttons no longer cover events, and a block that couldn't find its note repairs itself once the note exists.
 - **Tools page and windows.** Tools are one-line tiles in rows. Every window has its buttons in the same place. New note shows the folder once, and Detect types no longer offers Apply with nothing picked.
+- **Inspector and hover cards.** Linked notes stand in even columns with their dates always shown, nothing is said twice, children and siblings are in birth order, and "+N more" opens in place. A hover card closes when you change tab; creatures have a paw print.
 - **Settings.** Seven short tabs instead of tabs inside tabs, every setting in one place, and a search on every tab that also finds modules and themes. A globe marks what each world can set for itself, and a reset that clears several things says which and asks first.
 - **Narrow panes.** The toolbar's buttons fill each row, so it takes two or three rows instead of four or five, and the map's date plate keeps its Play button inside.
 - **No more black bar above the tabs.** With the Block tab style (Woodcut and others), a style meant for tabs inside a note also reached the whole window, pushing it down and giving it a scrollbar.

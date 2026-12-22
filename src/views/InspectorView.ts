@@ -214,7 +214,7 @@ export class InspectorView extends ItemView {
 			icon(el("div", { cls: "universeview-insp-empty-icon" }, empty), "panel-right");
 			el("div", { text: "Open or pick a person, place, event or group in any view, and it shows here to read and edit." }, empty);
 			const more = el("a", { cls: "universeview-insp-empty-link", text: "Inspector settings: tabs, header, icons" }, empty);
-			more.addEventListener("click", () => this.plugin.openSettings("views"));
+			more.addEventListener("click", () => this.plugin.openSettings("Inspector"));
 			return;
 		}
 		// Who or what this is, at a glance, above the tabs.
