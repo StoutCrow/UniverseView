@@ -49,16 +49,6 @@ export function hubText(id: string, fallback: string, part: "" | ".desc" = ""): 
 	return tIf(`hub.${id.replace(/^chronicle-/, "")}${part}`, fallback);
 }
 
-/** Every text a row with this English text can have, so code that finds rows by their name still finds them. */
-export function allForms(english: string): string[] {
-	const out = new Set([english]);
-	for (const [key, text] of Object.entries(en)) {
-		if (text !== english) continue;
-		for (const p of Object.values(PACKS)) if (p[key as TextKey]) out.add(p[key as TextKey]!);
-	}
-	return [...out];
-}
-
 /** Problems in a translation: keys English doesn't have, and {names} that don't match the English. */
 export function checkPack(translation: Pack): string[] {
 	const problems: string[] = [];

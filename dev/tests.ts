@@ -4,6 +4,7 @@ import { eclipseDetail, eclipseName, eclipseOn, moonsTogether, nextEclipse, step
 import { moonOccurrences, occurrences, parseLasts, parseRepeat, repeatText } from "../src/index/repeat";
 import { ageSpans, agesAt, agesOf, isAgeKind, isBandKind } from "../src/index/ages";
 import { paintBelief, sharesAt } from "../src/index/belief";
+import { PAGES, SETTINGS_GROUPS, sectionsOf, settingsTarget, worldsWithOwn } from "../src/ui/settingspages";
 import { periodAt } from "../src/index/eratheme";
 import { familyTrees } from "../src/index/sitetree";
 import { frameNote } from "../src/index/timelapse";
@@ -151,7 +152,7 @@ import { inRing, ringArea, splitRing } from "../src/index/geometry";
 /* Unit tests for the pure parts (dates, calendars, GEDCOM). Run with `npm test`. */
 import { CalendarRegistry, CustomCalendar, civilFromDays, daysFromCivil, holidaysOn, moonPhase, phaseName, seasonOf, yearTicks } from "../src/dates/calendars";
 import { dateReading, formatDate, parseDate, parseSpan } from "../src/dates/parser";
-import { PACKS, allForms, checkPack, chooseLanguage, coverage, hubText, setLocale, t } from "../src/i18n";
+import { PACKS, checkPack, chooseLanguage, coverage, hubText, setLocale, t } from "../src/i18n";
 import { en } from "../src/i18n/en";
 import { findKinship, guessType } from "../src/detect/classify";
 import { convertGedcomDate, parseGedcom } from "../src/import/gedcom";
@@ -330,7 +331,7 @@ eq(t("common.cancel"), "Cancelar", "Spanish by language part");
 setLocale("ja");
 eq(t("common.cancel"), "Cancel", "no translation: English");
 setLocale("fr");
-eq(t("hub.set-common"), "Essentiels", "French Common page label");
+eq(t("hub.set-common"), "Général", "French General page label");
 chooseLanguage("de", "fr");
 eq(t("common.save"), "Speichern", "the setting wins over Obsidian");
 chooseLanguage("", "fr");
@@ -343,7 +344,6 @@ for (const lang of Object.keys(PACKS)) {
 	const cov = coverage(lang);
 	eq(cov.missing, [], `${lang}: every English key is translated or listed in NOT_YET (${cov.done}/${cov.total} done, ${cov.allowed.length} not yet)`);
 }
-eq(allForms("Common").includes("Essentiels") && allForms("Language").includes("Sprache"), true, "row names are found in every language");
 eq(checkPack({ "common.open": "Ouvrir" }), ["common.open: {names} differ from English"], "a lost {name} is caught");
 eq([hubText("chronicle-map", "x"), hubText("chronicle-houses", "Houses"), hubText("chronicle-map", "", ".desc")], ["Map", "Houses", "Places, territories and journeys."], "dashboard names: by id, without the old prefix; no key keeps the given name");
 
@@ -4129,6 +4129,44 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const parse = (v: string) => (/^\d+$/.test(v) ? d(Number(v)) : null);
 	eq(["1480 to 1600", "1480-1600", "1480 – 1600", "1500"].map((x) => { const r = readYears(x, parse); return r && [Math.round(r.from / 365.25), Math.round((r.to - 364) / 365.25)]; }), [[1480, 1600], [1480, 1600], [1480, 1600], [1500, 1500]], "statistics: years are read however they are joined");
 	eq([readYears("1600 to 1480", parse), readYears("someday", parse)], [undefined, undefined], "statistics: years backwards or unreadable are refused");
+}
+{
+	// Settings: every section on exactly one tab, links into them, and no row lost in a reorganisation.
+	const heads = "World setting|Appearance|Era themes|Selected theme|Buttons, tabs and edges|Icons and headings|Fonts|Roundness|Surface and tactile|Motion and density|Sounds|My themes|Views|About|Inspector|Icons|Hover cards|Drawing and snapping|Fill|Shaping borders|Coats of arms and flags|Recognising notes|New notes|Folder notes|Timeline|Writing and families|Relationships|Changes over time|Calendars|Maps|Map look|Realms and tiers|Kinds of place|Territory styles|General|File explorer".split("|");
+	eq(heads.filter((h) => PAGES.filter((p) => p.heads.includes(h)).length !== 1), [], "settings: every section is on one page");
+	eq(PAGES.filter((p) => SETTINGS_GROUPS.filter((g) => g.pages.includes(p.id)).length !== 1).map((p) => p.id), [], "settings: every page is on one tab");
+	eq(["common", "appearance", "surface", "views", "notes", "time", "maps", "realms", "tools", "about"].map((id) => settingsTarget(id).group), ["common", "look", "look", "look", "notes", "time", "maps", "maps", "maps", "about"], "settings: page links lead to their tab");
+	eq(settingsTarget("File explorer"), { group: "look", heading: "File explorer" }, "settings: a section's heading is a link too");
+	eq(sectionsOf(PAGES[0], ["Maps", "General", "Something new"]), ["General", "Something new"], "settings: a section no page names goes on the first");
+	eq(sectionsOf(PAGES[6], ["Kinds of place", "Maps"]), ["Maps", "Kinds of place"], "settings: sections show in the page's order");
+	const worlds = [{ presets: {}, prefs: { mapLook: "ink" }, calendar: "" }, { presets: { person: "allies" }, prefs: {} }];
+	eq([worldsWithOwn(worlds, "look"), worldsWithOwn(worlds, "person"), worldsWithOwn(worlds, "setting")], [1, 1, 0], "settings: how many worlds have their own");
+	const source = readFileSync(join(__dirname, "..", "..", "src", "ui", "SettingsTab.ts"), "utf8");
+	// The rows of 5.3, by the key or the words they are named with. A row may move; take one off this list only when its setting is really gone.
+	const keys = `
+		brush-size fill-by close-gaps colour-tolerance simplify-strength setting use-tags-as-types tag-prefix read-dataview-inline-fields mark-new-notes-with tag-scheme older-tags
+		folders-and-templates sidebar-button-for-every-view open-notes-in-a-new clicking-a-note-in-the clicking-a-note-in-the-2 the-folder-notes-plugin-is folder-notes-in-the-file
+		hide-folder-notes-in-the open-on-click keep-names-in-step template-for-new-folder-notes where-new-notes-go move-notes-into-their-folder when-the-map-moves-something
+		living-and-dead-folders show-births-and-deaths-by suggest-family-links-while-writing succession default-calendar draw-open-spans-to-the world-settings add-a-calendar
+		tile-server tile-attribution default-view pin-colors hide-overlapping-labels fade-small-areas-when-zoomed traits look-preset save-this-look name-size lettering paper
+		ruled-frame compass-rose pin-size fill-strength border-colour roughen-borders realm-border-band rivers names-of-regions split-realms-at tier-names territory-styles
+		standardise-land-tags colors how-much-the-theme-does theme-colours-the-maps back-to-the-theme-s share-this-look vary-the-hand-drawn-edge corner-style fine-tune
+		use-my-own-surface surface parts strength folder-colour motion density animations writing-sounds volume try-it theme-maker save-as-a-new-theme tint-cards-by-gender
+		relationship-names-on-family-tree show-what-s-new-after welcome-video tour guide identity-strip opens-on tabs spacing hover-card-parts icons-in-the-file-explorer
+		colour-the-file-explorer-by note-in-the-status-bar style-tags-in-notes suggested-shortcuts show-hover-cards in-notes delay switch-straight-to-the-next show-a-timer-ring
+		close-after`.trim().split(/\s+/);
+	const words = [
+		"Coats of arms and flags", "Show on the map", "Show on cards and icons", "Show on notes", "Export folder", "PNG size", "Drawing and snapping", "Tool panels", "Panel tone",
+		"Snap to coasts and rivers", "Follow borders and coasts", "Keep off other lands", "Fill", "Cross rivers", "Shaping borders", "Shape tool keys", "Era themes",
+		"Looks follow the story clock", "World setting", "Words of your own", "Recognising notes", "New notes", "Folder notes", "Folder overview in new folder notes",
+		"Hover cards in the file explorer", "Map outline in hover cards", "Realm colours in the note's path", "Order the file explorer by tier", "Offer to update tags on rename",
+		"Offer to move people who die", "Timeline", "Writing and families", "Read notes as", "Your tab presets", "Relationships", "Changes over time",
+		"Days that count as the same moment", "Days a land change stays marked on the map", "Show lost lands", "Lands that must carry over for a new name", "Calendars", "Maps",
+		"Default place colour", "Map look", "Realms and tiers", "Size names", "Appearance", "Selected theme", "Buttons", "Tabs", "Edges", "Icons", "Headings", "Fonts",
+		"Dim unsure notes", "Pad volume", "Views", "About", "Inspector", "Hover cards", "Fade in", "Card width", "Timer ring size", "Help tips: delay", "Help tips: fade",
+		"Map: tier fade", "Map: name fade",
+	];
+	eq([...keys.filter((k) => !source.includes(`"settings.name.${k}"`)), ...words.filter((w) => !source.includes(`"${w}"`))], [], "settings: every row is still there");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

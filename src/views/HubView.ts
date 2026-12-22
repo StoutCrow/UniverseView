@@ -1,11 +1,13 @@
-import { ItemView, Keymap, Notice, Platform, debounce, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
+import { ItemView, Keymap, Notice, Platform, Setting, debounce, setIcon, type ViewStateResult, type WorkspaceLeaf } from "obsidian";
 import { buildLabel } from "../version";
 import { hubText, t } from "../i18n";
 import { orderSections } from "../ui/tools";
 import { drawToolsPage } from "../ui/toolspage";
 import type UniverseViewPlugin from "../main";
 import { MOD_CLICK, el, helpTip, icon, uvMenu, retitle } from "../render/common";
-import { SETTINGS_GROUPS, pageLabel } from "../ui/SettingsTab";
+import { askReset, worldMark } from "../ui/SettingsTab";
+import { settingsTarget } from "../ui/settingspages";
+import { matchesSetting } from "../ui/settingsearch";
 import { HUB_SETTINGS_EVENT } from "../render/optionsmenu";
 import { dragToReorder } from "../ui/cardlayout";
 import { ARMS_MODULE, FLAGS_MODULE } from "../ui/arms";
@@ -82,13 +84,8 @@ const toolsTab: HubModule = {
 /** What the settings search box holds, kept across the dashboard's settings tabs and redraws. */
 let settingsQuery = "";
 
-/** The sub-tab last open in each settings tab that has several pages. */
-const subTab = new Map<string, string>();
-
-/** A settings tab: its page, or a row of sub-tabs over the page picked. */
-const settingsGroup = (gid: string) => (host: HTMLElement, hub: HubView) => {
-	const g = SETTINGS_GROUPS.find((x) => x.id === gid);
-	if (!g) return;
+/** A settings tab: the search every one of them has, and the tab's own page under it. */
+const settingsPage = (draw: (host: HTMLElement, hub: HubView) => void) => (host: HTMLElement, hub: HubView) => {
 	// One search over every page; while it has words, its hits replace the tab's own page.
 	const box = el("input", { cls: "uv-settings-search", attr: { type: "search", placeholder: "Search all settings", "aria-label": "Search all settings" } }, host);
 	box.value = settingsQuery;
@@ -115,20 +112,10 @@ const settingsGroup = (gid: string) => (host: HTMLElement, hub: HubView) => {
 		}
 	});
 	if (settingsQuery.trim()) sync();
-	host = page;
-	if (g.pages.length === 1) return hub.settingsInto(g.pages[0], host);
-	const bar = el("div", { cls: "uv-subtabs" }, host);
-	const body = el("div", { cls: "uv-subtab-body" }, host);
-	const show = (id: string) => {
-		subTab.set(gid, id);
-		bar.querySelectorAll("button").forEach((b) => b.toggleClass("is-on", b.dataset.page === id));
-		body.empty();
-		hub.settingsInto(id, body);
-	};
-	for (const id of g.pages) el("button", { cls: "uv-subtab", text: pageLabel(id), attr: { "data-page": id } }, bar).addEventListener("click", () => show(id));
-	const cur = subTab.get(gid);
-	show(cur && g.pages.includes(cur) ? cur : g.pages[0]);
+	draw(page, hub);
 };
+
+const settingsGroup = (gid: string) => settingsPage((host, hub) => hub.settingsInto(gid, host));
 
 export const HUB_SECTIONS: HubSection[] = [
 	{
@@ -180,12 +167,12 @@ export const HUB_SECTIONS: HubSection[] = [
 	{ id: "tools", name: "Tools", icon: "wrench", modules: [toolsTab] },
 	{
 		id: "settings", name: "Settings", icon: "settings", modules: [
-			{ id: "set-modules", name: "Modules", icon: "toggle-right", desc: "", fixed: true, draw: (host, hub) => hub.modulesInto(host) },
-			{ id: "set-common", name: "Common", icon: "sliders-horizontal", desc: "", fixed: true, draw: settingsGroup("common") },
-			{ id: "set-look", name: "Look & cards", icon: "palette", desc: "", fixed: true, draw: settingsGroup("look") },
-			{ id: "set-notes", name: "Notes & families", icon: "file-text", desc: "", fixed: true, draw: settingsGroup("notes") },
-			{ id: "set-time", name: "Time & calendars", icon: "calendar-days", desc: "", fixed: true, draw: settingsGroup("time") },
-			{ id: "set-maps", name: "Maps & realms", icon: "map", desc: "", fixed: true, draw: settingsGroup("maps") },
+			{ id: "set-modules", name: "Modules", icon: "toggle-right", desc: "", fixed: true, draw: settingsPage((host, hub) => hub.modulesInto(host)) },
+			{ id: "set-common", name: "General", icon: "sliders-horizontal", desc: "", fixed: true, draw: settingsGroup("common") },
+			{ id: "set-look", name: "Look", icon: "palette", desc: "", fixed: true, draw: settingsGroup("look") },
+			{ id: "set-notes", name: "Notes", icon: "file-text", desc: "", fixed: true, draw: settingsGroup("notes") },
+			{ id: "set-time", name: "Time", icon: "calendar-days", desc: "", fixed: true, draw: settingsGroup("time") },
+			{ id: "set-maps", name: "Maps", icon: "map", desc: "", fixed: true, draw: settingsGroup("maps") },
 			{ id: "set-about", name: "About", icon: "info", desc: "", fixed: true, draw: settingsGroup("about") },
 		],
 	},
@@ -498,15 +485,17 @@ export class HubView extends ItemView {
 		this.show(current);
 	}
 
-	/** Shows the Settings tab on the group holding a settings page (a page id such as "maps"); with none, where it was left. */
-	showSettings(page?: string) {
-		if (!page) return this.go("settings");
-		const g = SETTINGS_GROUPS.find((x) => x.pages.includes(page)) ?? SETTINGS_GROUPS[0];
-		subTab.set(g.id, g.pages.includes(page) ? page : g.pages[0]);
-		// An open settings tab is kept as it was left: draw it again so it lands on the page.
-		const open = this.panes.get(`set-${g.id}`);
+	/** Shows the Settings tab at a page ("maps") or a section ("File explorer"), opened and in view; with neither, where it was left. */
+	showSettings(to?: string) {
+		if (!to) return this.go("settings");
+		const { group, heading } = settingsTarget(to);
+		// A search left in the box would hide the section asked for.
+		settingsQuery = "";
+		this.plugin.settingTab?.reveal(heading);
+		// An open settings tab is kept as it was left: draw it again so it lands on the section.
+		const open = this.panes.get(`set-${group}`);
 		if (open) this.drawPage(open.el, open.module);
-		this.go("settings", `set-${g.id}`);
+		this.go("settings", `set-${group}`);
 	}
 
 	/** Opens a view on its tab here, as a link from another view asks. */
@@ -601,7 +590,7 @@ export class HubView extends ItemView {
 		menu.addSeparator();
 		const compact = this.contentEl.hasClass("is-compact");
 		if (!this.narrow) menu.addItem((i) => i.setTitle(compact ? "Show names" : "Icons only").setIcon("panel-left").onClick(() => this.saveRail(this.setRail(compact ? 208 : 64))));
-		menu.addItem((i) => i.setTitle("Reset tabs").setIcon("rotate-ccw").onClick(() => void this.resetTabs()));
+		menu.addItem((i) => i.setTitle(t("settings.btn.reset-tabs")).setIcon("rotate-ccw").onClick(() => askReset(this.plugin, t("settings.btn.reset-tabs"), t("settings.desc.reset-tabs"), () => void this.resetTabs())));
 		menu.showAtMouseEvent(evt);
 	}
 
@@ -681,10 +670,10 @@ export class HubView extends ItemView {
 		if (!this.plugin.runAction(id)) new Notice("Open a note first: this works on the current note.");
 	}
 
-	settingsInto(page: string, host: HTMLElement) {
+	settingsInto(group: string, host: HTMLElement) {
 		const tab = this.plugin.settingTab;
 		if (!tab) return;
-		tab.renderPage(page, host);
+		tab.renderGroup(group, host);
 		this.redrawSettingsOnChange(tab);
 	}
 
@@ -693,37 +682,46 @@ export class HubView extends ItemView {
 		const tab = this.plugin.settingTab;
 		if (!tab) return 0;
 		this.redrawSettingsOnChange(tab);
-		return tab.searchPage(query, host);
+		// The switches on the Modules page answer too.
+		const rows = el("div", {}, host);
+		const mods = this.moduleSwitches(rows, (name, desc) => matchesSetting({ name, desc, heading: hubText("set-modules", "Modules") }, query));
+		if (mods) rows.prepend(createDiv({ cls: "uv-settings-hit-where", text: hubText("set-modules", "Modules") }));
+		return mods + tab.searchPage(query, host);
 	}
 
 	/** A change that adds or removes rows redraws whichever settings page is open here. */
 	private redrawSettingsOnChange(tab: NonNullable<UniverseViewPlugin["settingTab"]>) {
 		tab.hubRedraw = () => {
 			const p = this.activePane();
-			if (p?.module.id.startsWith("set-") && p.module.id !== "set-modules") this.drawPage(p.el, p.module);
+			if (p?.module.id.startsWith("set-") && (p.module.id !== "set-modules" || settingsQuery.trim())) this.drawPage(p.el, p.module);
 		};
 	}
 
 	modulesInto(host: HTMLElement) {
 		const lead = el("p", { cls: "uv-hub-lead", text: "Switch off what you don't use. " }, host);
 		helpTip(lead, "A module that is off leaves the dashboard, the ribbon and the actions list. Notes aren't touched.");
-		// Resets, in one row.
+		worldMark(this.plugin, lead, "tabs");
+		this.moduleSwitches(host);
+		// What can be put back as it came, each saying what it touches.
 		const resets = el("div", { cls: "uv-mod-resets" }, host);
-		const reset = (label: string, tip: string, run: () => void) => {
-			const b = el("button", { text: label, title: tip }, resets);
-			b.addEventListener("click", run);
-		};
-		reset("Reset tabs", "Big tabs back in their first order and shown. Drag them to move, or right-click one to hide or show.", () => void this.resetTabs());
-		reset("Reset all views", "Every view forgets its filters, layers and focus. The arrow at the top right resets only the one you are on.", () => void this.resetViews());
-		reset("Reset all cards", "Every page's card layout goes back as it came. Customise a page from its toolbar.", () => {
+		const reset = (name: string, desc: string, action: string, run: () => void) =>
+			new Setting(resets).setName(name).setDesc(desc).addButton((b) => b.setButtonText(action).onClick(() => askReset(this.plugin, action, desc, run)));
+		reset(t("settings.name.reset-tabs"), t("settings.desc.reset-tabs"), t("settings.btn.reset-tabs"), () => void this.resetTabs());
+		reset(t("settings.name.reset-views"), t("settings.desc.reset-views"), t("settings.btn.reset-views"), () => void this.resetViews());
+		reset(t("settings.name.reset-cards"), t("settings.desc.reset-cards"), t("settings.btn.reset-cards"), () => {
 			this.plugin.settings.cardLayouts = undefined;
 			void this.plugin.saveSettings().then(() => this.plugin.index.requestRebuild());
 		});
-		// Every page as one switch: name beside it, what it does on hover.
-		const list = el("div", { cls: "uv-mod-list" }, host);
+	}
+
+	/** Every page as one switch: name beside it, what it does on hover. Returns how many there are (a search asks for some). */
+	private moduleSwitches(host: HTMLElement, wanted: (name: string, desc: string) => boolean = () => true): number {
+		const list = createDiv({ cls: "uv-mod-list" });
+		let shown = 0;
 		for (const s of HUB_SECTIONS) {
-			const mods = s.modules.filter((m) => !m.fixed && !m.unlisted);
+			const mods = s.modules.filter((m) => !m.fixed && !m.unlisted && wanted(hubText(m.id, m.name), hubText(m.id, m.desc, ".desc")));
 			if (!mods.length) continue;
+			shown += mods.length;
 			const group = el("div", { cls: "uv-mod-group" }, list);
 			el("h3", { cls: "uv-mod-head", text: hubText(s.id, s.name) }, group);
 			for (const m of mods) {
@@ -734,7 +732,10 @@ export class HubView extends ItemView {
 				box.addEventListener("change", () => void this.plugin.setModule(m.id, box.checked).then(() => this.refreshTabsOnly()));
 			}
 		}
+		if (shown) host.append(list);
+		return shown;
 	}
+
 	/** Tabs change, but the page you're on (the switches) stays. */
 	private refreshTabsOnly() {
 		for (const [id, p] of this.panes) {

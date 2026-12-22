@@ -92,17 +92,20 @@ export interface MyThemes {
 export function renderThemeCards(parent: HTMLElement, selected: ThemeId | "", onPick: (id: ThemeId) => void, plain = false, mine?: MyThemes): HTMLElement {
 	const grid = el("div", { cls: "universeview-theme-groups" }, parent);
 	// The cards sit under small group names (paper, modern, electric…), in the order of THEME_GROUPS.
-	for (const group of THEME_GROUPS) {
-		el("div", { cls: "uv-theme-group-name", text: group.name }, grid);
-		const row = el("div", { cls: "universeview-theme-grid" }, grid);
+	// Groups of one come first, side by side: a whole row for a single card pushed the rest down.
+	for (const group of [...THEME_GROUPS].sort((a, b) => Number(a.ids.length > 1) - Number(b.ids.length > 1))) {
+		const box = el("div", { cls: "uv-theme-group" + (group.ids.length > 1 ? "" : " is-single") }, grid);
+		el("div", { cls: "uv-theme-group-name", text: group.name }, box);
+		const row = el("div", { cls: "universeview-theme-grid" }, box);
 		for (const id of group.ids) {
 			const th = THEMES.find((t) => t.id === id);
 			if (th) themeCard(row, grid, { th, selected: selected === th.id, plain, name: th.name, sub: th.forWhat, pick: () => onPick(th.id) });
 		}
 	}
 	if (mine?.themes.length) {
-		el("div", { cls: "uv-theme-group-name", text: "My themes" }, grid);
-		const row = el("div", { cls: "universeview-theme-grid" }, grid);
+		const box = el("div", { cls: "uv-theme-group" }, grid);
+		el("div", { cls: "uv-theme-group-name", text: "My themes" }, box);
+		const row = el("div", { cls: "universeview-theme-grid" }, box);
 		for (const saved of mine.themes) {
 			const { base, ...over } = savedLooks(saved);
 			themeCard(row, grid, { th: base, selected: mine.active === saved.id, plain: false, over, name: saved.name, sub: `Based on ${base.name}`, pick: () => mine.onPick(saved.id), remove: () => mine.onDelete(saved.id) });

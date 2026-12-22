@@ -53,7 +53,7 @@
 .uv-welcome-off { display: flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: var(--font-ui-small); }
 
 /* ---- Settings, tidier ---- */
-.uv-mod-resets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+.uv-mod-resets { margin: 24px 0 0; }
 .uv-mod-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px 24px; align-items: start; }
 .uv-mod-head { margin: 0 0 4px; font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); letter-spacing: 0; color: var(--text-muted); }
 .uv-mod { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 30px; padding: 2px 0; font-size: var(--font-ui-small); border-bottom: 1px solid var(--background-modifier-border); cursor: pointer; }
@@ -81,15 +81,185 @@
 /* ---- Search across every settings page (dashboard) ---- */
 .uv-settings-search {
 	width: 100%;
-	margin: 0 0 var(--size-4-3);
+	margin: 0 0 16px;
 }
 .uv-settings-page.uv-settings-off {
 	display: none;
 }
 .uv-settings-hit-where {
-	margin: var(--size-4-4) 0 var(--size-4-1);
+	margin: 16px 0 4px;
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
+}
+
+/* ---- Sections that fold under their heading ---- */
+.universeview-settings, .uv-mod-resets {
+	container: uv-settings / inline-size;
+}
+/* A page's name over its sections, where a tab has several pages. */
+.uv-settings-part {
+	margin: 32px 0 8px;
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+}
+.uv-settings-part:first-child {
+	margin-top: 0;
+}
+.uv-settings-section {
+	border-top: 1px solid var(--background-modifier-border);
+}
+.uv-settings-section:last-child {
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+.uv-settings-section > .setting-item-heading.uv-settings-fold {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	margin: 0;
+	padding: 0;
+	border: none;
+	cursor: pointer;
+}
+.uv-settings-fold:hover > .uv-settings-chevron {
+	color: var(--text-normal);
+}
+.uv-settings-fold:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+	border-radius: var(--uv-r-sm, 4px);
+}
+.uv-settings-chevron {
+	display: inline-flex;
+	order: -1;
+	flex: none;
+	color: var(--text-muted);
+	transform: rotate(90deg);
+	transition: transform var(--universeview-fast, 120ms);
+}
+.is-folded > .uv-settings-fold > .uv-settings-chevron {
+	transform: none;
+}
+.is-folded > .uv-settings-body {
+	display: none;
+}
+.uv-settings-body {
+	padding: 0 0 16px;
+}
+.uv-settings-body > :is(.setting-item, .universeview-settings-rows):first-child {
+	border-top: none;
+}
+
+/* A vault-wide setting a world can answer for itself. */
+.setting-item-name > .uv-world-mark, .uv-hub-lead > .uv-world-mark {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: auto;
+	margin-left: 8px;
+	padding: 0 4px;
+	border: none;
+	background: none;
+	box-shadow: none;
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-normal);
+	color: var(--text-muted);
+	vertical-align: baseline;
+	white-space: nowrap;
+	cursor: pointer;
+}
+.setting-item-name > .uv-world-mark:hover, .uv-hub-lead > .uv-world-mark:hover {
+	color: var(--text-normal);
+	text-decoration: underline;
+}
+.setting-item-name > .uv-world-mark.is-set, .uv-hub-lead > .uv-world-mark.is-set {
+	color: var(--text-accent);
+}
+.uv-world-mark svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* Many short fields of one sort: side by side where there is room. */
+.universeview-settings .uv-tier-names, .uv-field-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+	gap: 0 24px;
+}
+.uv-field-grid .setting-item {
+	padding: 6px 0;
+	border-top: none;
+}
+
+/* The theme gallery: groups of one share the first row. */
+.universeview-settings .uv-theme-group.is-single {
+	display: inline-block;
+	width: 170px;
+	margin-right: 12px;
+}
+.universeview-settings .uv-theme-group-name {
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+/* Beside a sidebar or on a phone: what you set goes under its name, and nothing runs off the side. */
+.universeview-settings .setting-item-info, .universeview-settings .setting-item-control {
+	min-width: 0;
+}
+.universeview-settings .setting-item-control :is(input, select, textarea) {
+	max-width: 100%;
+}
+@container uv-settings (max-width: 480px) {
+	/* The short fields in a box of their own already wrap. */
+	.setting-item:not(.uv-row-inline):not(.setting-item-heading):not(.uv-tier-names > *) {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+	}
+	.setting-item:not(.setting-item-heading) > .setting-item-control {
+		flex-wrap: wrap;
+		justify-content: flex-start;
+		max-width: 100%;
+	}
+	.setting-item-name > .uv-world-mark {
+		margin-left: 0;
+	}
+	.setting-item.uv-compact-fields > .setting-item-control {
+		max-width: 100%;
+	}
+	/* A table's row becomes a small block, each value under its own label. */
+	.universeview-rows-head:not(#uv-strong) {
+		display: none;
+	}
+	.universeview-rows-row:not(#uv-strong) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 6px 8px;
+		padding: 8px 0;
+		border-bottom: 1px solid var(--background-modifier-border);
+	}
+	.universeview-rows-cell:not(#uv-strong) {
+		flex: 1 1 40%;
+		flex-wrap: wrap;
+		justify-content: flex-start;
+	}
+	.universeview-rows-cell::before {
+		content: attr(data-label);
+		flex: 0 0 100%;
+		font-size: var(--font-ui-smaller);
+		color: var(--text-muted);
+	}
+	.universeview-rows-cell.kind-icon input[type="text"] {
+		flex: 1;
+		width: 0;
+	}
+	.universeview-rows-tools {
+		margin-left: auto;
+	}
+	.uv-tier-styles {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 /* ---- World setting gallery: one card per setting ---- */
 .uv-setting-gallery {

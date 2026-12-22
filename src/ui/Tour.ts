@@ -143,7 +143,7 @@ export class TourModal extends Modal {
 
 	private begin(body: HTMLElement) {
 		const p = this.plugin;
-		el("p", { text: "Choose how to begin. You can change the look any time in Settings → Look & cards, and retake this tour there." }, body);
+		el("p", { text: "Choose how to begin. You can change the look any time in Settings → Look, and retake this tour under About." }, body);
 		const choice = (title: string, desc: string, run: () => void) => {
 			const b = el("button", { cls: "uv-setup-choice" }, body);
 			const text = el("span", { cls: "uv-setup-text" }, b);

@@ -66,7 +66,7 @@ export function rowEditor<T extends Record<string, unknown>>(app: App, parent: H
 			const line = el("div", { cls: "universeview-rows-row" }, box);
 			line.style.gridTemplateColumns = cols;
 			for (const f of fields) {
-				const cell = el("div", { cls: `universeview-rows-cell kind-${f.kind}` }, line);
+				const cell = el("div", { cls: `universeview-rows-cell kind-${f.kind}`, attr: { "data-label": f.label } }, line);
 				const v = row[f.key];
 				const set = (x: unknown) => {
 					(row as Record<string, unknown>)[f.key] = x;
