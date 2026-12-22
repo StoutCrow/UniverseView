@@ -19,5 +19,5 @@ You can expect a first reply within about a week. This is a hobby project, so fi
 
 ## Things that are not vulnerabilities
 
-- A note being changed because you asked UniverseView to change it. Every change it makes can be undone from the history button on any view.
+- A note being changed because you asked UniverseView to change it. The history button on any view undoes its last 50 changes ([what Undo covers](docs/guide/views.md#undo)).
 - Bugs that only lose formatting or look wrong. Please open a normal issue for those.

@@ -36,7 +36,6 @@ UniverseView is a plugin for Obsidian, so it works on notes in your own vault. T
 - **Maturity.** Kanka has run since 2017 and reports over 425,000 users [^ka-home]; World Anvil reports over 3.5 million worldbuilders [^wa-ft]; LegendKeeper has an ENnie award [^lk-home]. UniverseView is a one-person hobby project, coded entirely by Claude (Anthropic's AI) and not reviewed line by line by a human developer.
 - **Writing.** World Anvil and Campfire include a manuscript editor and book export.
 - **Game tools.** World Anvil has character sheets and statblocks [^wa-price]; Fantasy Calendar has weather and Discord integration [^fc-home].
-- **Not in the Obsidian directory yet.** UniverseView is installed through BRAT or by hand for now.
 
 ## Other Obsidian plugins
 
@@ -49,7 +48,7 @@ If you live in Obsidian, these are the plugins people use for the same jobs. The
 | **Image maps** | Yes | — | — | — | "Possible but less natural" [^mv-lf] | Yes, layered [^lf] |
 | **Territories** | Yes, with tiers and a time slider | — | — | — | Draw shapes; GeoJSON, GPX, KML [^mv] | GeoJSON [^lf] |
 | **Fantasy calendars** | Yes | Not stated; BCE years yes [^ch] | Not stated | Yes: seasons, moons, eras, weather [^cal] | — | — |
-| **Status (Nov 2026)** | Active; not yet in the directory | Not archived, MIT [^ch] | Not archived, MIT [^tr] | Last release Sept 2025, MIT [^cal] | Not archived [^mv] | Maintenance mode, last release Mar 2024 [^lf] |
+| **Status (Nov 2026)** | Active, in the directory (Dec 2026) | Not archived, MIT [^ch] | Not archived, MIT [^tr] | Last release Sept 2025, MIT [^cal] | Not archived [^mv] | Maintenance mode, last release Mar 2024 [^lf] |
 
 Calendarium and Map View are good, focused tools: if you need only a calendar or only a real-world map of your notes, start there. Obsidian Leaflet's own README says it is in maintenance mode and won't take feature requests.
 

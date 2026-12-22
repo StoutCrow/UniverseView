@@ -1,6 +1,6 @@
-# UniverseView 5.0: a tour
+# UniverseView: a tour
 
-UniverseView turns ordinary Obsidian notes into timelines, family trees, maps, calendars, organisation charts and more. Every picture below is the real plugin, drawn live on the example world that ships with it (the Tudors), with numbered points explained beside it. What changed in the latest version has its own page: [What's new in 5.3](whats-new/5.3.0.md). In a hurry? [Watch the 45-second trailer](https://www.youtube.com/watch?v=ZJAmUIx-e4o).
+UniverseView turns ordinary Obsidian notes into timelines, family trees, maps, calendars, organisation charts and more. Every picture below is the real plugin, drawn live on the example world that ships with it (the Tudors), with numbered points explained beside it. What changed in the latest version has its own page: [What's new in 5.3.1](whats-new/5.3.1.md). In a hurry? [Watch the 45-second trailer](https://www.youtube.com/watch?v=ZJAmUIx-e4o).
 
 [![Watch the full tour](media/full/poster.png)](https://www.youtube.com/watch?v=I_OdCQ6nje0)
 
@@ -59,7 +59,7 @@ UniverseView turns ordinary Obsidian notes into timelines, family trees, maps, c
 
 ![The connections graph](media/full/09-connections.jpg)
 
-**Connections**: a live graph of people, societies, places and events, with a time slider. Drag between two notes to tie them. **How are they related?** names the relationship between any two people.
+**Relationships**: a live graph of people, societies, places and events, with a time slider. Drag between two notes to tie them. **How are they related?** names the relationship between any two people.
 
 ![Houses as bands across the generations](media/full/10-houses.jpg)
 
@@ -77,9 +77,9 @@ UniverseView turns ordinary Obsidian notes into timelines, family trees, maps, c
 
 **New note window.** Every **+** opens it, already filled in with what the button knew: one button per type with its kinds under it, questions that fit each kind, name forms to tick, and for people a number and nicknames.
 
-![The Quick creator, filled from one typed line](media/full/13-quick-creator.jpg)
+![A note filled in from one typed line](media/full/13-quick-creator.jpg)
 
-**Quick creator**: type one line (`Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor`) and it fills in a form for that kind of note, linked to the notes you already have. It opens from the inspector's **+** or with Ctrl+Alt+Q. Start a line with `object:` or `creature:` for those types.
+**From one line**: type a sentence (`Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor`) and it fills in a form for that kind of note, linked to the notes you already have. It opens from the inspector's **+** or with Ctrl+Alt+Q. Start a line with `object:` or `creature:` for those types.
 
 ![A timeline and a family tree inside a note](media/full/14-embeds.jpg)
 
@@ -156,10 +156,10 @@ down: 1
 - **Embeds**: every view inside a note, from a code block (`universeview-timeline`, `universeview-map`, …).
 - **Writing tools**: Smart reader, continuity checks, who knows what, lines of succession.
 - **Export**: PNG and SVG pictures, decorated maps, a world book, a whole website, and GEDCOM (import too).
-- **Undo history** for every change UniverseView makes to your notes.
+- **Undo history**: UniverseView's last 50 changes to your notes ([what it covers](guide/views.md#undo)).
 
-The [README](../README.md) describes every feature in full, and the [changelog](../CHANGELOG.md) lists what changed in each version.
+The [guide](guide/README.md) describes every feature, and the [changelog](../CHANGELOG.md) lists what changed in each version.
 
 ---
 
-<sub>Every picture and video frame shows the real plugin, rendered live in its browser test harness on the example vault; nothing is drawn by hand. Map tiles © OpenStreetMap contributors. UniverseView is coded entirely by Claude, Anthropic's AI; these pictures, the video and the scripts that make them were made by Claude Opus 5.5. How to make them again: [dev/showcase/README.md](../dev/showcase/README.md).</sub>
+<sub>Every picture and video frame shows the real plugin, rendered live in its browser test harness on the example vault; nothing is drawn by hand. Map tiles © OpenStreetMap contributors. UniverseView is coded entirely by Claude, Anthropic's AI; so are these pictures, the video and the scripts that make them. How to make them again: [dev/showcase/README.md](../dev/showcase/README.md).</sub>

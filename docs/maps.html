@@ -23,7 +23,7 @@
 		<li><a href="https://github.com/StoutCrow/UniverseView/blob/main/docs/SHOWCASE.md">Tour with pictures</a></li>
 		<li><a href="timeline.html">Timeline and roadmap</a></li>
 		<li><a href="https://github.com/StoutCrow/UniverseView/blob/main/docs/COMPARE.md">How it compares</a></li>
-		<li><a href="https://github.com/StoutCrow/UniverseView/blob/main/README.md">Full reference</a></li>
+		<li><a href="https://github.com/StoutCrow/UniverseView/blob/main/docs/guide/README.md">Full guide</a></li>
 		<li><a href="https://github.com/StoutCrow/UniverseView">GitHub</a></li>
 	</ul>
 </nav>
@@ -41,7 +41,7 @@ type: place
 coordinates: [51.507, -0.128]</code></pre>
 
 <h2>A map of your own</h2>
-<p>Make a map note that points at an image in your vault, then place notes on it in pixels from its top-left corner. You rarely type positions: right-click the map to create a place there, or use <i>Place an existing note</i> and <i>Move pins</i>.</p>
+<p>Make a map note that points at an image in your vault, then place notes on it in pixels from its top-left corner. You rarely type positions: right-click the map to create a place there, or use the <b>Pins</b> tools (N).</p>
 <pre><code># Tudor Map.md
 type: map
 image: "[[tudor-map.png]]"
@@ -53,12 +53,13 @@ position: [330, 520]</code></pre>
 <p>Images over 4,096 px across are drawn as tiles, so they stay smooth. On phones, such a map is shown from a smaller copy the desktop app saves, so open it once on a computer first. A map can also change with the era: give the map note a list of <code>images:</code> with <code>from:</code> and <code>to:</code> dates.</p>
 
 <h2>Territories</h2>
-<p><i>Draw → Paint</i> paints an area for a realm, house, faith or region: click corners, or hold and drag to draw freehand. Click a territory for its panel of tools:</p>
+<p>The <b>Paint</b> tools (P) brush, fill or lasso land for a realm, house, culture or faith. To change an area, pick it with <b>Select</b> (V), then open <b>Shape</b> (R):</p>
 <ul>
 	<li><b>Fill</b> works like a paint bucket over land or sea, up to coasts, rivers and other territories.</li>
-	<li><b>Brush</b> and <b>Expand</b> grow the same area; <i>Rub out</i> takes land away.</li>
+	<li><b>Brush</b> and <b>Expand</b> grow the same area; <b>Erase</b> takes land away.</li>
 	<li><b>Reshape</b> drags corners; <b>Simplify</b> takes out needless ones while shared borders stay matched.</li>
 	<li><b>Split</b> cuts a land off by drawing a line; <b>New land</b> draws one inside.</li>
+	<li><b>New borders</b> changes a land from a date and keeps the old outline in its history; <b>End</b> makes it stop.</li>
 	<li><b>Check borders</b> finds overlaps, gaps and slivers, each with a fix.</li>
 </ul>
 <p>Corners snap onto neighbours' borders and, on image maps, onto coasts and rivers in the picture, and lines between two snapped corners follow that border or coast. Hold Alt to place freely. Areas are saved in the note:</p>
@@ -67,19 +68,19 @@ position: [330, 520]</code></pre>
     points: "120,330 300,180 520,120 760,150 790,330"</code></pre>
 
 <h2>Realms and tiers</h2>
-<p>From afar each realm is one block of colour. Zoom in, or click it, and it splits into its duchies, then those into their counties, with a trail at the top to step back out. A place's realm comes from <code>located-in:</code> or its liege. Tier names can follow your world: kingdom, duchy and county, or the <i>Modern</i> set of country, state and county.</p>
+<p>From afar each realm is one block of colour. Zoom in, or click it, and it splits into its duchies, then those into their counties, with a trail at the top to step back out. A place's realm comes from <code>located-in:</code> or its liege. Tier names can follow your world: kingdom, duchy and county, or country, state and county.</p>
 
 <h2>Routes, journeys and travel</h2>
-<p>The route button draws a road, river, sea lane, trade route or railway for any note. With a map <code>scale:</code>, the ruler and routes show travel time on foot, by horse, wagon, boat or ship. A journey (<code>start-place:</code> and <code>end-place:</code>) follows your routes, and <i>Travel rings</i> shows how far you get in 1, 3, 7 and 14 days.</p>
-<p>From an image, <i>Find coasts</i> reads where sea meets land, and <i>Trace roads and rivers</i> follows a drawn line round bends and across dashes.</p>
+<p><b>Draw</b> (D) → <i>Route</i> draws a road, river, sea lane, trade route or railway for any note. With a map <code>scale:</code>, <i>Measure</i> and routes show travel time on foot, by horse, wagon, boat or ship. A journey (<code>start-place:</code> and <code>end-place:</code>) follows your routes, and <i>Rings</i> show how far you get in 1, 3, 7 and 14 days.</p>
+<p>On a picture, Draw's <i>Coasts</i> reads where sea meets land, and <i>Roads and rivers</i> follows a drawn line round bends and across dashes.</p>
 
 <h2>History on the map</h2>
 <p>The time slider filters pins, borders, occupations and battles by date. Battles show as crossed swords in the winner's colour, joined in order as their war's campaign; <i>Play on the map</i> runs the slider through a war. <i>Seen by</i> shows only what one character knows by that date.</p>
 
 <h2>Looks</h2>
-<p>Six map looks (Grand strategy, Old atlas, Hand-drawn fantasy, Clean political, Terrain first, Standard), or your own saved looks. <i>Roughen borders</i> draws a few clicked corners as a natural-looking frontier, while the note keeps only the corners you placed. Map modes colour lands by realm, title, ruling house, culture or faith.</p>
+<p>Eight map looks (Standard, Grand strategy, Old atlas, Hand-drawn fantasy, Calligraphic chart, Clean political, Terrain first, Star chart), or your own saved looks. <i>Roughen borders</i> draws a few clicked corners as a natural-looking frontier, while the note keeps only the corners you placed. Map modes colour lands by realm, title, ruling house, culture, faith, diplomacy or war.</p>
 
-<footer>Every map tool, with shortcuts: the <a href="https://github.com/StoutCrow/UniverseView/blob/main/README.md#map-features">full reference</a>. UniverseView is coded entirely by Claude, Anthropic's AI. MIT licence.</footer>
+<footer>Every map tool, with its key: the <a href="https://github.com/StoutCrow/UniverseView/blob/main/docs/guide/maps.md">full guide</a>. UniverseView is coded entirely by Claude, Anthropic's AI. MIT licence.</footer>
 </main>
 </body>
 </html>

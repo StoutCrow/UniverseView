@@ -11,4 +11,4 @@
 - [ ] `npm test`, `npm run lint` and `npm run build` pass
 - [ ] New logic has a test in `dev/tests.ts`
 - [ ] Interface text is in sentence case, and no private notes or world names are in the examples
-- [ ] I updated `CHANGELOG.md` (and the README if a feature changed)
+- [ ] I updated `CHANGELOG.md` (and the page in `docs/guide/` if a feature changed)
