@@ -50,7 +50,7 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 	max-width: max-content;
 	flex-wrap: nowrap;
 }
-.universeview-toolbar .uv-slot-subject > * {
+.universeview-toolbar .uv-slot-subject > :not(.universeview-help) {
 	flex: 0 1 auto;
 	min-width: 7ch;
 }
