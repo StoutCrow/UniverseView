@@ -36,7 +36,6 @@ export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time"
 		{ id: "name-ideas", name: "Name ideas", icon: "pencil", group: "make" },
 		{ id: "how-related", name: "How are two people related?", icon: "users", group: "ask", views: [FAMILY] },
 		{ id: "who-knows", name: "Who knows what", icon: "eye", group: "ask" },
-		{ id: "open-house-arms", name: "House arms", icon: "shield", group: "design", module: "heraldry" },
 		{ id: "find-duplicates", name: "Find duplicates", icon: "copy", group: "check" },
 	],
 	groups: [
@@ -49,7 +48,6 @@ export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time"
 	places: [
 		{ id: "new-place", name: "New place", icon: "map-pin-plus", group: "make" },
 		{ id: "new-map", name: "New map", icon: "map", group: "make" },
-		{ id: "open-flags", name: "Realm flags", icon: "flag", group: "design", module: "heraldry" },
 		{ id: "land-palette", name: "Land palette", icon: "palette", group: "design", module: MAP, views: [MAP] },
 		{ id: "check-borders", name: "Check borders", icon: "shield-check", group: "check", module: MAP, views: [MAP] },
 	],

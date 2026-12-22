@@ -191,7 +191,6 @@ import { applyMigration, factTag, kindTag, memberTag, migrateBodyTags, migrateTa
 import { DEFAULT_REGION_WORDS as SCHEME_REGIONS, DEFAULT_TIER_WORDS as SCHEME_TIERS } from "../src/index/realms";
 import { SLOT_ORDER, groupTools, setToolsProvider, slotKey, toolsForView } from "../src/ui/slots";
 import { chipLines } from "../src/render/calendarlines";
-}
 import { nameMatches, sortGroupKeys } from "../src/index/emblemgroups";
 
 let failed = 0;
