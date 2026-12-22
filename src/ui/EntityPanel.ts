@@ -5,7 +5,8 @@ import { TFile } from "obsidian";
 import { t } from "../i18n";
 import type UniverseViewPlugin from "../main";
 import type { Entity, Side, TimedRef } from "../types";
-import { formatDate, formatDay, formatSpan } from "../dates/parser";
+import { dayDate, formatDate, formatDay, formatSpan } from "../dates/parser";
+import { byBirth, wholeYears, yearSpan } from "./cardtext";
 import { atText } from "../dates/at";
 import { changeSentence } from "../index/changes";
 import { relationsAt, type RelTie } from "../index/diplomacy";
@@ -34,11 +35,11 @@ import { DEMONYM_KEYS, RULER_TITLE_KEYS } from "../index/realmwords";
 import { personTitle } from "../render/rulertitle";
 import { groupsByRow } from "./groupsplit";
 import { leadershipCard } from "./leadershipcard";
-import { historyCard } from "./historycard";
+import { historyCard, ledChain } from "./historycard";
 import { capitalOf } from "../index/capitals";
 import { changeNoteIcon, noteIcons } from "./icons";
 import { drawArms, editArms, emblemOf , addCrest } from "./arms";
-import { TYPE_ICONS, TYPE_LABELS, bindHover, el, entityColor, glyph, helpTip, icon, openEntity, resourceUrl } from "../render/common";
+import { TYPE_ICONS, TYPE_LABELS, bindHover, el, entityColor, glyph, helpTip, icon, openEntity, pressWithKeys, resourceUrl } from "../render/common";
 
 export interface PanelOptions {
 	/** Show another note in the panel (a chip was clicked). */
@@ -47,9 +48,9 @@ export interface PanelOptions {
 	tab?: (tab: "realm" | "edit") => void;
 	/** What hover cards and page previews belong to. */
 	host: HTMLElement | { hoverPopover: unknown };
+	/** The identity strip is above the panel, with the name, the dates and a button for every view: they are not said again. */
+	strip?: boolean;
 }
-
-const YEAR = 365.2425;
 
 /** What each section is, behind its "?". */
 const HELP: Record<string, string> = {
@@ -64,8 +65,9 @@ const HELP: Record<string, string> = {
 	"Led by": "Who led it (`lead:` on an event). They count as present too.",
 	"Members present": "An event at a place lists who was there (`participants:`). Each counts as being at that place on those dates, so it shows under their \"Places been\".",
 	Residences: "Where they live by default (`residences:`, with dates if they moved). Their location whenever no event puts them elsewhere.",
-	"Where were they?": "Type a date: the place of the event they were in then, otherwise their home at the time, otherwise where they were born.",
-	"Places been":"Where they were born, lived, took part in an event, and died, oldest first.",
+	"Places been": "Where they were born, lived, took part in an event, and died, oldest first.\n\nType a date to see where they were then: the place of the event they were in, otherwise their home at the time, otherwise where they were born.",
+	"Belongs to": "Every group this person is part of, with what kind it is, their role and dates. Change them in the Edit tab.",
+	"Kept at": "Where this object is or has been (`places:`).",
 	Inside: "Places directly inside this one (`located-in:` on them), with how many more are inside those.",
 	People: "Everyone born, living, dead or in an event here or in any place inside it.",
 	"Capital of": "The ruled lands that name this place as their `capital:` or `seat:`, with the dates written there. When a capital moved is in their Capital history.",
@@ -98,6 +100,21 @@ const ACTION_TIPS: Record<string, string> = {
 	Edit: "Change its properties",
 };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The first rows of a list, and the rest behind a "+3 more" that shows them where it stands. One or two over the limit are simply shown. */
+function rowsOf<T>(into: HTMLElement, items: T[], max: number, draw: (into: HTMLElement, item: T) => void) {
+	const cut = items.length > max + 2 ? max : items.length;
+	for (const x of items.slice(0, cut)) draw(into, x);
+	if (cut === items.length) return;
+	const more = pressWithKeys(el("span", { cls: "universeview-ep-more is-button", text: `+${items.length - cut} more` }, into));
+	more.addEventListener("click", () => {
+		const rest = createDiv();
+		for (const x of items.slice(cut)) draw(rest, x);
+		const first = rest.firstElementChild as HTMLElement | null;
+		more.replaceWith(...Array.from(rest.children));
+		first?.focus();
+	});
+}
 
 /**
  * Everything UniverseView knows about a note, as a panel of parts rather than lines of text: a header
@@ -182,7 +199,9 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const chain = placeChain((k) => idx.get(k), e.key);
 		const top = chain[chain.length - 1];
 		const further = top?.locatedIn && !top.locatedIn.resolved ? top.locatedIn.name : undefined;
-		if (chain.length > 1 || further) {
+		// A title that lies in the land it answers to has just said the same line, the other way round.
+		const said = !!node && !further && chainOf(tree, e.key).join("|") === chain.map((x) => x.key).reverse().join("|");
+		if ((chain.length > 1 || further) && !said) {
 			const line = el("div", { cls: "universeview-ep-crumbs uv-where", attr: { "aria-label": "Where it is: each place is inside the next" } }, root);
 			chain.forEach((place, i) => {
 				if (i) el("span", { cls: "universeview-ep-crumb-sep", text: "," }, line);
@@ -214,7 +233,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	}
 
 	// ---- Its span, against today ----
-	spanBar(p, root, e);
+	spanBar(p, root, e, opts.strip);
 
 	// ---- Numbers at a glance ----
 	const tiles: [string, string, string][] = [];
@@ -273,17 +292,17 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		}
 		return el("div", { cls: "universeview-ep-people" }, s);
 	};
-	const person = (into: HTMLElement, r: { key: string; name: string; resolved?: boolean }, sub?: string, tone?: string) => noteChip(p, into, r, opts, sub, tone);
+	const person = (into: HTMLElement, r: { key: string; name: string; resolved?: boolean; label?: string }, sub?: string, tone?: string) => noteChip(p, into, r, opts, sub, tone);
 	// A person's family sections each take a new relative in place (the Add relatives window, on that kind).
 	const ADD_KIND: Record<string, RelativeKind> = { Parents: "parents", Partners: "partners", Children: "children", Siblings: "siblings" };
-	const list = (title: string, ic: string, refs: { key: string; name: string; resolved?: boolean; sub?: string; tone?: string }[], max = 12) => {
+	const list = (title: string, ic: string, refs: { key: string; name: string; resolved?: boolean; label?: string; sub?: string; tone?: string }[], max = 12) => {
 		if (!refs.length) return;
 		const add = e.type === "person" && ADD_KIND[title] ? (["+ Add", () => new AddRelativesModal(p, e, ADD_KIND[title]).open()] as [string, () => void]) : undefined;
 		const s = section(`${title} (${refs.length})`, ic, title === "Relationships" && opts.tab ? ["Kinds…", () => p.openSettings("notes")] : add);
-		for (const r of refs.slice(0, max)) person(s, r, r.sub, r.tone);
-		if (refs.length > max) el("span", { cls: "universeview-ep-more", text: `+${refs.length - max} more` }, s);
+		rowsOf(s, refs, max, (into, r) => person(into, r, r.sub, r.tone));
 	};
-	const span = (x?: Entity) => (x ? formatSpan(x.start, x.end, p.calendars.get(x.calendar)) : "");
+	const span = (x?: Entity) => (x ? yearSpan(x.start, x.end, p.calendars.get(x.calendar)) : "");
+	const inOrder = (keys: string[]) => byBirth(keys.map((k) => ({ k, start: idx.get(k)?.start }))).map((x) => x.k);
 	const refOf = (k: string, sub?: string) => ({ key: k, name: idx.get(k)?.name ?? k, sub });
 
 	// Who holds it.
@@ -297,9 +316,9 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	historyCard(p, root, e, opts);
 	if (e.type === "person") {
 		list("Parents", "users", idx.parentsOf(e.key).map((r) => ({ ...r, sub: span(idx.get(r.key)) })));
-		list("Partners", "heart", partnersInOrder(idx.partners(e.key)).map((t) => ({ ...t.ref, sub: [partnerWord(t), formatSpan(t.from, t.to, cal) || span(idx.get(t.ref.key))].filter(Boolean).join(" · ") })));
-		list("Children", "baby", idx.children(e.key).map((k) => refOf(k, span(idx.get(k)))));
-		list("Siblings", "users-round", idx.siblings(e.key).map((k) => refOf(k, span(idx.get(k)))), 8);
+		list("Partners", "heart", partnersInOrder(idx.partners(e.key)).map((t) => ({ ...t.ref, sub: [partnerWord(t), yearSpan(t.from, t.to, cal) || span(idx.get(t.ref.key))].filter(Boolean).join(" · ") })));
+		list("Children", "baby", inOrder(idx.children(e.key)).map((k) => refOf(k, span(idx.get(k)))));
+		list("Siblings", "users-round", inOrder(idx.siblings(e.key)).map((k) => refOf(k, span(idx.get(k)))), 8);
 		// Where they live by default (folds away in the inspector), then every place they have been.
 		list("Residences", "home", e.residences.map((r) => ({ ...r.ref, sub: formatSpan(r.from, r.to, cal) })));
 		const been = placesBeen(e, idx.events(e.key));
@@ -324,9 +343,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 					g.when ||= formatSpan(s.from, s.to, cal);
 					byPlace.set(place.key, g);
 				}
-				const groups = [...byPlace.values()];
-				for (const g of groups.slice(0, 12)) person(body, g.place, [g.why.length > 2 ? `${g.why.slice(0, 2).join(", ")} +${g.why.length - 2}` : g.why.join(", "), g.when].filter(Boolean).join(" · "));
-				if (groups.length > 12) el("span", { cls: "universeview-ep-more", text: `+${groups.length - 12} more` }, body);
+				rowsOf(body, [...byPlace.values()], 12, (into, g) => person(into, g.place, [g.why.length > 2 ? `${g.why.slice(0, 2).join(", ")} +${g.why.length - 2}` : g.why.join(", "), g.when].filter(Boolean).join(" · ")));
 			};
 			if (levels.length > 1) {
 				const bar = el("div", { cls: "uv-levels", attr: { role: "group", "aria-label": "Show places as" } });
@@ -341,12 +358,9 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				}
 			}
 			show();
-		}
-		if (been.length) {
 			// Type a date to see where they were then, and why. The answer's row is always there, so nothing jumps.
-			const s = section("Where were they?", "calendar-search");
-			s.addClass("uv-whereat");
-			const input = el("input", { cls: "uv-whereat-input", attr: { type: "text", placeholder: "A date, such as 1066", "aria-label": "Date" } }, s);
+			const s = el("div", { cls: "uv-whereat" }, body.parentElement!);
+			const input = el("input", { cls: "uv-whereat-input", attr: { type: "text", placeholder: "Where in 1066?", "aria-label": "Where they were on a date" } }, s);
 			const out = el("div", { cls: "uv-whereat-out", attr: { "aria-live": "polite" } }, s);
 			input.addEventListener("input", () => {
 				out.empty();
@@ -360,15 +374,23 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 				person(out, w.place, w.event ? `${isMovement(w.event) ? "On" : "At"} ${w.event.name}` : w.why === "home" ? "Home" : "Where they were born");
 			});
 		}
-		for (const [row, refs] of groupsByRow(p, e.cultures)) list(ROW_INFO[row].plural, GROUP_KINDS[row].icon, refs.map((c) => ({ ...c.ref, sub: [c.role, c.label, formatSpan(c.from, c.to, cal)].filter(Boolean).join(" · ") })));
+		// What they belong to, in one place: which question each answers (realm, house, faith…) is said under its name.
+		list("Belongs to", "flag", groupsByRow(p, e.cultures).flatMap(([row, refs]) => refs.map((c) => ({ ...c.ref, sub: [ROW_INFO[row].label, c.role, c.label, formatSpan(c.from, c.to, cal)].filter(Boolean).join(" · ") }))));
+	}
+	if (e.type === "object") {
+		list("Held by", "crown", e.cultures.map((c) => ({ ...c.ref, sub: [c.role, formatSpan(c.from, c.to, cal)].filter(Boolean).join(" · ") })));
+		list("Kept at", "map-pin", e.places.map((r) => ({ ...r })));
 	}
 	if (e.type === "person" || e.type === "culture") {
 		list("Holds", "landmark", holdingsOf(tree, e.key).filter((k) => k !== e.key).map((k) => refOf(k, chainOf(tree, k).slice(0, -1).map((x) => idx.get(x)?.name).join(" › "))));
 	}
+	const insideOf = (k: string) => (e.type === "place" ? placesInside(idx.subPlacesOf, k).size : 0);
+	const shownBelow = new Set<string>();
 	if (node) {
 		// What answers to it, then the lands lying inside it (geography answers to nobody).
 		const kids = splitChildren(tree, e.key);
-		const kidRef = (k: string) => { const n = tree.nodes.get(k); return refOf(k, [n?.holder?.name, n?.house?.name].filter(Boolean).join(" · ")); };
+		for (const k of [...kids.answers, ...kids.lies]) shownBelow.add(k);
+		const kidRef = (k: string) => { const n = tree.nodes.get(k); return refOf(k, [n?.holder?.name, n?.house?.name, insideOf(k) ? `${insideOf(k)} inside` : ""].filter(Boolean).join(" · ")); };
 		list(relLabel("vassals"), "git-fork", kids.answers.map(kidRef));
 		list("Lands lying inside", "layers", kids.lies.map(kidRef));
 	}
@@ -384,9 +406,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			let withBranches = false;
 			const show = () => {
 				body.empty();
-				const rows = withBranches ? everyone : direct;
-				for (const m of rows.slice(0, 16)) person(body, { key: m.key, name: idx.get(m.key)!.name }, [m.via ? `via ${m.via.name}` : "", m.link.role, formatSpan(m.link.from, m.link.to, cal)].filter(Boolean).join(" · "));
-				if (rows.length > 16) el("span", { cls: "universeview-ep-more", text: `+${rows.length - 16} more` }, body);
+				rowsOf(body, withBranches ? everyone : direct, 16, (into, m) => person(into, { key: m.key, name: idx.get(m.key)!.name }, [m.via ? `via ${m.via.name}` : "", m.link.role, formatSpan(m.link.from, m.link.to, cal)].filter(Boolean).join(" · ")));
 			};
 			if (branches.size && everyone.length > direct.length) {
 				const bar = el("div", { cls: "uv-levels", attr: { role: "group", "aria-label": "Show members of" } });
@@ -428,9 +448,13 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		list("Lands occupied", "flag", (e.occupied ?? []).map((o) => ({ ...o.land, sub: [`by ${o.by.name}`, formatSpan(o.from, o.to, cal)].filter(Boolean).join(" · ") })));
 	}
 	// What happened to a group (founded, merged, split, conquered…) and what an event changed, worked out in `index/polities.ts`.
-	const stamp = (day?: number) => (day === undefined ? undefined : { start: day, end: day, precision: "day" as const, approx: false, calendar: e.calendar, raw: "" });
 	const nameOf = (k: string) => idx.get(k)?.name ?? k;
-	list("Story", "scroll-text", (storyOf.get(e.key) ?? []).map((c) => ({ key: c.others[0] ?? e.key, name: changeSentence(c, nameOf), sub: [c.event ? nameOf(c.event) : "", formatSpan(stamp(c.day), stamp(c.day), cal), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
+	// The date as it was written, the event's or this note's own founded/ended: a year-only "927" stays "927", not "1 January 927".
+	const written = (day: number | undefined, ev?: string) => (day === undefined ? "" : formatDate([ev ? idx.get(ev)?.start : undefined, e.start, e.end].find((d) => d?.start === day) ?? dayDate(day, e.calendar), cal));
+	list("Story", "scroll-text", (storyOf.get(e.key) ?? []).map((c) => {
+		const label = changeSentence(c, nameOf);
+		return { key: c.others[0] ?? e.key, name: label, label, sub: [c.event ? nameOf(c.event) : "", written(c.day, c.event), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") };
+	}));
 	// A society's ages (its golden age, its dark age), and the world's ages an age note sits in.
 	if (e.type === "culture") list("Ages", "hourglass", agesOf(e.key, idx.ages()).map((a) => ({ key: a.key, name: a.name, sub: ageSpanText(a, cal) })));
 	list("What changed", "git-compare", (eventChanges.get(e.key) ?? []).map(({ group, change: c }) => ({ key: group, name: nameOf(group), sub: [changeSentence(c, nameOf), c.certainty === "probably" ? c.why : ""].filter(Boolean).join(" · ") })));
@@ -442,24 +466,26 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			const words = settingWords(p.settingFor(e.path)).standing;
 			const yr = (d: number) => formatDay(d, cal, "year");
 			const s = section(`Diplomacy${clockDay === undefined ? "" : ` at ${yr(clockDay)}`} (${rows.length})`, "handshake", undefined, "How this group stands with each other group on the story clock's date: allied, at war, rivals or at peace, worked out from allies, enemies and rivals rows and from the sides of wars. A short phrase is the tie's own label. Nothing is scored.");
-			for (const r of rows.slice(0, 12)) {
+			rowsOf(s, rows, 12, (into, r) => {
 				const since = r.now.day === undefined ? "" : `since ${yr(r.now.day)}`;
-				person(s, { key: r.other, name: nameOf(r.other) }, [words[r.now.state], r.now.phrase, since].filter(Boolean).join(" · "), relTone(r.now.state === "allied" ? "allies" : r.now.state === "peace" ? "friends" : "enemies"));
-				if (r.changes.length > 1) el("span", { cls: "universeview-ep-more", text: r.changes.map((c) => `${c.day === undefined ? "start" : yr(c.day)}: ${words[c.state].toLowerCase()}`).join(" → ") }, s);
-				if (r.now.source && idx.get(r.now.source)) person(s, { key: r.now.source, name: nameOf(r.now.source) }, "Source");
-			}
-			if (rows.length > 12) el("span", { cls: "universeview-ep-more", text: `+${rows.length - 12} more` }, s);
+				person(into, { key: r.other, name: nameOf(r.other) }, [words[r.now.state], r.now.phrase, since].filter(Boolean).join(" · "), relTone(r.now.state === "allied" ? "allies" : r.now.state === "peace" ? "friends" : "enemies"));
+				if (r.changes.length > 1) el("span", { cls: "universeview-ep-more", text: r.changes.map((c) => `${c.day === undefined ? "start" : yr(c.day)}: ${words[c.state].toLowerCase()}`).join(" → ") }, into);
+				if (r.now.source && idx.get(r.now.source)) person(into, { key: r.now.source, name: nameOf(r.now.source) }, "Source");
+			});
 		}
 	}
-	if (e.holders?.length) list("Holders over time", "crown", e.holders.map((h) => ({ ...h.ref, sub: formatSpan(h.from, h.to, cal) })));
+	// "Led by" already lists each holder with their dates; this is for the ones it leaves out.
+	const { chain: led, via } = ledChain(p, e, clockDay);
+	if (e.holders?.some((h) => via || !led.some((x) => x.ref?.key === h.ref.key && (x.from || x.to)))) list("Holders over time", "crown", e.holders.map((h) => ({ ...h.ref, sub: formatSpan(h.from, h.to, cal) })));
 	// Occupied by someone, in any war.
 	const occupiers = (occupationsByLand(idx).get(e.key) ?? []).map((o) => ({ ...o.by, sub: [o.event.name, formatSpan(o.from ?? o.event.start, o.to ?? o.event.end, cal)].filter(Boolean).join(" · ") }));
 	list("Occupied by", "flag", occupiers);
 	if (e.type === "place") {
 		// What is inside it, and who and what is tied to it or to anything inside it.
 		const inside = placesInside(idx.subPlacesOf, e.key);
-		list("Inside", "layers", [...(idx.subPlacesOf.get(e.key) ?? [])].map((k) => {
-			const deeper = placesInside(idx.subPlacesOf, k).size;
+		// The titles under it are already listed above, with who holds each.
+		list("Inside", "layers", [...(idx.subPlacesOf.get(e.key) ?? [])].filter((k) => !shownBelow.has(k)).map((k) => {
+			const deeper = insideOf(k);
 			return refOf(k, [cap(idx.get(k)?.category ?? ""), deeper ? `${deeper} inside` : ""].filter(Boolean).join(" · "));
 		}), 16);
 		const within = new Set([e.key, ...inside]);
@@ -477,7 +503,9 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 	const shownKinds = new Set(["holder", "owner", "lord", "lady", "ruler"]);
 	// Both sides of every written tie: what this note says and what the others say about it (a lord's vassals: is its vassal's liege).
 	const bothSides = (idx.relationsOf.get(e.key) ?? []).filter((r) => r.via !== "deduced" && r.via !== "succession");
-	const rels: TimedRef[] = [...(bothSides.length ? bothSides : e.relations).filter((r) => !(node && shownKinds.has(r.kind ?? ""))), ...(e.relatedCultures ?? [])];
+	// A plain liege or vassal tie is the line of titles above and the Vassals below; one that says more (dates, a reason) stays.
+	const inTree = (r: TimedRef) => !!node && !r.label && !r.from && !r.to && !r.reason && ((r.kind === "vassals" && shownBelow.has(r.ref.key)) || (r.kind === "liege" && node.under === r.ref.key));
+	const rels: TimedRef[] = [...(bothSides.length ? bothSides : e.relations).filter((r) => !(node && shownKinds.has(r.kind ?? "")) && !inTree(r)), ...(e.relatedCultures ?? [])];
 	// Grouped by what each tie connects to, so a nation or a group is never listed under People (index/connections.ts).
 	if (rels.length) {
 		const s = section(`Relationships (${rels.length})`, "waypoints", opts.tab ? ["Kinds…", () => p.openSettings("notes")] : undefined);
@@ -485,8 +513,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const { realms: country } = settingWords(p.settingFor(e.path));
 		for (const g of groups) {
 			if (groups.length > 1) el("div", { cls: "universeview-ep-subhead", text: `${connectionHeading(g.kind, country)} (${g.items.length})` }, s);
-			for (const r of g.items.slice(0, 8)) person(s, r, r.sub, r.tone);
-			if (g.items.length > 8) el("span", { cls: "universeview-ep-more", text: `+${g.items.length - 8} more` }, s);
+			rowsOf(s, g.items, 8, (into, r) => person(into, r, r.sub, r.tone));
 		}
 	}
 	list("Knows about", "eye", e.knows.map((t) => ({ ...t.ref, sub: formatSpan(t.from, t.to, cal) })), 8);
@@ -502,6 +529,10 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		const age = idx.ages().find((a) => a.key === e.key);
 		if (age) facts.push(["Age of", age.societies.length ? age.societies.map((k) => idx.get(k)?.name ?? k).join(", ") : "The whole world"]);
 		if (age?.untilNext) facts.push(["Lasts", age.last === Infinity ? "Until another age begins" : `Until ${formatDay(age.last + 1, cal)}, when the next age begins`]);
+	}
+	if (e.type === "map") {
+		const pinned = idx.placesOnMap.get(e.key)?.size ?? 0;
+		facts.push(["Places on it", pinned ? String(pinned) : "None pinned yet"]);
 	}
 	facts.push(...otherProperties(p, e));
 	if (facts.length) {
@@ -532,7 +563,7 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 			a.addEventListener("click", (evt) => (evt.ctrlKey || evt.metaKey ? openEntity(p, x.key, evt) : opts.pick(x.key)));
 			bindHover(p, a, x.key, opts.host);
 		}
-		if (dated.length > 10) el("div", { cls: "universeview-ep-more", text: `+${dated.length - 10} more on the timeline` }, s);
+		if (dated.length > 10) pressWithKeys(el("div", { cls: "universeview-ep-more is-button", text: `+${dated.length - 10} more on the timeline` }, s)).addEventListener("click", () => void p.openTimeline({ focus: e.key }));
 	}
 
 	// ---- Card order: the same sequence for every kind of note (ui/cardorder.ts) ----
@@ -550,6 +581,13 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		for (const t of tags.slice(0, 12)) el("span", { cls: "universeview-ep-hashtag", text: "#" + t }, row);
 	}
 
+	// A note with nothing in it yet says so, with the way to start.
+	if (opts.tab && root.childElementCount === 1) {
+		const blank = el("div", { cls: "universeview-ep-blank" }, root);
+		el("span", { text: "Nothing is written about it yet." }, blank);
+		el("button", { text: "Add details" }, blank).addEventListener("click", () => opts.tab!("edit"));
+	}
+
 	// ---- Ways in ----
 	const actions = el("div", { cls: "universeview-ep-actions" }, root);
 	const act = (ic: string, label: string, run: () => void) => {
@@ -558,22 +596,24 @@ export function entityPanel(p: UniverseViewPlugin, box: HTMLElement, e: Entity, 
 		el("span", { text: label }, b);
 		b.addEventListener("click", run);
 	};
-	act("file-text", "Open note", () => {
+	// The identity strip already has these as icons.
+	const views = !opts.strip;
+	if (views) act("file-text", "Open note", () => {
 		const f = p.app.vault.getAbstractFileByPath(e.key);
 		if (f instanceof TFile) void p.app.workspace.getLeaf(false).openFile(f);
 	});
 	if (e.type === "event" && isWar(idx, e) && warSpan(idx, e)) act("play", "Play on the map", () => void p.playWar(e.key));
-	if (e.start || e.end) act("calendar-range", "Timeline", () => void p.openTimeline({ focus: e.key }));
-	if (e.type === "person") act("git-fork", "Family tree", () => void p.openFamilyTree(e.key));
+	if (views && (e.start || e.end)) act("calendar-range", "Timeline", () => void p.openTimeline({ focus: e.key }));
+	if (views && e.type === "person") act("git-fork", "Family tree", () => void p.openFamilyTree(e.key));
 	if (node || e.type === "culture") act("crown", "Realms", () => void p.openRealms(e.key));
-	if (e.type === "place" || e.type === "map" || e.places.length || e.territories.length || node) act("map", "Map", () => void p.openMap(e.key));
-	act("waypoints", "Connections", () => void p.openNetwork(e.key));
+	if (views && (e.type === "place" || e.type === "map" || e.places.length || e.territories.length || node)) act("map", "Map", () => void p.openMap(e.key));
+	if (views) act("waypoints", "Connections", () => void p.openNetwork(e.key));
 	act("smile-plus", "Icon…", () => {
 		const f = p.app.vault.getAbstractFileByPath(e.key);
 		if (f instanceof TFile) changeNoteIcon(p, f);
 	});
 	act("settings", "Settings", () => p.openSettings(e.type === "place" || node ? "maps" : e.type === "event" ? "time" : "notes"));
-	if (opts.tab) act("pencil", t("inspector.edit"), () => opts.tab!("edit"));
+	if (views && opts.tab) act("pencil", t("inspector.edit"), () => opts.tab!("edit"));
 }
 
 /** Properties that are shown elsewhere, or are for the plugin rather than the reader. */
@@ -608,8 +648,9 @@ function otherProperties(p: UniverseViewPlugin, e: Entity): [string, string][] {
 /**
  * A linked note as a chip: its picture or icon, its name and a line under it. Click shows it in the
  * panel, Ctrl/Cmd-click opens it; a name with no note yet shows dashed. Put it inside a ".universeview-ep".
+ * `label` is said instead of the note's name, for a row about something that happened ("Merged with Scotland").
  */
-export function noteChip(p: UniverseViewPlugin, into: HTMLElement, r: { key: string; name: string; resolved?: boolean }, opts: Pick<PanelOptions, "pick" | "host">, sub?: string, tone?: string) {
+export function noteChip(p: UniverseViewPlugin, into: HTMLElement, r: { key: string; name: string; resolved?: boolean; label?: string }, opts: Pick<PanelOptions, "pick" | "host">, sub?: string, tone?: string) {
 	const target = r.resolved === false ? undefined : p.index.get(r.key);
 	// Not a <button>: themes restyle every button, and these are chips.
 	const c = el("span", { cls: "universeview-ep-person" + (target ? "" : " is-missing") + (tone ? ` tone-${tone}` : ""), attr: target ? { role: "button", tabindex: "0" } : {} }, into);
@@ -620,7 +661,7 @@ export function noteChip(p: UniverseViewPlugin, into: HTMLElement, r: { key: str
 	else if (target) icon(av, TYPE_ICONS[target.type]);
 	else av.setText(r.name.charAt(0).toUpperCase());
 	const txt = el("span", { cls: "universeview-ep-person-text" }, c);
-	el("span", { cls: "universeview-ep-person-name", text: target?.name ?? r.name }, txt);
+	el("span", { cls: "universeview-ep-person-name", text: r.label ?? target?.name ?? r.name }, txt);
 	// A place with nothing else to say says where it is: "Oklahoma County, Oklahoma".
 	const up = target?.type === "culture" ? placeLine(groupChain((k) => p.index.get(k), target.key).slice(1, 3)) : "";
 	const where = sub ?? (target?.type === "place" ? placeLine(placeChain((k) => p.index.get(k), target.key).slice(1, 3)) : up ? `Descends from ${up}` : "");
@@ -640,27 +681,33 @@ export function noteChip(p: UniverseViewPlugin, into: HTMLElement, r: { key: str
 	return c;
 }
 
-/** A bar for a note's span (a life, a reign, a realm), set against today, with its events as ticks. */
-function spanBar(p: UniverseViewPlugin, root: HTMLElement, e: Entity) {
+/** A bar for a note's span (a life, a reign, a realm), set against today, with its events as ticks. Under the identity strip, which says the dates and the length, it is one line, and only when it has ticks to show. */
+function spanBar(p: UniverseViewPlugin, root: HTMLElement, e: Entity, strip = false) {
 	if (!e.start && !e.end) return;
 	const cal = p.calendars.get(e.calendar);
 	const start = e.start?.start ?? e.end!.start;
 	const today = p.openEndOf(e);
 	const end = e.end?.end ?? today ?? start;
-	const box = el("div", { cls: "universeview-ep-span" }, root);
-	const row = el("div", { cls: "universeview-ep-span-labels" }, box);
-	el("span", { text: e.start ? formatDate(e.start, cal) : "?" }, row);
-	const years = Math.max(0, (end - start) / YEAR);
-	const len = e.type === "person" ? (e.end ? `died aged ${Math.floor(years)}` : today !== undefined ? `aged ${Math.floor(years)}` : "") : years >= 1 ? `${Math.round(years).toLocaleString()} year${Math.round(years) === 1 ? "" : "s"}${!e.end && today !== undefined ? " and counting" : ""}` : "";
-	el("span", { cls: "universeview-ep-span-len", text: len }, row);
-	el("span", { text: e.end ? formatDate(e.end, cal) : today !== undefined ? "today" : "" }, row);
+	const inside = p.index.events(e.key).filter((x) => x.start && x.start.start >= start && x.start.start <= end);
+	if (strip && !inside.length) return;
+	const box = el("div", { cls: "universeview-ep-span" + (strip ? " is-line" : "") }, root);
+	const from = e.start ? (strip ? yearSpan(e.start, undefined, cal) : formatDate(e.start, cal)) : "?";
+	const to = e.end ? (strip ? yearSpan(e.end, undefined, cal) : formatDate(e.end, cal)) : today !== undefined ? "today" : "";
+	if (strip) el("span", { text: from }, box);
+	else {
+		const row = el("div", { cls: "universeview-ep-span-labels" }, box);
+		el("span", { text: from }, row);
+		const years = e.start ? wholeYears(e.start, e.end ?? today ?? start, cal) : 0;
+		const len = e.type === "person" ? (e.end ? `died aged ${years}` : today !== undefined ? `aged ${years}` : "") : years >= 1 ? `${years.toLocaleString()} year${years === 1 ? "" : "s"}${!e.end && today !== undefined ? " and counting" : ""}` : "";
+		el("span", { cls: "universeview-ep-span-len", text: len }, row);
+		el("span", { text: to }, row);
+	}
 	const bar = el("div", { cls: "universeview-ep-span-bar" + (!e.end && today !== undefined ? " is-open" : "") }, box);
+	if (strip) el("span", { text: to }, box);
 	el("div", { cls: "universeview-ep-span-fill" }, bar);
 	const width = Math.max(1, end - start);
-	for (const x of p.index.events(e.key)) {
-		const d = x.start?.start;
-		if (d === undefined || d < start || d > end) continue;
+	for (const x of inside) {
 		const tick = el("span", { cls: "universeview-ep-span-tick", attr: { title: `${x.name} · ${formatDate(x.start, p.calendars.get(x.calendar))}` } }, bar);
-		tick.style.left = `${((d - start) / width) * 100}%`;
+		tick.style.left = `${((x.start!.start - start) / width) * 100}%`;
 	}
 }

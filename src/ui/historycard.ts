@@ -78,7 +78,9 @@ export function historyCard(p: UniverseViewPlugin, root: HTMLElement, e: Entity,
 
 	const { chain, land } = ledChain(p, e);
 	const name = (k: string) => p.index.get(k)?.name ?? k;
-	const stamp = (day: number) => dayDate(day, e.calendar);
+	// The date as it was written: a year-only "1797" stays "1797", not "1 January 1797".
+	const written = [land.start, land.end, e.start, e.end, ...caps.map((c) => c.from), ...chain.flatMap((t) => [t.from, t.to])];
+	const stamp = (day: number) => written.find((d) => d?.start === day) ?? dayDate(day, e.calendar);
 	const items = timelineOf(
 		{ capitals: caps, chain, changes: storyOf.get(land.key) ?? [], fallback: "Leader", self: land.key },
 		{ capital: "Capital", title: (t) => termTitle(p, land, t.ref!), name },

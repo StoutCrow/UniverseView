@@ -205,12 +205,13 @@
 	height: 11px;
 }
 
-/* Breadcrumb up the realm */
+/* Breadcrumb up the realm: a line of links. */
 .universeview-ep .universeview-ep-crumbs {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	gap: 2px;
+	align-items: baseline;
+	gap: 0 4px;
+	font-size: var(--font-ui-smaller);
 }
 .universeview-ep .universeview-ep-crumb {
 	/* Not styled as a button. */
@@ -233,27 +234,26 @@
 	align-items: normal;
 	justify-content: normal;
 	cursor: pointer;
-	padding: 1px 7px;
-	border-radius: var(--uv-r-md);
-	font-size: 0.8em;
+	padding: 1px 0;
+	border-radius: var(--uv-r-sm);
 	color: var(--text-muted);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: none;
+	border: none;
 }
 .universeview-ep .universeview-ep-crumb:hover {
-	color: var(--text-normal);
-	border-color: var(--ep-accent);
+	color: var(--text-accent);
 }
 .universeview-ep .universeview-ep-crumb.is-here {
 	cursor: default;
 	color: var(--text-normal);
 	font-weight: 600;
-	background: color-mix(in srgb, var(--ep-accent) 18%, transparent);
-	border-color: transparent;
 }
 .universeview-ep .universeview-ep-crumb-sep {
 	color: var(--text-faint);
-	font-size: 0.8em;
+}
+/* A comma sits against the name before it. */
+.universeview-ep .uv-where .universeview-ep-crumb-sep {
+	margin-left: -4px;
 }
 
 /* Span bar */
@@ -264,6 +264,19 @@
 	font-size: 0.8em;
 	color: var(--text-muted);
 	margin-bottom: 3px;
+}
+/* Under the identity strip: the years at each end of the line, nothing above it. */
+.universeview-ep .universeview-ep-span.is-line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.universeview-ep .universeview-ep-span.is-line .universeview-ep-span-bar {
+	flex: 1 1 auto;
 }
 .universeview-ep .universeview-ep-span-len {
 	color: var(--text-normal);
@@ -299,15 +312,14 @@
 
 /* Number tiles */
 .universeview-ep .universeview-ep-tiles {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-	gap: 4px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 14px;
 }
 .universeview-ep .universeview-ep-tile {
 	display: flex;
-	align-items: center;
-	gap: 6px;
-	padding: 2px 0;
+	align-items: baseline;
+	gap: 4px;
 	min-width: 0;
 }
 /* Plain counts are text: "2 involved", not a tile with an icon. */
@@ -323,7 +335,6 @@
 	font-variant-numeric: tabular-nums;
 }
 .universeview-ep .universeview-ep-tile-label {
-	font-size: 0.8em;
 	color: var(--text-muted);
 	overflow-wrap: anywhere;
 }
@@ -333,11 +344,15 @@
 	padding: 0;
 }
 
-/* Sections of chips */
+/* Sections of linked notes. "section" outranks the dashboard's hairline sections (styles-hub.css), which space them wider. */
 .universeview-ep .universeview-ep-section {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
+}
+.universeview-ep section.universeview-ep-section {
+	margin-top: 0;
+	padding: 8px 0 0;
 }
 .universeview-ep .universeview-ep-section-head {
 	display: flex;
@@ -387,10 +402,14 @@
 .universeview-ep .universeview-ep-section-action:hover {
 	background: var(--background-modifier-hover);
 }
-.universeview-ep .universeview-ep-people {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 4px;
+/* Linked notes stand in even columns, as many as fit, so names line up. */
+.universeview-ep .universeview-ep-people,
+.universeview-inspector .universeview-ep.universeview-ep-people {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 165px), 1fr));
+	align-items: start;
+	gap: 0 8px;
+	margin: 0 -6px;
 }
 .universeview-ep .universeview-ep-person {
 	/* Not styled as a button. */
@@ -410,26 +429,31 @@
 	user-select: auto;
 	justify-content: normal;
 	box-sizing: border-box;
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
 	max-width: 100%;
 	min-width: 0;
-	padding: 2px 8px 2px 2px;
+	padding: 3px 5px;
 	border-radius: var(--uv-r-md);
-	background: var(--background-secondary);
-	border: 1px solid var(--background-modifier-border);
+	background: none;
+	border: 1px solid transparent;
 	cursor: pointer;
-	transition: background 150ms ease, border-color 150ms ease;
+	transition: background-color 150ms ease;
+}
+/* One alone has the whole row, so a long name or a date stays on one line. */
+.universeview-ep .universeview-ep-person:only-child {
+	grid-column: 1 / -1;
+	justify-self: start;
 }
 .universeview-ep .universeview-ep-person:hover {
 	background: var(--background-modifier-hover);
-	border-color: var(--ep-accent);
 }
+/* Named, with no note yet: dashed, as everywhere else. */
 .universeview-ep .universeview-ep-person.is-missing {
 	cursor: default;
-	border-style: dashed;
-	opacity: 0.8;
+	border: 1px dashed var(--background-modifier-border-hover);
+	background: none;
 }
 .universeview-ep .universeview-ep-person.is-now {
 	border-color: var(--ep-accent);
@@ -444,11 +468,22 @@
 	color: var(--text-normal);
 	border-left: 2px solid var(--ep-accent);
 }
-.universeview-ep .universeview-ep-person.tone-ally { border-color: color-mix(in srgb, var(--color-green, #3a3) 55%, transparent); }
-.universeview-ep .universeview-ep-person.tone-hostile { border-color: color-mix(in srgb, var(--color-red, #d33) 55%, transparent); }
-.universeview-ep .universeview-ep-person.tone-rank { border-color: color-mix(in srgb, var(--color-purple, #84c) 55%, transparent); }
-.universeview-ep .universeview-ep-person.tone-trade { border-color: color-mix(in srgb, var(--color-yellow, #c90) 55%, transparent); }
-.universeview-ep .universeview-ep-person.tone-bond { border-color: color-mix(in srgb, var(--color-cyan, #2aa) 55%, transparent); }
+/* The kind of tie is a dot before its words ("Allies", "Rivals"). */
+.universeview-ep .universeview-ep-person.tone-ally { --tone: var(--color-green); }
+.universeview-ep .universeview-ep-person.tone-hostile { --tone: var(--color-red); }
+.universeview-ep .universeview-ep-person.tone-rank { --tone: var(--color-purple); }
+.universeview-ep .universeview-ep-person.tone-trade { --tone: var(--color-yellow); }
+.universeview-ep .universeview-ep-person.tone-bond { --tone: var(--color-cyan); }
+.universeview-ep .universeview-ep-person[class*="tone-"] .universeview-ep-person-sub::before {
+	content: "";
+	display: inline-block;
+	width: 6px;
+	height: 6px;
+	margin-right: 5px;
+	border-radius: 50%;
+	background: var(--tone, transparent);
+	vertical-align: 1px;
+}
 .universeview-ep .universeview-ep-avatar {
 	flex: 0 0 20px;
 	width: 20px;
@@ -476,25 +511,51 @@
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
-	line-height: 1.15;
+	line-height: 1.3;
+	padding-top: 1px;
 }
 .universeview-ep .universeview-ep-person-name {
 	color: var(--text-normal);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
 }
 .universeview-ep .universeview-ep-person-sub {
-	font-size: 0.75em;
-	color: var(--text-faint);
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	overflow-wrap: anywhere;
 }
 .universeview-ep .universeview-ep-more {
-	align-self: center;
-	font-size: 0.8em;
-	color: var(--text-faint);
+	grid-column: 1 / -1;
+	justify-self: start;
+	align-self: flex-start;
+	padding: 2px 6px;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+.universeview-ep .universeview-ep-more.is-button {
+	border-radius: var(--uv-r-sm);
+	color: var(--text-accent);
+	cursor: pointer;
+}
+.universeview-ep .universeview-ep-more.is-button:hover {
+	background: var(--background-modifier-hover);
+}
+.universeview-ep .universeview-ep-more.is-button:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+.universeview-ep .universeview-ep-people > .universeview-ep-subhead {
+	grid-column: 1 / -1;
+	padding: 0 6px;
+	color: var(--text-muted);
+}
+/* A note with nothing in it yet. */
+.universeview-ep .universeview-ep-blank {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	padding: 8px 0;
+	color: var(--text-muted);
 }
 .universeview-ep .universeview-ep-aka {
 	font-size: var(--font-ui-smaller);
@@ -504,7 +565,7 @@
 /* A place's address: its own name first, then each place it is inside. A name with no note yet is dashed. */
 .universeview-ep .uv-where .universeview-ep-crumb.is-missing {
 	cursor: default;
-	border-style: dashed;
+	border-bottom: 1px dashed var(--background-modifier-border-hover);
 }
 /* "Show places as": exact places, or rolled up to the county, state or country. Quiet: the chosen one is only heavier and filled. */
 .universeview-ep .uv-levels {
@@ -540,8 +601,10 @@
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: 1px;
 }
-/* "Where were they?": a date box with the answer beside it (under it when narrow). The answer's row keeps its height. */
+/* Where they were on a date: a date box with the answer beside it (under it when narrow). The answer's row keeps its height. */
 .universeview-ep .uv-whereat {
+	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 6px 8px;
 }
@@ -589,16 +652,17 @@
 /* Events */
 .universeview-ep .universeview-ep-events {
 	list-style: none;
-	margin: 0;
-	padding: 0 0 0 10px;
-	border-left: 2px solid var(--background-modifier-border);
+	margin: 0 0 0 4px;
+	padding: 0 0 0 12px;
+	border-left: 1px solid var(--background-modifier-border);
 	display: flex;
 	flex-direction: column;
 	gap: 3px;
 }
 .universeview-ep .universeview-ep-event {
 	position: relative;
-	display: flex;
+	display: grid;
+	grid-template-columns: 8.2em minmax(0, 1fr);
 	gap: 8px;
 	align-items: baseline;
 	min-width: 0;
@@ -606,32 +670,26 @@
 .universeview-ep .universeview-ep-event::before {
 	content: "";
 	position: absolute;
-	left: -15px;
-	top: 0.45em;
-	width: 8px;
-	height: 8px;
+	left: -16px;
+	top: 0.5em;
+	width: 7px;
+	height: 7px;
 	border-radius: 50%;
 	background: var(--dot, var(--ep-accent));
-	box-shadow: 0 0 0 2px var(--background-primary);
 }
 .universeview-ep .universeview-ep-event-date {
-	flex: 0 0 auto;
-	color: var(--text-faint);
-	font-size: 0.8em;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
 	font-variant-numeric: tabular-nums;
-	min-width: 64px;
 }
 .universeview-ep .universeview-ep-event-name {
 	color: var(--text-normal);
 	--link-decoration: none; --link-decoration-hover: none; --link-external-decoration: none; --link-external-decoration-hover: none;
 	cursor: pointer;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	overflow-wrap: anywhere;
 }
 .universeview-ep .universeview-ep-event-name:hover {
 	color: var(--text-accent);
-	background-image: linear-gradient(currentcolor, currentcolor); background-position: 0 100%; background-size: 100% 1px; background-repeat: no-repeat;
 }
 
 /* Tags and actions */
@@ -651,8 +709,8 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
-	padding-top: 4px;
-	border-top: 1px solid var(--background-modifier-border);
+	margin: 0 -8px;
+	padding: 4px 0 0;
 }
 .universeview-ep .universeview-ep-action {
 	/* Not styled as a button. */
@@ -694,20 +752,15 @@
 
 /* Narrow panels: tighter still, icons only for actions. */
 @container (max-width: 300px) {
-	.universeview-ep .universeview-ep-tiles {
-		grid-template-columns: 1fr 1fr;
-	}
 	.universeview-ep .universeview-ep-pic {
 		flex-basis: 34px;
 		width: 34px;
 		height: 34px;
 		border-radius: var(--uv-r-md);
 	}
-	.universeview-ep .universeview-ep-action span:last-child {
-		display: none;
-	}
-	.universeview-ep .universeview-ep-person-sub {
-		display: none;
+	.universeview-ep .universeview-ep-event {
+		grid-template-columns: 1fr;
+		gap: 0;
 	}
 }
 
@@ -944,7 +997,7 @@
 .uv-arc-missing-foot { font-size: var(--font-ui-smaller); color: var(--text-faint); }
 
 /* ---- Inspector: identity strip ---- */
-.uv-id { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 12px; margin: 4px 0 2px; padding: 8px 0; border-bottom: 1px solid var(--background-modifier-border); }
+.uv-id { position: relative; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 12px; margin: 4px 0 0; padding: 8px 0 0; }
 
 /* The picture is the note's own; a stand-in icon is neutral and keeps only the identity colour. */
 .uv-id-pic { width: 48px; height: 48px; border-radius: var(--uv-r-md); overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--background-modifier-hover); color: var(--id-color); font-size: 22px; grid-row: span 2; }
@@ -989,7 +1042,7 @@ div.uv-tabs-block { margin: 1em 0; }
 .uv-id-path { font-size: var(--font-ui-smaller); color: var(--text-faint); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uv-id-path a { color: var(--text-muted); cursor: pointer; }
 .uv-id-path a:hover { color: var(--text-accent); }
-.uv-id-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--id-color) 18%, var(--background-modifier-border)); }
+.uv-id-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px; margin: 2px 0 0 -6px; }
 .uv-id-actions .clickable-icon { padding: 4px 6px; }
 .uv-id-actions svg { width: 15px; height: 15px; }
 

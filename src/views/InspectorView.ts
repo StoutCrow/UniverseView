@@ -261,6 +261,7 @@ export class InspectorView extends ItemView {
 					this.render();
 				},
 				host: this.contentEl,
+				strip,
 			});
 			return;
 		}

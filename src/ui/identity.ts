@@ -7,6 +7,7 @@ import { TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity } from "../types";
 import { formatSpan } from "../dates/parser";
+import { wholeYears } from "./cardtext";
 import { tierLabel } from "../index/realms";
 import { TYPE_ICONS, TYPE_LABELS, copyLink, el, entityColor, glyph, icon, openEntity, pressWithKeys, resourceUrl } from "../render/common";
 import { GROUP_KINDS, groupKind } from "../render/houses";
@@ -14,7 +15,6 @@ import { isFolderNote } from "./foldernotes";
 import { addCrest, drawArms, editArms, emblemOf } from "./arms";
 import { changeNoteIcon, noteIcons } from "./icons";
 
-const YEAR = 365.25;
 
 /** The note's aliases, from `aliases:` / `alias:`. */
 export function aliasesOf(e: Entity): string[] {
@@ -91,8 +91,8 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 		let howLong = "";
 		const a = e.start?.start;
 		const b = e.end?.end ?? (e.end ? undefined : today);
-		if (a !== undefined && b !== undefined && b >= a) {
-			const years = Math.floor((b - a) / YEAR);
+		if (e.start && a !== undefined && b !== undefined && b >= a) {
+			const years = wholeYears(e.start, e.end ?? b, cal);
 			if (e.type === "person") {
 				howLong = e.end ? `died aged ${years}` : `aged ${years}`;
 				const { lifespan, race } = agesOf(e, (k) => p.index.get(k));
@@ -100,7 +100,7 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 			} else if (e.type !== "event" || e.end) {
 				// Under a year it is counted in days (a siege of 17 days, not "0 years").
 				const days = b - a + 1;
-				const length = years >= 1 ? `${years} year${years === 1 ? "" : "s"}` : `${days} day${days === 1 ? "" : "s"}`;
+				const length = years >= 1 ? `${years.toLocaleString()} year${years === 1 ? "" : "s"}` : `${days} day${days === 1 ? "" : "s"}`;
 				howLong = e.end ? length : `${length} and counting`;
 			}
 		}
@@ -141,7 +141,7 @@ export function identityHeader(p: UniverseViewPlugin, parent: HTMLElement, e: En
 		b.addEventListener("click", run);
 	};
 	act("file-text", "Open the note", (evt) => openEntity(p, e.key, evt));
-	if (e.type === "place" || e.territories.length || e.position || e.coords || node) act("map", "Show on the map", () => void p.openMap(e.key));
+	if (e.type === "place" || e.type === "map" || e.places.length || e.territories.length || e.position || e.coords || node) act("map", "Show on the map", () => void p.openMap(e.key));
 	if (e.start || e.end || e.type === "person" || e.type === "culture") act("calendar-range", "Show on the timeline", () => void p.openTimeline({ focus: e.key }));
 	if (e.type === "person") act("git-fork", "Family tree", () => void p.openFamilyTree(e.key));
 	if (e.type === "culture") act("git-branch", "Lineage of groups", () => void p.openLineage(e.key));

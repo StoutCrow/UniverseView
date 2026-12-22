@@ -31,6 +31,7 @@ import { connectionHeading, connectionKind, groupConnections } from "../src/inde
 import { outline, splitChildren, treeMove } from "../src/index/realmoutline";
 import { aliveRuns, livesIn, readYears } from "../src/index/lifestats";
 import { cardPhase, orderCards } from "../src/ui/cardorder";
+import { byBirth, wholeYears, yearSpan } from "../src/ui/cardtext";
 import { emblemOrder } from "../src/index/emblems";
 import { dateReading } from "../src/ui/fieldwidget";
 import type { RealmTree } from "../src/index/realms";
@@ -4167,6 +4168,18 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 		"Map: tier fade", "Map: name fade",
 	];
 	eq([...keys.filter((k) => !source.includes(`"settings.name.${k}"`)), ...words.filter((w) => !source.includes(`"${w}"`))], [], "settings: every row is still there");
+}
+{
+	const d = (s: string) => parseDate(s, g)!;
+	eq(yearSpan(d("1491-06-28"), d("1547-01-28"), g), "1491 – 1547", "card text: a life in years");
+	eq(yearSpan(d("c. 1491-06-28"), undefined, g), "c. 1491", "card text: a guess stays a guess");
+	eq(yearSpan(d("1520-06-07"), d("1520-06-24"), g), "1520", "card text: one year is said once");
+	eq(yearSpan(undefined, d("1649"), g), "? – 1649", "card text: an unknown start");
+	eq(wholeYears(d("1485-08-22"), d("1603-03-24"), g), 117, "card text: whole years, not rounded up");
+	eq(wholeYears(d("1262"), d("1294"), g), 32, "card text: years between two plain years");
+	eq(wholeYears(d("1900-05-01"), d("1950-04-30").start, g), 49, "card text: an age to today");
+	eq(wholeYears(d("1640-06-01"), d("1640"), g), 0, "card text: never below nothing");
+	eq(byBirth([{ n: "x" }, { n: "late", start: d("1610") }, { n: "early", start: d("1601") }] as { n: string; start?: ReturnType<typeof d> }[]).map((x) => x.n), ["early", "late", "x"], "card text: eldest first, no date last");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
