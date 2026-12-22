@@ -88,6 +88,32 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 .universeview-toolbar .uv-slot-time .uv-time-wrap:not(.is-enabled):not(#uv-strong) {
 	display: none;
 }
+/* A very narrow pane: the groups dissolve, so the buttons fill each row instead of leaving one alone on its own.
+   A phone keeps its one scrolling row. */
+@container (max-width: 520px) {
+	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) {
+		gap: 5px;
+		padding-inline: 8px;
+	}
+	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) :is(.universeview-toolbar-group, .universeview-toolbar-end):not(.is-empty):not(#uv-strong) {
+		display: contents;
+	}
+	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) .universeview-segmented:not(#uv-strong) {
+		max-width: calc(100% - 28px);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) .uv-slot-subject > :is(.universeview-search, .universeview-picker, select.dropdown):not(#uv-strong):not(#uv-strong) {
+		flex: 1 1 110px;
+		width: 110px;
+	}
+	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) > .uv-fold {
+		margin: 3px 0 0;
+	}
+	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) .universeview-toolbar-spacer {
+		display: none;
+	}
+}
 /* A small arrow folds a toolbar or a floating panel down to itself, and stays in view to open it again. */
 .uv-fold {
 	flex: none;
