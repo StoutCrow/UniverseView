@@ -6,8 +6,25 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## 5.3.2 — not released yet
+## 5.4.0 — not released yet
 
+Every view gone over: the same tools, laid out so they are easier to read and use. No note format changes.
+
+- **Organisation chart.** Ties between two societies are drawn once, a realm with many small branches lays them out in a grid, Fit shows the whole chart, and a strip under it says what the lines mean.
+- **Heraldry** has the same toolbar as the other views, with a name filter. In the arms window the layers are a plain list, each button under the shield says what it does, and there is a Cancel.
+- **Board and Home.** Long names take two lines, dates line up on the right, timelines open fitted to their events, and every count uses the same rule.
+- **Family tree** opens at a readable size on the person's own family, keeps the generation names in view, and shows later marriages as brackets. A tree inside a note opens whole when it fits.
+- **Lineage and Houses.** A name that doesn't fit its bar sits beside it instead of being cut. Groups with no dates wait under "Not dated yet". Houses are larger, and a double-click opens one.
+- **Land window.** It has its own date box, its buttons have words, and holders are a list with their dates; the draggable bars are under "Drag on a timeline".
+- **Timeline.** Labels no longer run over each other, the grid fills the height, and the hover card opens beside the item instead of on it.
+- **Connections.** Names stay the same size and off each other at any zoom, each kind of link has its own line, and the key at the bottom switches kinds on and off.
+- **Calendar and Today.** Names take two lines on days with room, the buttons for the world's today are in Options, and Today's cards are only as tall as what they hold.
+- **Library, Files and Table.** The counts are one row, the date bar is slim until a date is set, and problems are listed once for each note. Files that aren't notes are hidden until you ask for them in Options. In the Table, creatures have their own list, long names no longer cover the next column, and a fade shows there is more to the right.
+- **Societies.** Rows are two lines at most, places nobody holds are under "Lands and regions", and the list keeps its place when you fold a row.
+- **Statistics.** The charts are drawn at their real size, start at zero and mark the clock's date.
+- **Blocks in notes.** A timeline is as tall as its rows, the zoom buttons no longer cover events, and a block that couldn't find its note repairs itself once the note exists.
+- **Tools page and windows.** Tools are one-line tiles in rows. Every window has its buttons in the same place. New note shows the folder once, and Detect types no longer offers Apply with nothing picked.
+- **Narrow panes.** The toolbar's buttons fill each row, so it takes two or three rows instead of four or five, and the map's date plate keeps its Play button inside.
 - **No more black bar above the tabs.** With the Block tab style (Woodcut and others), a style meant for tabs inside a note also reached the whole window, pushing it down and giving it a scrollbar.
 - **The side panel's time slider fills in.** Built before the notes were read, it stayed blank; it now follows your dates.
 - **Time slider labels count by era.** Each era starts at 1 and labels round years from there (1000 C.E., not 1001), BCE years included, and the end labels stay inside the bar.
