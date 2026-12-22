@@ -70,6 +70,13 @@ export function askReset(plugin: UniverseViewPlugin, action: string, message: st
 	new ConfirmPrompt(plugin, `${action.replace(/…$/, "")}?`, message, tr("settings.tip.reset"), run).open();
 }
 
+/** A lone switch stays beside its name in a narrow pane; anything wider goes under it. */
+function markSwitchRows(box: HTMLElement) {
+	for (const control of Array.from(box.querySelectorAll(".setting-item > .setting-item-control"))) {
+		control.parentElement?.toggleClass("uv-row-inline", control.childElementCount === 1 && !!control.firstElementChild?.hasClass("checkbox-container"));
+	}
+}
+
 /** Marks a vault-wide setting that a world can answer for itself, with how many do; pressing it opens a world's settings. */
 export function worldMark(plugin: UniverseViewPlugin, parent: HTMLElement, key: WorldOwn) {
 	const n = worldsWithOwn(plugin.index.worlds.values(), key);
@@ -290,6 +297,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			if (pages.length > 1 && heads.length && page.label !== heads[0]) el("div", { cls: "uv-settings-part", text: pageName(page) }, box);
 			for (const h of heads) this.drawSection(box, h, made.get(h)!);
 		}
+		// A section this vault doesn't have (Realms in a plain story) must not catch a later redraw.
+		this.wanted = undefined;
 	}
 
 	private drawSection(box: HTMLElement, name: string, { head, rows }: Section) {
@@ -303,10 +312,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			// The "?" belongs to the name: the world mark comes after it.
 			const mark = row.querySelector(":scope > .setting-item-info .uv-world-mark");
 			mark?.parentElement?.append(mark);
-			// A lone switch stays beside its name in a narrow pane; anything wider goes under it.
-			const control = row.querySelector(":scope > .setting-item-control");
-			row.toggleClass("uv-row-inline", control?.childElementCount === 1 && !!control.firstElementChild?.hasClass("checkbox-container"));
 		}
+		markSwitchRows(body);
 		icon(el("span", { cls: "uv-settings-chevron" }, head), "chevron-right");
 		head.addClass("uv-settings-fold");
 		head.tabIndex = 0;
@@ -335,19 +342,10 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		}
 	}
 
-	/** Set while a search builds the rows, so the theme cards (which can't match anything) are left out. */
-	private searching = false;
-
 	/** The settings that answer a search, drawn into the dashboard under a muted "page · section" line each; returns how many. */
 	searchPage(query: string, host: HTMLElement): number {
 		const box = el("div", { cls: "universeview-settings" }, host);
-		this.searching = true;
-		let made: Map<string, Section>;
-		try {
-			made = this.sections();
-		} finally {
-			this.searching = false;
-		}
+		const made = this.sections();
 		let shown = 0;
 		for (const page of PAGES) for (const heading of sectionsOf(page, [...made.keys()])) {
 			const hit = (row: Element) => {
@@ -362,11 +360,14 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 					if (keep) shown++;
 				} else if (!keep) {
 					// A box of small rows (tier names, icons) keeps only the ones that answer.
-					const small = Array.from(child.querySelectorAll(".setting-item"));
-					const hits = small.filter(hit);
+					// The theme gallery answers to its cards' names, or whole to "theme".
+					const cards = Array.from(child.querySelectorAll(".universeview-theme-card"));
+					const small = cards.length ? cards : Array.from(child.querySelectorAll(".setting-item"));
+					const hits = small.filter((row) => (cards.length ? matchesSetting({ name: `Theme ${row.getAttribute("aria-label")}`, desc: "", heading }, query) : hit(row)));
 					if (!hits.length) continue;
 					shown += hits.length;
 					for (const row of small) if (!hits.includes(row)) row.remove();
+					for (const group of Array.from(child.querySelectorAll(".uv-theme-group"))) if (!group.querySelector(".universeview-theme-card")) group.remove();
 					found.push(child);
 					continue;
 				}
@@ -376,6 +377,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			el("div", { cls: "uv-settings-hit-where", text: page.label === heading ? pageName(page) : `${pageName(page)} · ${heading}` }, box);
 			box.append(...found);
 		}
+		markSwitchRows(box);
 		return shown;
 	}
 
@@ -1353,7 +1355,7 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 				})()).open();
 			},
 		};
-		if (!this.searching) renderThemeCards(containerEl, s.activeSaved ? "" : s.theme, (id) => void (async () => {
+		renderThemeCards(containerEl, s.activeSaved ? "" : s.theme, (id) => void (async () => {
 			s.theme = id;
 			const cleared = adoptTheme(s);
 			await save();
