@@ -13,7 +13,7 @@ import { HeraldryView } from "./HeraldryView";
 import { MAPMAKING_MODULE } from "../index/mapmaking";
 import { LANGUAGES_MODULE, renderLanguages } from "../ui/languages";
 import { PORTRAITS_MODULE, renderPortraits } from "../ui/portraits";
-import { renderWorldStats } from "../render/stats";
+import { renderStatsPage } from "../render/stats";
 import type { UniverseViewBase } from "./base";
 import { CalendarView, VIEW_CALENDAR } from "./CalendarView";
 import { VIEW_DASHBOARD } from "./DashboardView";
@@ -134,7 +134,7 @@ export const HUB_SECTIONS: HubSection[] = [
 	{
 		id: "home", name: "Home", icon: "layout-grid", modules: [
 			{ id: VIEW_OVERVIEW, name: "Overview", icon: "library", desc: "A world at a glance, with ways into everything.", view: (l, p) => new OverviewView(l, p) },
-			{ id: "stats", name: "Statistics", icon: "bar-chart-3", desc: "People alive over time, group balance, lifespans, names.", draw: (host, hub) => renderWorldStats(hub.owner, host) },
+			{ id: "stats", name: "Statistics", icon: "bar-chart-3", desc: "People alive over time, group balance, lifespans, names.", draw: (host, hub) => renderStatsPage(hub.owner, host) },
 		],
 	},
 	{

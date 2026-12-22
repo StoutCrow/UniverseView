@@ -8,7 +8,7 @@ import { clockText } from "../ui/clockchip";
 import { noteIcons } from "../ui/icons";
 import { realmsWord, settingWords } from "../index/worldsetting";
 import { GROUP_KINDS, groupKind, isHouse } from "../render/houses";
-import { bindHover, el, entityColor, glyph, helpTip, icon, iconButton, resourceUrl, showEntityMenu, TYPE_ICONS } from "../render/common";
+import { bindHover, el, entityColor, glyph, helpTip, icon, iconButton, openEntity, resourceUrl, showEntityMenu, TYPE_ICONS } from "../render/common";
 import { optionsButton } from "../render/optionsmenu";
 import { EntityPickerModal } from "../ui/suggest";
 import { moveInto } from "../ui/mapsync";
@@ -38,6 +38,7 @@ export class RealmsView extends UniverseViewBase {
 	private state: RealmsState = { tab: "realms", search: "", closed: [] };
 	private listEl!: HTMLElement;
 	private detailEl!: HTMLElement;
+	private wrapEl!: HTMLElement;
 
 	getViewType() {
 		return VIEW_REALMS;
@@ -58,6 +59,7 @@ export class RealmsView extends UniverseViewBase {
 		if (this.isBuilt) {
 			this.fillToolbar();
 			this.render();
+			this.showSelected();
 		}
 		await super.setState(state, result);
 	}
@@ -67,11 +69,18 @@ export class RealmsView extends UniverseViewBase {
 		this.fillToolbar();
 		// One wrapper fills the view (its children are laid out side by side): every direct child of
 		// a view's body is stretched over the whole of it, as maps and charts need.
-		const wrap = el("div", { cls: "universeview-realms" }, this.body);
+		this.body.addClass("uv-realms-body");
+		const wrap = this.wrapEl = el("div", { cls: "universeview-realms" }, this.body);
 		this.listEl = el("div", { cls: "universeview-realms-list" }, wrap);
 		this.detailEl = el("div", { cls: "universeview-realms-detail" }, wrap);
 		this.listEl.setAttribute("role", "tree");
 		this.listEl.addEventListener("keydown", (evt) => this.onKey(evt));
+		// On the list, not the row: the first click redraws the rows.
+		this.listEl.addEventListener("dblclick", (evt) => {
+			const target = evt.target as HTMLElement;
+			const key = target.closest<HTMLElement>(".universeview-realms-row")?.dataset.key;
+			if (key && !target.closest(".universeview-realms-twisty:not(.is-leaf)")) openEntity(this.plugin, key, evt);
+		});
 		// The tree follows the story clock: who answers to whom on its date.
 		this.register(this.plugin.clock.on(() => this.render()));
 		this.render();
@@ -122,6 +131,7 @@ export class RealmsView extends UniverseViewBase {
 		if (this.isBuilt) {
 			this.fillToolbar();
 			this.render();
+			this.showSelected();
 		}
 		if (save) this.app.workspace.requestSaveLayout();
 	}
@@ -132,9 +142,8 @@ export class RealmsView extends UniverseViewBase {
 			const left = slots.subject;
 			this.modeSwitch(slots.mode, this.getViewType());
 			const tabs = el("div", { cls: "universeview-segmented" }, left);
-			for (const [id, label, ic] of [["realms", realmsWord() ?? "Realms", "crown"], ["houses", GROUP_KINDS.house.plural, GROUP_KINDS.house.icon], ["cultures", "Peoples & groups", "flag"]] as const) {
+			for (const [id, label] of [["realms", realmsWord() ?? "Realms"], ["houses", GROUP_KINDS.house.plural], ["cultures", "Peoples & groups"]] as const) {
 				const b = el("button", { cls: "universeview-segment" + (s.tab === id ? " is-active" : "") }, tabs);
-				icon(el("span", {}, b), ic);
 				el("span", { text: label }, b);
 				b.addEventListener("click", () => {
 					s.tab = id;
@@ -167,12 +176,25 @@ export class RealmsView extends UniverseViewBase {
 		this.renderDetail();
 	}
 
+	private showSelected() {
+		this.listEl.querySelector(".is-selected")?.scrollIntoView({ block: "nearest" });
+	}
+
 	private inScope(e: Entity): boolean {
 		return !this.state.folder || e.path.startsWith(this.state.folder + "/");
 	}
 
 	private renderList() {
 		const box = this.listEl;
+		// Folding a row, a filter or an edit leaves the list where it was scrolled.
+		const top = box.scrollTop;
+		this.fillList(box);
+		box.scrollTop = top;
+		// One row can be reached with Tab; the arrow keys move from there.
+		if (!box.querySelector('.universeview-realms-row[tabindex="0"]')) box.querySelector(".universeview-realms-row")?.setAttribute("tabindex", "0");
+	}
+
+	private fillList(box: HTMLElement) {
 		box.empty();
 		const s = this.state;
 		const idx = this.plugin.index;
@@ -216,15 +238,18 @@ export class RealmsView extends UniverseViewBase {
 			}
 			const text = el("span", { cls: "universeview-realms-text" }, r);
 			el("span", { cls: "universeview-realms-name", text: e.name }, text);
-			if (sub || absent) el("span", { cls: "universeview-realms-sub", text: [sub, absent ? (e.start && day !== undefined && day < e.start.start ? "not yet" : "ended") : ""].filter(Boolean).join(" · ") }, text);
+			const facts = [sub, absent ? (e.start && day !== undefined && day < e.start.start ? "not yet" : "ended") : ""].filter(Boolean).join(" · ");
+			const line = facts || o.holder ? el("span", { cls: "universeview-realms-sub" }, text) : undefined;
+			if (facts) el("span", { cls: "universeview-realms-facts", text: facts }, line);
 			// A ruler is shown as the holder of the node, never as a row of their own.
 			if (o.holder) {
-				const h = el("span", { cls: "universeview-realms-holder", attr: { title: "Holder" } }, text);
+				const h = el("span", { cls: "universeview-realms-holder", attr: { "aria-label": `Held by ${o.holder}` } }, line);
 				icon(el("span", {}, h), "crown");
 				el("span", { text: o.holder }, h);
 			}
 			if (extra) el("span", { cls: "universeview-realms-badge", text: extra, attr: o.tip ? { "aria-label": o.tip } : {} }, r);
-			r.addEventListener("click", () => this.select(e.key));
+			// Already picked: left as drawn, so a double-click still finds the row it started on.
+			r.addEventListener("click", () => s.selected !== e.key && this.select(e.key));
 			bindHover(this.plugin, r, e.key, this.hoverHost);
 			this.makeDraggable(r, e);
 			r.addEventListener("contextmenu", (evt) => {
@@ -244,12 +269,13 @@ export class RealmsView extends UniverseViewBase {
 			const e = idx.get(k);
 			return !!e && (matches(e) || kidsOf(k).some((c) => anyMatch(c, kidsOf, seen)));
 		};
-		const walk = (parent: HTMLElement, k: string, depth: number, kidsOf: (k: string) => string[], sub: (e: Entity) => string, badge: (e: Entity, kids: string[]) => string | undefined, seen: Set<string>) => {
+		const walk = (parent: HTMLElement, k: string, depth: number, kidsOf: (k: string) => string[], sub: (e: Entity) => string, badge: (e: Entity, kids: string[]) => string | undefined, seen: Set<string>, tip?: (n: string) => string) => {
 			const e = idx.get(k);
 			if (!e || seen.has(k) || depth > 12 || !anyMatch(k, kidsOf)) return;
 			seen.add(k);
 			const kids = kidsOf(k).filter((c) => anyMatch(c, kidsOf));
-			if (row(parent, e, depth, sub(e), kids.length, badge(e, kids))) for (const c of kids) walk(parent, c, depth + 1, kidsOf, sub, badge, seen);
+			const n = badge(e, kids);
+			if (row(parent, e, depth, sub(e), kids.length, n, { tip: n && tip?.(n) })) for (const c of kids) walk(parent, c, depth + 1, kidsOf, sub, badge, seen, tip);
 		};
 		const empty = (title: string, text: string) => {
 			const d = el("div", { cls: "universeview-realms-empty" }, box);
@@ -258,7 +284,7 @@ export class RealmsView extends UniverseViewBase {
 		};
 		if (s.tab === "realms") {
 			const occupied = occupationsByLand(idx);
-			const sections = outline(tree, { inScope: (k) => { const x = idx.get(k); return !!x && this.inScope(x); }, matches: q ? (k) => { const x = idx.get(k); return !!x && matches(x); } : undefined, closed });
+			const sections = outline(tree, { inScope: (k) => { const x = idx.get(k); return !!x && this.inScope(x); }, matches: q ? (k) => { const x = idx.get(k); return !!x && matches(x); } : undefined, closed, isLand: (k) => { const n = tree.nodes.get(k); return idx.get(k)?.type === "place" && !!n && n.rank >= 9 && !n.holder; } });
 			if (!sections.length) return q ? empty("Nothing found", `No title is called "${s.search.trim()}".`) : empty(`No ${(realmsWord() ?? "realms").toLowerCase()} yet`, "A title goes under its liege by its `location:`, `nation:`, a tag like #Nation_X, or the folder note above it; `lord:`, `holder:` or `ruler:` says who holds it.");
 			// By kind: independent groups first, then what answers to each, then the lands lying inside it (index/realmoutline.ts).
 			const { realms: country } = settingWords(this.plugin.settingFor());
@@ -290,7 +316,7 @@ export class RealmsView extends UniverseViewBase {
 			const roots = houses.filter((h) => !h.parentCultures.some((p) => keys.has(p.key))).sort((a, b) => holdingsOf(tree, b.key).length - holdingsOf(tree, a.key).length || a.name.localeCompare(b.name));
 			if (!roots.length) return empty("No houses yet", "Houses are group notes tagged or named as a house, family or dynasty; a cadet branch says `branch-of: [[House X]]`.");
 			const seen = new Set<string>();
-			for (const h of roots) walk(box, h.key, 0, kidsOf, sub, members, seen);
+			for (const h of roots) walk(box, h.key, 0, kidsOf, sub, members, seen, (n) => `${n} member${n === "1" ? "" : "s"}`);
 		} else {
 			// Everything that's neither a realm nor a house: faiths, peoples, organisations, other groups.
 			const groups = idx.all("culture").filter((c) => this.inScope(c) && !["realm", "house"].includes(groupKind(this.plugin, c)));
@@ -313,9 +339,6 @@ export class RealmsView extends UniverseViewBase {
 				for (const g of list.sort((a, b) => a.name.localeCompare(b.name))) walk(box, g.key, 0, kidsOf, sub, () => undefined, seen);
 			}
 		}
-		// One row can be reached with Tab; the arrow keys move from there.
-		if (!box.querySelector('.universeview-realms-row[tabindex="0"]')) box.querySelector(".universeview-realms-row")?.setAttribute("tabindex", "0");
-		box.querySelector(".is-selected")?.scrollIntoView({ block: "nearest" });
 	}
 
 	// ---- Rearranging by dragging -------------------------------------------------------------------
@@ -396,10 +419,11 @@ export class RealmsView extends UniverseViewBase {
 		const box = this.detailEl;
 		box.empty();
 		const e = this.state.selected ? this.plugin.index.get(this.state.selected) : undefined;
+		this.wrapEl.toggleClass("is-unpicked", !e);
 		if (!e) {
 			const d = el("div", { cls: "universeview-realms-empty" }, box);
-			icon(el("div", { cls: "universeview-realms-empty-icon" }, d), "crown");
-			el("div", { text: "Pick a realm, house or culture to see who holds it, what it holds, its people, events and relationships." }, d);
+			const what = this.state.tab === "realms" ? settingWords(this.plugin.settingFor()).realm.toLowerCase() : this.state.tab === "houses" ? "house" : "group";
+			el("div", { text: `Pick a ${what} to see its people, events and relationships.` }, d);
 			return;
 		}
 		entityPanel(this.plugin, box, e, { pick: (k) => this.select(k), host: this.hoverHost });

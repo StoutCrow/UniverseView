@@ -36,12 +36,15 @@ export interface OutlineOptions {
 	matches?: (key: string) => boolean;
 	/** Rows folded shut. */
 	closed?: Set<string>;
+	/** Land that nothing marks as a title (a place with no tier and nobody holding it): it goes with the geography. */
+	isLand?: (key: string) => boolean;
 }
 
 /** A node's direct children, those that answer to it first and the lands lying inside it after, each in rank order. */
-export function splitChildren(tree: RealmTree, key: string): { answers: string[]; lies: string[] } {
+export function splitChildren(tree: RealmTree, key: string, isLand: (key: string) => boolean = () => false): { answers: string[]; lies: string[] } {
 	const kids = tree.nodes.get(key)?.children ?? [];
-	return { answers: kids.filter((k) => tree.nodes.get(k)?.nature !== "region"), lies: kids.filter((k) => tree.nodes.get(k)?.nature === "region") };
+	const land = (k: string) => tree.nodes.get(k)?.nature === "region" || isLand(k);
+	return { answers: kids.filter((k) => !land(k)), lies: kids.filter(land) };
 }
 
 /** The outline, section by section, top to bottom. */
@@ -49,8 +52,9 @@ export function outline(tree: RealmTree, o: OutlineOptions = {}): OutlineSection
 	const inScope = o.inScope ?? (() => true);
 	const closed = o.closed ?? new Set<string>();
 	const filtering = !!o.matches;
+	const isLand = (k: string) => tree.nodes.get(k)?.nature === "region" || !!o.isLand?.(k);
 	const kidsOf = (k: string) => {
-		const s = splitChildren(tree, k);
+		const s = splitChildren(tree, k, isLand);
 		return { answers: s.answers.filter(inScope), lies: s.lies.filter(inScope) };
 	};
 	const countBelow = (k: string, seen = new Set<string>()): number => {
@@ -73,7 +77,7 @@ export function outline(tree: RealmTree, o: OutlineOptions = {}): OutlineSection
 		const c = kidsOf(k);
 		const shown = [...c.answers, ...c.lies].filter((x) => !filtering || anyMatch(x));
 		const open = filtering || !closed.has(k);
-		out.push({ key: k, depth, parent, kids: shown.length, open, land: tree.nodes.get(k)?.nature === "region", context: filtering && !o.matches!(k), answers: c.answers.length, lies: c.lies.length, below: countBelow(k) });
+		out.push({ key: k, depth, parent, kids: shown.length, open, land: isLand(k), context: filtering && !o.matches!(k), answers: c.answers.length, lies: c.lies.length, below: countBelow(k) });
 		if (open) for (const x of shown) walk(x, depth + 1, k, out);
 	};
 	// A top row with nothing under it and no holder says nothing yet: left out, as before.
@@ -81,7 +85,7 @@ export function outline(tree: RealmTree, o: OutlineOptions = {}): OutlineSection
 	const sections: OutlineSection[] = [];
 	for (const [id, land] of [["independent", false], ["lands", true]] as const) {
 		const rows: OutlineRow[] = [];
-		for (const k of roots) if ((tree.nodes.get(k)?.nature === "region") === land) walk(k, 0, undefined, rows);
+		for (const k of roots) if (isLand(k) === land) walk(k, 0, undefined, rows);
 		if (rows.length) sections.push({ id, rows });
 	}
 	return sections;

@@ -28,6 +28,7 @@ import { bucketLands, landsInLasso, landsUnderBrush, planPaint } from "../src/in
 import { PALETTES, contrast, forTheme, iconContrast, parseColour, readStyle as readColourStyle, readableOn, resolvePlaceColours } from "../src/index/placecolour";
 import { connectionHeading, connectionKind, groupConnections } from "../src/index/connections";
 import { outline, splitChildren, treeMove } from "../src/index/realmoutline";
+import { aliveRuns, livesIn, readYears } from "../src/index/lifestats";
 import { cardPhase, orderCards } from "../src/ui/cardorder";
 import { emblemOrder } from "../src/index/emblems";
 import { dateReading } from "../src/ui/fieldwidget";
@@ -3588,6 +3589,10 @@ eq([takesThe("realm"), takesThe("language"), takesThe("person"), NAME_FORMS.obje
 	const found = outline(tree, { matches: (k) => k === "Town", closed: new Set(["A"]) });
 	eq([found.length, found[0].rows.map((r) => `${r.key}${r.context ? "?" : "!"}`)], [1, ["A?", "Duchy?", "Town!"]], "outline: a filter shows the match with the rows above it, all open");
 	eq(outline(tree, { inScope: (k) => k !== "Forest" })[0].rows.map((r) => r.key), ["A", "Duchy", "Town", "B"], "outline: a folder scope leaves out what lies outside it");
+	const unmarked = outline(tree, { isLand: (k) => k === "B" || k === "Town" });
+	eq(unmarked.map((s) => s.rows.filter((r) => !r.depth).map((r) => r.key)), [["A"], ["B", "Continent"]], "outline: a place that nothing marks as a title goes with the lands, a held or tiered one stays");
+	const duchy = unmarked[0].rows.find((r) => r.key === "Duchy")!;
+	eq([duchy.answers, duchy.lies], [0, 1], "outline: an unmarked place lies in its parent, it doesn't answer to it");
 	const rows = [{ key: "A", depth: 0, kids: 2, open: false }, { key: "Duchy", depth: 1, kids: 0, open: false }, { key: "B", depth: 0, kids: 0, open: false }];
 	eq([treeMove(rows, "A", "ArrowDown"), treeMove(rows, "B", "ArrowDown"), treeMove(rows, "B", "Home"), treeMove(rows, "A", "End")], [{ focus: "Duchy" }, {}, { focus: "A" }, { focus: "B" }], "outline keys: down, the end of the list, home and end");
 	eq([treeMove(rows, "A", "ArrowRight"), treeMove([{ ...rows[0], open: true }, ...rows.slice(1)], "A", "ArrowRight"), treeMove([{ ...rows[0], open: true }, ...rows.slice(1)], "A", "ArrowLeft"), treeMove(rows, "Duchy", "ArrowLeft"), treeMove(rows, "B", "Enter")], [{ toggle: { key: "A", open: true } }, { focus: "Duchy" }, { toggle: { key: "A", open: false } }, { focus: "A" }, { select: "B" }], "outline keys: right opens then steps in, left folds then goes to the parent, Enter picks");
@@ -4113,6 +4118,17 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	eq(moreToRight(0, 300, 600), true, "edge fade: more to the right at the start");
 	eq(moreToRight(300, 300, 600), false, "edge fade: none at the end");
 	eq(moreToRight(0, 300, 300), false, "edge fade: none when it all fits");
+}
+// Statistics: who counts in the years chosen, and where a group's line is drawn.
+{
+	const d = (y: number) => ({ start: y * 365.25, end: y * 365.25 + 364, raw: String(y) }) as never as ChronDate;
+	const range = { from: 1500 * 365.25, to: 1550 * 365.25 };
+	eq([livesIn({ start: d(1491), end: d(1547) }, range), livesIn({ start: d(1430), end: d(1456) }, range), livesIn({ start: d(1558), end: d(1603) }, range)], [true, false, false], "statistics: a life counts when it overlaps the years");
+	eq([livesIn({}, range), livesIn({}), livesIn({ start: d(1440) }, range), livesIn({ start: d(1400) }, range)], [false, true, true, false], "statistics: undated people count only with no years chosen; no death date means a typical life");
+	eq([aliveRuns([0, 0, 2, 3, 0, 0, 1]), aliveRuns([0, 0]), aliveRuns([1, 0, 1]), aliveRuns([1, 1])], [[[1, 4], [5, 6]], [], [[0, 1], [1, 2]], [[0, 1]]], "statistics: a line runs from the zero before a group to the zero after it");
+	const parse = (v: string) => (/^\d+$/.test(v) ? d(Number(v)) : null);
+	eq(["1480 to 1600", "1480-1600", "1480 – 1600", "1500"].map((x) => { const r = readYears(x, parse); return r && [Math.round(r.from / 365.25), Math.round((r.to - 364) / 365.25)]; }), [[1480, 1600], [1480, 1600], [1480, 1600], [1500, 1500]], "statistics: years are read however they are joined");
+	eq([readYears("1600 to 1480", parse), readYears("someday", parse)], [undefined, undefined], "statistics: years backwards or unreadable are refused");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

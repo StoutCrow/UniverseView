@@ -1,6 +1,9 @@
 /* Realms view, the land questions, and the lineage of groups */
 
 /* ---- Realms and cultures view ---- */
+.uv-realms-body {
+	container: uv-realms / inline-size;
+}
 .universeview-realms {
 	display: grid;
 	grid-template-columns: minmax(220px, 34%) 1fr;
@@ -9,17 +12,40 @@
 }
 .universeview-realms .universeview-realms-list {
 	overflow-y: auto;
-	padding: 4px;
+	padding: 8px;
 	border-right: 1px solid var(--background-modifier-border);
 }
 .universeview-realms .universeview-realms-detail {
 	overflow-y: auto;
-	padding: 8px 14px;
+	padding: 8px 16px;
+}
+/* Twice: a narrow pane, and a phone (where Obsidian's own width counts and the view is no container). */
+@container uv-realms (max-width: 640px) {
+	.universeview-realms {
+		grid-template-columns: 1fr;
+		grid-template-rows: 45% 55%;
+	}
+	.universeview-realms.is-unpicked {
+		grid-template-rows: 1fr;
+	}
+	.universeview-realms.is-unpicked .universeview-realms-detail {
+		display: none;
+	}
+	.universeview-realms .universeview-realms-list {
+		border-right: none;
+		border-bottom: 1px solid var(--background-modifier-border);
+	}
 }
 @media (max-width: 700px) {
 	.universeview-realms {
 		grid-template-columns: 1fr;
 		grid-template-rows: 45% 55%;
+	}
+	.universeview-realms.is-unpicked {
+		grid-template-rows: 1fr;
+	}
+	.universeview-realms.is-unpicked .universeview-realms-detail {
+		display: none;
 	}
 	.universeview-realms .universeview-realms-list {
 		border-right: none;
@@ -27,23 +53,42 @@
 	}
 }
 .universeview-realms .universeview-realms-row {
+	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 3px 6px 3px calc(4px + var(--depth, 0) * 14px);
+	gap: 8px;
+	min-height: 28px;
+	box-sizing: border-box;
+	padding: 4px 8px 4px calc(4px + var(--depth, 0) * 14px);
 	border-radius: var(--radius-s);
 	cursor: pointer;
-	border-left: 3px solid transparent;
+}
+/* A hairline under each row above, so a deep row can be followed up to its parent. */
+.universeview-realms .universeview-realms-row::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 4px;
+	width: calc(var(--depth, 0) * 14px);
+	background: repeating-linear-gradient(to right, transparent 0 7px, var(--background-modifier-border) 7px 8px, transparent 8px 14px);
+	pointer-events: none;
 }
 .universeview-realms .universeview-realms-row:hover {
 	background: var(--background-modifier-hover);
 }
 .universeview-realms .universeview-realms-row.is-selected {
-	background: color-mix(in srgb, var(--row-color) 16%, transparent);
-	border-left-color: var(--row-color);
+	background: var(--background-modifier-active-hover);
 }
-.universeview-realms .universeview-realms-row.is-context {
-	opacity: 0.55;
+.universeview-realms .universeview-realms-row.is-selected .universeview-realms-name {
+	font-weight: var(--font-semibold);
+}
+/* Only there to show where a match sits: readable, but its details are left out. */
+.universeview-realms .universeview-realms-row.is-context .universeview-realms-name {
+	color: var(--text-muted);
+}
+.universeview-realms .universeview-realms-row.is-context :is(.universeview-realms-sub, .universeview-realms-badge) {
+	display: none;
 }
 .universeview-realms .universeview-realms-twisty {
 	flex: 0 0 14px;
@@ -58,7 +103,7 @@
 	flex: 0 0 22px;
 	width: 22px;
 	height: 22px;
-	border-radius: var(--uv-r-md);
+	border-radius: var(--uv-r-sm);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -93,19 +138,23 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
+/* One line: what it is, then who holds it. */
 .universeview-realms .universeview-realms-sub {
-	font-size: 0.75em;
-	color: var(--text-faint);
+	display: flex;
+	gap: 8px;
+	min-width: 0;
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
 	white-space: nowrap;
+}
+.universeview-realms .universeview-realms-facts,
+.universeview-realms .universeview-realms-holder span:last-child {
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 .universeview-realms .universeview-realms-badge {
 	flex: 0 0 auto;
-	font-size: 0.75em;
-	padding: 0 6px;
-	border-radius: var(--uv-r-md);
-	background: var(--background-modifier-hover);
+	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 	font-variant-numeric: tabular-nums;
 }
@@ -113,7 +162,7 @@
 	display: flex;
 	align-items: center;
 	gap: 5px;
-	margin: 2px 6px 4px;
+	margin: 0 4px 8px;
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
 }
@@ -128,13 +177,12 @@
 	outline: 2px solid var(--interactive-accent);
 	outline-offset: -2px;
 }
-/* A ruler is the holder of a node, a line under its name, never a row. */
+/* A ruler is the holder of a node, under its name, never a row. */
 .universeview-realms .universeview-realms-holder {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	font-size: 0.75em;
-	color: var(--text-muted);
+	min-width: 0;
 }
 .universeview-realms .universeview-realms-holder svg {
 	width: 11px;
@@ -145,10 +193,13 @@
 	color: var(--text-muted);
 }
 .universeview-realms .universeview-realms-heading {
-	margin: 10px 6px 3px;
+	margin: 16px 4px 4px;
 	font-size: var(--font-ui-smaller);
 	font-weight: 600;
-	color: var(--text-faint);
+	color: var(--text-muted);
+}
+.universeview-realms .universeview-realms-heading:first-child {
+	margin-top: 0;
 }
 .universeview-realms-empty {
 	display: flex;
@@ -163,11 +214,6 @@
 .universeview-realms-empty-title {
 	font-weight: 600;
 	color: var(--text-normal);
-}
-.universeview-realms-empty-icon svg {
-	width: 30px;
-	height: 30px;
-	color: var(--text-faint);
 }
 .universeview-segmented {
 	display: inline-flex;

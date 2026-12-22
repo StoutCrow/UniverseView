@@ -43,6 +43,9 @@ const list = (v: unknown): string[] | undefined => {
 const str = (v: unknown) => (typeof v === "string" ? v.replace(/^\[\[|\]\]$/g, "").trim() : typeof v === "number" ? String(v) : undefined);
 const bool = (v: unknown, d: boolean) => (v === undefined ? d : v === true || v === "true" || v === "yes");
 
+const MIN_LANES = 160;
+const MAX_LANES = 600;
+
 class UniverseViewBlock extends MarkdownRenderChild {
 	private renderer?: Renderer;
 
@@ -51,6 +54,9 @@ class UniverseViewBlock extends MarkdownRenderChild {
 		private plugin: UniverseViewPlugin,
 		private make: (host: HTMLElement) => Renderer,
 		private height: number,
+		/** The note asked for this height: kept as written. */
+		private fixed: boolean,
+		private title: string,
 	) {
 		super(containerEl);
 	}
@@ -58,24 +64,55 @@ class UniverseViewBlock extends MarkdownRenderChild {
 	onload() {
 		this.containerEl.addClass("universeview-block", "universeview-scope");
 		const host = el("div", { cls: "universeview-block-host" }, this.containerEl);
-		host.style.height = `${this.height}px`;
 		const mount = () => {
+			this.containerEl.querySelector(".universeview-block-error")?.remove();
+			host.removeClass("is-broken");
+			host.style.height = `${this.height}px`;
 			try {
 				this.renderer = this.make(host);
 				// Blocks that size to their content drop the fixed height.
 				if (host.hasClass("is-auto-height")) host.style.removeProperty("height");
+				this.addHead(host);
+				if (!this.fixed) this.fitLanes(host);
 			} catch (err) {
-				// It tries again each time the index changes: one message, not one per try.
-				this.containerEl.querySelector(".universeview-block-error")?.remove();
+				// Only the message, not an empty frame above it.
+				host.empty();
+				host.addClass("is-broken");
 				showError(this.containerEl, (err as Error).message);
 			}
 		};
 		// The index may still be building when the note first renders.
 		if (this.plugin.index.ready) mount();
-		else this.registerEvent(this.plugin.index.on("changed", () => !this.renderer && mount()));
+		// Also after an error: the note it names may be made later.
+		this.registerEvent(this.plugin.index.on("changed", () => !this.renderer && mount()));
 		const refresh = debounce(() => void this.renderer?.refresh(), 300, true);
 		this.registerEvent(this.plugin.index.on("changed", refresh));
 		this.register(() => refresh.cancel());
+	}
+
+	/** The renderer's own zoom buttons, moved from over the picture to a line above it. */
+	private addHead(host: HTMLElement) {
+		const controls = host.querySelector(".universeview-embed-controls");
+		if (!controls) return;
+		const head = el("div", { cls: "uv-embed-head" });
+		el("span", { cls: "uv-embed-title", text: this.title }, head);
+		head.append(controls);
+		host.before(head);
+	}
+
+	/** A timeline is as tall as its rows, within reason, so a short one leaves no gap and a longer one isn't cut off. */
+	private fitLanes(host: HTMLElement) {
+		const lanes = host.querySelector<HTMLElement>(".universeview-tl-lanes");
+		const body = lanes?.parentElement;
+		if (!lanes || !body) return;
+		const watch = new ResizeObserver(() => {
+			const last = Array.from(lanes.querySelectorAll<HTMLElement>(".universeview-tl-lane")).pop();
+			if (!last) return;
+			const need = body.offsetTop + last.offsetTop + last.offsetHeight + 12;
+			host.style.height = `${Math.round(Math.min(MAX_LANES, Math.max(MIN_LANES, need)))}px`;
+		});
+		watch.observe(lanes);
+		this.register(() => watch.disconnect());
 	}
 
 	onunload() {
@@ -127,7 +164,7 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 	registerStoryBlocks(plugin);
 	// Each embed has two names: `universeview-timeline` (what UniverseView writes and documents) and the older
 	// `chronicle-timeline`, which keeps working in every note already written with it.
-	const reg = (name: string, build: Builder, defaultHeight = 360) => {
+	const reg = (name: string, title: string, build: Builder, defaultHeight = 360) => {
 		for (const alias of [name.replace(/^chronicle-/, "universeview-"), name]) {
 			BUILDERS[alias] = build;
 			plugin.registerMarkdownCodeBlockProcessor(alias, (source, elx, ctx) => {
@@ -138,13 +175,14 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 					showError(elx, (err as Error).message);
 					return;
 				}
-				const height = Number(config.height) > 80 ? Number(config.height) : defaultHeight;
-				ctx.addChild(new UniverseViewBlock(elx, plugin, (host) => build(config, host, ctx.sourcePath), height));
+				const fixed = Number(config.height) > 80;
+				const about = str(config.root ?? config.person ?? config.focus ?? config.culture ?? config.folder);
+				ctx.addChild(new UniverseViewBlock(elx, plugin, (host) => build(config, host, ctx.sourcePath), fixed ? Number(config.height) : defaultHeight, fixed, about ? `${title}: ${about}` : title));
 			});
 		}
 	};
 
-	reg("chronicle-timeline", (c, host) => {
+	reg("chronicle-timeline", "Timeline", (c, host) => {
 		const group = (str(c.group) ?? "none") as TimelineGroup;
 		return new TimelineRenderer(host, plugin, {
 			...structuredClone(DEFAULT_TIMELINE_OPTIONS),
@@ -159,7 +197,7 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 		}, true);
 	}, 300);
 
-	reg("chronicle-family", (c, host, sourcePath) => {
+	reg("chronicle-family", "Family tree", (c, host, sourcePath) => {
 		const rootName = str(c.root ?? c.person);
 		const root = rootName ? plugin.index.findByName(rootName) : plugin.index.get(sourcePath);
 		if (rootName && !root) throw new Error(`No person called “${rootName}”.`);
@@ -181,18 +219,18 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 	}, 420);
 
 	// An always-current infobox for a note (defaults to the note it's in).
-	reg("chronicle-facts", (c, host, sourcePath) => {
+	reg("chronicle-facts", "Facts", (c, host, sourcePath) => {
 		const name = str(c.note ?? c.of ?? c.person ?? c.place);
 		const e = name ? plugin.index.findByName(name) : plugin.index.get(sourcePath);
 		if (name && !e) throw new Error(`No note called “${name}”.`);
-		host.addClass("is-auto-height");
+		host.addClass("is-auto-height", "uv-embed-facts");
 		const draw = () => renderFacts(plugin, host, e?.key);
 		draw();
 		return { refresh: draw, destroy: () => host.empty() };
 	}, 120);
 
 	// A person's life on one line: roles, partners, children, where they were, events.
-	reg("chronicle-arc", (c, host, sourcePath) => {
+	reg("chronicle-arc", "Life", (c, host, sourcePath) => {
 		const name = str(c.person ?? c.of);
 		const e = name ? plugin.index.findByName(name) : plugin.index.get(sourcePath);
 		if (name && !e) throw new Error(`No person called “${name}”.`);
@@ -201,16 +239,16 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 	}, 120);
 
 	// Statistics about a world: people alive over time, balance of groups, lifespans, names, families.
-	reg("chronicle-stats", (c, host) => {
+	reg("chronicle-stats", "Statistics", (c, host) => {
 		const folder = str(c.folder)?.replace(/\/$/, "");
-		host.addClass("is-auto-height");
+		host.addClass("is-auto-height", "uv-embed-stats");
 		const draw = () => renderWorldStats(plugin, host, folder);
 		draw();
 		return { refresh: draw, destroy: () => host.empty() };
 	}, 120);
 
 	// Houses as bands over the generations, with marriages and successions.
-	reg("chronicle-houses", (c, host) => new HousesRenderer(host, plugin, {
+	reg("chronicle-houses", "Houses", (c, host) => new HousesRenderer(host, plugin, {
 		...DEFAULT_HOUSES_OPTIONS,
 		folder: str(c.folder)?.replace(/\/$/, ""),
 		all: bool(c.all, false),
@@ -218,7 +256,7 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 	}, true), 420);
 
 	// A month, a year or what's coming up, in the world's calendar.
-	reg("chronicle-calendar", (c, host) => {
+	reg("chronicle-calendar", "Calendar", (c, host) => {
 		const folder = str(c.folder)?.replace(/\/$/, "");
 		const calId = str(c.calendar);
 		const cal = plugin.calendars.get(calId ?? plugin.index.calendarFor(folder ?? ""));
@@ -241,7 +279,7 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 		}, true);
 	}, 420);
 
-	reg("chronicle-graph", (c, host, sourcePath) => {
+	reg("chronicle-graph", "Relationships", (c, host, sourcePath) => {
 		const focusName = str(c.focus);
 		const focus = focusName ? plugin.index.findByName(focusName) : plugin.index.get(sourcePath);
 		const typeNames: Record<string, EntityType> = {
@@ -259,7 +297,7 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 		}, true);
 	}, 400);
 
-	reg("chronicle-lineage", (c, host) => {
+	reg("chronicle-lineage", "Lineage", (c, host) => {
 		const focus = str(c.focus ?? c.culture);
 		return new LineageRenderer(host, plugin, {
 			folder: str(c.folder)?.replace(/\/$/, ""),
@@ -268,7 +306,7 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 		}, true);
 	}, 320);
 
-	reg("chronicle-org", (c, host, sourcePath) => {
+	reg("chronicle-org", "Organisation", (c, host, sourcePath) => {
 		const rootName = str(c.root ?? c.organisation ?? c.organization ?? c.culture);
 		const self = plugin.index.get(sourcePath);
 		const root = rootName ? plugin.index.findByName(rootName) : self?.type === "culture" ? self : undefined;
@@ -290,7 +328,7 @@ export function registerCodeBlocks(plugin: UniverseViewPlugin) {
 		}, true);
 	}, 520);
 
-	reg("chronicle-map", (c, host, sourcePath) => {
+	reg("chronicle-map", "Map", (c, host, sourcePath) => {
 		const mapName = str(c.map);
 		const mapEntity = mapName && mapName.toLowerCase() !== "world" ? plugin.index.findByName(mapName) : undefined;
 		if (mapName && mapName.toLowerCase() !== "world" && !mapEntity) throw new Error(`No map note called “${mapName}”.`);
