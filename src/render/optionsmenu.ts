@@ -4,7 +4,7 @@ import { t } from "../i18n";
 
 /** What each option does, behind a "?" in the panel, for options a view gives no hint of its own. */
 const OPTION_HELP: Record<string, string> = {
-	"Calendar": "Which calendar dates are shown in. Calendars are set up in the settings (Time & calendars).",
+	"Calendar": "Which calendar dates are shown in. Calendars are set up in the settings (Time).",
 	"Moons": "Show the phases of the world's moons, for calendars that define them.",
 	"Holidays": "Show the calendar's holidays on their days.",
 	"Birthdays": "Show people's birthdays, from their born date.",

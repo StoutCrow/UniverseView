@@ -83,7 +83,7 @@ export function treeOptionEntries(plugin: UniverseViewPlugin, state: TreeState, 
 		flag("compact", "Compact rows"),
 		{ type: "choice", label: "Colours", options: [["both", "Names and bars"], ["text", "Names only"], ["bar", "Bars only"], ["none", "None"]], get: () => o().colors, set: (v) => set({ colors: v as TreeOptions["colors"] }) },
 		{ type: "choice", label: "At the story clock's date", options: [["dim", "Dim the past, white out the future"], ["hide", "Hide what is not there"], ["off", "Show everything"]], get: () => o().atDate, set: (v) => set({ atDate: v as TreeOptions["atDate"] }) },
-		{ type: "action", label: "Colour strength by tier…", icon: "palette", run: () => plugin.openSettings("appearance") },
+		{ type: "action", label: "Colour strength by tier…", icon: "palette", run: () => plugin.openSettings("File explorer") },
 	];
 }
 
