@@ -15,6 +15,8 @@ Every view gone over: the same tools, laid out so they are easier to read and us
 - **Board and Home.** Long names take two lines, dates line up on the right, timelines open fitted to their events, and every count uses the same rule.
 - **Family tree** opens at a readable size on the person's own family, keeps the generation names in view, and shows later marriages as brackets. A tree inside a note opens whole when it fits.
 - **Lineage and Houses.** A name that doesn't fit its bar sits beside it instead of being cut. Groups with no dates wait under "Not dated yet". Houses are larger, and a double-click opens one.
+- **Map.** The mode that is on shows its name, the plates at the bottom left are small and side by side, and on a narrow map the date plate is one row until you open its slider. Every Shape tool is in one of five short groups, so the list no longer scrolls, and Paint says why Occupation is off.
+- **Large worlds are faster on the map.** Moving the date redraws only the pins that change. In a test world of 500 lands and 1,000 pins a date step took about a quarter of the time, and opening the map less than half.
 - **Land window.** It has its own date box, its buttons have words, and holders are a list with their dates; the draggable bars are under "Drag on a timeline".
 - **Timeline.** Labels no longer run over each other, the grid fills the height, and the hover card opens beside the item instead of on it.
 - **Connections.** Names stay the same size and off each other at any zoom, each kind of link has its own line, and the key at the bottom switches kinds on and off.
