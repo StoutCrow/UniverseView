@@ -102,6 +102,12 @@ export interface KeyedArea {
 	decor: string;
 	/** What its label says. */
 	labelSig: string;
+	/** Cached colour and changed flag written directly by drawTerritories. */
+	styleSig?: string;
+	/** Cached bounds for the current geometry. */
+	bounds?: L.LatLngBounds;
+	/** Last state applied to this area's DOM elements by applyTiers. */
+	tierSig?: string;
 	poly: L.Polygon;
 	overlay?: L.Polygon;
 	texture?: L.Polygon;
@@ -112,6 +118,49 @@ export interface KeyedArea {
 	label: HTMLElement;
 	shownPts: [number, number][];
 	ctx: { e: Entity; n: number; chain: string[] };
+}
+
+/** Per-renderer caches kept inside this module so we do not touch MapRenderer's public shape. */
+const ghostSigCache = new WeakMap<MapRenderer, { layer: L.LayerGroup; sig: string }>();
+const tierLabelCache = new WeakMap<MapRenderer, { layer: L.LayerGroup; items: Map<string, { sig: string; spotSig: string; marker: L.Marker; el: HTMLElement }> }>();
+const areaByPoly = new WeakMap<L.Polygon, KeyedArea>();
+const successionCache = new WeakMap<object, { version: number; list: ReturnType<typeof successions> }>();
+const terrRingKeyCache = new WeakMap<Territory, string>();
+
+function cachedRingKey(t: Territory): string {
+	let k = terrRingKeyCache.get(t);
+	if (k === undefined) {
+		k = ringKey(t.points);
+		terrRingKeyCache.set(t, k);
+	}
+	return k;
+}
+
+/** Restores SVG stacking order with minimal DOM mutations (only moving out-of-order elements). */
+function syncStackOrder(mr: MapRenderer, sequence: string[]) {
+	const els: Element[] = [];
+	for (const key of sequence) {
+		const a = mr.keyedAreas.get(key);
+		if (!a) continue;
+		const p = a.poly.getElement();
+		if (p) els.push(p);
+		const t = a.texture?.getElement();
+		if (t) els.push(t);
+		const o = a.overlay?.getElement();
+		if (o) els.push(o);
+	}
+	if (els.length < 2) return;
+	const parent = els[0].parentNode;
+	if (!parent) return;
+	let anchor = els[els.length - 1];
+	for (let i = els.length - 2; i >= 0; i--) {
+		const elx = els[i];
+		if (elx.parentNode !== parent) continue;
+		if (anchor.parentNode === parent && !(elx.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+			parent.insertBefore(elx, anchor);
+		}
+		anchor = elx;
+	}
 }
 
 function dropArea(a: KeyedArea) {
@@ -206,7 +255,9 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
 	const labelMarker = L.marker(polygonCentroid(latlngs), { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false });
 	labelMarker.addTo(layer);
 	(poly as L.Polygon & { _label?: HTMLElement })._label = label;
-	return { geo, decor: "", labelSig: "", poly, labelMarker, label, shownPts, ctx };
+	const area: KeyedArea = { geo, decor: "", labelSig: "", styleSig: "", bounds: poly.getBounds(), tierSig: "", poly, labelMarker, label, shownPts, ctx };
+	areaByPoly.set(poly, area);
+	return area;
 }
 
 /**
@@ -214,21 +265,32 @@ function buildArea(mr: MapRenderer, layer: L.LayerGroup, ctx: KeyedArea["ctx"], 
  * (the same days as a land that changed hands) and that no newer outline replaces, so you see what just went.
  */
 function drawEndedGhosts(mr: MapRenderer, layer: L.LayerGroup) {
-	for (const g of mr.endedGhosts) g.remove();
-	mr.endedGhosts = [];
 	const at = mr.options.at;
 	const windowDays = mr.plugin.settings.mapChangeDays ?? 365;
-	if (at === undefined || windowDays <= 0 || mr.plugin.settings.ghostBorders === false || !mr.options.showTerritories) return;
-	for (const e of mr.plugin.index.all()) {
-		// The same notes the areas are drawn for: a map limited to a folder shows only that folder's ghosts.
-		if (!e.territories.length || !mr.seen(e.key) || (mr.options.folder && !e.path.startsWith(mr.options.folder + "/"))) continue;
-		const areas = mr.areasHere(e);
-		areas.forEach((a, i) => {
-			if (areaState(a.t, at) !== "ended" || !a.t.to || at - a.t.to.end > windowDays || !endedNotReplaced(areas.map((x) => x.t), i) || a.t.points.length < 3) return;
-			const line = L.polygon(a.t.points.map((p) => mr.pointToLatLng(p)), { className: "uv-terr-ghost", interactive: false, fill: false, smoothFactor: 1.5 }).addTo(layer);
-			(line.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", entityColor(mr.plugin, e));
-			mr.endedGhosts.push(line);
-		});
+	const enabled = at !== undefined && windowDays > 0 && mr.plugin.settings.ghostBorders !== false && !!mr.options.showTerritories;
+	const items: { e: Entity; t: Territory; key: string; color: string }[] = [];
+	if (enabled) {
+		for (const e of mr.plugin.index.all()) {
+			// The same notes the areas are drawn for: a map limited to a folder shows only that folder's ghosts.
+			if (!e.territories.length || !mr.seen(e.key) || (mr.options.folder && !e.path.startsWith(mr.options.folder + "/"))) continue;
+			const areas = mr.areasHere(e);
+			const ts = areas.map((x) => x.t);
+			areas.forEach((a, i) => {
+				if (areaState(a.t, at) !== "ended" || !a.t.to || at - a.t.to.end > windowDays || !endedNotReplaced(ts, i) || a.t.points.length < 3) return;
+				items.push({ e, t: a.t, key: `${e.key}#${a.n}`, color: entityColor(mr.plugin, e) });
+			});
+		}
+	}
+	const sig = items.map((x) => `${x.key}|${x.color}|${cachedRingKey(x.t)}`).join(";");
+	const prev = ghostSigCache.get(mr);
+	if (prev && prev.layer === layer && prev.sig === sig && (!mr.endedGhosts.length || layer.hasLayer(mr.endedGhosts[0]))) return;
+	for (const g of mr.endedGhosts) g.remove();
+	mr.endedGhosts = [];
+	ghostSigCache.set(mr, { layer, sig });
+	for (const x of items) {
+		const line = L.polygon(x.t.points.map((p) => mr.pointToLatLng(p)), { className: "uv-terr-ghost", interactive: false, fill: false, smoothFactor: 1.5 }).addTo(layer);
+		(line.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", x.color);
+		mr.endedGhosts.push(line);
 	}
 }
 
@@ -240,11 +302,15 @@ function drawEndedGhosts(mr: MapRenderer, layer: L.LayerGroup) {
 export function drawTerritories(mr: MapRenderer) {
 	const layer = mr.territoryLayer;
 	if (!mr.map || !layer) return;
-	if (mr.keyedLayer !== layer) {
+	if (mr.keyedLayer !== layer || (mr.keyedAreas.size > 0 && layer.getLayers().length === 0)) {
 		mr.keyedAreas.clear();
 		mr.keyedOrder = [];
 		mr.keyedLayer = layer;
 		mr.territorySig = "";
+		mr.endedGhosts = [];
+		ghostSigCache.delete(mr);
+		tierLabelCache.delete(mr);
+		mr.tierLabels.clear();
 	}
 	const idx = mr.plugin.index;
 	const at = mr.options.at;
@@ -257,6 +323,7 @@ export function drawTerritories(mr: MapRenderer) {
 		exact,
 		JSON.stringify(mr.options, (k, v: unknown) => (k === "at" || k === "views" || k === "focus" ? undefined : v)),
 		textKey(JSON.stringify(mr.plugin.settings)),
+		mr.root.doc.body.className,
 		mr.mode,
 		mr.isImageMap,
 		mr.imageWidth,
@@ -274,12 +341,13 @@ export function drawTerritories(mr: MapRenderer) {
 	mr.root.querySelector(".uv-shade-legend")?.remove();
 	mr.tierBounds.clear();
 	mr.ownLand.clear();
-	for (const m of mr.tierLabels.values()) m.marker.remove();
-	mr.tierLabels.clear();
 	if (!mr.options.showTerritories) {
 		for (const a of mr.keyedAreas.values()) dropArea(a);
 		mr.keyedAreas.clear();
 		mr.keyedOrder = [];
+		for (const m of mr.tierLabels.values()) m.marker.remove();
+		mr.tierLabels.clear();
+		tierLabelCache.delete(mr);
 		return;
 	}
 	mr.categories = placeCategories(mr.plugin.settings.mapCategories);
@@ -299,7 +367,12 @@ export function drawTerritories(mr: MapRenderer) {
 	// A predecessor is gone from the day its successor took over, even with no end date of its own.
 	const gone = new Set<string>();
 	if (at !== undefined) {
-		for (const s of successions(idx.all(), (name) => idx.findByName(name))) {
+		let cachedSucc = successionCache.get(idx);
+		if (!cachedSucc || cachedSucc.version !== idx.version) {
+			cachedSucc = { version: idx.version, list: successions(idx.all(), (name) => idx.findByName(name)) };
+			successionCache.set(idx, cachedSucc);
+		}
+		for (const s of cachedSucc.list) {
 			const from = idx.get(s.from);
 			const to = idx.get(s.to);
 			if (!from || !tookOver(s, at) || !to || !idx.existsAt(to, at)) continue;
@@ -350,7 +423,8 @@ export function drawTerritories(mr: MapRenderer) {
 		const color = entityColor(mr.plugin, shownE);
 		const chain = tree?.nodes.has(shownE.key) ? chainOf(tree, shownE.key) : [shownE.key];
 		const shownPts = shownOf(key, t.points);
-		const geo = `${ringKey(t.points)}|${ringKey(shownPts)}|${plain}`;
+		const rk = cachedRingKey(t);
+		const geo = topo ? `${rk}|${ringKey(shownPts)}|${plain}` : `${rk}|${plain}`;
 		let a = mr.keyedAreas.get(key);
 		if (a && a.geo !== geo) {
 			dropArea(a);
@@ -367,17 +441,20 @@ export function drawTerritories(mr: MapRenderer) {
 		}
 		mr.drawnAreas.push({ key: e.key, n, points: t.points });
 		const path = a.poly.getElement() as HTMLElement | undefined;
-		path?.style.setProperty("--terr-color", color);
 		const topNow = (anyTree.nodes.has(e.key) ? chainOf(anyTree, e.key) : [e.key])[0];
 		const topThen = prevTree && (prevTree.nodes.has(e.key) ? chainOf(prevTree, e.key) : [e.key])[0];
 		const moved = !!topThen && topThen !== topNow;
-		path?.classList.toggle("uv-terr-changed", moved);
 		const ghostOf = moved && showGhosts && topThen !== e.key ? idx.get(topThen) : undefined;
 		const ghostColor = ghostOf ? entityColor(mr.plugin, ghostOf) : "";
 		// Its tier's look (Maps & realms → Territory styles).
 		const nodeHere = anyTree.nodes.get(e.key);
 		const tierCls = tierClass(nodeHere?.rank, nodeHere?.nature);
-		if (path) setTierClasses(path, tierCls);
+		const styleSig = `${moved ? 1 : 0}|${color}`;
+		if (styleSig !== a.styleSig) {
+			a.styleSig = styleSig;
+			path?.classList.toggle("uv-terr-changed", moved);
+			a.label.style.setProperty("--terr-color", color);
+		}
 		// The polished look: an inner band of colour, a double line, or a texture, over the fill and clipped to it.
 		const look = styleFor(mr.plugin, tierNumber(nodeHere?.rank, nodeHere?.nature));
 		const svgEl = path ? (path as unknown as SVGElement).ownerSVGElement : null;
@@ -392,6 +469,7 @@ export function drawTerritories(mr: MapRenderer) {
 		if (decor !== a.decor) {
 			dropDecor(a);
 			a.decor = decor;
+			a.tierSig = "";
 			restack = true;
 			const latlngs = a.poly.getLatLngs()[0] as L.LatLng[];
 			// A texture: its own shape over the fill, in the land's colour (no clip needed: it's a fill).
@@ -419,12 +497,16 @@ export function drawTerritories(mr: MapRenderer) {
 				a.ghost = L.polygon(latlngs, { className: "uv-terr-ghost", interactive: false, fill: false, smoothFactor: 1.5 }).addTo(layer);
 				(a.ghost.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", ghostColor);
 			}
+			if (path) {
+				path.style.setProperty("--terr-color", color);
+				setTierClasses(path, tierCls);
+			}
+			(a.texture?.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
+			(a.overlay?.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
 		}
-		(a.texture?.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
-		(a.overlay?.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
 		mr.areaPolys.push({ owner: e.key, poly: a.poly, chain, color, points: t.points, shown: a.shownPts, overlay: a.overlay, texture: a.texture, labelMarker: a.labelMarker });
 		mr.ownLand.add(e.key);
-		const b = a.poly.getBounds();
+		const b = a.bounds ?? (a.bounds = a.poly.getBounds());
 		for (const k of chain) {
 			const cur = mr.tierBounds.get(k);
 			mr.tierBounds.set(k, cur ? cur.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()));
@@ -437,7 +519,6 @@ export function drawTerritories(mr: MapRenderer) {
 		const region = nodeHere?.nature === "region";
 		const labelSig = [region, logo ?? "", iconName ?? "", name, count].join("|");
 		const label = a.label;
-		label.style.setProperty("--terr-color", color);
 		if (labelSig !== a.labelSig) {
 			a.labelSig = labelSig;
 			label.empty();
@@ -457,39 +538,77 @@ export function drawTerritories(mr: MapRenderer) {
 		dropArea(a);
 		mr.keyedAreas.delete(key);
 	}
-	// Smaller lands on top: when the order changed or something went on top, stack them again.
+	// Smaller lands on top: when the order changed or something went on top, fix only out-of-order elements.
 	const before = mr.keyedOrder.filter((k) => live.has(k));
 	if (restack || before.length !== sequence.length || before.some((k, i) => k !== sequence[i])) {
-		for (const key of sequence) {
-			const a = mr.keyedAreas.get(key)!;
-			a.poly.bringToFront();
-			a.texture?.bringToFront();
-			a.overlay?.bringToFront();
-		}
+		syncStackOrder(mr, sequence);
 	}
 	mr.keyedOrder = sequence;
 	mr.placeAreaLabels();
-	// A title with no area of its own (a realm made of its duchies) gets one label for all of them.
+	// A title with no area of its own (a realm made of its duchies) gets one label for all of them, kept across redraws.
+	const tlCache = tierLabelCache.get(mr);
+	const keptTierLabels = tlCache && tlCache.layer === layer ? tlCache.items : new Map<string, { sig: string; spotSig: string; marker: L.Marker; el: HTMLElement }>();
+	if (tlCache && tlCache.layer !== layer) {
+		for (const item of tlCache.items.values()) item.marker.remove();
+	}
+	const liveTierLabels = new Set<string>();
+	mr.tierLabels.clear();
 	if (tree) {
+		const partsByChain = new Map<string, typeof mr.areaPolys>();
+		for (const x of mr.areaPolys) {
+			for (const ck of x.chain) {
+				let list = partsByChain.get(ck);
+				if (!list) partsByChain.set(ck, (list = []));
+				list.push(x);
+			}
+		}
 		for (const [k, b] of mr.tierBounds) {
 			if (mr.ownLand.has(k)) continue;
 			const e = idx.get(k);
 			if (!e) continue;
-			const label = el("div", { cls: "universeview-territory-label is-realm" });
-			label.style.setProperty("--terr-color", entityColor(mr.plugin, e));
-			el("span", { cls: "universeview-territory-name", text: nameAt(e, mr.options.at) }, label);
+			liveTierLabels.add(k);
+			const tName = nameAt(e, mr.options.at);
+			const tColor = entityColor(mr.plugin, e);
+			const tSig = `${tName}|${tColor}`;
 			// The middle of all its lands, unless that falls in the sea between them: then the roomiest spot in one.
-			const parts = mr.areaPolys.filter((x) => x.chain.includes(k));
-			const mid = mr.fromLatLng(b.getCenter());
-			let spot = b.getCenter();
+			const parts = partsByChain.get(k) ?? [];
+			const center = b.getCenter();
+			const mid = mr.fromLatLng(center);
+			let spot = center;
 			if (parts.length && !parts.some((x) => inRing(mid, x.points))) {
 				const best = parts.map((x) => x.spot ?? labelSpot(x.points as P2[])).sort((x, y) => y.room - x.room)[0];
 				if (best) spot = mr.pointToLatLng(best.p);
 			}
-			const marker = L.marker(spot, { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false }).addTo(layer);
-			mr.tierLabels.set(k, { marker, el: label });
+			const spotSig = `${spot.lat},${spot.lng}`;
+			let item = keptTierLabels.get(k);
+			if (item) {
+				if (item.sig !== tSig) {
+					item.sig = tSig;
+					item.el.style.setProperty("--terr-color", tColor);
+					const nameSpan = item.el.querySelector(".universeview-territory-name");
+					if (nameSpan) nameSpan.textContent = tName;
+				}
+				if (item.spotSig !== spotSig) {
+					item.spotSig = spotSig;
+					item.marker.setLatLng(spot);
+				}
+			} else {
+				const label = el("div", { cls: "universeview-territory-label is-realm" });
+				label.style.setProperty("--terr-color", tColor);
+				el("span", { cls: "universeview-territory-name", text: tName }, label);
+				const marker = L.marker(spot, { icon: L.divIcon({ html: label, className: "universeview-territory-label-wrap", iconSize: [0, 0] }), pane: "universeview-territory-labels", interactive: false, keyboard: false }).addTo(layer);
+				item = { sig: tSig, spotSig, marker, el: label };
+				keptTierLabels.set(k, item);
+			}
+			mr.tierLabels.set(k, { marker: item.marker, el: item.el });
 		}
 	}
+	for (const [k, item] of keptTierLabels) {
+		if (liveTierLabels.has(k)) continue;
+		item.marker.remove();
+		keptTierLabels.delete(k);
+	}
+	tierLabelCache.set(mr, { layer, items: keptTierLabels });
 	mr.applyTiers();
 	mr.sizeTerritoryLabels();
 	mr.prepareRealmShapes();
@@ -758,6 +877,32 @@ export function applyTiers(mr: MapRenderer) {
 	const people = new Map<string, number>();
 	// Which realms show changes with the zoom: so does the range the shading spans.
 	mr.shadeRange = undefined;
+	// Pre-index drawn areas and areaPolys once per pass so coveredBy/covered are O(local) instead of O(N).
+	const drawnByOwner = new Map<string, [number, number][][]>();
+	for (const d of mr.drawnAreas) {
+		let list = drawnByOwner.get(d.key);
+		if (!list) drawnByOwner.set(d.key, (list = []));
+		list.push(d.points);
+	}
+	const isCoveredBy = (points: [number, number][], key: string): boolean => {
+		const own = drawnByOwner.get(key);
+		if (!own || !points.length) return false;
+		const mid: P2 = [points.reduce((s, p) => s + p[0], 0) / points.length, points.reduce((s, p) => s + p[1], 0) / points.length];
+		return own.some((ring) => inRing(mid, ring));
+	};
+	const ownPolysByOwner = new Map<string, P2[][]>();
+	const subPolysByChain = new Map<string, P2[][]>();
+	for (const x of mr.areaPolys) {
+		let ol = ownPolysByOwner.get(x.owner);
+		if (!ol) ownPolysByOwner.set(x.owner, (ol = []));
+		ol.push(x.points);
+		for (const ck of x.chain) {
+			if (ck === x.owner) continue;
+			let sl = subPolysByChain.get(ck);
+			if (!sl) subPolysByChain.set(ck, (sl = []));
+			sl.push(x.points);
+		}
+	}
 	// A split-open land whose lands within cover only part of it (a county with one barony in a
 	// corner) keeps the rest: it stays filled and named underneath them, not just an outline.
 	const mostlyCovered = mr.coverCache;
@@ -765,8 +910,8 @@ export function applyTiers(mr: MapRenderer) {
 		let v = mostlyCovered.get(key);
 		if (v === undefined) {
 			// Measured where they actually lie: a sub-land drawn beside its liege covers none of it.
-			const own = mr.areaPolys.filter((x) => x.owner === key).map((x) => x.points as P2[]);
-			const subs = mr.areaPolys.filter((x) => x.owner !== key && x.chain.includes(key)).map((x) => x.points as P2[]);
+			const own = ownPolysByOwner.get(key) ?? [];
+			const subs = subPolysByChain.get(key) ?? [];
 			const inside = own.length ? gridIn(boxOf(own.flat()), 24).pts.filter((p) => own.some((r) => inRing(p, r))) : [];
 			const hit = inside.filter((p) => subs.some((r) => inRing(p, r))).length;
 			mostlyCovered.set(key, (v = !inside.length || hit >= inside.length * 0.7));
@@ -781,6 +926,7 @@ export function applyTiers(mr: MapRenderer) {
 	for (const a of mr.areaPolys) {
 		const path = a.poly.getElement() as HTMLElement | undefined;
 		if (!path) continue;
+		const keyed = areaByPoly.get(a.poly);
 		const label = (a.poly as L.Polygon & { _label?: HTMLElement })._label;
 		let state: "own" | "merged" | "hidden" | "outline" = "own";
 		let color = a.color;
@@ -791,19 +937,20 @@ export function applyTiers(mr: MapRenderer) {
 			else if (shown !== a.owner) {
 				// Under a realm shown whole: hidden by the realm's own area, or painted in its colour.
 				// Hidden only where the realm's own area covers it; a land split off it has no cover, so it shows in the realm's colour.
-				state = mr.ownLand.has(shown) && mr.coveredBy(a.points, shown) ? "hidden" : "merged";
+				state = mr.ownLand.has(shown) && isCoveredBy(a.points, shown) ? "hidden" : "merged";
 				const se = mr.plugin.index.get(shown);
 				if (se) color = entityColor(mr.plugin, se);
 			}
 		}
 		// The map mode: by realm (as above), title, house, culture or faith.
-		color = mr.paintColor(a, (tiers && shownAs(a.chain, tiers)) || a.owner, color);
+		const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
+		color = mr.paintColor(a, shownKey, color);
 		// Shaded by a statistic: the realm it shows as, from light (least) to dark (most).
-		if (mr.options.shadeBy) color = mr.shade((tiers && shownAs(a.chain, tiers)) || a.owner) ?? color;
+		if (mr.options.shadeBy) color = mr.shade(shownKey) ?? color;
 		// Culture and faith modes: what each land counts as, for the key and the borders between groups.
-		const keyed = grouping ?? (paintMode === "house" ? "house" : undefined);
-		if (keyed && state !== "hidden" && state !== "outline") {
-			const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
+		const keyedMode = grouping ?? (paintMode === "house" ? "house" : undefined);
+		let dimmed = false;
+		if (keyedMode && state !== "hidden" && state !== "outline") {
 			const shares = bySmallest && grouping ? areaShares(mr, a.owner, a.chain) : undefined;
 			const gs = shares ? shares.flatMap((s) => (s.group ? [s.group] : [])) : mr.paintGroups(shownKey);
 			const id = gs[0]?.key ?? "";
@@ -815,8 +962,8 @@ export function applyTiers(mr: MapRenderer) {
 				if (pop) for (const s of shares) people.set(s.group?.key ?? "", (people.get(s.group?.key ?? "") ?? 0) + pop * s.weight);
 			}
 			// Click a swatch in the key to isolate one group: the other lands fade.
-			path.toggleClass("is-mode-dim", isDimmed(mr.isolated, gs.length ? gs.map((g) => g.key) : [""]));
-			const row = mr.paintKey.get(id) ?? { label: gs[0] ? nameAt(gs[0], mr.options.at) : `No ${ROW_INFO[keyed].label.toLowerCase()}`, color: gs[0] ? entityColor(mr.plugin, gs[0]) : NO_GROUP, lands: new Set<string>() };
+			dimmed = isDimmed(mr.isolated, gs.length ? gs.map((g) => g.key) : [""]);
+			const row = mr.paintKey.get(id) ?? { label: gs[0] ? nameAt(gs[0], mr.options.at) : `No ${ROW_INFO[keyedMode].label.toLowerCase()}`, color: gs[0] ? entityColor(mr.plugin, gs[0]) : NO_GROUP, lands: new Set<string>() };
 			row.lands.add(shownKey);
 			mr.paintKey.set(id, row);
 			for (const g of gs.slice(1)) {
@@ -825,53 +972,79 @@ export function applyTiers(mr: MapRenderer) {
 				mr.paintKey.set(g.key, extra);
 			}
 			if (grouping) groupRings.set(id, [...(groupRings.get(id) ?? []), a.points]);
-		} else path.removeClass("is-mode-dim");
+		}
 		// Diplomacy and war: each land's standing (or side) with its row in the key; the key's click isolates one.
 		let stripes: string[] | undefined;
 		if (landMode && state !== "hidden" && state !== "outline") {
-			const shownKey = (tiers && shownAs(a.chain, tiers)) || a.owner;
 			const m = landMode([shownKey, ...[...a.chain].reverse()]);
 			color = m.color;
 			stripes = m.stripes;
-			path.toggleClass("is-mode-dim", isDimmed(mr.isolated, [m.id]));
+			dimmed = isDimmed(mr.isolated, [m.id]);
 			const row = mr.paintKey.get(m.id) ?? { label: m.label, color: m.color, lands: new Set<string>() };
 			row.lands.add(shownKey);
 			mr.paintKey.set(m.id, row);
 		}
-		path.style.setProperty("--terr-color", color);
 		// Several cultures or faiths on one land: stripes of each (a war side's hatching in the war mode).
 		// A place's own second colour (color2:), only in the default realm mode and where it shows as itself: the map modes still paint over it.
-		const shownOwner = (tiers && shownAs(a.chain, tiers)) || a.owner;
-		const self = !keyed && !landMode && !mr.options.shadeBy && paintMode === "realm" && state === "own" && shownOwner === a.owner ? mr.plugin.index.get(a.owner) : undefined;
+		const self = !keyedMode && !landMode && !mr.options.shadeBy && paintMode === "realm" && state === "own" && shownKey === a.owner ? mr.plugin.index.get(a.owner) : undefined;
 		const two = self?.type === "place" ? placeColours(mr.plugin, self) : undefined;
 		const second = two?.color2 && two.style !== "none" ? two : undefined;
-		for (const c of ["uv-terr-2-ring", "uv-terr-2-glow"]) path.removeClass(c);
-		if (second?.color2 && (second.style === "ring" || second.style === "glow")) {
-			path.addClass(`uv-terr-2-${second.style}`);
-			path.style.setProperty("--terr-color-2", second.color2);
-		}
+		const twoCls = second?.color2 && (second.style === "ring" || second.style === "glow") ? `uv-terr-2-${second.style}` : "";
+		const twoCol = twoCls ? second!.color2! : "";
 		const own = second?.color2 && (second.style === "stripe" || second.style === "gradient") ? [color, second.color2] : undefined;
 		const mix = bySmallest && grouping && !mr.options.shadeBy ? areaShares(mr, a.owner, a.chain) : undefined;
-		if (mix) mr.stripeFill(path, mix.map((s) => (s.group ? entityColor(mr.plugin, s.group) : NO_GROUP)), false, mix.map((s) => s.weight));
-		else mr.stripeFill(path, stripes ?? own ?? (mr.options.shadeBy || landMode ? [] : mr.paintColors(shownOwner)), second?.style === "gradient");
+		const fillCols = mix ? mix.map((s) => (s.group ? entityColor(mr.plugin, s.group) : NO_GROUP)) : (stripes ?? own ?? (mr.options.shadeBy || landMode ? [] : mr.paintColors(shownKey)));
+		const fillSoft = mix ? false : second?.style === "gradient";
+		const fillWeights = mix ? mix.map((s) => s.weight) : undefined;
 		// Its edge and texture are those of the tier it shows as: a county inside a kingdom shown whole wears the kingdom's texture.
-		const asNode = tree?.nodes.get((tiers && shownAs(a.chain, tiers)) || a.owner);
+		const asNode = tree?.nodes.get(shownKey);
 		const look = styleFor(mr.plugin, tierNumber(asNode?.rank, asNode?.nature));
-		// The fill and line too wear the tier it shows as, so a realm drawn whole looks like a realm and not like its smallest division.
-		if (asNode) {
-			for (const c of Array.from(path.classList)) if (/^uv-tier-\d$/.test(c) || c === "uv-region") path.removeClass(c);
-			path.addClass(...tierClass(asNode.rank, asNode.nature).split(" "));
-		}
+		const asTierCls = asNode ? tierClass(asNode.rank, asNode.nature) : "";
 		const ov = a.overlay?.getElement() as HTMLElement | undefined;
+		const ovCls = ov && asNode ? `uv-terr-overlay uv-edge-${look.edge ?? "plain"} ${asTierCls}` : "";
+		const tex = a.texture?.getElement() as HTMLElement | undefined;
+		const texCls = tex && asNode ? `uv-terr-texture uv-pat-${look.pattern ?? "flat"} ${asTierCls}` : "";
+		// Split open, its name moves into the part its sub-lands leave free.
+		const spot = tiers?.divided.has(a.owner) ? a.openSpot : a.spot;
+		if (spot && a.labelMarker && label) {
+			const want = mr.pointToLatLng(spot.p);
+			const cur = a.labelMarker.getLatLng();
+			if (cur.lat !== want.lat || cur.lng !== want.lng) a.labelMarker.setLatLng(want);
+		}
+		const tierSig = [
+			state,
+			color,
+			dimmed ? 1 : 0,
+			twoCls,
+			twoCol,
+			fillCols.join(","),
+			fillSoft ? 1 : 0,
+			fillWeights ? fillWeights.map((w) => w.toFixed(2)).join(",") : "",
+			asTierCls,
+			ov ? ovCls : "-",
+			tex ? texCls : "-",
+			spot ? spot.room : "",
+		].join("|");
+		if (keyed && keyed.tierSig === tierSig) continue;
+		if (keyed) keyed.tierSig = tierSig;
+		path.toggleClass("is-mode-dim", dimmed);
+		path.style.setProperty("--terr-color", color);
+		for (const c of ["uv-terr-2-ring", "uv-terr-2-glow"]) path.removeClass(c);
+		if (twoCls) {
+			path.addClass(twoCls);
+			path.style.setProperty("--terr-color-2", twoCol);
+		}
+		mr.stripeFill(path, fillCols, fillSoft, fillWeights);
+		// The fill and line too wear the tier it shows as, so a realm drawn whole looks like a realm and not like its smallest division.
+		if (asNode) setTierClasses(path, asTierCls);
 		if (ov) {
-			if (asNode) ov.setAttribute("class", `uv-terr-overlay uv-edge-${look.edge ?? "plain"} ${tierClass(asNode?.rank, asNode?.nature)}`);
+			if (asNode) ov.setAttribute("class", ovCls);
 			ov.style.setProperty("--terr-color", color);
 			ov.toggleClass("is-tier-hidden", state === "hidden" || state === "outline");
 			ov.toggleClass("is-tier-merged", state === "merged");
 		}
-		const tex = a.texture?.getElement() as HTMLElement | undefined;
 		if (tex) {
-			if (asNode) tex.setAttribute("class", `uv-terr-texture uv-pat-${look.pattern ?? "flat"} ${tierClass(asNode?.rank, asNode?.nature)}`);
+			if (asNode) tex.setAttribute("class", texCls);
 			tex.style.setProperty("--terr-color", color);
 			tex.toggleClass("is-tier-hidden", state === "hidden" || state === "outline");
 		}
@@ -879,13 +1052,7 @@ export function applyTiers(mr: MapRenderer) {
 		path.toggleClass("is-tier-merged", state === "merged");
 		path.toggleClass("is-tier-outline", state === "outline");
 		label?.toggleClass("is-tier-hidden", state !== "own");
-		// Split open, its name moves into the part its sub-lands leave free.
-		const spot = tiers?.divided.has(a.owner) ? a.openSpot : a.spot;
-		if (spot && a.labelMarker && label) {
-			const want = mr.pointToLatLng(spot.p);
-			if (!a.labelMarker.getLatLng().equals(want)) a.labelMarker.setLatLng(want);
-			label.dataset.room = String(spot.room);
-		}
+		if (spot && label) label.dataset.room = String(spot.room);
 	}
 	for (const [k, m] of mr.tierLabels) {
 		m.el.toggleClass("is-tier-hidden", !tiers?.whole.has(k));

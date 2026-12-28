@@ -636,6 +636,29 @@ export class OrgChartRenderer {
 		this.refresh();
 	}
 
+	/** How many branches are currently folded (collapsed groups plus unopened top-level places with branches). */
+	foldedCount(): number {
+		const collapsed = new Set(this.options.collapsed ?? []);
+		const opened = new Set(this.options.opened ?? []);
+		let count = collapsed.size;
+		for (const node of this.nodes) {
+			if (this.placeRoots.has(node.org.key) && !collapsed.has(node.org.key) && !opened.has(node.org.key) && node.folded) count++;
+		}
+		return count;
+	}
+
+	/** Unfolds every collapsed group and opens every folded top-level place. */
+	unfoldAll() {
+		this.options.collapsed = [];
+		if (this.placeRoots.size) {
+			const opened = new Set(this.options.opened ?? []);
+			for (const k of this.placeRoots) opened.add(k);
+			this.options.opened = [...opened];
+		}
+		this.onOptionsChange?.();
+		this.refresh();
+	}
+
 	/** The tiers as an indented list: each group with its branches under it, folded with its chevron. */
 	private drawOutline(forest: OrgNode[]) {
 		const cal = this.cal();

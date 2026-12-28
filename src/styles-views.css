@@ -436,9 +436,11 @@ button.universeview-dash-stat.is-active {
 .universeview-dash-card .setting-item-control > input[type="text"],
 .universeview-dash-card .setting-item-control > select,
 .universeview-inspector .setting-item-control > input[type="text"],
-.universeview-inspector .setting-item-control > select {
+.universeview-inspector .setting-item-control > select,
+.universeview-inspector .setting-item-control > textarea {
 	min-width: 0;
 	max-width: 100%;
+	box-sizing: border-box;
 }
 /* Territory styles: a card per tier, a picture of it whole and split, its controls in words. */
 .uv-tier-styles {

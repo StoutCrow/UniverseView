@@ -510,3 +510,53 @@ body.uv-btn-bracket:not(#uv-strong):not(#uv-strong) .uv-strip :is(.universeview-
 /* Among a note's header buttons: the arms and flag, small, side by side. */
 .view-action.uv-note-heraldry { display: inline-flex; gap: 4px; align-items: center; width: auto; padding: 0 4px; }
 .uv-note-heraldry:hover { opacity: 1; }
+
+/* ---- Touch and mobile: 44 px tap targets on map controls ---- */
+@media (pointer: coarse) {
+	button.uv-rail-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+	.universeview-map.has-rail .leaflet-bottom.leaflet-left { margin-left: 60px; }
+	.universeview-map.has-rail .leaflet-bottom.leaflet-left:not(#uv-strong) { max-width: calc(100% - 70px); }
+	.universeview-map :is(.uv-land-window, .uv-many).uv-tp.is-float,
+	.uv-modepanel.uv-tp.is-float { left: 68px; }
+	.uv-modebar-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+	.uv-modebar-btn.is-active:not(#uv-strong) { min-width: 44px; min-height: 44px; }
+	.universeview-map .uv-issues .uv-issues-open { min-width: 44px; min-height: 44px; justify-content: center; }
+	button.uv-ranking-head { min-height: 44px; }
+	button.uv-ranking-measure { min-width: 44px; min-height: 44px; }
+	.uv-lw-actions > button.uv-tp-tile { min-width: 44px; min-height: 44px; }
+	.uv-lw-borders .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong) { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+	button.uv-lw-tab { min-height: 44px; }
+	.uv-lw-area { min-height: 44px; align-items: center; }
+	button.uv-lw-holder-x:not(#uv-strong) { min-width: 44px; min-height: 44px; width: 44px; height: 44px; opacity: 1; }
+	.uv-strip-row :is(.clickable-icon, .universeview-icon-btn, button.uv-strip-step) { min-width: 44px; min-height: 44px; }
+	.uv-strip-row input.uv-strip-date { min-height: 44px; }
+}
+body.is-mobile button.uv-rail-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+body.is-mobile .universeview-map.has-rail .leaflet-bottom.leaflet-left { margin-left: 60px; }
+body.is-mobile .universeview-map.has-rail .leaflet-bottom.leaflet-left:not(#uv-strong) { max-width: calc(100% - 70px); }
+body.is-mobile .uv-modebar-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+body.is-mobile .uv-modebar-btn.is-active:not(#uv-strong) { min-width: 44px; min-height: 44px; }
+body.is-mobile .universeview-map .uv-issues .uv-issues-open { min-width: 44px; min-height: 44px; justify-content: center; }
+body.is-mobile button.uv-ranking-head { min-height: 44px; }
+body.is-mobile button.uv-ranking-measure { min-width: 44px; min-height: 44px; }
+body.is-mobile .uv-lw-actions > button.uv-tp-tile { min-width: 44px; min-height: 44px; }
+body.is-mobile .uv-lw-borders .uv-tp-grid.is-pics > button.uv-tp-tile:not(#uv-strong) { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+body.is-mobile button.uv-lw-tab { min-height: 44px; }
+body.is-mobile .uv-lw-area { min-height: 44px; align-items: center; }
+body.is-mobile button.uv-lw-holder-x:not(#uv-strong) { min-width: 44px; min-height: 44px; width: 44px; height: 44px; opacity: 1; }
+body.is-mobile .uv-strip-row :is(.clickable-icon, .universeview-icon-btn, button.uv-strip-step) { min-width: 44px; min-height: 44px; }
+body.is-mobile .uv-strip-row input.uv-strip-date { min-height: 44px; }
+@media (max-width: 600px) and (pointer: coarse) {
+	.universeview-map.has-rail .leaflet-bottom.leaflet-left:not(#uv-strong) { bottom: 68px; }
+	.universeview-map .uv-modebar-btn.is-active:not(#uv-strong) { width: 44px; min-width: 44px; padding: 0; }
+	.universeview-map .uv-strip.uv-tp.is-float:not(#uv-strong) { left: 68px; }
+	.universeview-map :is(.uv-land-window, .uv-many).uv-tp.is-float,
+	.uv-modepanel.uv-tp.is-float { left: 8px; right: 8px; bottom: calc(var(--uv-bottom-inset, 0px) + 76px); }
+}
+@media (max-width: 600px) {
+	body.is-mobile .universeview-map.has-rail .leaflet-bottom.leaflet-left:not(#uv-strong) { bottom: 68px; }
+	body.is-mobile .universeview-map .uv-modebar-btn.is-active:not(#uv-strong) { width: 44px; min-width: 44px; padding: 0; }
+	body.is-mobile .universeview-map .uv-strip.uv-tp.is-float:not(#uv-strong) { left: 68px; }
+	body.is-mobile .universeview-map :is(.uv-land-window, .uv-many).uv-tp.is-float,
+	body.is-mobile .uv-modepanel.uv-tp.is-float { left: 8px; right: 8px; bottom: calc(var(--uv-bottom-inset, 0px) + 76px); }
+}

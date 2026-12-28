@@ -85,6 +85,9 @@ export class MapRenderer {
 	private currentBase = "";
 	/** Set when the view closes: late redraws (a timer, an edit to a note) then do nothing. */
 	private destroyed = false;
+	private longPressTimer = 0;
+	private longPressFiredAt = 0;
+	private longPressCleanup?: () => void;
 	private resizeObs: ResizeObserver;
 	/** @internal */ pins: Pin[] = [];
 	/** The pins' markers kept between draws, by place, with the date-dependent state each was made for. */
@@ -267,6 +270,9 @@ export class MapRenderer {
 		// A build still waiting on its picture stops when it next checks the token, so it can't make a map in a closed view.
 		this.token++;
 		this.destroyed = true;
+		this.clearLongPress();
+		this.longPressCleanup?.();
+		this.longPressCleanup = undefined;
 		window.clearTimeout(this.watchdog);
 		window.clearTimeout(this.rankingTimer);
 		this.endMode();
@@ -275,6 +281,57 @@ export class MapRenderer {
 		window.cancelAnimationFrame(this.declutterFrame);
 		this.map?.remove();
 		this.root.remove();
+	}
+
+	private clearLongPress() {
+		if (this.longPressTimer) {
+			window.clearTimeout(this.longPressTimer);
+			this.longPressTimer = 0;
+		}
+	}
+
+	private setupLongPress(map: L.Map) {
+		this.longPressCleanup?.();
+		let startX = 0;
+		let startY = 0;
+		const onStart = (evt: TouchEvent) => {
+			this.clearLongPress();
+			if (this.destroyed || this.mode !== "none" || evt.touches.length !== 1) return;
+			const target = evt.target as HTMLElement | null;
+			if (target?.closest?.(".leaflet-control, .leaflet-popup, .uv-rail, .uv-modepanel, .uv-land-window, .uv-many, .uv-strip, .uv-issues, .uv-modebar, .uv-check-panel, .uv-picture-note, .uv-map-report, .universeview-map-banner, .universeview-map-crumbs")) return;
+			const touch = evt.touches[0];
+			startX = touch.clientX;
+			startY = touch.clientY;
+			this.longPressTimer = window.setTimeout(() => {
+				this.longPressTimer = 0;
+				if (this.destroyed || !this.map || this.mode !== "none") return;
+				this.longPressFiredAt = Date.now();
+				const rect = map.getContainer().getBoundingClientRect();
+				const latlng = map.containerPointToLatLng(L.point(startX - rect.left, startY - rect.top));
+				this.mapMenu({ latlng }, { x: startX, y: startY });
+			}, 500);
+		};
+		const onMove = (evt: TouchEvent) => {
+			if (!this.longPressTimer) return;
+			if (evt.touches.length !== 1) {
+				this.clearLongPress();
+				return;
+			}
+			const touch = evt.touches[0];
+			if (Math.hypot(touch.clientX - startX, touch.clientY - startY) > 8) this.clearLongPress();
+		};
+		const onEnd = () => this.clearLongPress();
+		const targetEl = this.mapEl;
+		targetEl.addEventListener("touchstart", onStart, { passive: true });
+		targetEl.addEventListener("touchmove", onMove, { passive: true });
+		targetEl.addEventListener("touchend", onEnd, { passive: true });
+		targetEl.addEventListener("touchcancel", onEnd, { passive: true });
+		this.longPressCleanup = () => {
+			targetEl.removeEventListener("touchstart", onStart);
+			targetEl.removeEventListener("touchmove", onMove);
+			targetEl.removeEventListener("touchend", onEnd);
+			targetEl.removeEventListener("touchcancel", onEnd);
+		};
 	}
 
 	get imageHeightPx(): number {
@@ -454,7 +511,8 @@ export class MapRenderer {
 		// so stopping touchmove here would stop the map from panning, zooming or long-pressing at all.
 		if (!this.embedded) this.mapEl.addEventListener("touchstart", (evt) => evt.stopPropagation(), { passive: true });
 		// Panes of their own, stacked in styles-map.css: the heat map above the areas (Leaflet's overlay pane
-		// is 400), then realm borders, realm names and territory names, all under the pins.
+		// is 400), then realm borders and territory names under the pins (600), and realm names above the pins
+		// with pointer-events disabled so pins underneath stay clickable.
 		for (const pane of ["universeview-territory-labels", "universeview-heat", "uv-realm-edges", "uv-realm-names", "uv-lettering"]) map.createPane(pane);
 		this.coverLayer = L.layerGroup().addTo(map);
 		this.makingSig = "";
@@ -531,8 +589,14 @@ export class MapRenderer {
 		});
 		map.on("contextmenu", (evt: L.LeafletMouseEvent) => {
 			if (this.mode !== "none") return;
+			// Guard against duplicate native contextmenu fired right after our touch long-press.
+			if (Date.now() - this.longPressFiredAt < 800) {
+				evt.originalEvent?.preventDefault?.();
+				return;
+			}
 			this.mapMenu(evt);
 		});
+		this.setupLongPress(map);
 	}
 
 	// ---- Coordinates ------------------------------------------------------------------------------
@@ -1229,7 +1293,7 @@ export class MapRenderer {
 		return ToolsTravel.mapScale(this);
 	}
 
-	private mapMenu(evt: L.LeafletMouseEvent) {
+	private mapMenu(evt: { latlng: L.LatLng; originalEvent?: MouseEvent }, at?: { x: number; y: number }) {
 		const pos = this.fromLatLng(evt.latlng);
 		const mapName = this.isImageMap ? this.plugin.index.get(this.options.map)?.name : undefined;
 		const menu = uvMenu();
@@ -1259,7 +1323,8 @@ export class MapRenderer {
 			new Notice(`Copied [${pos.join(", ")}]`);
 		}));
 		menu.addItem((i) => i.setTitle("Centre here").setIcon("locate-fixed").onClick(() => this.map?.panTo(evt.latlng, { duration: motionMs(this.plugin.settings, 400) / 1000 })));
-		menu.showAtMouseEvent(evt.originalEvent);
+		if (at) menu.showAtPosition(at);
+		else if (evt.originalEvent) menu.showAtMouseEvent(evt.originalEvent);
 	}
 
 	private nearestPin(ll: L.LatLng): Pin | undefined {

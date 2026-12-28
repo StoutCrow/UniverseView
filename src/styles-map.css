@@ -187,14 +187,23 @@ body:not(.uv-no-dim) :is(.universeview-pin, .universeview-tl-item).is-canon-ques
 @media (pointer: coarse) {
 	.universeview-vertex.is-handle { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
 	.universeview-vertex.is-mid { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
-	.universeview-icon-btn, .universeview-toolbar .clickable-icon { min-width: 36px; min-height: 36px; }
-	.universeview-toolbar select, .universeview-toolbar input { min-height: 36px; }
-	.universeview-chip, .uv-lin-chip { min-height: 32px; }
-	.uv-today-row, .uv-tidy-row, .uv-names-row input { min-height: 34px; }
-	.universeview-map-banner button:not(.uv-tp-tile), .uv-notice-actions button { min-height: 36px; padding: 0 12px; }
+	.universeview-icon-btn, .universeview-toolbar .clickable-icon { min-width: 44px; min-height: 44px; }
+	.universeview-toolbar select, .universeview-toolbar input { min-height: 44px; }
+	.universeview-chip, .uv-lin-chip { min-height: 44px; }
+	.uv-today-row, .uv-tidy-row, .uv-names-row input { min-height: 44px; }
+	.universeview-map-banner button:not(.uv-tp-tile), .uv-notice-actions button { min-height: 44px; padding: 0 12px; }
+	.universeview-map .leaflet-control-zoom a { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+	.universeview-map-crumbs .universeview-map-crumb { min-height: 44px; display: inline-flex; align-items: center; }
+	.universeview-legend-head { min-height: 44px; }
+	.universeview-legend .universeview-legend-go { min-width: 44px; min-height: 44px; opacity: 1; display: inline-flex; align-items: center; justify-content: center; }
+	.universeview-pin-dot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 	/* No hovering on a touch screen: the timer ring would never show anything useful. */
 	.universeview-hover-ring { display: none; }
 }
+body.is-mobile .universeview-legend-head { min-height: 44px; }
+body.is-mobile .universeview-legend .universeview-legend-go { min-width: 44px; min-height: 44px; opacity: 1; display: inline-flex; align-items: center; justify-content: center; }
+body.is-mobile .universeview-map-crumbs .universeview-map-crumb { min-height: 44px; display: inline-flex; align-items: center; }
+body.is-mobile .universeview-pin-dot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 @media (max-width: 600px) {
 	.uv-today { padding: 12px; }
 	.uv-today-grid { grid-template-columns: 1fr; }
@@ -493,10 +502,10 @@ body.uv-tier-7-shadow .universeview-territory.uv-tier-7:not(.is-tier-merged):not
 body.uv-band-strong .uv-realm-band { --band-a: calc(0.85 - 0.4 * var(--uv-political, 0)); }
 body.uv-band-strong .uv-realm-band.depth-0 { --band-w: 32px; }
 
-/* The map's own panes (Leaflet names them leaflet-<name>-pane): heat over the areas (overlay pane 400), then realm borders, realm names and territory names, all under the pins (600). */
+/* The map's own panes (Leaflet names them leaflet-<name>-pane): heat over the areas (overlay pane 400), then realm borders and territory names under the pins (600), and realm names above the pins (610, below compass 640 / frame 700 / popups 700 / controls 800) with pointer-events disabled so pins underneath stay clickable. */
 .leaflet-universeview-heat-pane { z-index: 420; pointer-events: none; }
 .leaflet-uv-realm-edges-pane { z-index: 430; pointer-events: none; }
-.leaflet-uv-realm-names-pane { z-index: 440; pointer-events: none; }
+.leaflet-uv-realm-names-pane { z-index: 610; pointer-events: none; }
 .leaflet-universeview-territory-labels-pane { z-index: 450; pointer-events: none; }
 
 /* ---- Inked chart: calligraphic names, paper, a ruled frame and a compass rose (Settings → Maps → Map look) ---- */
