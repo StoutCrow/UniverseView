@@ -117,3 +117,39 @@ button.uv-emblem-tab.is-active { background: var(--background-modifier-hover); c
 /* Add a field: its name stays on one line; the boxes wrap under it in a narrow pane. */
 .uv-add-field .setting-item-name { white-space: nowrap; }
 .uv-add-field .setting-item-control { flex-wrap: wrap; }
+
+/* 6.0: Clean New note line input, uniform full-width fields, and 2-column "More about it" on desktop */
+.universeview-create-line-input {
+	min-height: 36px;
+	padding: 6px 10px;
+	line-height: 1.4;
+}
+
+.universeview-create-essentials .setting-item-control :is(input[type="text"], input[type="search"], input[type="number"], select, textarea),
+.universeview-create-more .setting-item-control :is(input[type="text"], input[type="search"], input[type="number"], select, textarea) {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+@media (min-width: 560px) {
+	.universeview-create-more {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px 14px;
+	}
+
+	.universeview-create-more > .setting-item {
+		flex-direction: column;
+		align-items: stretch;
+		gap: 4px;
+		padding: 6px 0;
+		border-top: none;
+	}
+
+	.universeview-create-more > .setting-item .setting-item-control {
+		width: 100%;
+		justify-content: stretch;
+	}
+}

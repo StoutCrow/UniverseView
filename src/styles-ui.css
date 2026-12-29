@@ -168,7 +168,7 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 	border-radius: var(--uv-r-md);
 	transition: box-shadow var(--universeview-fast) var(--universeview-ease), border-color var(--universeview-fast) var(--universeview-ease);
 }
-.universeview-toolbar .clickable-icon,
+.universeview-toolbar .clickable-icon:not(.universeview-search-clear):not(.universeview-chip-x),
 .universeview-icon-btn,
 .universeview-chip {
 	box-sizing: border-box;
@@ -180,7 +180,7 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 	border: 1px solid transparent;
 	border-radius: var(--uv-r-md);
 }
-.universeview-toolbar .clickable-icon:not(.mod-cta-icon):hover,
+.universeview-toolbar .clickable-icon:not(.mod-cta-icon):not(.universeview-search-clear):not(.universeview-chip-x):hover,
 .universeview-icon-btn:not(.mod-cta-icon):hover,
 .universeview-chip:not(.mod-cta-chip):hover {
 	background: var(--background-modifier-hover);
@@ -2181,7 +2181,7 @@ body.uv-t-panels .uv-options {
 	width: 72px;
 	text-align: right;
 }
-.universeview-toolbar .clickable-icon,
+.universeview-toolbar .clickable-icon:not(.universeview-search-clear):not(.universeview-chip-x),
 .universeview-toolbar .universeview-chip,
 .universeview-toolbar .universeview-icon-btn {
 	flex: none;
@@ -2354,6 +2354,19 @@ button.universeview-theme-card.is-active > .uv-tc-back {
 .uv-colour-fields .is-warning { color: var(--text-warning); }
 .uv-swatches { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 8px; }
 .uv-swatch { width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid var(--background-primary); box-shadow: 0 0 0 1px var(--background-modifier-border); }
+
+/* Keep inline search clear button compact and clear of input text */
+.universeview-toolbar .universeview-search input {
+	padding-right: 26px;
+}
+
+.universeview-toolbar .universeview-search .universeview-search-clear {
+	width: 20px;
+	height: 20px;
+	min-width: 20px;
+	min-height: 20px;
+	padding: 0;
+}
 
 /* 6.0: Align segmented controls, fold chevron, and graph keys to 32-34px toolbar baseline */
 .universeview-toolbar .universeview-segmented .universeview-segment {

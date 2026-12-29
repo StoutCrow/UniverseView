@@ -535,17 +535,21 @@ export function entityShortcuts(plugin: UniverseViewPlugin, e: Entity): { views:
 	return { views, asks };
 }
 
-/** The two submenus of {@link entityShortcuts}, added to a menu. */
+/** The combined Explore submenu (Show in + Find out) of {@link entityShortcuts}, added to a menu. */
 export function addShortcutMenus(menu: Menu, plugin: UniverseViewPlugin, e: Entity, section?: string) {
 	const { views, asks } = entityShortcuts(plugin, e);
-	if (views.length) addSubmenu(menu, "Show in", "eye", (m) => views.forEach(([t, ic, run]) => m.addItem((i) => i.setTitle(t).setIcon(ic).onClick(run))), "Show in", section);
-	if (asks.length) addSubmenu(menu, "Find out", "telescope", (m) => asks.forEach(([t, ic, run]) => m.addItem((i) => i.setTitle(t).setIcon(ic).onClick(run))), "Find out", section);
+	if (!views.length && !asks.length) return;
+	addSubmenu(menu, "Explore", "compass", (m) => {
+		views.forEach(([t, ic, run]) => m.addItem((i) => i.setTitle(t).setIcon(ic).onClick(run)));
+		if (views.length && asks.length) m.addSeparator();
+		asks.forEach(([t, ic, run]) => m.addItem((i) => i.setTitle(t).setIcon(ic).onClick(run)));
+	}, "Explore", section);
 }
 
 /**
- * The right-click menu for a note anywhere in UniverseView, in the same order everywhere: its name; the three ways
- * to open it (Inspect, Open note, Open beside); what this view does with it; two submenus, Show in (the other views)
- * and Find out (questions it answers); this view's tools; and, set apart at the bottom, anything that removes.
+ * The right-click menu for a note anywhere in UniverseView, in the same order everywhere: its name;
+ * Inspect & Open note; Note actions submenu (Open beside, Copy link, Rename…); what this view does;
+ * Explore (Show in + Find out); this view's tools; and, set apart at the bottom, anything that removes.
  */
 export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: MouseEvent, opts: EntityMenuOptions = {}) {
 	const e = plugin.index.get(key);
@@ -558,17 +562,18 @@ export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: Mou
 			i.setTitle(`${e.name}${e.category ? ` · ${kindLabel(e.category)}` : ""}`).setIcon(TYPE_ICONS[e.type] ?? "file").setDisabled(true);
 			(i as unknown as { setIsLabel?: (v: boolean) => void }).setIsLabel?.(true);
 		});
-		// Three ways to open it, three icons: the side panel, the note itself, the note beside this view.
 		menu.addItem((i) => i.setTitle("Inspect").setIcon("panel-right").onClick(() => void plugin.inspect(key)));
 		menu.addItem((i) => i.setTitle("Open note").setIcon("file-text").onClick(() => openEntity(plugin, key)));
-		menu.addItem((i) =>
-			i.setTitle("Open beside").setIcon("columns-2").onClick(() => {
-				const file = plugin.app.vault.getAbstractFileByPath(key);
-				if (file instanceof TFile) void plugin.app.workspace.getLeaf("split").openFile(file);
-			}),
-		);
-		menu.addItem((i) => i.setTitle("Copy link").setIcon("link").onClick(() => copyLink(plugin, key)));
-		if (ownFile) menu.addItem((i) => i.setTitle("Rename…").setIcon("pencil").onClick(() => renamePrompt(plugin, key)));
+		addSubmenu(menu, "Note", "file-cog", (m) => {
+			m.addItem((i) =>
+				i.setTitle("Open beside").setIcon("columns-2").onClick(() => {
+					const f = plugin.app.vault.getAbstractFileByPath(key);
+					if (f instanceof TFile) void plugin.app.workspace.getLeaf("split").openFile(f);
+				}),
+			);
+			m.addItem((i) => i.setTitle("Copy link").setIcon("link").onClick(() => copyLink(plugin, key)));
+			if (ownFile) m.addItem((i) => i.setTitle("Rename…").setIcon("pencil").onClick(() => renamePrompt(plugin, key)));
+		});
 		if (opts.top) {
 			menu.addSeparator();
 			opts.top(menu);

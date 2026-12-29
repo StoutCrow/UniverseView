@@ -393,7 +393,7 @@ export class CreateEntityModal extends Modal {
 		this.lineEl = el("textarea", { cls: "universeview-create-line-input", attr: { rows: "1", placeholder: "Type it as a sentence: Anne Boleyn, born 1501, daughter of …", "aria-label": "Describe it in a sentence" } }, lineRow);
 		// The guided version of the type on show: one question at a time. Only for types that have one.
 		const guided = el("button", { cls: "uv-create-guided", attr: { "aria-label": "Answer one question at a time" } }, lineRow);
-		icon(el("span", {}, guided), "wand-2");
+		icon(el("span", {}, guided), "compass");
 		el("span", { text: "Guided" }, guided);
 		guided.addEventListener("click", () => {
 			const id = GUIDED[this.type];
