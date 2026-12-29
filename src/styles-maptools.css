@@ -560,3 +560,23 @@ body.is-mobile .uv-strip-row input.uv-strip-date { min-height: 44px; }
 	body.is-mobile .universeview-map :is(.uv-land-window, .uv-many).uv-tp.is-float,
 	body.is-mobile .uv-modepanel.uv-tp.is-float { left: 8px; right: 8px; bottom: calc(var(--uv-bottom-inset, 0px) + 76px); }
 }
+
+/* 6.0: Comfortable desktop hit targets on map clock plate, rail keys, and mode bar */
+.uv-strip-row > button.clickable-icon.uv-strip-menu,
+.uv-strip-row > button.clickable-icon.uv-strip-step,
+.uv-strip-row > button.clickable-icon.uv-strip-more,
+.uv-strip-row > button.clickable-icon.uv-strip-play {
+	min-width: 30px;
+	min-height: 32px;
+	padding: 4px 6px;
+}
+
+.uv-rail button.uv-rail-keys {
+	min-width: 32px;
+	min-height: 32px;
+}
+
+.uv-modebar .uv-modebar-btn {
+	min-width: 34px;
+	min-height: 34px;
+}
