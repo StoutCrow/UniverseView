@@ -83,7 +83,7 @@ import * as Views from "./plugin/views";
 import { VIEWS } from "./plugin/views";
 
 /** The commands kept in Obsidian's command palette (everything else is under "Actions…"). */
-const PALETTE_COMMANDS = new Set(["open-hub", "actions", "quick-menu", "quick-add", "new-note", "inspector", "undo", "redo", "jump-to", "go-to-date", "change-borders"]);
+const PALETTE_COMMANDS = new Set(["open-hub", "actions", "quick-menu", "quick-add", "new-note", "inspector", "undo", "redo", "jump-to", "go-to-date", "change-borders", "history-reader", "continuity-report", "import-map-data"]);
 
 export default class UniverseViewPlugin extends Plugin {
 	settings!: UniverseViewSettings;
