@@ -65,6 +65,48 @@ export function declutter(mr: MapRenderer) {
 	for (const label of crowded) label.addClass("is-crowded");
 }
 
+interface AreaRotateCache {
+	sig: string;
+	rotate: string;
+}
+
+interface TerritoryLabelCache {
+	map: L.Map;
+	zoom: number;
+	mode: MapRenderer["mode"];
+	bounds: L.LatLngBounds;
+	isImageMap: boolean;
+	imageHeight: number;
+	w: number;
+	h: number;
+	acrossRaw: number;
+	room: number;
+	roomPx: number;
+	textLen: number;
+	limit: number;
+	atMax: boolean;
+	fontSize: string;
+	isTiny: boolean;
+	across: string;
+	opacity: string;
+	hidden: boolean;
+	uvFade: string;
+	path: HTMLElement | undefined;
+}
+
+const pointsRingKeyCache = new WeakMap<[number, number][], string>();
+const labelRotateCache = new WeakMap<HTMLElement, AreaRotateCache>();
+const territoryLabelCache = new WeakMap<HTMLElement, TerritoryLabelCache>();
+
+function cachedRingKey(pts: [number, number][]): string {
+	let k = pointsRingKeyCache.get(pts);
+	if (k === undefined) {
+		k = ringKey(pts);
+		pointsRingKeyCache.set(pts, k);
+	}
+	return k;
+}
+
 /**
  * Puts each area's name where there's most room for it (the point farthest from its border, not
  * the middle of its outline, which can fall in a bay or outside it), with a second spot clear of
@@ -76,7 +118,16 @@ export function placeAreaLabels(mr: MapRenderer) {
 	// Spots are kept by shape: a redraw that moves no border works none of them out again.
 	const cache = mr.spotCache;
 	if (cache.size > 4000) cache.clear();
-	const keys = new Map(mr.areaPolys.map((a) => [a, ringKey(a.points as P2[])]));
+	const keys = new Map(mr.areaPolys.map((a) => [a, cachedRingKey(a.points)]));
+	const subsByOwner = new Map<string, typeof mr.areaPolys>();
+	for (const x of mr.areaPolys) {
+		for (const k of new Set(x.chain)) {
+			if (k === x.owner) continue;
+			let list = subsByOwner.get(k);
+			if (!list) subsByOwner.set(k, (list = []));
+			list.push(x);
+		}
+	}
 	const spotFor = (id: string, make: () => { p: P2; room: number }) => {
 		let s = cache.get(id);
 		if (!s) cache.set(id, (s = make()));
@@ -87,16 +138,26 @@ export function placeAreaLabels(mr: MapRenderer) {
 		const ring = a.points as P2[];
 		const own = keys.get(a)!;
 		a.spot = spotFor(own, () => labelSpot(ring));
-		const subAreas = mr.areaPolys.filter((x) => x.owner !== a.owner && x.chain.includes(a.owner));
+		const subAreas = subsByOwner.get(a.owner) ?? [];
 		const subs = subAreas.map((x) => x.points as P2[]);
 		const open = subs.length ? spotFor(`${own}|${subAreas.map((x) => keys.get(x)).join(",")}`, () => labelSpot(ring, subs)) : a.spot;
 		a.openSpot = open.room > 0 ? open : a.spot;
-		a.labelMarker.setLatLng(mr.pointToLatLng(a.spot.p));
+		const want = mr.pointToLatLng(a.spot.p);
+		const cur = a.labelMarker.getLatLng();
+		if (Math.abs(cur.lat - want.lat) > 1e-6 || Math.abs(cur.lng - want.lng) > 1e-6) {
+			a.labelMarker.setLatLng(want);
+		}
 		const label = (a.poly as L.Polygon & { _label?: HTMLElement })._label;
 		if (!label) continue;
-		const axis = mainAxis(ring.map(screenish));
-		const deg = (axis.angle * 180) / Math.PI;
-		label.style.rotate = axis.stretch > 1.7 && Math.abs(deg) > 6 ? `${Math.max(-35, Math.min(35, deg))}deg` : "";
+		const axisSig = `${own}|${mr.isImageMap ? 1 : 0}`;
+		const prevRot = labelRotateCache.get(label);
+		if (!prevRot || prevRot.sig !== axisSig) {
+			const axis = mainAxis(ring.map(screenish));
+			const deg = (axis.angle * 180) / Math.PI;
+			const rotate = axis.stretch > 1.7 && Math.abs(deg) > 6 ? `${Math.max(-35, Math.min(35, deg))}deg` : "";
+			if ((prevRot ? prevRot.rotate : label.style.rotate) !== rotate) label.style.rotate = rotate;
+			labelRotateCache.set(label, { sig: axisSig, rotate });
+		}
 	}
 }
 
@@ -110,33 +171,105 @@ export function sizeTerritoryLabels(mr: MapRenderer) {
 	if (!map || !mr.territoryLayer) return;
 	// With tiers, small areas show as their realm instead of fading.
 	const limit = mr.options.fadeSmall === false || (mr.tiersOn && mr.realmTree) ? 0 : mr.plugin.settings.fadeAreaPx ?? 0;
-	const atMax = map.getZoom() >= map.getMaxZoom() - 0.25;
+	const zoom = map.getZoom();
+	const atMax = zoom >= map.getMaxZoom() - 0.25;
+	const mode = mr.mode;
+	const isImageMap = mr.isImageMap;
+	const imageHeight = mr.imageHeight;
+	let originPt: L.Point | undefined;
+
 	mr.territoryLayer.eachLayer((l) => {
 		const label = (l as L.Polygon & { _label?: HTMLElement })._label;
 		if (!label || !(l instanceof L.Polygon)) return;
-		const b = l.getBounds();
-		const ne = map.latLngToContainerPoint(b.getNorthEast());
-		const sw = map.latLngToContainerPoint(b.getSouthWest());
-		const w = Math.abs(ne.x - sw.x);
-		const h = Math.abs(ne.y - sw.y);
-		// Sized to the open space round its spot when known (a wide land with a narrow middle), else its width.
-		const room = Number(label.dataset.room);
-		// Measured over a long stretch and scaled down: Leaflet rounds screen points to whole pixels.
-		const roomPx = room > 0 ? (map.latLngToContainerPoint(mr.pointToLatLng([room * 100, 0])).distanceTo(map.latLngToContainerPoint(mr.pointToLatLng([0, 0]))) / 100) : 0;
-		const across0 = roomPx > 0 ? Math.min(w, roomPx * 2.6) : w;
-		const size = Math.max(9, Math.min(26, (across0 * 1.3) / Math.max(4, label.textContent.length)));
-		label.style.fontSize = `${size}px`;
-		label.toggleClass("is-tiny", w < 60);
-		// Fully shown from `limit` pixels across (the geometric mean of width and height), gone at half that.
-		const across = Math.sqrt(w * h);
-		label.dataset.across = String(Math.round(across));
-		const fade = !limit || atMax ? 1 : Math.max(0, Math.min(1, (across - limit / 2) / (limit / 2)));
+		const prev = territoryLabelCache.get(label);
+		const roomRaw = Number(label.dataset.room);
+		const room = roomRaw > 0 ? roomRaw : 0;
+		const textLen = label.textContent.length;
 		const path = l.getElement() as HTMLElement | undefined;
-		if (path) {
-			path.style.opacity = fade >= 1 ? "" : String(fade);
-			path.classList.toggle("is-faded-out", fade < 0.2);
+		const sameView =
+			!!prev &&
+			prev.map === map &&
+			prev.zoom === zoom &&
+			prev.mode === mode &&
+			prev.isImageMap === isImageMap &&
+			prev.imageHeight === imageHeight;
+		if (sameView && prev.room === room && prev.textLen === textLen && prev.limit === limit && prev.atMax === atMax && prev.path === path) {
+			return;
 		}
-		if (fade >= 1) label.style.removeProperty("--uv-fade");
-		else label.style.setProperty("--uv-fade", String(Math.max(0, fade * 2 - 1)));
+		let bounds: L.LatLngBounds;
+		let w: number;
+		let h: number;
+		let acrossRaw: number;
+		if (sameView) {
+			bounds = prev.bounds;
+			w = prev.w;
+			h = prev.h;
+			acrossRaw = prev.acrossRaw;
+		} else {
+			bounds = prev && prev.mode === mode ? prev.bounds : l.getBounds();
+			const ne = map.latLngToContainerPoint(bounds.getNorthEast());
+			const sw = map.latLngToContainerPoint(bounds.getSouthWest());
+			w = Math.abs(ne.x - sw.x);
+			h = Math.abs(ne.y - sw.y);
+			acrossRaw = Math.sqrt(w * h);
+		}
+		let roomPx: number;
+		if (room <= 0) {
+			roomPx = 0;
+		} else if (sameView && prev.room === room) {
+			roomPx = prev.roomPx;
+		} else {
+			// Measured over a long stretch and scaled down: Leaflet rounds screen points to whole pixels.
+			originPt ??= map.latLngToContainerPoint(mr.pointToLatLng([0, 0]));
+			roomPx = map.latLngToContainerPoint(mr.pointToLatLng([room * 100, 0])).distanceTo(originPt) / 100;
+		}
+		// Sized to the open space round its spot when known (a wide land with a narrow middle), else its width.
+		const across0 = roomPx > 0 ? Math.min(w, roomPx * 2.6) : w;
+		const size = Math.max(9, Math.min(26, (across0 * 1.3) / Math.max(4, textLen)));
+		const fontSize = `${size}px`;
+		const isTiny = w < 60;
+		// Fully shown from `limit` pixels across (the geometric mean of width and height), gone at half that.
+		const across = String(Math.round(acrossRaw));
+		const fade = !limit || atMax ? 1 : Math.max(0, Math.min(1, (acrossRaw - limit / 2) / (limit / 2)));
+		const opacity = fade >= 1 ? "" : String(fade);
+		const hidden = fade < 0.2;
+		const uvFade = fade >= 1 ? "" : String(Math.max(0, fade * 2 - 1));
+		territoryLabelCache.set(label, {
+			map,
+			zoom,
+			mode,
+			bounds,
+			isImageMap,
+			imageHeight,
+			w,
+			h,
+			acrossRaw,
+			room,
+			roomPx,
+			textLen,
+			limit,
+			atMax,
+			fontSize,
+			isTiny,
+			across,
+			opacity,
+			hidden,
+			uvFade,
+			path,
+		});
+		if (prev && prev.fontSize === fontSize && prev.isTiny === isTiny && prev.across === across && prev.opacity === opacity && prev.hidden === hidden && prev.path === path) {
+			return;
+		}
+		if (!prev || prev.fontSize !== fontSize) label.style.fontSize = fontSize;
+		if (!prev || prev.isTiny !== isTiny) label.toggleClass("is-tiny", isTiny);
+		if (!prev || prev.across !== across) label.dataset.across = across;
+		if (path) {
+			if (!prev || prev.path !== path || prev.opacity !== opacity) path.style.opacity = opacity;
+			if (!prev || prev.path !== path || prev.hidden !== hidden) path.classList.toggle("is-faded-out", hidden);
+		}
+		if (!prev || prev.uvFade !== uvFade) {
+			if (uvFade === "") label.style.removeProperty("--uv-fade");
+			else label.style.setProperty("--uv-fade", uvFade);
+		}
 	});
 }

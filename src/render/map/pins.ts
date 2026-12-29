@@ -1,4 +1,6 @@
 import { canonOf } from "../../index/canon";
+import { importanceLabel } from "../../index/importance";
+import { isSecretNote } from "../../index/viewpoint";
 import { ROW_INFO } from "../../index/membership";
 import { groupsByRow } from "../../ui/groupsplit";
 import * as L from "leaflet";
@@ -112,9 +114,23 @@ function pinLayerSig(mr: MapRenderer): string {
 	return [index.version, opts, textKey(JSON.stringify(settings)), mr.root.doc.body.className, mr.isImageMap, mr.imageWidth, mr.imageHeight].join("|");
 }
 
-/** What one pin shows that follows the date: its name, who has events there, its group and size, whether it pulses, where it is. */
+/** What one pin shows that follows the date: its name, who has events there, its group and size, whether it pulses, importance, canon/legitimacy, secret flag, and where it is. */
 function pinState(place: Entity, ll: L.LatLngExpression, events: Entity[], group: Group, scale: { size?: string; layer: number }, at: number | undefined): string {
-	return [nameAt(place, at), events.map((e) => e.key).join(","), group.id, group.color, group.icon ?? "", scale.size ?? "", scale.layer, happeningAt(events, at), JSON.stringify(ll)].join("|");
+	const sure = canonOf(place.props.canon);
+	return [
+		nameAt(place, at),
+		events.map((e) => e.key).join(","),
+		group.id,
+		group.color,
+		group.icon ?? "",
+		scale.size ?? "",
+		scale.layer,
+		happeningAt(events, at),
+		place.importance,
+		sure?.id ?? "",
+		isSecretNote(place) ? "1" : "0",
+		JSON.stringify(ll),
+	].join("|");
 }
 
 export function drawPins(mr: MapRenderer) {
@@ -245,7 +261,22 @@ export function makeMarker(mr: MapRenderer, place: Entity, ll: L.LatLngExpressio
 	const html = el("div", { cls: `universeview-pin size-${size}` + (pinSize ? ` pin-size-${pinSize}` : "") + (place.importance >= 4 ? " is-important" : "") });
 	html.dataset.key = place.key;
 	const sure = canonOf(place.props.canon);
-	if (sure) html.addClass(`is-canon-${sure.id}`);
+	const secret = isSecretNote(place);
+	const impLabel = importanceLabel(place.importance);
+	html.dataset.importance = String(place.importance);
+	if (sure) {
+		html.addClass(`is-canon-${sure.id}`);
+		html.dataset.canon = sure.id;
+	}
+	if (secret) {
+		html.addClass("is-secret");
+		html.dataset.secret = "true";
+	}
+	const at = mr.options.at;
+	const ariaParts = [nameAt(place, at), impLabel];
+	if (sure) ariaParts.push(sure.label);
+	if (secret) ariaParts.push("Secret");
+	html.setAttribute("aria-label", ariaParts.join(" · "));
 	html.style.setProperty("--pin-color", color);
 	// Icon colour: the one set, else black or white against the fill, but only when a colour was set (pins nobody coloured look as before).
 	const fill = parseColour(color, cssVar);
@@ -262,7 +293,6 @@ export function makeMarker(mr: MapRenderer, place: Entity, ll: L.LatLngExpressio
 	}
 	html.style.setProperty("--i", String(i % 24));
 	// Something is going on here at the time slider's date: the pin pulses.
-	const at = mr.options.at;
 	if (happeningAt(events, at)) html.addClass("is-happening");
 	const dot = el("span", { cls: "universeview-pin-dot" }, html);
 	// A sigil or crest wins; then a photo (when asked for); then the note's own icon; then its category's icon.
@@ -375,6 +405,10 @@ export function popup(mr: MapRenderer, place: Entity, events: Entity[]): HTMLEle
 	title.addEventListener("click", (evt) => openEntity(mr.plugin, place.key, evt));
 	const meta: string[] = [];
 	if (place.category) meta.push(cap(place.category));
+	if (place.importance !== 3) meta.push(importanceLabel(place.importance));
+	const sure = canonOf(place.props.canon);
+	if (sure) meta.push(sure.label);
+	if (isSecretNote(place)) meta.push("Secret");
 	const span = formatSpan(place.start, place.end, cal);
 	if (span) meta.push(span);
 	if (meta.length) el("div", { cls: "universeview-popup-meta", text: meta.join(" · ") }, box);

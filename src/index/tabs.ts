@@ -17,8 +17,11 @@ import { canonOf } from "./canon";
 export interface Tab {
 	title: string;
 	canon?: string;
+	by?: string;
 	text: string;
 }
+
+const stripLink = (s: string) => s.replace(/^\s*!?\[\[|\]\]\s*$/g, "").split("|")[0].trim();
 
 export function parseTabs(source: string): Tab[] {
 	const tabs: Tab[] = [];
@@ -27,8 +30,26 @@ export function parseTabs(source: string): Tab[] {
 	for (const line of source.split(/\r?\n/)) {
 		const m = /^===\s*(.+?)\s*$/.exec(line);
 		if (m) {
-			const [name, sure] = m[1].split("|").map((s) => s.trim());
-			cur = { title: name.replace(/^seen by\s+/i, "") || "Tab", canon: canonOf(sure)?.id, text: "" };
+			const parts = m[1].split("|").map((s) => s.trim());
+			const name = parts[0] ?? "";
+			let canon: string | undefined;
+			let by: string | undefined;
+			for (const part of parts.slice(1)) {
+				const byMatch = /^by\s*[:=]\s*(.+)$/i.exec(part);
+				if (byMatch) {
+					const val = stripLink(byMatch[1]);
+					if (val) by = val;
+					continue;
+				}
+				const lvl = canonOf(part)?.id;
+				if (lvl) canon = lvl;
+			}
+			cur = {
+				title: name.replace(/^seen by\s+/i, "") || "Tab",
+				canon,
+				...(by ? { by } : {}),
+				text: "",
+			};
 			tabs.push(cur);
 		} else if (cur) cur.text += (cur.text ? "\n" : "") + line;
 		else first.push(line);

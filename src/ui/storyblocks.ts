@@ -1,6 +1,6 @@
 import { MarkdownRenderChild, MarkdownRenderer, type MarkdownPostProcessorContext } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { canonOf } from "../index/canon";
+import { canonOf, legitimacyOf } from "../index/canon";
 import { inWindow, knows, nameList, parseDated, parseFields } from "../index/blocks";
 import { splitSpan } from "../index/text";
 
@@ -46,12 +46,20 @@ export function registerStoryBlocks(plugin: UniverseViewPlugin) {
 
 	plugin.registerMarkdownCodeBlockProcessor("uv-know", (source, host, ctx) => {
 		const { fields, body } = parseFields(source);
+		const leg = fields.canon ? legitimacyOf(fields.canon) : undefined;
 		live(plugin, host, ctx, (child) => {
 			const known = nameList(fields.for);
 			const readAs = plugin.settings.readAs;
 			const ok = knows(readAs, known);
 			host.toggleClass("uv-know-hidden", !ok);
-			if (ok) return write(plugin, body, host.createDiv({ cls: "uv-know" }), ctx, child);
+			if (ok) {
+				const cls = `uv-know${leg && leg.id !== "canon" ? ` is-canon-${leg.id}` : ""}`;
+				const box = host.createDiv({ cls });
+				if (leg && leg.id !== "canon") {
+					box.createDiv({ cls: "uv-doc-head", text: leg.label, attr: { title: leg.desc } });
+				}
+				return write(plugin, body, box, ctx, child);
+			}
 			host.createDiv({ cls: "uv-when-note", text: `Not known to ${readAs}. Known to ${fields.for || "nobody"}.` });
 		});
 	});

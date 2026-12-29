@@ -48,3 +48,92 @@ export function perspectivesOf(props: Record<string, unknown>, headings: string[
 	}
 	return out;
 }
+
+export interface PerspectiveSection {
+	/** The group's name as extracted by `groupOfHeading`. */
+	by: string;
+	/** The raw heading text without leading `#` markers. */
+	heading: string;
+	/** The markdown body belonging to this perspective section. */
+	body: string;
+}
+
+const normalizeGroup = (s: string) =>
+	link(s)
+		.replace(/^the\s+/i, "")
+		.trim()
+		.toLowerCase();
+
+/**
+ * Pure parser that splits a note's markdown body into a `base` narrative and any perspective
+ * sections started by headings recognized by `groupOfHeading` (e.g. `## Seen by The Dwarves`,
+ * `### Elves perspective`, etc.). Fenced code blocks are ignored.
+ */
+export function splitPerspectiveSections(markdown: string): { base: string; versions: PerspectiveSection[] } {
+	const lines = markdown.split(/\r?\n/);
+	const baseLines: string[] = [];
+	const versions: PerspectiveSection[] = [];
+	let cur: { by: string; heading: string; level: number; lines: string[] } | undefined;
+	let fence: string | undefined;
+
+	const flush = () => {
+		if (!cur) return;
+		versions.push({
+			by: cur.by,
+			heading: cur.heading,
+			body: cur.lines.join("\n").replace(/^\s+|\s+$/g, ""),
+		});
+		cur = undefined;
+	};
+
+	for (const line of lines) {
+		const f = /^\s*(`{3,}|~{3,})/.exec(line);
+		if (f) {
+			if (!fence) fence = f[1][0];
+			else if (f[1][0] === fence) fence = undefined;
+			if (cur) cur.lines.push(line);
+			else baseLines.push(line);
+			continue;
+		}
+		if (!fence) {
+			const h = /^(#{1,6})\s+(.+?)\s*#*$/.exec(line);
+			if (h) {
+				const level = h[1].length;
+				const heading = h[2].trim();
+				const by = groupOfHeading(heading);
+				if (by) {
+					flush();
+					cur = { by, heading, level, lines: [] };
+					continue;
+				}
+				if (cur && level <= cur.level) {
+					flush();
+				}
+			}
+		}
+		if (cur) cur.lines.push(line);
+		else baseLines.push(line);
+	}
+	flush();
+
+	return {
+		base: baseLines.join("\n").replace(/^\s+|\s+$/g, ""),
+		versions,
+	};
+}
+
+/**
+ * Return the body for a given viewpoint name (matching perspective headings via `groupOfHeading`),
+ * or fall back cleanly to the note's `base` body when no matching perspective exists.
+ */
+export function perspectiveBodyFor(
+	markdown: string,
+	viewpointName?: string,
+): { body: string; by?: string; fallback: boolean } {
+	const { base, versions } = splitPerspectiveSections(markdown);
+	const target = viewpointName ? normalizeGroup(viewpointName) : "";
+	if (!target) return { body: base, fallback: true };
+	const hit = versions.find((v) => normalizeGroup(v.by) === target);
+	if (hit) return { body: hit.body, by: hit.by, fallback: false };
+	return { body: base, fallback: true };
+}

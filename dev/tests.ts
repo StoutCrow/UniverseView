@@ -4186,5 +4186,159 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const { oneEach } = require("../src/index/mapmodes");
 	eq(oneEach(["England", "england ", "Kingdom of England", "London"], (s: string) => s), ["England", "Kingdom of England", "London"], "paint list: a name appears once");
 }
+{
+	// 6.0: canon/legitimacy, importance, perspectives, tabs, viewpoint, legends, importers.
+	const { canonOf, legitimacyOf, meetsLegitimacy, effectiveLegitimacy } = require("../src/index/canon");
+	eq(canonOf("propaganda")?.id, "propaganda", "6.0 canon: propaganda recognised");
+	eq(canonOf("confirmed"), undefined, "6.0 canon: confirmed is default canon");
+	eq(legitimacyOf(undefined).id, "canon", "6.0 canon: legitimacyOf defaults to canon");
+	eq(meetsLegitimacy("rumour", 3), false, "6.0 canon: rumour below disputed weight");
+	eq(meetsLegitimacy("questionable", 3), true, "6.0 canon: disputed meets weight 3");
+	eq(effectiveLegitimacy({ canon: "propaganda", perspectives: [{ by: "[[Tudors]]", canon: "rumour" }] }, "Tudors").id, "rumour", "6.0 canon: perspective overrides note canon");
+	eq(effectiveLegitimacy({ canon: "propaganda", perspectives: [{ by: "Tudors" }] }, "Tudors").id, "propaganda", "6.0 canon: falls back to note canon");
+
+	const { importanceLevel, importanceLabel, minImportanceForZoom } = require("../src/index/importance");
+	eq(importanceLevel("major"), 5, "6.0 importance: major -> 5");
+	eq(importanceLevel("detail"), 1, "6.0 importance: detail -> 1");
+	eq(importanceLevel(9), 5, "6.0 importance: clamped to 5");
+	eq(importanceLabel(4), "Notable", "6.0 importance: label for 4");
+	eq(minImportanceForZoom(-3) >= 4, true, "6.0 importance: zoomed out hides minor");
+
+	const { splitPerspectiveSections, perspectiveBodyFor } = require("../src/index/perspectives");
+	const md = "Base text.\n\n## Seen by The Tudors\nTudor account.\n\n### Details\nSub detail.\n\n```\n## Seen by Fake\n```\n\n## Seen by Spain\nSpanish account.";
+	const split = splitPerspectiveSections(md);
+	eq(split.versions.length, 2, "6.0 perspectives: ignores heading inside code fence");
+	eq(split.versions[0].by, "Tudors", "6.0 perspectives: strips leading The");
+	eq(split.versions[0].body.includes("### Details"), true, "6.0 perspectives: keeps nested sub-headings");
+	eq(perspectiveBodyFor(md, "[[Tudors|The Tudors]]").fallback, false, "6.0 perspectives: matches wikilink viewpoint");
+	eq(perspectiveBodyFor(md, "France").fallback, true, "6.0 perspectives: unmatched falls back to base");
+
+	const { parseTabs } = require("../src/index/tabs");
+	const tabs = parseTabs("=== Official | propaganda | by: [[England|Kingdom of England]]\nText A\n=== Rumoured | rumour\nText B");
+	eq(tabs[0].canon, "propaganda", "6.0 tabs: propaganda parsed");
+	eq(tabs[0].by, "England", "6.0 tabs: by wikilink parsed");
+	eq(tabs[1].canon, "rumour", "6.0 tabs: legacy syntax unchanged");
+
+	const { knownForViewpoint, perspectiveFor } = require("../src/index/viewpoint");
+	const vpEntities = new Map<string, any>([
+		["p1", { key: "p1", path: "p1.md", name: "Public Event", type: "event", importance: 3, parents: [], adoptiveParents: [], places: [], participants: [], cultures: [], props: {} }],
+		["s1", { key: "s1", path: "s1.md", name: "Secret Plot", type: "event", importance: 3, parents: [], adoptiveParents: [], places: [], participants: [], cultures: [], props: { secret: true } }],
+		["d1", { key: "d1", path: "d1.md", name: "Draft Idea", type: "event", importance: 3, parents: [], adoptiveParents: [], places: [], participants: [], cultures: [], props: { canon: "draft" } }],
+		["sh1", { key: "sh1", path: "sh1.md", name: "Shared Secret", type: "event", importance: 3, parents: [], adoptiveParents: [], places: [], participants: [], cultures: [], props: { secret: true, "known-by": ["Players"] } }],
+	]);
+	const vpIdx = {
+		all: () => [...vpEntities.values()],
+		get: (k: string) => vpEntities.get(k),
+		children: () => [],
+		partners: () => [],
+		members: () => [],
+		knowledgeOf: new Map(),
+		relationsOf: new Map(),
+		scenes: [],
+	};
+	eq(knownForViewpoint(vpIdx, { kind: "omniscient" }), null, "6.0 viewpoint: omniscient returns null");
+	const playersKnown = knownForViewpoint(vpIdx, { kind: "players" })!;
+	eq(playersKnown.has("p1"), true, "6.0 viewpoint: players see public note");
+	eq(playersKnown.has("s1"), false, "6.0 viewpoint: players do not see secret note");
+	eq(playersKnown.has("d1"), false, "6.0 viewpoint: players do not see draft note");
+	eq(playersKnown.has("sh1"), true, "6.0 viewpoint: players see secret explicitly shared with Players");
+	eq(perspectiveFor([{ by: "England", stance: "proud" }], { kind: "realm", name: "England" })?.stance, "proud", "6.0 viewpoint: perspectiveFor matches");
+
+	const { buildLegends, legendsToMarkdown } = require("../src/index/legends");
+	const legReport = buildLegends({ ...vpIdx, ages: () => [] }, "p1", { includeUndated: true });
+	eq(legReport.subjectName, "Public Event", "6.0 legends: report built for subject");
+	eq(legendsToMarkdown(legReport).includes("# Public Event"), true, "6.0 legends: markdown export has heading");
+
+	const { parseAzgaarJson, importAzgaarMap } = require("../src/import/azgaar");
+	eq(parseAzgaarJson("{bad").ok, false, "6.0 azgaar: rejects invalid JSON");
+	eq(parseAzgaarJson("{}").ok, false, "6.0 azgaar: rejects missing pack");
+	const az = importAzgaarMap({
+		info: { mapName: "Test Isles", width: 1000, height: 600 },
+		pack: {
+			states: [{ i: 0, name: "Neutrals" }, { i: 1, name: "England", culture: 1, capital: 1 }],
+			provinces: [{ i: 0 }, { i: 1, name: "Kent", state: 1, burg: 1 }],
+			burgs: [{ i: 0 }, { i: 1, name: "London", state: 1, province: 1, culture: 1, x: 500, y: 300 }],
+			cultures: [{ i: 0, name: "Wildlands" }, { i: 1, name: "English" }],
+			religions: [{ i: 0, name: "No religion" }, { i: 1, name: "Anglican" }],
+		},
+	});
+	eq(az.notes.length, 5, "6.0 azgaar: imports state, province, burg, culture, religion, skips placeholders");
+	eq(az.skipped >= 4, true, "6.0 azgaar: counts skipped placeholders");
+
+	const { parseWatabouGeoJson, importWatabouGeoJson } = require("../src/import/watabou");
+	eq(parseWatabouGeoJson("[]").ok, false, "6.0 watabou: rejects non-FeatureCollection");
+	const wb = importWatabouGeoJson({
+		type: "FeatureCollection",
+		features: [
+			{ type: "Feature", properties: { name: "West Gate", type: "gate" }, geometry: { type: "Point", coordinates: [10, 20] } },
+			{ type: "Feature", properties: { type: "building" }, geometry: { type: "Polygon", coordinates: [[[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]]] } },
+		],
+	}, "York");
+	eq(wb.notes.length, 1, "6.0 watabou: imports named feature, skips unnamed");
+	eq(wb.skipped, 1, "6.0 watabou: skipped count matches");
+
+	// 6.0 line of succession (new SuccessionLaw / lineOfSuccession overload).
+	const { parseSuccessionLaw, lineOfSuccession } = require("../src/index/succession");
+	eq(parseSuccessionLaw("Salic law"), "agnatic", "6.0 succession: salic -> agnatic");
+	eq(parseSuccessionLaw("matrilineal descent"), "enatic", "6.0 succession: matrilineal -> enatic");
+	eq(parseSuccessionLaw("youngest inherits"), "ultimogeniture", "6.0 succession: youngest -> ultimogeniture");
+	eq(parseSuccessionLaw("elder seniority"), "seniority", "6.0 succession: elder -> seniority");
+	eq(parseSuccessionLaw("council elected"), "elective", "6.0 succession: council -> elective");
+	eq(parseSuccessionLaw(""), "primogeniture", "6.0 succession: empty defaults to primogeniture");
+
+	const famMap = new Map<string, any>([
+		["king", { key: "king", name: "Henry VII", type: "person", gender: "male", importance: 5, start: { start: 100 }, end: { start: 999 }, cultures: [{ ref: { key: "tudor", name: "House of Tudor" } }], props: {} }],
+		["c1", { key: "c1", name: "Arthur", type: "person", gender: "male", importance: 4, start: { start: 120 }, end: { start: 150 }, cultures: [{ ref: { key: "tudor", name: "House of Tudor" } }], props: {} }],
+		["gc1", { key: "gc1", name: "Arthur's Heir", type: "person", gender: "female", importance: 3, start: { start: 145 }, cultures: [{ ref: { key: "tudor", name: "House of Tudor" } }], props: {} }],
+		["c2", { key: "c2", name: "Margaret", type: "person", gender: "female", importance: 4, start: { start: 125 }, cultures: [{ ref: { key: "tudor", name: "House of Tudor" } }], props: {} }],
+		["c3", { key: "c3", name: "Henry VIII", type: "person", gender: "male", importance: 5, start: { start: 130 }, cultures: [{ ref: { key: "tudor", name: "House of Tudor" } }], props: {} }],
+		["sib", { key: "sib", name: "Edmund", type: "person", gender: "male", importance: 2, start: { start: 105 }, cultures: [{ ref: { key: "tudor", name: "House of Tudor" } }], props: {} }],
+		["unborn", { key: "unborn", name: "Future Child", type: "person", gender: "male", importance: 1, start: { start: 500 }, cultures: [], props: {} }],
+	]);
+	const famKids = new Map<string, string[]>([
+		["king", ["c1", "c2", "c3", "unborn"]],
+		["c1", ["gc1"]],
+	]);
+	const famIdx = {
+		get: (k: string) => famMap.get(k),
+		all: () => [...famMap.values()],
+		children: (k: string) => famKids.get(k) ?? [],
+		members: (k: string) => k === "tudor" ? [...famMap.values()].filter((e) => e.cultures.length).map((e) => ({ key: e.key })) : [],
+	};
+	const primo = lineOfSuccession(famIdx, "king", { law: "primogeniture", at: 200 });
+	eq(primo.heirs.map((h: any) => h.key), ["gc1", "c2", "c3"], "6.0 succession: dead eldest passes to living grandchild, unborn skipped");
+	const agnatic = lineOfSuccession(famIdx, "king", { law: "agnatic", at: 200 });
+	eq(agnatic.heirs[0].key, "gc1", "6.0 succession: agnatic walks eldest son's branch first");
+	const enatic = lineOfSuccession(famIdx, "king", { law: "enatic", at: 200 });
+	eq(enatic.heirs[0].key, "c2", "6.0 succession: enatic picks living daughter ahead of son's line");
+	const ultimo = lineOfSuccession(famIdx, "king", { law: "ultimogeniture", at: 200 });
+	eq(ultimo.heirs[0].key, "c3", "6.0 succession: ultimogeniture picks youngest living child");
+	const senior = lineOfSuccession(famIdx, "king", { law: "seniority", at: 200, dynastyKey: "tudor", maxHeirs: 2 });
+	eq(senior.heirs.length, 2, "6.0 succession: seniority honours maxHeirs");
+	eq(senior.heirs[0].key, "sib", "6.0 succession: seniority picks oldest living dynasty member");
+	const elective = lineOfSuccession(famIdx, "king", { law: "elective", at: 200, dynastyKey: "tudor" });
+	eq(elective.heirs[0].key, "c3", "6.0 succession: elective picks highest importance");
+	// Cycle safety check
+	const cycIdx = { ...famIdx, children: (k: string) => k === "king" ? ["c2"] : k === "c2" ? ["king"] : [] };
+	eq(lineOfSuccession(cycIdx, "king", { law: "primogeniture", at: 200 }).heirs.length, 1, "6.0 succession: cycle does not loop");
+
+	// 6.0 wikidata SPARQL JSON parser.
+	const { parseWikidataJson } = require("../src/import/wikidata");
+	eq(parseWikidataJson("{").ok, false, "6.0 wikidata: rejects invalid JSON");
+	const wd = parseWikidataJson(JSON.stringify({
+		results: {
+			bindings: [
+				{ item: { value: "http://www.wikidata.org/entity/Q1" }, itemLabel: { value: "Henry VIII" }, typeLabel: { value: "human" }, born: { value: "1491-06-28T00:00:00Z" }, died: { value: "1547-01-28T00:00:00Z" } },
+				{ item: { value: "http://www.wikidata.org/entity/Q2" }, itemLabel: { value: "London" }, typeLabel: { value: "city" }, coords: { value: "Point(-0.1276 51.5072)" } },
+				{ item: { value: "http://www.wikidata.org/entity/Q3" } },
+			],
+		},
+	}));
+	eq(wd.ok, true, "6.0 wikidata: parses valid SPARQL JSON");
+	if (wd.ok) {
+		eq(wd.data.notes.length, 2, "6.0 wikidata: imports person and place, skips unnamed");
+		eq(wd.data.skipped, 1, "6.0 wikidata: counts skipped row");
+	}
+}
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

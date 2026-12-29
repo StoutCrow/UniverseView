@@ -1347,3 +1347,139 @@ body.uv-t-panels .universeview-inspector .universeview-insp-section .setting-ite
 .uv-dated-when { display: inline-block; min-width: 6em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .uv-dated-text { display: inline; }
 .uv-dated-text > p { display: inline; margin: 0; }
+
+/* 6.0: History reader, Continuity report, Map import modal, propaganda & secret cues */
+.is-canon-propaganda {
+	--uv-canon-fg: var(--color-orange, #d97706);
+	color: var(--uv-canon-fg);
+}
+
+.universeview-pin-wrap.is-secret {
+	opacity: 0.72;
+}
+
+.uv-seen-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.uv-seen-legitimacy,
+.uv-tabs-legitimacy {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	font-size: var(--font-ui-smaller);
+	padding: 1px 6px;
+	border-radius: var(--uv-r-sm, 4px);
+	border: 1px solid var(--background-modifier-border);
+	color: var(--text-muted);
+}
+
+.universeview-legends-toolbar,
+.universeview-continuity-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding-bottom: 10px;
+	margin-bottom: 10px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.universeview-legends-filter-group,
+.universeview-continuity-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.universeview-legends-filter-label,
+.universeview-legends-summary,
+.universeview-continuity-summary,
+.universeview-continuity-total {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+}
+
+.universeview-legends-copy,
+.universeview-continuity-copy {
+	margin-left: auto;
+}
+
+.universeview-legends-body,
+.universeview-continuity-list {
+	max-height: 60vh;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.universeview-legends-era-title,
+.universeview-continuity-group-title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: var(--font-semibold);
+	font-size: var(--font-ui-medium);
+	margin: 0 0 6px;
+	padding-bottom: 4px;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.universeview-legends-list,
+.universeview-continuity-group-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.universeview-legends-entry,
+.universeview-continuity-row-body {
+	padding: 6px 8px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--uv-r-sm, 6px);
+	background: var(--background-secondary-alt, var(--background-secondary));
+}
+
+.universeview-legends-entry-head,
+.universeview-continuity-row-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.universeview-legends-date {
+	font-size: var(--font-ui-smaller);
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.universeview-legends-title,
+.universeview-continuity-link {
+	font-weight: var(--font-medium);
+}
+
+.universeview-legends-detail,
+.universeview-continuity-msg {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	margin-top: 2px;
+}
+
+.universeview-continuity-search {
+	flex: 1 1 160px;
+	min-width: 120px;
+}
+
+.universeview-legends-empty,
+.universeview-continuity-empty,
+.universeview-import-status {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	padding: 10px 0;
+}

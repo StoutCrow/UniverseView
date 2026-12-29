@@ -2,6 +2,9 @@ import { readPair } from "../index/reader";
 import { tidyRows } from "../index/periods";
 import { formatDay } from "../dates/parser";
 import { askDateDiff } from "../ui/DateDiff";
+import { LegendsModal } from "../ui/LegendsModal";
+import { ContinuityModal as ContinuityReportModal } from "../ui/ContinuityModal";
+import { MapImportModal } from "../ui/MapImportModal";
 import { UndoHistoryModal } from "../ui/undohistory";
 import { OTHER_BLOCKS, TAB_PRESETS, parseCustomPresets, tabsFromPreset, type BlockTemplate } from "../index/blocks";
 import { readerChanged } from "../ui/storyblocks";
@@ -571,6 +574,14 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			});
 		} });
 		plugin.addCommand({ id: "date-diff", name: "What changed between two dates…", icon: "git-compare", callback: () => askDateDiff(plugin) });
+		plugin.addCommand({ id: "history-reader", name: "History reader (chronicle for this note)", icon: "scroll-text", checkCallback: (checking) => {
+			const file = plugin.app.workspace.getActiveFile();
+			if (!file) return false;
+			if (!checking) new LegendsModal(plugin, file.path).open();
+			return true;
+		} });
+		plugin.addCommand({ id: "continuity-report", name: "Continuity report (check dates and contradictions)", icon: "shield-alert", callback: () => new ContinuityReportModal(plugin).open() });
+		plugin.addCommand({ id: "import-map-data", name: "Import map data (Azgaar FMG or Watabou GeoJSON)…", icon: "map", callback: () => new MapImportModal(plugin).open() });
 		plugin.addCommand({ id: "open-flags", name: "Realm flags", icon: "flag", callback: () => {
 			showHeraldryTab("flag");
 			plugin.runAction("open-heraldry");
