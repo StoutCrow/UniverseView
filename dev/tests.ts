@@ -4339,6 +4339,19 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 		eq(wd.data.notes.length, 2, "6.0 wikidata: imports person and place, skips unnamed");
 		eq(wd.data.skipped, 1, "6.0 wikidata: counts skipped row");
 	}
+
+	// 6.0 player-safe Markdown export.
+	const { buildPlayerExport } = require("../src/index/playerexport");
+	const exp = buildPlayerExport([
+		{ key: "n1", name: "Treaty", type: "event", importance: 4, body: "Public treaty.\n\n## Seen by England\nEnglish version.", props: { canon: "propaganda" } },
+		{ key: "n2", name: "Secret Plot", type: "event", importance: 5, body: "Shh.", props: { secret: true } },
+		{ key: "n3", name: "Draft Note", type: "event", importance: 3, body: "WIP.", props: { canon: "draft" } },
+		{ key: "n4", name: "Tiny Fact", type: "place", importance: 1, body: "Minor.", props: {} },
+	], new Set(["n1", "n2", "n3", "n4"]), { viewpoint: { kind: "players", name: "England" }, minImportance: 2 });
+	eq(exp.exported.length, 1, "6.0 playerexport: keeps only allowed non-secret non-draft note");
+	eq(exp.exported[0].perspective, "England", "6.0 playerexport: picks matching Seen by version");
+	eq(exp.exported[0].body.includes("Account status: Propaganda"), true, "6.0 playerexport: tags non-canon legitimacy");
+	eq(exp.skipped.length, 3, "6.0 playerexport: records secret, draft, importance skips");
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

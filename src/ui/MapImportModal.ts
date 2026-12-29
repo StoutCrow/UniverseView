@@ -2,15 +2,18 @@ import { Modal, Notice, Setting, normalizePath } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { parseAzgaarJson, type AzgaarImportResult, type ImportedNoteDraft, type ImportedNoteType } from "../import/azgaar";
 import { parseWatabouGeoJson, type WatabouImportResult } from "../import/watabou";
+import { parseWikidataJson, type WikidataImportResult, type WikidataNoteType } from "../import/wikidata";
 import { el } from "../render/common";
 
-export type MapImportMode = "azgaar" | "watabou";
+export type MapImportMode = "azgaar" | "watabou" | "wikidata";
 
 type PreviewPayload =
 	| { mode: "azgaar"; result: AzgaarImportResult }
-	| { mode: "watabou"; result: WatabouImportResult };
+	| { mode: "watabou"; result: WatabouImportResult }
+	| { mode: "wikidata"; result: WikidataImportResult };
 
 const NOTE_TYPES: readonly ImportedNoteType[] = ["group", "place", "culture", "faith"];
+const WIKIDATA_NOTE_TYPES: readonly WikidataNoteType[] = ["person", "place", "group", "event"];
 const YAML_KEYWORDS = new Set(["true", "false", "null", "yes", "no", "on", "off", "y", "n", "~"]);
 const YAML_NUMBER_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 const SAFE_PLAIN_STRING_RE = /^[A-Za-z][A-Za-z0-9 _/-]*$/;
@@ -141,6 +144,7 @@ export class MapImportModal extends Modal {
 
 	private azgaarBtn!: HTMLButtonElement;
 	private watabouBtn!: HTMLButtonElement;
+	private wikidataBtn!: HTMLButtonElement;
 	private citySetting!: Setting;
 	private fileStatusEl!: HTMLElement;
 	private textareaEl!: HTMLTextAreaElement;
@@ -167,8 +171,10 @@ export class MapImportModal extends Modal {
 		const modeRow = el("div", { cls: "universeview-ep-chips" }, modeSetting.controlEl);
 		this.azgaarBtn = el("button", { cls: "universeview-chip is-active", text: "Azgaar FMG JSON", attr: { type: "button" } }, modeRow);
 		this.watabouBtn = el("button", { cls: "universeview-chip", text: "Watabou city GeoJSON", attr: { type: "button" } }, modeRow);
+		this.wikidataBtn = el("button", { cls: "universeview-chip", text: "Wikidata JSON", attr: { type: "button" } }, modeRow);
 		this.azgaarBtn.addEventListener("click", () => this.setMode("azgaar"));
 		this.watabouBtn.addEventListener("click", () => this.setMode("watabou"));
+		this.wikidataBtn.addEventListener("click", () => this.setMode("wikidata"));
 
 		this.citySetting = new Setting(contentEl)
 			.setName("City name")
@@ -257,6 +263,7 @@ export class MapImportModal extends Modal {
 	private syncModeUI(): void {
 		this.azgaarBtn.toggleClass("is-active", this.mode === "azgaar");
 		this.watabouBtn.toggleClass("is-active", this.mode === "watabou");
+		this.wikidataBtn.toggleClass("is-active", this.mode === "wikidata");
 		this.citySetting.settingEl.toggle(this.mode === "watabou");
 	}
 
@@ -294,7 +301,7 @@ export class MapImportModal extends Modal {
 				this.previewError = null;
 				this.applyDefaultFolder(`Imported/${parsed.data.mapName}`);
 			}
-		} else {
+		} else if (this.mode === "watabou") {
 			const city = this.cityName.trim() || undefined;
 			const parsed = parseWatabouGeoJson(raw, city);
 			if (!parsed.ok) {
@@ -304,6 +311,16 @@ export class MapImportModal extends Modal {
 				this.previewData = { mode: "watabou", result: parsed.data };
 				this.previewError = null;
 				this.applyDefaultFolder(`Imported/${parsed.data.cityName}`);
+			}
+		} else {
+			const parsed = parseWikidataJson(raw);
+			if (!parsed.ok) {
+				this.previewData = null;
+				this.previewError = parsed.error;
+			} else {
+				this.previewData = { mode: "wikidata", result: parsed.data };
+				this.previewError = null;
+				this.applyDefaultFolder("Imported/Wikidata");
 			}
 		}
 		this.renderPreview();
@@ -338,6 +355,21 @@ export class MapImportModal extends Modal {
 			const counts: Record<ImportedNoteType, number> = { group: 0, place: 0, culture: 0, faith: 0 };
 			for (const note of notes) counts[note.type]++;
 			const breakdown = NOTE_TYPES.map((t) => `${t}: ${counts[t]}`).join(", ");
+			el("div", { text: `Breakdown: ${breakdown}` }, this.previewEl);
+			el("div", { text: `Skipped entries: ${skipped}` }, this.previewEl);
+			this.createBtn.disabled = this.isCreating || notes.length === 0;
+			return;
+		}
+
+		if (this.previewData.mode === "wikidata") {
+			const { notes, skipped } = this.previewData.result;
+			el("div", { text: `Total notes to create: ${notes.length}` }, this.previewEl);
+			const counts: Record<WikidataNoteType, number> = { person: 0, place: 0, group: 0, event: 0 };
+			for (const note of notes) {
+				const noteType = String(note.type) as WikidataNoteType;
+				if (Object.prototype.hasOwnProperty.call(counts, noteType)) counts[noteType]++;
+			}
+			const breakdown = WIKIDATA_NOTE_TYPES.map((t) => `${t}: ${counts[t]}`).join(", ");
 			el("div", { text: `Breakdown: ${breakdown}` }, this.previewEl);
 			el("div", { text: `Skipped entries: ${skipped}` }, this.previewEl);
 			this.createBtn.disabled = this.isCreating || notes.length === 0;
@@ -388,7 +420,9 @@ export class MapImportModal extends Modal {
 		const defaultBase =
 			this.previewData.mode === "azgaar"
 				? `Imported/${this.previewData.result.mapName}`
-				: `Imported/${this.previewData.result.cityName}`;
+				: this.previewData.mode === "watabou"
+					? `Imported/${this.previewData.result.cityName}`
+					: "Imported/Wikidata";
 		const rawBase = this.targetFolder.trim() || defaultBase;
 		const normalizedBase = normalizePath(rawBase);
 		const basePrefix = normalizedBase && normalizedBase !== "/" ? normalizedBase : "";
