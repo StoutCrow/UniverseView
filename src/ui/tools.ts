@@ -27,6 +27,7 @@ export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time"
 		{ id: "new-note", name: "New note", icon: "file-plus", group: "make" },
 		{ id: "quick-add", name: "New note, or several from lines", icon: "zap", group: "make" },
 		{ id: "world-settings", name: "World settings", icon: "globe", group: "make" },
+		{ id: "history-reader", name: "History reader (chronicle)", icon: "scroll-text", group: "ask" },
 		{ id: "completeness", name: "How complete is the world?", icon: "gauge", group: "check" },
 	],
 	people: [
@@ -48,6 +49,7 @@ export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time"
 	places: [
 		{ id: "new-place", name: "New place", icon: "map-pin-plus", group: "make" },
 		{ id: "new-map", name: "New map", icon: "map", group: "make" },
+		{ id: "import-map-data", name: "Import map / Wikidata", icon: "map", group: "make" },
 		{ id: "land-palette", name: "Land palette", icon: "palette", group: "design", module: MAP, views: [MAP] },
 		{ id: "check-borders", name: "Check borders", icon: "shield-check", group: "check", module: MAP, views: [MAP] },
 	],
@@ -57,6 +59,7 @@ export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time"
 		{ id: "why-happened", name: "Why did this happen?", icon: "git-compare", group: "ask" },
 		{ id: "convert-date", name: "Convert a date", icon: "arrow-left-right", group: "ask" },
 		{ id: "check-continuity", name: "Story continuity", icon: "book-open-check", group: "check" },
+		{ id: "continuity-report", name: "Continuity report", icon: "shield-alert", group: "check" },
 	],
 	library: [
 		{ id: "check-data", name: "Check data", icon: "shield-check", group: "check" },

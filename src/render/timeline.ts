@@ -1519,10 +1519,16 @@ export class TimelineRenderer {
 		this.root.addEventListener(
 			"wheel",
 			(evt) => {
+				const normDelta = (v: number) => {
+					const scaled = evt.deltaMode === 1 ? v * 16 : evt.deltaMode === 2 ? v * 240 : v;
+					return Math.max(-120, Math.min(120, scaled));
+				};
+				const dx = normDelta(evt.deltaX);
+				const dy = normDelta(evt.deltaY);
 				if (evt.altKey && !this.embedded) {
 					evt.preventDefault();
 					const box = this.bodyEl.getBoundingClientRect();
-					this.zoomRows(Math.exp(-(evt.deltaMode === 1 ? evt.deltaY * 16 : evt.deltaY) * 0.002), evt.clientY - box.top);
+					this.zoomRows(Math.exp(-dy * 0.0008), evt.clientY - box.top);
 					return;
 				}
 				const horizontal = Math.abs(evt.deltaX) > Math.abs(evt.deltaY) || evt.shiftKey;
@@ -1533,15 +1539,25 @@ export class TimelineRenderer {
 				if (horizontal && !evt.ctrlKey) {
 					evt.preventDefault();
 					this.userMoved = true;
-					this.viewStart += (evt.deltaX || evt.deltaY) / this.pxPerDay;
+					this.viewStart += (dx || dy) / this.pxPerDay;
 					this.schedule();
 					return;
 				}
-				if (!zoomGesture) return;
+				if (!zoomGesture) {
+					if (canScroll && !overAxis) {
+						const atEdge =
+							(dy < 0 && this.bodyEl.scrollTop <= 0) ||
+							(dy > 0 && this.bodyEl.scrollTop + this.bodyEl.clientHeight >= this.bodyEl.scrollHeight - 1);
+						if (!this.embedded || !atEdge) {
+							evt.preventDefault();
+							this.bodyEl.scrollTop += dy;
+						}
+					}
+					return;
+				}
 				evt.preventDefault();
 				const r = this.root.getBoundingClientRect();
-				const delta = evt.deltaMode === 1 ? evt.deltaY * 16 : evt.deltaY;
-				this.zoom(Math.exp(-delta * 0.002), evt.clientX - r.left);
+				this.zoom(Math.exp(-dy * 0.0008), evt.clientX - r.left);
 			},
 			{ passive: false },
 		);

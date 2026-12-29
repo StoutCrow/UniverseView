@@ -6,6 +6,17 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 6.0.0 — not released yet
+
+Storytelling, point-of-view lore, continuity checking, external importers, and smoother navigation.
+
+- **History reader** (`Ctrl+P` / Tools → *History reader*). Dwarf Fortress-style chronological chronicle grouped by era, filtered by Viewpoint, Legitimacy, and Importance, with Markdown export.
+- **Continuity report** (`Ctrl+P` / Tools → *Continuity report*). Unified contradiction checker with severity filters, search, and Markdown export.
+- **Overhauled "Seen by" & Fog of war.** Unified Viewpoint (`Omniscient`, `Players`, `Person`, `Culture`, `Faith`, `Realm`), `secret:` / `known-from-day:` / `known-by:` frontmatter controls, and `## Seen by <X>` multi-perspective note sections.
+- **Legitimacy & Importance layers.** Added a `Propaganda` level alongside per-perspective legitimacy overrides, plus shared 1–5 importance tiers across views.
+- **Importers & Player export.** Import modal for Azgaar FMG JSON, Watabou city GeoJSON, and Wikidata SPARQL JSON, plus player-safe Markdown export and expanded succession laws.
+- **UX & Speed.** Damped wheel zoom on Timeline and trees, 34 px desktop toolbar targets, surfaced Tools entries, and incremental map label and territory caching.
+
 ## 5.4.0 — not released yet
 
 Every view gone over: the same tools, laid out so they are easier to read and use. No note format changes.

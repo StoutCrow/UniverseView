@@ -21,11 +21,14 @@
 .uv-hub-rail {
 	display: flex;
 	flex-direction: column;
-	gap: 18px;
+	gap: 20px;
 	min-width: 0;
-	padding: 16px 10px;
+	padding: 18px 12px;
 	overflow: hidden auto;
 	background: var(--background-secondary);
+}
+.uv-hub-rail button {
+	min-height: 34px;
 }
 .uv-hub-brand {
 	display: flex;
@@ -39,8 +42,11 @@
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 28px;
-	height: 28px;
+	min-width: 34px;
+	min-height: 34px;
+	width: 34px;
+	height: 34px;
+	border-radius: var(--radius-s);
 	color: var(--text-normal);
 }
 .uv-hub-logo svg {
@@ -66,17 +72,17 @@
 .uv-hub-sections {
 	display: flex;
 	flex-direction: column;
-	gap: 3px;
+	gap: 6px;
 }
 button.uv-hub-section {
 	display: flex;
 	align-items: center;
 	justify-content: flex-start;
-	gap: 11px;
+	gap: 12px;
 	width: 100%;
 	height: auto;
 	min-height: 36px;
-	padding: 6px 10px;
+	padding: 8px 12px;
 	border-radius: var(--radius-s);
 	border: none;
 	background: transparent;
@@ -152,15 +158,16 @@ button.uv-hub-section.is-moving {
 	display: flex;
 	flex: none;
 	align-items: center;
-	gap: 8px;
-	min-height: 46px;
-	padding: 0 12px;
+	gap: 10px;
+	min-height: 48px;
+	padding: 4px 16px;
 	border-bottom: 1px solid var(--uv-hub-line);
 }
 .uv-hub-tabs {
 	display: flex;
 	flex: 1;
-	gap: 2px;
+	gap: 6px 8px;
+	padding: 2px 0;
 	min-width: 0;
 	/* Tabs wrap onto a second row when they don't fit, so every name stays in view and nothing scrolls. */
 	flex-wrap: wrap;
@@ -169,9 +176,10 @@ button.uv-hub-tab {
 	display: inline-flex;
 	flex: none;
 	align-items: center;
-	gap: 7px;
+	gap: 8px;
+	min-height: 34px;
 	height: 42px;
-	padding: 0 12px;
+	padding: 6px 14px;
 	border: none;
 	border-bottom: 2px solid transparent;
 	border-radius: 0;
@@ -181,11 +189,11 @@ button.uv-hub-tab {
 	font-weight: 500;
 	color: var(--text-muted);
 	cursor: pointer;
-	transition: color var(--universeview-fast) var(--universeview-ease), border-color var(--universeview-fast) var(--universeview-ease);
+	transition: background-color var(--universeview-fast) var(--universeview-ease), color var(--universeview-fast) var(--universeview-ease), border-color var(--universeview-fast) var(--universeview-ease);
 }
 button.uv-hub-tab:hover {
 	color: var(--text-normal);
-	background: transparent;
+	background: var(--background-modifier-hover);
 }
 button.uv-hub-tab.is-active {
 	border-bottom-color: var(--universeview-accent);

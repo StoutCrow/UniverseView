@@ -92,8 +92,9 @@ export class PanZoom {
 			evt.preventDefault();
 			this.touched = true;
 			const r = svg.getBoundingClientRect();
-			const delta = evt.deltaMode === 1 ? evt.deltaY * 16 : evt.deltaY;
-			this.zoomAt(Math.exp(-delta * 0.0015), evt.clientX - r.left, evt.clientY - r.top);
+			const scaled = evt.deltaMode === 1 ? evt.deltaY * 16 : evt.deltaMode === 2 ? evt.deltaY * 240 : evt.deltaY;
+			const delta = Math.max(-120, Math.min(120, scaled));
+			this.zoomAt(Math.exp(-delta * 0.0008), evt.clientX - r.left, evt.clientY - r.top);
 		};
 		const onDown = (evt: PointerEvent) => {
 			if (evt.button !== 0 || this.pinch) return;

@@ -39,9 +39,14 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 .universeview-toolbar {
 	position: relative;
 	z-index: 6;
-	gap: calc(6px * var(--universeview-density)) calc(10px * var(--universeview-density));
-	padding: calc(7px * var(--universeview-density)) 12px;
+	gap: calc(8px * var(--universeview-density)) calc(12px * var(--universeview-density));
+	padding: calc(8px * var(--universeview-density)) 12px;
 	background: var(--background-primary);
+}
+.universeview-toolbar-group,
+.universeview-toolbar-end {
+	gap: calc(6px * var(--universeview-density)) calc(10px * var(--universeview-density));
+	padding: 2px 0;
 }
 /* The pickers give up width before any control drops to a second row. */
 .universeview-toolbar .uv-slot-subject {
@@ -92,8 +97,8 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
    A phone keeps its one scrolling row. */
 @container (max-width: 700px) {
 	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) {
-		gap: 5px;
-		padding-inline: 8px;
+		gap: 6px 10px;
+		padding: 6px 10px;
 	}
 	body:not(.is-mobile) .universeview-toolbar:not(.is-folded) :is(.universeview-toolbar-group, .universeview-toolbar-end):not(.is-empty):not(#uv-strong) {
 		display: contents;
@@ -128,7 +133,7 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 }
 .universeview-toolbar > .uv-fold {
 	align-self: flex-start;
-	margin: 3px -6px 0 -6px;
+	margin: 0 -4px;
 }
 .universeview-toolbar.is-folded {
 	gap: 0;
@@ -139,6 +144,10 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 	display: none;
 }
 .universeview-toolbar.is-folded > .uv-fold {
+	min-width: 24px;
+	min-height: 24px;
+	width: 24px;
+	height: 24px;
 	margin-block: 0;
 }
 .uv-tp.is-folded > :not(.uv-tp-head) {
@@ -158,6 +167,26 @@ body.theme-light .universeview-scope:not(#uv-strong) { --text-faint: var(--text-
 .universeview-toolbar .universeview-search input {
 	border-radius: var(--uv-r-md);
 	transition: box-shadow var(--universeview-fast) var(--universeview-ease), border-color var(--universeview-fast) var(--universeview-ease);
+}
+.universeview-toolbar .clickable-icon,
+.universeview-icon-btn,
+.universeview-chip {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 34px;
+	min-height: 34px;
+	border: 1px solid transparent;
+	border-radius: var(--uv-r-md);
+}
+.universeview-toolbar .clickable-icon:not(.mod-cta-icon):hover,
+.universeview-icon-btn:not(.mod-cta-icon):hover,
+.universeview-chip:not(.mod-cta-chip):hover {
+	background: var(--background-modifier-hover);
+	border-color: var(--background-modifier-border-hover);
+	color: var(--text-normal);
+	opacity: 1;
 }
 .universeview-chip,
 .universeview-icon-btn,
@@ -1841,7 +1870,7 @@ button.universeview-theme-card.is-active {
 	pointer-events: none;
 }
 .uv-tc-sample .uv-hub-tabs { flex: 0 1 auto; flex-wrap: nowrap; align-self: flex-start; }
-.uv-tc-sample button.uv-hub-tab { height: 26px; padding: 0 8px; font-size: var(--font-ui-smaller); }
+.uv-tc-sample button.uv-hub-tab { min-height: 0; height: 26px; padding: 0 8px; font-size: var(--font-ui-smaller); }
 .uv-tc-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; background: var(--background-secondary); }
 .uv-tc-title { font-family: var(--uv-tc-font, inherit); font-size: 1.15em; line-height: 1.15; color: var(--text-normal); }
 /* A sample belongs to its own theme only: whatever the active theme does to titles, buttons and tabs must not reach it. */
@@ -1863,7 +1892,7 @@ button.universeview-theme-card.is-active {
 .uv-tc-sample.uv-head-boxed .uv-tc-title:not(#uv-strong) { display: inline-block; align-self: flex-start; }
 .uv-tc-sample .uv-tc-title:not(#uv-strong) { font-size: 1.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .uv-tc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.uv-tc-sample .universeview-chip { height: 24px; font-size: var(--font-ui-smaller); }
+.uv-tc-sample .universeview-chip { min-width: 0; min-height: 0; height: 24px; font-size: var(--font-ui-smaller); }
 .universeview-theme-for {
 	font-size: var(--font-ui-smaller);
 	color: var(--text-muted);
@@ -2152,6 +2181,7 @@ body.uv-t-panels .uv-options {
 	width: 72px;
 	text-align: right;
 }
+.universeview-toolbar .clickable-icon,
 .universeview-toolbar .universeview-chip,
 .universeview-toolbar .universeview-icon-btn {
 	flex: none;
@@ -2160,8 +2190,10 @@ body.uv-t-panels .uv-options {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 30px;
-	height: 28px;
+	min-width: 34px;
+	min-height: 34px;
+	width: 34px;
+	height: 34px;
 	padding: 0;
 }
 .universeview-chip > span:not(.universeview-chip-icon):not(.universeview-chip-check):not(.universeview-chip-count) {
@@ -2171,23 +2203,23 @@ body.uv-t-panels .uv-options {
 /* An icon chip that also shows a count ("5/6") grows to fit it instead of spilling past its edge. */
 .universeview-toolbar .universeview-chip.uv-has-count {
 	width: auto;
-	gap: 3px;
-	padding: 0 7px;
+	gap: 4px;
+	padding: 0 8px;
 }
 .universeview-toolbar .universeview-chip.uv-has-count > span:not(.universeview-chip-icon):not(.universeview-chip-count) { display: none; }
 /* A chip whose words matter (a state worth seeing at a glance, like "Seen by …") keeps them. */
 .universeview-toolbar .universeview-chip.uv-labelled {
 	width: auto;
 	max-width: 260px;
-	gap: 4px;
-	padding: 0 8px;
+	gap: 5px;
+	padding: 0 10px;
 }
 /* A button look (stamp, bracket…) sets a chip's side padding with an id-strong rule, which pushed icons off-centre in the
-   30 px boxes and squeezed the counts ("9/11") and labelled chips. The toolbar's own sizes win here, and every toolbar
+   34 px boxes and squeezed the counts ("9/11") and labelled chips. The toolbar's own sizes win here, and every toolbar
    icon is the same 16 px as the icon buttons. */
 .universeview-toolbar .universeview-chip:not(.uv-has-count):not(.uv-labelled):not(.mod-cta-chip):not(#uv-strong) { padding: 0; }
-.universeview-toolbar .universeview-chip.uv-has-count:not(#uv-strong):not(#uv-strong) { padding: 0 7px; }
-.universeview-toolbar .universeview-chip.uv-labelled:not(#uv-strong):not(#uv-strong) { padding: 0 8px; }
+.universeview-toolbar .universeview-chip.uv-has-count:not(#uv-strong):not(#uv-strong) { padding: 0 8px; }
+.universeview-toolbar .universeview-chip.uv-labelled:not(#uv-strong):not(#uv-strong) { padding: 0 10px; }
 /* An icon-only chip keeps its words for the tooltip, not for the box (they were squeezed into a few pixels beside the icon). */
 .universeview-toolbar .universeview-chip:not(.uv-has-count):not(.uv-labelled) > .universeview-chip-icon + span:not(.universeview-chip-count):not(.universeview-chip-check):not(#uv-strong) { display: none; }
 .universeview-toolbar .universeview-chip svg:not(#uv-strong) { width: 16px; height: 16px; flex: none; }
@@ -2240,7 +2272,7 @@ body.uv-t-panels .uv-options {
 	opacity: 0.4;
 }
 .uv-rad-card { width: 100%; padding: 8px; background: var(--background-primary); border: 1px solid var(--background-modifier-border-hover); border-radius: var(--uv-r-lg); }
-.uv-rad-card .universeview-chip { height: 24px; font-size: var(--font-ui-smaller); border: 1px solid var(--background-modifier-border); }
+.uv-rad-card .universeview-chip { min-width: 0; min-height: 0; height: 24px; font-size: var(--font-ui-smaller); border: 1px solid var(--background-modifier-border); }
 button.universeview-theme-card { position: relative; }
 .uv-tc-del { position: absolute; top: 6px; right: 6px; display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 999px; background: var(--background-primary); border: 1px solid var(--background-modifier-border); color: var(--text-muted); opacity: 0; z-index: 2; }
 .uv-tc-del svg { width: 12px; height: 12px; }
