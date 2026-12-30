@@ -2,6 +2,8 @@ import { UndoHistoryModal } from "../ui/undohistory";
 import { ShortcutsModal } from "../ui/ShortcutsModal";
 import { ItemView, Menu, WorkspaceLeaf, debounce } from "obsidian";
 import type UniverseViewPlugin from "../main";
+import { openViewpointMenu } from "../ui/viewpointpicker";
+import { type Viewpoint } from "../index/viewpoint";
 import type { EntityType } from "../types";
 import { formatDay } from "../dates/parser";
 import { barHeights, heatBins, scaleTicks } from "../index/timebar";
@@ -357,10 +359,23 @@ export abstract class UniverseViewBase extends ItemView {
 		const b = el("button", { cls: "universeview-chip uv-labelled is-active", attr: { "aria-label": title } }, parent);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "eye");
 		// Right after a reload the index may not have the note yet: show its file name, never the path.
-		const name = this.plugin.index.get(key)?.name ?? (key.split("/").pop() ?? key).replace(/\.md$/, "");
+		const name = key === "__players__" ? "Players" : (this.plugin.index.get(key)?.name ?? (key.split("/").pop() ?? key).replace(/\.md$/, ""));
 		el("span", { text: `Seen by ${name}` }, b);
 		icon(el("span", { cls: "universeview-chip-icon" }, b), "x");
 		b.addEventListener("click", clear);
+	}
+
+	/** Compact eye button in a view toolbar to switch the active Viewpoint (Omniscient, Players, Culture, Faith, Realm, Person). */
+	protected viewpointButton(parent: HTMLElement, pov: string | undefined, onChange: (nextPov: string | undefined) => void) {
+		if (pov) return;
+		const current: Viewpoint = { kind: "omniscient" };
+		iconButton(parent, "eye", "Seen by… (filter by viewpoint / fog of war)", (evt) => {
+			openViewpointMenu(evt, this.plugin, current, (vp) => {
+				if (vp.kind === "omniscient") onChange(undefined);
+				else if (vp.kind === "players") onChange("__players__");
+				else if (vp.key) onChange(vp.key);
+			});
+		});
 	}
 
 	protected searchBox(parent: HTMLElement, value: string, placeholder: string, onChange: (v: string) => void): HTMLInputElement {

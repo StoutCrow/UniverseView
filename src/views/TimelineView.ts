@@ -212,9 +212,14 @@ export class TimelineView extends UniverseViewBase {
 					}));
 				}
 			};
-				// Fog of war: shown only while on (it is set from Options), so it can be seen and turned off.
-				if (o.pov) this.povChip(chips, o.pov, "History as this person knew it: click to show everything again", () => {
+				// Fog of war: shown as an active chip when set, or a compact eye button to pick a Viewpoint.
+				if (o.pov) this.povChip(chips, o.pov, "History as this viewpoint knew it: click to show everything again", () => {
 					o.pov = undefined;
+					this.fillToolbar();
+					this.update();
+				});
+				else this.viewpointButton(chips, o.pov, (next) => {
+					o.pov = next;
 					this.fillToolbar();
 					this.update();
 				});

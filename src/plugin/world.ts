@@ -2,7 +2,8 @@ import { Notice, SuggestModal, TFile, getAllTags, normalizePath } from "obsidian
 import { daysFromCivil } from "../dates/calendars";
 import { formatDay, parseDate } from "../dates/parser";
 import { presetKinds } from "../index/relkinds";
-import { knownTo } from "../index/knowledge";
+import { knownForViewpoint, type Viewpoint } from "../index/viewpoint";
+import { groupKind } from "../render/houses";
 import { TIMED, span } from "../timing";
 import { DEFAULT_REGION_WORDS, realmTree, tierWords, tierWordsWith, type RealmTree } from "../index/realms";
 import { isHouse } from "../render/houses";
@@ -36,7 +37,20 @@ export function knownToOf(plugin: UniverseViewPlugin, person: string, at?: numbe
 		const id = `${person}|${at ?? ""}`;
 		let set = plugin.knownCache.get(id);
 		if (!set) {
-			set = knownTo(plugin.index, person, { at });
+			let vp: Viewpoint;
+			if (person === "__players__") {
+				vp = { kind: "players", at };
+			} else {
+				const e = plugin.index.get(person);
+				if (e && e.type !== "person") {
+					const gk = groupKind(plugin, e);
+					const kind = gk === "faith" ? "faith" : gk === "realm" ? "realm" : "culture";
+					vp = { kind, key: person, name: e.name, at };
+				} else {
+					vp = { kind: "person", key: person, name: e?.name, at };
+				}
+			}
+			set = knownForViewpoint(plugin.index, vp, { at }) ?? new Set<string>();
 			plugin.knownCache.set(id, set);
 		}
 		return set;

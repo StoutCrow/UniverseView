@@ -31,8 +31,8 @@ export const SETTINGS_GROUPS: { id: string; pages: string[] }[] = [
 	{ id: "about", pages: ["about"] },
 ];
 
-/** Sections open until folded; the others are folded until opened. */
-const OPEN_AT_FIRST = ["World setting", "General", "Appearance", "Recognising notes", "Calendars", "Timeline", "Changes over time", "Maps", "About"];
+/** Sections open until folded; the others stay folded until clicked so settings open scannable. */
+const OPEN_AT_FIRST = ["World setting", "General", "Appearance", "About"];
 
 export const opensAtFirst = (heading: string) => OPEN_AT_FIRST.includes(heading);
 

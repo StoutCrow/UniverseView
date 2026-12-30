@@ -381,8 +381,8 @@ export class MapView extends UniverseViewBase {
 			});
 			// Through someone's eyes: started from ⋯, shown here only while on, so it can be seen and changed or stopped.
 			if (o.trace || o.pov) {
-				const nameOf = (k?: string) => (k ? idx.get(k)?.name ?? k : "");
-				const lens = el("button", { cls: "universeview-chip universeview-overlay-btn is-active", attr: { "aria-haspopup": "menu", title: "Trace someone's journey, or show the map as one person knows it" } }, left);
+				const nameOf = (k?: string) => (k === "__players__" ? "Players" : k ? idx.get(k)?.name ?? k : "");
+				const lens = el("button", { cls: "universeview-chip universeview-overlay-btn is-active", attr: { "aria-haspopup": "menu", title: "Trace someone's journey, or show the map as one viewpoint knows it" } }, left);
 				icon(el("span", { cls: "universeview-chip-icon" }, lens), o.pov ? "eye" : "footprints");
 				el("span", { text: o.trace ? `Journey: ${nameOf(o.trace)}` : `Seen by ${nameOf(o.pov)}` }, lens);
 				if (o.trace && o.pov) el("span", { cls: "universeview-chip-count", text: `seen by ${nameOf(o.pov)}` }, lens);
@@ -390,6 +390,12 @@ export class MapView extends UniverseViewBase {
 					const menu = uvMenu();
 					this.lensMenu(menu);
 					menu.showAtMouseEvent(evt);
+				});
+			} else {
+				this.viewpointButton(left, o.pov, (next) => {
+					o.pov = next;
+					this.fillToolbar();
+					this.update();
 				});
 			}
 			// The place the map is narrowed to (with everything inside it): click to show every place again.

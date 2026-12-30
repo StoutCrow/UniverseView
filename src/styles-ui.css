@@ -2360,7 +2360,8 @@ button.universeview-theme-card.is-active > .uv-tc-back {
 	padding-right: 26px;
 }
 
-.universeview-toolbar .universeview-search .universeview-search-clear {
+.universeview-toolbar .universeview-search .universeview-search-clear,
+.universeview-toolbar .universeview-search .search-input-clear-button {
 	width: 20px;
 	height: 20px;
 	min-width: 20px;

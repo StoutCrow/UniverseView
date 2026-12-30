@@ -120,8 +120,13 @@ export class NetworkView extends UniverseViewBase {
 					return list;
 				});
 				const chips = s.subject;
-				if (o.pov) this.povChip(chips, o.pov, "The web as this person knows it: click to show everything again", () => {
+				if (o.pov) this.povChip(chips, o.pov, "The web as this viewpoint knows it: click to show everything again", () => {
 					o.pov = undefined;
+					this.fillToolbar();
+					this.update();
+				});
+				else this.viewpointButton(chips, o.pov, (next) => {
+					o.pov = next;
 					this.fillToolbar();
 					this.update();
 				});
