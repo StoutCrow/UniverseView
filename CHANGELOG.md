@@ -20,7 +20,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 Family tree and organisation chart cards glide when the layout changes; the map rings a place it flies to; on the story clock's date, family tree cards for the unborn are faint and the dead are greyed; the history reader turns each era in like a page. All follow the motion setting and reduced motion.
 
-Also: a family line lights up person by person on hover; a crown drops when the story clock passes someone's taking a seat; timeline bars grow in when the view opens; new cards and pins stamp into place; swords clash over a battle on its date; clouds part where players learn of a place; land just lost by a fallen realm cracks and greys; overview numbers count up; board cards tilt while dragged; a candle-lit edge while previewing as players.
+Also: a family line lights up person by person on hover; a crown drops when the story clock passes someone's taking a seat; timeline bars grow in when the view opens; new cards and pins stamp into place; swords clash over a battle on its date; clouds part where players learn of a place; land just lost by a fallen realm cracks and greys; overview numbers count up; board cards tilt while dragged; a candle-lit edge while previewing as players; dots flowing along a traced journey; and, if you turn on **Seasons over the map**, snow in winter and leaves in autumn of the date shown. The moving layers cost one element each, rest while the map moves and are not drawn with motion off.
 
 Storytelling, point-of-view lore, continuity checking, external importers, and smoother navigation.
 

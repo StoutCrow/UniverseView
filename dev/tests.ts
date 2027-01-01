@@ -4360,6 +4360,8 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const war = at("war", "event", 100);
 	eq(meanwhile([war, at("fair", "event", 100.5), at("old", "event", 90), at("sage", "person", 40, 100.2), at("heir", "person", 99.5)], war).map((r: { key: string; what: string }) => r.key + " " + r.what), ["heir born", "sage died", "fair event"], "6.0 meanwhile: a year either side, births and deaths included");
 	eq(buildPlayerExport([{ key: "d", name: "D", type: "event", importance: 3, body: "x", props: { canon: "draft", "known-by": ["players"] } }], null, { viewpoint: { kind: "players" } }).exported.length, 1, "6.0 playerexport: a draft revealed to players goes in");
+	const { weatherFor } = require("../src/dates/calendars");
+	eq(["Winter", "Autumn", "Fall", "Deepfrost", "Summer", "Nightfall", undefined].map(weatherFor), ["snow", "leaves", "leaves", "snow", undefined, undefined, undefined], "6.0 weather: by the season's name");
 	const across = buildPlayerExport([{ key: "c", name: "C", type: "event", importance: 3, body: "Open. %%\n## Seen by Players\nburied\n%%", props: {} }], null, { viewpoint: { kind: "players" } });
 	eq(across.exported[0].body, "Open.", "6.0 playerexport: a comment across a telling's heading stays hidden");
 	const shared = buildPlayerExport([{ key: "s", name: "Map", type: "event", importance: 3, body: "Shown.", props: { secret: true, "known-by": "players", canon: "rumour" } }], new Set(["s"]), { viewpoint: { kind: "players" } });

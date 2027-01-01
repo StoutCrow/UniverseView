@@ -834,6 +834,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 			.addSlider((sl) => sl.setLimits(0, 3650, 5).setValue(s.mapChangeDays ?? 365).onChange(async (v) => { s.mapChangeDays = v; await this.save(false); }));
 		new Setting(containerEl).setName("Show lost lands").setDesc("Draw the old holder's outline, faint, behind a land that just changed hands.")
 			.addToggle((t) => t.setValue(s.ghostBorders !== false).onChange(async (v) => { s.ghostBorders = v; await this.save(false); }));
+		new Setting(containerEl).setName("Seasons over the map").setDesc("Snow in winter and falling leaves in autumn of the date shown, by the world's calendar.")
+			.addToggle((t) => t.setValue(s.mapSeasons === true).onChange(async (v) => { s.mapSeasons = v; await this.save(false); this.plugin.index.trigger("changed"); }));
 		new Setting(containerEl).setName("Lands that must carry over for a new name").setDesc("Above this share, a group taking all of another's lands is shown as the same group renamed, not a merger.")
 			.addSlider((sl) => sl.setLimits(50, 100, 5).setValue(s.changeSharedPercent ?? 80).onChange(async (v) => { s.changeSharedPercent = v; await this.save(false); }));
 

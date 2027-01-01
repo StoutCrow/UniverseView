@@ -331,7 +331,7 @@ function boot() {
 		pick.addEventListener("click", (evt) => plugin.showThemeMenu(evt));
 		const h = decodeURIComponent(location.hash.slice(1));
 		if (h.startsWith("embeds:")) showEmbeds(h.slice(7));
-		else if (h.startsWith("UniverseView-")) {
+		else if (h.startsWith("chronicle-")) {
 			const [type, state] = h.split("?");
 			void showView(type, state ? JSON.parse(state) : undefined);
 		} else void showView("chronicle-timeline");

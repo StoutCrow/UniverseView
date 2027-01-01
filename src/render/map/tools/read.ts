@@ -951,6 +951,8 @@ export function drawTrace(mr: MapRenderer) {
 	if (!stops.length) return;
 	const color = entityColor(mr.plugin, person);
 	const group = (mr.traceGroup = L.layerGroup().addTo(mr.layers));
+	// Dots flowing the way the journey went: one extra path, however long the journey.
+	if (stops.length > 1) L.polyline(stops.map((s) => s.ll), { className: "uv-stream", color: "currentColor", weight: 7, interactive: false }).addTo(group);
 	L.polyline(stops.map((s) => s.ll), { className: "universeview-trace", color: "currentColor", weight: 3, dashArray: "6 6" }).addTo(group);
 	stops.forEach((s, i) => {
 		const html = el("div", { cls: "universeview-trace-stop", text: String(i + 1) });

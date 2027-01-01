@@ -1,3 +1,4 @@
+import { drawWeather } from "./weather";
 import { ringOnce } from "../anim";
 import { TIMED, mark, span, spanAsync } from "../../timing";
 import * as L from "leaflet";
@@ -449,6 +450,7 @@ export class MapRenderer {
 			["wars", () => this.drawWars()],
 			["people", () => this.drawPeople()],
 			["pins", () => this.drawPins()],
+			["weather", () => drawWeather(this)],
 			["heat", () => this.drawHeat()],
 			["notes", () => this.drawNotes()],
 			["mapMaking", () => this.drawMapMaking()],

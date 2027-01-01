@@ -463,6 +463,8 @@ export interface UniverseViewSettings {
 	mapChangeDays?: number;
 	/** Draw the old holder's outline behind a land that just changed hands. Default on. */
 	ghostBorders?: boolean;
+	/** Snow or leaves over maps in winter and autumn of the shown date. Off unless asked for. */
+	mapSeasons?: boolean;
 	/** Share of lands, in percent, that must carry over for a new name rather than a merge: default 80. */
 	changeSharedPercent?: number;
 	/** The vault's own names for realm tiers ("3" → State); unset tiers keep the built-in names. */

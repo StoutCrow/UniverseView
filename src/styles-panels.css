@@ -1484,6 +1484,19 @@ body.uv-t-panels .universeview-inspector .universeview-insp-section .setting-ite
 	padding: 10px 0;
 }
 
+/* Journey dots and seasons. Both rest while the map is moved; neither exists with motion off. */
+.uv-stream { display: none; }
+.uv-moves .uv-stream { display: inline; color: var(--trace-color, var(--interactive-accent)); stroke-dasharray: 0.1 24; stroke-linecap: round; animation: uv-stream 1.4s linear infinite; }
+@keyframes uv-stream { to { stroke-dashoffset: -24.1; } }
+.uv-weather { display: none; }
+.uv-moves .uv-weather { display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 640; }
+.uv-weather > div { position: absolute; inset: -240px -240px 0 0; background-size: 240px 240px; will-change: transform; animation: uv-sky 14s linear infinite; }
+.uv-weather > div:last-child { animation-duration: 23s; translate: 120px 0; opacity: 0.6; }
+.uv-weather.is-snow > div { background-image: radial-gradient(circle at 20px 30px, #fff 2px, #8a96a855 3px, transparent 4px), radial-gradient(circle at 130px 90px, #fff 3px, #8a96a855 4px, transparent 5px), radial-gradient(circle at 70px 170px, #fff 2px, #8a96a855 3px, transparent 4px), radial-gradient(circle at 200px 210px, #fff 2px, #8a96a855 3px, transparent 4px); }
+.uv-weather.is-leaves > div { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cpath id='l' d='M0 0q7-6 14 0q-7 6-14 0' transform='translate(30 40) rotate(30)' fill='%23c26a2a'/%3E%3Cpath d='M0 0q7-6 14 0q-7 6-14 0' transform='translate(150 100) rotate(-40)' fill='%23a8451f'/%3E%3Cpath d='M0 0q7-6 14 0q-7 6-14 0' transform='translate(80 190) rotate(75)' fill='%23c9922e'/%3E%3C/svg%3E"); }
+@keyframes uv-sky { to { transform: translate(-240px, 240px); } }
+.universeview-map.uv-moving .uv-weather > div, .universeview-map.uv-moving .uv-stream { animation-play-state: paused; }
+
 /* Preview copy, Meanwhile */
 .uv-copy-left { margin-top: var(--size-4-2); }
 .uv-copy-left > div { color: var(--text-muted); padding: var(--size-4-1) var(--size-4-3); }

@@ -478,3 +478,12 @@ function findNextEraStart(cal: Calendar, from: number, to: number): number {
 	for (let y = from + 1; y <= to; y++) if (cal.eraOffset(y) !== base) return y;
 	return to;
 }
+
+export type Weather = "snow" | "leaves";
+
+/** What falls in a season, by its name, so a world's own calendar works too. */
+export function weatherFor(season: string | undefined): Weather | undefined {
+	if (!season) return undefined;
+	if (/winter|frost|snow/i.test(season)) return "snow";
+	return /autumn|\bfall\b|harvest|leaf/i.test(season) ? "leaves" : undefined;
+}
