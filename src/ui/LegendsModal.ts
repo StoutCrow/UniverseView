@@ -1,3 +1,4 @@
+import { motionMs } from "../appearance";
 import { Modal, Notice } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { formatDate } from "../dates/parser";
@@ -75,7 +76,7 @@ export class LegendsModal extends Modal {
 	}
 
 	private activeViewpoint(): Viewpoint {
-		if (this.viewpointMode === "players") return { kind: "players", name: "Players" };
+		if (this.viewpointMode === "players" || this.plugin.previewPlayers) return { kind: "players", name: "Players" };
 		if (this.viewpointMode === "self") {
 			const subject = this.plugin.index.get(this.subjectKey);
 			if (subject && (subject.type === "person" || subject.type === "culture")) {
@@ -197,12 +198,30 @@ export class LegendsModal extends Modal {
 
 		for (const era of report.eras) {
 			const section = el("section", { cls: "universeview-legends-era" }, body);
+			this.turnPage(section);
 			el("h3", { cls: "universeview-legends-era-title", text: era.name }, section);
 			const list = el("div", { cls: "universeview-legends-list" }, section);
 			for (const entry of era.entries) {
 				this.renderEntry(list, entry);
 			}
 		}
+	}
+
+	private pages?: IntersectionObserver;
+
+	/** An era turns in like a page the first time it is scrolled to. */
+	private turnPage(section: HTMLElement) {
+		const ms = motionMs(this.plugin.settings, 420);
+		if (!ms) return;
+		this.pages ??= new IntersectionObserver((seen) => {
+			for (const s of seen) {
+				if (!s.isIntersecting) continue;
+				this.pages?.unobserve(s.target);
+				s.target.animate([{ transform: "perspective(900px) rotateY(-35deg)", opacity: 0 }, { transform: "perspective(900px) rotateY(0deg)", opacity: 1 }], { duration: ms, easing: "ease-out" });
+			}
+		});
+		section.addClass("uv-page");
+		this.pages.observe(section);
 	}
 
 	private renderEntry(container: HTMLElement, entry: LegendEntry) {

@@ -67,7 +67,7 @@ abstract class SvgChart {
 
 	/** Not known to the viewpoint the tree is seen by. */
 	protected unknown(key: string): boolean {
-		return !!this.options.pov && !this.plugin.knownTo(this.options.pov).has(key);
+		return !!this.plugin.povOf(this.options.pov) && !this.plugin.knownTo(this.plugin.povOf(this.options.pov)!).has(key);
 	}
 
 	protected wire(g: Element, key: string) {

@@ -52,11 +52,25 @@ export abstract class UniverseViewBase extends ItemView {
 		// Opening animations play once: after this, a redraw (an edit, the time slider) appears at once
 		// instead of every card, pin and person fading in again.
 		window.setTimeout(() => this.contentEl.addClass("uv-shown"), 900);
+		this.paintPreview();
 		this.registerEvent(this.plugin.index.on("changed", () => {
+			this.paintPreview();
 			if (this.waiting) this.changedWhileWaiting = true;
 			else this.onIndexChanged();
 		}));
 		this.registerEvent(this.app.workspace.on("universeview:history-changed" as "quit", () => this.syncUndo()));
+	}
+
+	/** While previewing as players, each view says so, and whether it is filtered. */
+	private paintPreview() {
+		this.contentEl.querySelector(":scope > .uv-preview-bar")?.remove();
+		if (!this.plugin.previewPlayers) return;
+		const filtered = /timeline|calendar|family|orgchart|network|map/.test(this.getViewType());
+		const bar = el("div", { cls: "uv-preview-bar" }, this.contentEl);
+		this.contentEl.insertBefore(bar, this.body);
+		icon(el("span", { cls: "universeview-chip-icon" }, bar), filtered ? "eye" : "triangle-alert");
+		el("span", { text: filtered ? "Previewing as players" : "Previewing as players, but this view is not filtered: it shows everything" }, bar);
+		el("button", { text: "Stop", cls: "universeview-chip" }, bar).addEventListener("click", () => this.plugin.setPreview(false));
 	}
 
 	/** Runs this view inside UniverseView's dashboard, which owns the tab. */

@@ -4355,6 +4355,11 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	for (const kept of ["Seen.", "forplayers", "public", "(unknown)", "the town"]) eq(clean.includes(kept), true, "6.0 scrub: keeps " + kept);
 	const linked = scrubForViewer("[[Hidden King|King Osric]] | [[Hidden King\\|Osric]] | [Osric](Hidden%20King.md) | ![x](y.png)", { viewer: "Players", hidden: (l: string) => l === "Hidden King" });
 	eq([linked.includes("Osric"), linked.includes("Hidden")], [false, false], "6.0 scrub: no alias, table or Markdown link names a hidden note");
+	const { meanwhile } = require("../src/index/meanwhile");
+	const at = (key: string, type: string, y: number, dies?: number) => ({ key, name: key, type, importance: 3, start: { start: y * 365.25, end: y * 365.25 }, end: dies ? { start: dies * 365.25, end: dies * 365.25 } : undefined });
+	const war = at("war", "event", 100);
+	eq(meanwhile([war, at("fair", "event", 100.5), at("old", "event", 90), at("sage", "person", 40, 100.2), at("heir", "person", 99.5)], war).map((r: { key: string; what: string }) => r.key + " " + r.what), ["heir born", "sage died", "fair event"], "6.0 meanwhile: a year either side, births and deaths included");
+	eq(buildPlayerExport([{ key: "d", name: "D", type: "event", importance: 3, body: "x", props: { canon: "draft", "known-by": ["players"] } }], null, { viewpoint: { kind: "players" } }).exported.length, 1, "6.0 playerexport: a draft revealed to players goes in");
 	const across = buildPlayerExport([{ key: "c", name: "C", type: "event", importance: 3, body: "Open. %%\n## Seen by Players\nburied\n%%", props: {} }], null, { viewpoint: { kind: "players" } });
 	eq(across.exported[0].body, "Open.", "6.0 playerexport: a comment across a telling's heading stays hidden");
 	const shared = buildPlayerExport([{ key: "s", name: "Map", type: "event", importance: 3, body: "Shown.", props: { secret: true, "known-by": "players", canon: "rumour" } }], new Set(["s"]), { viewpoint: { kind: "players" } });

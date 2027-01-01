@@ -1,3 +1,4 @@
+import { ringOnce } from "../anim";
 import { TIMED, mark, span, spanAsync } from "../../timing";
 import * as L from "leaflet";
 import { Notice, Platform, debounce } from "obsidian";
@@ -466,7 +467,7 @@ export class MapRenderer {
 
 	/** Fog of war: whether the person the map is seen by knows about this note (always, when it's seen by no one). */
 	/** @internal */ seen(key: string): boolean {
-		const pov = this.options.pov;
+		const pov = this.plugin.povOf(this.options.pov);
 		return !pov || this.plugin.knownTo(pov, this.options.at).has(key);
 	}
 
@@ -1556,7 +1557,10 @@ export class MapRenderer {
 			const zoom = Math.max(this.map.getZoom(), this.isImageMap ? 0 : 7, this.options.useLayers !== false ? this.layerZoom(pin.layer) : -Infinity);
 			if (duration) this.map.flyTo(pin.latlng, zoom, { duration });
 			else this.map.setView(pin.latlng, zoom);
-			const open = () => pin.marker.openPopup();
+			const open = () => {
+				pin.marker.openPopup();
+				ringOnce(this.plugin, pin.marker.getElement());
+			};
 			if (duration) this.map.once("moveend", open);
 			else open();
 			return;

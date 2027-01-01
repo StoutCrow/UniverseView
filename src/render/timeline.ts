@@ -202,7 +202,7 @@ export class TimelineRenderer {
 		this.axisEl.addEventListener("dblclick", (evt) => this.plugin.clock.set(dayAt(evt.clientX)));
 		this.offClock = this.plugin.clock.on(() => {
 			// Seen by someone: what they know changes with the date, and the view stays where it is.
-			if (this.options.pov) {
+			if (this.plugin.povOf(options.pov)) {
 				this.items = this.collectItems();
 				this.rowsByLane.clear();
 				this.schedule();
@@ -298,7 +298,7 @@ export class TimelineRenderer {
 		const idx = plugin.index;
 		const cal = this.calendar;
 		const out: Item[] = [];
-		const filter = { ...options.filter, by: options.pov === "__players__" ? "Players" : this.plugin.index.get(options.pov)?.name };
+		const filter = { ...options.filter, by: plugin.povOf(options.pov) === "__players__" ? "Players" : this.plugin.index.get(plugin.povOf(options.pov))?.name };
 		const add = (e: Entity, kind: ItemKind, start: number, end: number, point: boolean, approx: boolean, dateText: string, label = e.name) => {
 			out.push({
 				id: `${kind}:${e.key}`,
@@ -446,10 +446,10 @@ export class TimelineRenderer {
 			else if (it.kind === "event" && it.entity.props.chapter !== undefined) it.chapter = chapterOf(it.entity.props.chapter, lookup);
 		}
 		// Fog of war: only what the chosen person has learned by the story clock's date, and never after their death.
-		if (options.pov) {
-			const dies = idx.get(options.pov)?.end?.end;
+		if (plugin.povOf(options.pov)) {
+			const dies = idx.get(plugin.povOf(options.pov))?.end?.end;
 			const now = plugin.clock.get();
-			const known = plugin.knownTo(options.pov, now !== undefined && (dies === undefined || now < dies) ? now : dies);
+			const known = plugin.knownTo(plugin.povOf(options.pov)!, now !== undefined && (dies === undefined || now < dies) ? now : dies);
 			for (let i = out.length - 1; i >= 0; i--) if (!known.has(out[i].key)) out.splice(i, 1);
 		}
 		// Every category there is (hidden ones too), so each keeps the same colour however it's filtered.

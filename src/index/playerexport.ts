@@ -72,7 +72,7 @@ export function buildPlayerExport(
 			continue;
 		}
 		const leg = effectiveLegitimacy(note.props, vpName);
-		if (restrictSecrets && opts.viewpoint.kind === "players" && leg.id === "draft") {
+		if (restrictSecrets && opts.viewpoint.kind === "players" && leg.id === "draft" && !sharedWith({ props: note.props ?? {} }, { kind: "players" })) {
 			skipped.push({ key: note.key, reason: "draft" });
 			continue;
 		}

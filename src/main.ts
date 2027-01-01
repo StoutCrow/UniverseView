@@ -83,7 +83,7 @@ import * as Views from "./plugin/views";
 import { VIEWS } from "./plugin/views";
 
 /** The commands kept in Obsidian's command palette (everything else is under "Actions…"). */
-const PALETTE_COMMANDS = new Set(["open-hub", "actions", "quick-menu", "quick-add", "new-note", "inspector", "undo", "redo", "jump-to", "go-to-date", "change-borders", "history-reader", "continuity-report", "import-map-data", "player-export"]);
+const PALETTE_COMMANDS = new Set(["open-hub", "actions", "quick-menu", "quick-add", "new-note", "inspector", "undo", "redo", "jump-to", "go-to-date", "change-borders", "history-reader", "continuity-report", "import-map-data", "player-export", "preview-players"]);
 
 export default class UniverseViewPlugin extends Plugin {
 	settings!: UniverseViewSettings;
@@ -317,6 +317,14 @@ export default class UniverseViewPlugin extends Plugin {
 	knownCache = new Map<string, Set<string>>();
 	knownVersion = -1;
 
+	/** "Preview as players": while on, every view and secret block shows only what players know. Not saved. */
+	previewPlayers = false;
+	povOf(pov: string | undefined): string | undefined { return this.previewPlayers ? "__players__" : pov; }
+	setPreview(on: boolean) {
+		this.previewPlayers = on;
+		this.index.trigger("changed");
+		new Notice(on ? "Previewing as players. Run it again, or press Stop in a view." : "Preview over: showing everything.");
+	}
 	knownTo(person: string, at?: number): Set<string> { return World.knownToOf(this, person, at); }
 
 	private keepNewModalsOnTop() { return Startup.keepNewModalsOnTop(this); }

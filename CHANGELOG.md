@@ -8,6 +8,18 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 6.0.0 — not released yet
 
+### Running a table
+
+- **Preview as players** (Tools, or a command): timeline, calendar, family tree, organisation, relationships, map and secret blocks show only what players know, until switched off. Other views say they are not filtered.
+- **Reveal to players** on a secret or draft note's right-click menu, with a wax seal breaking.
+- The player-safe copy now lists what it leaves out, and why, before writing.
+- The continuity report has the same one-click fixes as Check data.
+- **Meanwhile…** on a dated note's right-click menu: what else happened within a year.
+
+### Motion
+
+Family tree and organisation chart cards glide when the layout changes; the map rings a place it flies to; on the story clock's date, family tree cards for the unborn are faint and the dead are greyed; the history reader turns each era in like a page. All follow the motion setting and reduced motion.
+
 Storytelling, point-of-view lore, continuity checking, external importers, and smoother navigation.
 
 - **History reader** (`Ctrl+P` / Tools → *History reader*). Dwarf Fortress-style chronological chronicle grouped by era, filtered by Viewpoint, Legitimacy, and Importance, with Markdown export.

@@ -1,3 +1,5 @@
+import { revealState, setRevealed } from "../ui/reveal";
+import { MeanwhileModal } from "../ui/MeanwhileModal";
 import { Keymap, Menu, MenuItem, Notice, Platform, TFile, TFolder, WorkspaceLeaf, setIcon } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { ConfirmPrompt, TextPrompt } from "../ui/TextPrompt";
@@ -563,6 +565,9 @@ export function showEntityMenu(plugin: UniverseViewPlugin, key: string, evt: Mou
 			(i as unknown as { setIsLabel?: (v: boolean) => void }).setIsLabel?.(true);
 		});
 		menu.addItem((i) => i.setTitle("Inspect").setIcon("panel-right").onClick(() => void plugin.inspect(key)));
+		const reveal = revealState(e);
+		if (reveal) menu.addItem((i) => i.setTitle(reveal === "reveal" ? "Reveal to players" : "Hide from players again").setIcon(reveal === "reveal" ? "stamp" : "eye-off").onClick(() => void setRevealed(plugin, e, reveal === "reveal")));
+		if (e.start) menu.addItem((i) => i.setTitle("Meanwhile…").setIcon("history").onClick(() => new MeanwhileModal(plugin, key).open()));
 		menu.addItem((i) => i.setTitle("Open note").setIcon("file-text").onClick(() => openEntity(plugin, key)));
 		addSubmenu(menu, "Note", "file-cog", (m) => {
 			m.addItem((i) =>

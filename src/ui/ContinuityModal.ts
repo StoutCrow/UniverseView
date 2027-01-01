@@ -3,6 +3,7 @@ import type UniverseViewPlugin from "../main";
 import type { Issue, Severity } from "../index/validate";
 import { el, icon, openEntity } from "../render/common";
 import { allChecks } from "./allchecks";
+import { fixButtons } from "./fixbuttons";
 
 type SeverityFilter = "all" | Severity;
 
@@ -312,5 +313,11 @@ export class ContinuityModal extends Modal {
 		});
 
 		el("div", { cls: "universeview-continuity-msg universeview-validate-msg", text: issue.message }, body);
+		if (issue.fix) {
+			fixButtons(this.plugin, issue, el("div", { cls: "universeview-validate-actions" }, body), () => this.close(), () => {
+				this.issues = allChecks(this.plugin);
+				this.renderList();
+			});
+		}
 	}
 }

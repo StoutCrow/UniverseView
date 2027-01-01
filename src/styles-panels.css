@@ -1483,3 +1483,21 @@ body.uv-t-panels .universeview-inspector .universeview-insp-section .setting-ite
 	color: var(--text-muted);
 	padding: 10px 0;
 }
+
+/* Preview copy, Meanwhile */
+.uv-copy-left { margin-top: var(--size-4-2); }
+.uv-copy-left > div { color: var(--text-muted); padding: var(--size-4-1) var(--size-4-3); }
+.uv-meanwhile-row { display: flex; gap: var(--size-4-3); padding: var(--size-4-1) 0; }
+.uv-meanwhile-date { color: var(--text-muted); min-width: 11em; }
+
+/* Wax seal, found-pin ring, lives on the story clock, page turn */
+.uv-seal { position: fixed; inset: 0; margin: auto; width: 96px; height: 96px; z-index: var(--layer-notice); pointer-events: none; }
+.uv-seal > div { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, #a23b33 0 45%, #7e251f 46% 70%, #8c2f2a 71%); }
+.uv-seal-left { clip-path: polygon(0 0, 55% 0, 43% 35%, 58% 60%, 46% 100%, 0 100%); }
+.uv-seal-right { clip-path: polygon(55% 0, 100% 0, 100% 100%, 46% 100%, 58% 60%, 43% 35%); }
+.uv-ring { position: absolute; inset: -6px; border: 2px solid var(--interactive-accent); border-radius: 50%; pointer-events: none; }
+.uv-card-html.is-unborn { opacity: 0.25; }
+.uv-card-html.is-gone { opacity: 0.6; filter: grayscale(1); }
+.uv-page { transform-origin: left center; }
+.uv-preview-bar { display: flex; align-items: center; gap: var(--size-4-2); flex: none; padding: var(--size-4-1) var(--size-4-3); background: var(--background-modifier-hover); border-bottom: 1px solid var(--background-modifier-border); }
+.uv-preview-bar > button { margin-left: auto; }

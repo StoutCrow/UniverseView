@@ -1,6 +1,6 @@
-import { Modal, Notice, TFile } from "obsidian";
+import { fixButtons } from "./fixbuttons";
+import { Modal } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { readAliases } from "../index/aliases";
 import type { Issue, Severity } from "../index/validate";
 import { allChecks } from "./allchecks";
 import { el, icon, openEntity } from "../render/common";
@@ -69,55 +69,11 @@ export class ValidateModal extends Modal {
 		el("div", { cls: "universeview-validate-msg", text: issue.message }, body);
 		// Inspect for anything; a one-click fix where the fix is clear.
 		const acts = el("div", { cls: "universeview-validate-actions" }, body);
-		const btn = (ic: string, text: string, run: (b: HTMLButtonElement) => void | Promise<void>, cls = "") => {
-			const b = el("button", { cls }, acts);
-			icon(el("span", {}, b), ic);
-			el("span", { text }, b);
-			b.addEventListener("click", () => {
-				b.disabled = true;
-				void Promise.resolve(run(b)).finally(() => (b.disabled = false));
-			});
-		};
-		const fix = issue.fix;
-		if (fix?.kind === "create") {
-			const n = fix.items.length;
-			btn("file-plus", n === 1 ? `Create ${fix.items[0].name}` : `Create the ${n} notes`, async () => {
-				const from = this.app.vault.getAbstractFileByPath(issue.key);
-				const folder = from?.parent?.path ?? "";
-				for (const it of fix.items) {
-					if (this.plugin.index.findByName(it.name)) continue;
-					const target = this.plugin.settings.newNoteFolders?.[it.type] || folder;
-					await this.plugin.createEntityNote(it.name, target, { type: it.type }, it.type);
-				}
-				new Notice(`Created ${n === 1 ? fix.items[0].name : `${n} notes`}${folder ? ` in ${folder}` : ""}.`);
-				window.setTimeout(() => this.render(), 600);
-			});
-		} else if (fix?.kind === "place") {
-			btn("map-pin-plus", "Place it on the map", () => {
-				this.close();
-				void this.plugin.placeOnMap(issue.key);
-			});
-		} else if (fix?.kind === "alias") {
-			const target = this.plugin.index.get(fix.target);
-			btn("tag", `Make it an alias of ${target?.name ?? "that note"}`, async () => {
-				const file = this.app.vault.getAbstractFileByPath(fix.target);
-				if (!(file instanceof TFile)) return;
-				await this.plugin.editFrontmatter(file, (front) => {
-					const key = "alias" in front && !("aliases" in front) ? "alias" : "aliases";
-					front[key] = [...readAliases(front[key], file.basename), fix.name];
-				}, "Add an alias");
-				new Notice(`${fix.name} now finds ${file.basename}.`);
-				window.setTimeout(() => this.render(), 600);
-			});
-		} else if (fix?.kind === "create-map") {
-			btn("map", `Create the map note “${fix.name}”`, async () => {
-				const from = this.app.vault.getAbstractFileByPath(issue.key);
-				await this.plugin.createEntityNote(fix.name, this.plugin.settings.newNoteFolders?.map || from?.parent?.path || "", { type: "map" }, "map");
-				new Notice(`Created the map note ${fix.name}: add its picture with image: in the note.`);
-				window.setTimeout(() => this.render(), 600);
-			});
-		}
-		btn("panel-right", "Inspect", () => {
+		fixButtons(this.plugin, issue, acts, () => this.close(), () => this.render());
+		const inspect = el("button", {}, acts);
+		icon(el("span", {}, inspect), "panel-right");
+		el("span", { text: "Inspect" }, inspect);
+		inspect.addEventListener("click", () => {
 			this.close();
 			void this.plugin.inspect(issue.key, "edit");
 		});

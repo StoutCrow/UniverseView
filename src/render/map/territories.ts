@@ -316,7 +316,7 @@ export function drawTerritories(mr: MapRenderer) {
 	const at = mr.options.at;
 	const plain = mr.mode !== "none";
 	// Fog of war and shading read things that change on other days: with either, every day counts.
-	const exact = mr.options.pov || mr.options.shadeBy || mr.options.paint === "culture" || mr.options.paint === "faith" ? String(at ?? "") : "";
+	const exact = mr.plugin.povOf(mr.options.pov) || mr.options.shadeBy || mr.options.paint === "culture" || mr.options.paint === "faith" ? String(at ?? "") : "";
 	const sig = [
 		idx.version,
 		idx.mapStep(at),

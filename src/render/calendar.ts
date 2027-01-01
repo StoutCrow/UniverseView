@@ -171,7 +171,8 @@ export class CalendarRenderer {
 	}
 
 	private shows(e: Entity): boolean {
-		const { pov, minImportance, minLegitimacy } = this.options;
+		const { minImportance, minLegitimacy } = this.options;
+		const pov = this.plugin.povOf(this.options.pov);
 		if (pov && !this.plugin.knownTo(pov).has(e.key)) return false;
 		return clearsBar(e, { minImportance, minLegitimacy, by: pov === "__players__" ? "Players" : this.plugin.index.get(pov)?.name });
 	}
@@ -179,7 +180,7 @@ export class CalendarRenderer {
 	/** The ages a day falls in, the world's and each society's, for this world. */
 	private agesOn(day: number): Age[] {
 		const f = this.options.folder;
-		const pov = this.options.pov;
+		const pov = this.plugin.povOf(this.options.pov);
 		return agesAt(day, this.plugin.index.ages().filter((a) => (!f || a.key.startsWith(f + "/")) && (!pov || this.plugin.knownTo(pov).has(a.key))));
 	}
 
@@ -334,7 +335,7 @@ export class CalendarRenderer {
 			for (const sc of idx.scenes) {
 				if (f && !sc.path.startsWith(f + "/")) continue;
 				// Story chapters are the author's own: no viewpoint knows them.
-				if (this.options.pov) continue;
+				if (this.plugin.povOf(this.options.pov)) continue;
 				if (sc.date.precision !== "day") continue;
 				put(sc.date.start, { kind: "story", label: sc.name, key: sc.path, sort: 4 });
 			}

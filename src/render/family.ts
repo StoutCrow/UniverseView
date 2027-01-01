@@ -1,3 +1,5 @@
+import { glide, spots, type Spots } from "./anim";
+import { motionMs } from "../appearance";
 import { Platform } from "obsidian";
 import { t } from "../i18n";
 import { AddRelativesModal, relativeMenu } from "../ui/AddRelatives";
@@ -160,6 +162,7 @@ export class FamilyTreeRenderer {
 			if (!this.pz.touched && this.nodes.length) this.initialView();
 		});
 		this.resizeObs.observe(this.root);
+		this.offClock = plugin.clock.on((day) => this.paintLives(day));
 	}
 
 	private resizeObs: ResizeObserver;
@@ -168,11 +171,27 @@ export class FamilyTreeRenderer {
 	private cardEls: HTMLElement[] = [];
 	/** Each person's card holder, for tracing the line to someone. */
 	private slotsByKey = new Map<string, HTMLElement[]>();
+	private before: Spots = new Map();
+	private offClock?: () => void;
 	/** Everyone related was cut short at its limit. */
 	private truncated = false;
 
+	/** On the story clock's date, people not yet born are faint and the dead are dimmed. */
+	private paintLives(day: number | undefined) {
+		const ms = motionMs(this.plugin.settings, 450);
+		for (const [key, slots] of this.slotsByKey) {
+			const e = this.plugin.index.get(key);
+			for (const slot of slots) {
+				slot.style.transition = ms ? `opacity ${ms}ms ease, filter ${ms}ms ease` : "";
+				slot.toggleClass("is-unborn", day !== undefined && !!e?.start && day < e.start.start);
+				slot.toggleClass("is-gone", day !== undefined && !!e?.end && day > e.end.end);
+			}
+		}
+	}
+
 	destroy() {
 		this.resizeObs.disconnect();
+		this.offClock?.();
 		this.pz.destroy();
 		this.root.remove();
 	}
@@ -191,6 +210,7 @@ export class FamilyTreeRenderer {
 		for (const s of ["cards", "compact", "portrait", "chart"]) this.root.toggleClass(`uv-fam-${s}`, (this.options.style ?? "cards") === s);
 		this.W = cssNumber(this.root, "--universeview-card-width", 180);
 		this.H = cssNumber(this.root, "--universeview-card-height", 64);
+		this.before = spots(this.cardBox.children, cardPlace);
 		const clear = () => {
 			this.layer.replaceChildren();
 			this.cardBox.replaceChildren();
@@ -637,6 +657,8 @@ export class FamilyTreeRenderer {
 		});
 
 		for (const n of this.nodes) this.drawCard(cards, n);
+		this.paintLives(this.plugin.clock.get());
+		glide(this.plugin, this.cardBox.children, this.before, cardPlace, ([ax, ay], [bx, by]) => [{ transform: `translate(${ax - bx}px, ${ay - by}px)` }, { transform: "none" }]);
 	}
 
 	/** A soft band behind each generation, named from the centre's point of view ("Grandparents"). */
@@ -669,10 +691,11 @@ export class FamilyTreeRenderer {
 		this.cardEls[n.id] = card;
 		if (!this.slotsByKey.has(n.key)) this.slotsByKey.set(n.key, []);
 		this.slotsByKey.get(n.key)!.push(slot);
+		slot.dataset.key = n.key;
 		if (n.key === this.kbKey) slot.addClass("is-kb");
 		// Someone the viewpoint doesn't know keeps their place (their known relatives hang from it), with nothing on it.
 		// Players aren't kept from relatives with no note: there is nothing to hide them with.
-		if (this.options.pov && (e || this.options.pov !== "__players__") && !this.plugin.knownTo(this.options.pov).has(n.key)) {
+		if (this.plugin.povOf(this.options.pov) && (e || this.plugin.povOf(this.options.pov) !== "__players__") && !this.plugin.knownTo(this.plugin.povOf(this.options.pov)!).has(n.key)) {
 			card.addClass("is-ghost");
 			el("div", { cls: "universeview-card-name", text: "Unknown" }, el("div", { cls: "universeview-card-body" }, card));
 			return;
@@ -954,3 +977,5 @@ const SMALL = new Set(["of", "	he", "de", "del", "la", "le", "on", "an", "der"
 function titleCase(s: string): string {
 	return s.replace(/\b\w+/g, (w, at: number) => (at > 0 && SMALL.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)));
 }
+
+const cardPlace = (c: Element): [number, number] => [parseFloat((c as HTMLElement).style.left), parseFloat((c as HTMLElement).style.top)];

@@ -208,7 +208,7 @@ export class NetworkRenderer {
 		const { options } = this;
 		const at = options.at;
 		// Fog of war: only what the chosen person knows (by the time slider's date).
-		const known = options.pov ? this.plugin.knownTo(options.pov, options.at) : undefined;
+		const known = this.plugin.povOf(options.pov) ? this.plugin.knownTo(this.plugin.povOf(options.pov)!, options.at) : undefined;
 		const candidates = idx.all().filter((e) => options.types.includes(e.type) && e.type !== "map" && idx.matches(e, { ...options.filter, types: undefined }) && (!known || known.has(e.key)));
 		const allowed = new Map<string, Entity>();
 		const inactive = new Set<string>();

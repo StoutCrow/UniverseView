@@ -49,7 +49,7 @@ export function registerStoryBlocks(plugin: UniverseViewPlugin) {
 		const leg = fields.canon ? legitimacyOf(fields.canon) : undefined;
 		live(plugin, host, ctx, (child) => {
 			const known = nameList(fields.for);
-			const readAs = plugin.settings.readAs;
+			const readAs = plugin.previewPlayers ? "Players" : plugin.settings.readAs;
 			const ok = knows(readAs, known);
 			host.toggleClass("uv-know-hidden", !ok);
 			if (ok) {

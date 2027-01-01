@@ -1,3 +1,4 @@
+import { glide, spots } from "./anim";
 import type UniverseViewPlugin from "../main";
 import { t } from "../i18n";
 import type { ChronDate, Entity, TimedRef } from "../types";
@@ -358,6 +359,9 @@ export class OrgChartRenderer {
 
 	refresh() {
 		this.cursor = undefined;
+		const before = spots(this.layer.querySelectorAll(".universeview-org-card"), orgPlace);
+		// After the whole chart is drawn again, cards that stayed on it move to their new places.
+		window.queueMicrotask(() => glide(this.plugin, this.layer.querySelectorAll(".universeview-org-card"), before, orgPlace, ([ax, ay], [bx, by]) => [{ transform: `translate(${ax}px, ${ay}px)` }, { transform: `translate(${bx}px, ${by}px)` }]));
 		this.layer.replaceChildren();
 		this.legendEl.empty();
 		this.rowAt.clear();
@@ -418,7 +422,7 @@ export class OrgChartRenderer {
 
 		// Build the tree.
 		const seen = new Set<string>();
-		const known = o.pov ? this.plugin.knownTo(o.pov, o.at) : undefined;
+		const known = this.plugin.povOf(o.pov) ? this.plugin.knownTo(this.plugin.povOf(o.pov)!, o.at) : undefined;
 		const knows = (key: string) => !known || known.has(key);
 		/** A group the viewpoint hasn't heard of keeps its place, with nothing that says which it is. */
 		const masked = (org: Entity): Entity => (knows(org.key) ? org : { ...org, name: "Unknown", category: undefined, logo: undefined, image: undefined, start: undefined, end: undefined, color: "var(--text-faint)" });
@@ -830,7 +834,7 @@ export class OrgChartRenderer {
 		const cal = this.cal();
 		const idx = this.plugin.index;
 		const color = o.color ?? cultureColor(this.plugin, o.key);
-		const known = this.options.pov ? this.plugin.knownTo(this.options.pov, this.options.at) : undefined;
+		const known = this.plugin.povOf(this.options.pov) ? this.plugin.knownTo(this.plugin.povOf(this.options.pov)!, this.options.at) : undefined;
 		const knows = (key: string) => !known || known.has(key);
 		const g = svg("g", { class: "universeview-org-card" + (n.depth === 0 ? " is-top" : ""), transform: `translate(${n.x},${n.y})`, "data-key": o.key }, parent);
 		g.setAttribute("style", `--item-color: ${color}; --i: ${this.nodes.indexOf(n) % 20}`);
@@ -1037,7 +1041,7 @@ export class OrgChartRenderer {
 			note(o.start?.start);
 			note(o.end?.end);
 			if (!this.options.members) continue;
-			for (const t of tenures(this.plugin, o).filter((x) => !this.options.pov || this.plugin.knownTo(this.options.pov, this.options.at).has(x.person.key))) {
+			for (const t of tenures(this.plugin, o).filter((x) => !this.plugin.povOf(this.options.pov) || this.plugin.knownTo(this.plugin.povOf(this.options.pov)!, this.options.at).has(x.person.key))) {
 				const a = t.from?.start ?? t.person.start?.start;
 				const b = t.to?.end ?? t.person.end?.end;
 				note(a);
@@ -1143,4 +1147,9 @@ function clip(s: string, n: number): string {
 
 function dayDate(day: number, calendar: string): ChronDate {
 	return { start: day, end: day, precision: "year", approx: false, calendar, raw: "" };
+}
+
+function orgPlace(card: Element): [number, number] | undefined {
+	const m = /translate\(\s*([-\d.]+)[ ,]+([-\d.]+)/.exec(card.getAttribute("transform") ?? "");
+	return m ? [Number(m[1]), Number(m[2])] : undefined;
 }

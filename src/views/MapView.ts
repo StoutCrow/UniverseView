@@ -385,7 +385,7 @@ export class MapView extends UniverseViewBase {
 				const nameOf = (k?: string) => (k === "__players__" ? "Players" : k ? idx.get(k)?.name ?? k : "");
 				const lens = el("button", { cls: "universeview-chip universeview-overlay-btn is-active", attr: { "aria-haspopup": "menu", title: "Trace someone's journey, or show the map as one viewpoint knows it" } }, left);
 				icon(el("span", { cls: "universeview-chip-icon" }, lens), o.pov ? "eye" : "footprints");
-				el("span", { text: o.trace ? `Journey: ${nameOf(o.trace)}` : `Seen by ${nameOf(o.pov)}` }, lens);
+				el("span", { text: o.trace ? `Journey: ${nameOf(o.trace)}` : `Seen by ${nameOf(this.plugin.povOf(o.pov))}` }, lens);
 				if (o.trace && o.pov) el("span", { cls: "universeview-chip-count", text: `seen by ${nameOf(o.pov)}` }, lens);
 				lens.addEventListener("click", (evt) => {
 					const menu = uvMenu();
