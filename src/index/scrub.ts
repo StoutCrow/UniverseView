@@ -31,24 +31,41 @@ function block(lang: string, body: string, viewer: string | undefined): string {
 	return "```" + lang + "\n" + body + "\n```";
 }
 
+/** Frontmatter and comments. Done before a note is split into tellings, so a comment across a heading can't leak. */
+export function stripPrivate(markdown: string): string {
+	return markdown
+		.replace(/\r\n/g, "\n")
+		.replace(/^---\n[\s\S]*?\n---\n?/, "")
+		// An unclosed comment hides the rest of the note.
+		.replace(/%%[\s\S]*?(%%|$)/g, "")
+		.replace(/<!--[\s\S]*?(-->|$)/g, "");
+}
+
 export function scrubForViewer(markdown: string, opts: ScrubOptions): string {
-	let text = markdown.replace(/\r\n/g, "\n").replace(/^---\n[\s\S]*?\n---\n?/, "");
-	// Comments go first, so nothing inside one survives; an unclosed one hides the rest of the note.
-	text = text.replace(/%%[\s\S]*?(%%|$)/g, "").replace(/<!--[\s\S]*?(-->|$)/g, "");
-	text = text.replace(/^([ \t]*)(`{3,}|~{3,})[ \t]*([\w-]*)[^\n]*\n([\s\S]*?)(?:\n[ \t]*\2[ \t]*(?=\n|$)|$(?![\s\S]))/gm, (_m, _indent, _fence, lang: string, body: string) => {
+	const text = stripPrivate(markdown).replace(/^([ \t]*)(`{3,}|~{3,})[ \t]*([\w-]*)[^\n]*\n([\s\S]*?)(?:\n[ \t]*\2[ \t]*(?=\n|$)|$(?![\s\S]))/gm, (_m, _indent, _fence, lang: string, body: string) => {
 		const out = block(lang.toLowerCase(), body, opts.viewer);
 		return out.includes("```") || !out ? out : scrubForViewer(out, opts);
 	});
 	const name = (target: string, alias: string | undefined) => {
-		if (alias) return alias;
-		const page = target.split("#")[0];
-		return opts.hidden(page) ? "(unknown)" : page.split("/").pop()!;
+		// A table writes the alias bar as \| and leaves the backslash on the target.
+		const page = target.replace(/\\$/, "").split("#")[0];
+		// Hidden first: an alias names the note as surely as its title does.
+		if (opts.hidden(page)) return "(unknown)";
+		return alias ?? page.split("/").pop()!;
 	};
 	return text
 		.replace(/!\[\[[^\]]*\]\]/g, "")
 		.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
 		.replace(/\[\[([^\]|]+)(?:\|([^\]]*))?\]\]/g, (_m, target: string, alias?: string) => name(target, alias))
-		.replace(/\[([^\]]*)\]\((?![a-z]+:)[^)]*\)/gi, "$1")
+		.replace(/\[([^\]]*)\]\((?!https?:|mailto:)<?([^)>]*)>?\)/gi, (_m, label: string, url: string) => {
+			let page = url.split("#")[0];
+			try {
+				page = decodeURIComponent(page);
+			} catch {
+				// A stray % in a file name: use it as written.
+			}
+			return opts.hidden(page.replace(/\.md$/i, "")) ? "(unknown)" : label;
+		})
 		.replace(/\n{3,}/g, "\n\n")
 		.trim();
 }

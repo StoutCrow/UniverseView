@@ -671,7 +671,8 @@ export class FamilyTreeRenderer {
 		this.slotsByKey.get(n.key)!.push(slot);
 		if (n.key === this.kbKey) slot.addClass("is-kb");
 		// Someone the viewpoint doesn't know keeps their place (their known relatives hang from it), with nothing on it.
-		if (this.options.pov && !this.plugin.knownTo(this.options.pov).has(n.key)) {
+		// Players aren't kept from relatives with no note: there is nothing to hide them with.
+		if (this.options.pov && (e || this.options.pov !== "__players__") && !this.plugin.knownTo(this.options.pov).has(n.key)) {
 			card.addClass("is-ghost");
 			el("div", { cls: "universeview-card-name", text: "Unknown" }, el("div", { cls: "universeview-card-body" }, card));
 			return;

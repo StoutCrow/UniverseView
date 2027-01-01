@@ -20,9 +20,9 @@ Storytelling, point-of-view lore, continuity checking, external importers, and s
 - **Seen by and filters in more views.** Calendar, Family tree and Organisation chart can be seen by a viewpoint (the Inspector's Seen by tab sets whose telling notes show). Timeline, Calendar and map pins filter by how sure a note is; Calendar and map pins by importance too.
 - **UX & Speed.** Damped wheel zoom on Timeline and trees, 34 px desktop toolbar targets, surfaced Tools entries, and incremental map label and territory caching.
 
-## 5.4.0 — not released yet
+### Every view gone over
 
-Every view gone over: the same tools, laid out so they are easier to read and use. No note format changes.
+Planned as 5.4, released here. The same tools, laid out so they are easier to read and use. No note format changes.
 
 - **Organisation chart.** Ties between two societies are drawn once, a realm with many small branches lays them out in a grid, Fit shows the whole chart, and a strip under it says what the lines mean.
 - **Heraldry** has the same toolbar as the other views, with a name filter. In the arms window the layers are a plain list, each button under the shield says what it does, and there is a Cancel.

@@ -179,7 +179,8 @@ export class CalendarRenderer {
 	/** The ages a day falls in, the world's and each society's, for this world. */
 	private agesOn(day: number): Age[] {
 		const f = this.options.folder;
-		return agesAt(day, this.plugin.index.ages().filter((a) => !f || a.key.startsWith(f + "/")));
+		const pov = this.options.pov;
+		return agesAt(day, this.plugin.index.ages().filter((a) => (!f || a.key.startsWith(f + "/")) && (!pov || this.plugin.knownTo(pov).has(a.key))));
 	}
 
 	/** Events dated only to a month (or a year) whose span touches the days `a` to `b`. */

@@ -830,6 +830,8 @@ export class OrgChartRenderer {
 		const cal = this.cal();
 		const idx = this.plugin.index;
 		const color = o.color ?? cultureColor(this.plugin, o.key);
+		const known = this.options.pov ? this.plugin.knownTo(this.options.pov, this.options.at) : undefined;
+		const knows = (key: string) => !known || known.has(key);
 		const g = svg("g", { class: "universeview-org-card" + (n.depth === 0 ? " is-top" : ""), transform: `translate(${n.x},${n.y})`, "data-key": o.key }, parent);
 		g.setAttribute("style", `--item-color: ${color}; --i: ${this.nodes.indexOf(n) % 20}`);
 		svg("rect", { x: 0, y: 0, width: CARD_W, height: n.h, rx: 6, class: "universeview-org-card-bg" }, g);
@@ -869,7 +871,7 @@ export class OrgChartRenderer {
 		// On a chosen date, whoever is occupying it says more than how long it lasted.
 		const at = this.options.at;
 		const occupier = at === undefined ? undefined : occupationsAt(idx, at).find((x) => x.land.key === o.key);
-		if (occupier) sub.splice(0, sub.length, `Occupied by ${occupier.by.name}`);
+		if (occupier && knows(occupier.by.key)) sub.splice(0, sub.length, `Occupied by ${occupier.by.name}`);
 		const subEl = svg("text", { x: tx, y: 51, class: "universeview-org-sub" }, head);
 		subEl.textContent = clip(sub.join(" · "), 30);
 		const total = idx.members(o.key).filter((m) => idx.get(m.key)?.type === "person").length;
@@ -877,10 +879,10 @@ export class OrgChartRenderer {
 		const mode = this.options.mode ?? "realms";
 		const stats: string[] = [];
 		const node = this.realmTree?.nodes.get(o.key);
-		if (mode === "realms" && node && o.name !== "Unknown") {
+		if (mode === "realms" && node && knows(o.key)) {
 			// Who holds it, even when they have no note yet.
 			if (node.holder && !node.holder.resolved) stats.push(node.holder.name);
-			if (node.house) stats.push(node.house.name);
+			if (node.house && knows(node.house.key)) stats.push(node.house.name);
 			if (kids) stats.push(o.type === "place" || (!n.folded && n.children.every((c) => c.org.type === "place")) ? `${kids} ${kids === 1 ? "place" : "places"} within` : `${kids} ${kids === 1 ? relOne("vassals") : relLabel("vassals").toLowerCase()}`);
 		} else {
 			if (total) stats.push(`${total} member${total === 1 ? "" : "s"}`);
@@ -915,7 +917,7 @@ export class OrgChartRenderer {
 				extra: (menu) => menu.addItem((i) => i.setTitle("Put at the top of the chart").setIcon("arrow-up-to-line").onClick(() => this.onReroot?.(o.key))),
 			});
 		});
-		if (o.name !== "Unknown") bindHover(this.plugin, head, o.key, this.hoverParent);
+		if (knows(o.key)) bindHover(this.plugin, head, o.key, this.hoverParent);
 
 		// Under the card: folds its branches away, or shows how many are folded.
 		if (kids) {

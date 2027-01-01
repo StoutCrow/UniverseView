@@ -9,7 +9,7 @@ import { effectiveLegitimacy, meetsLegitimacy } from "./canon";
 import { meetsImportance } from "./importance";
 import { perspectiveBodyFor } from "./perspectives";
 import { isKnownToViewpoint, isSecretNote, sharedWith, type Viewpoint } from "./viewpoint";
-import { scrubForViewer } from "./scrub";
+import { scrubForViewer, stripPrivate } from "./scrub";
 
 export interface PlayerExportNote {
 	key: string;
@@ -85,7 +85,7 @@ export function buildPlayerExport(
 			continue;
 		}
 
-		const resolved = perspectiveBodyFor(note.body, vpName);
+		const resolved = perspectiveBodyFor(stripPrivate(note.body), vpName);
 		const prefix = !players && opts.includeLegitimacyTag !== false && leg.id !== "canon"
 			? `> *Account status: ${leg.label}*\n\n`
 			: "";

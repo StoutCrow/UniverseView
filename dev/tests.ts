@@ -4278,13 +4278,7 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	eq(wb.skipped, 1, "6.0 watabou: skipped count matches");
 
 	// 6.0 line of succession (new SuccessionLaw / lineOfSuccession overload).
-	const { parseSuccessionLaw, lineOfSuccession } = require("../src/index/succession");
-	eq(parseSuccessionLaw("Salic law"), "agnatic", "6.0 succession: salic -> agnatic");
-	eq(parseSuccessionLaw("matrilineal descent"), "enatic", "6.0 succession: matrilineal -> enatic");
-	eq(parseSuccessionLaw("youngest inherits"), "ultimogeniture", "6.0 succession: youngest -> ultimogeniture");
-	eq(parseSuccessionLaw("elder seniority"), "seniority", "6.0 succession: elder -> seniority");
-	eq(parseSuccessionLaw("council elected"), "elective", "6.0 succession: council -> elective");
-	eq(parseSuccessionLaw(""), "primogeniture", "6.0 succession: empty defaults to primogeniture");
+	const { lineOfSuccession } = require("../src/index/succession");
 
 	const famMap = new Map<string, any>([
 		["king", { key: "king", name: "Henry VII", type: "person", gender: "male", importance: 5, start: { start: 100 }, end: { start: 999 }, cultures: [{ ref: { key: "tudor", name: "House of Tudor" } }], props: {} }],
@@ -4359,11 +4353,19 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const clean = scrubForViewer(dirty, { viewer: "Players", hidden: (l: string) => l === "Hidden King" });
 	for (const leak of ["secret: true", "gmnote", "gmhtml", "elfsecret", "elftale", "Hidden King", "portrait", "gmtail", "uv-know"]) eq(clean.includes(leak), false, "6.0 scrub: no " + leak);
 	for (const kept of ["Seen.", "forplayers", "public", "(unknown)", "the town"]) eq(clean.includes(kept), true, "6.0 scrub: keeps " + kept);
+	const linked = scrubForViewer("[[Hidden King|King Osric]] | [[Hidden King\\|Osric]] | [Osric](Hidden%20King.md) | ![x](y.png)", { viewer: "Players", hidden: (l: string) => l === "Hidden King" });
+	eq([linked.includes("Osric"), linked.includes("Hidden")], [false, false], "6.0 scrub: no alias, table or Markdown link names a hidden note");
+	const across = buildPlayerExport([{ key: "c", name: "C", type: "event", importance: 3, body: "Open. %%\n## Seen by Players\nburied\n%%", props: {} }], null, { viewpoint: { kind: "players" } });
+	eq(across.exported[0].body, "Open.", "6.0 playerexport: a comment across a telling's heading stays hidden");
 	const shared = buildPlayerExport([{ key: "s", name: "Map", type: "event", importance: 3, body: "Shown.", props: { secret: true, "known-by": "players", canon: "rumour" } }], new Set(["s"]), { viewpoint: { kind: "players" } });
 	eq([shared.exported.length, shared.exported[0]?.body], [1, "Shown."], "6.0 playerexport: a secret shared with players is kept, with no status tag");
 
 	const { writtenRule } = require("../src/index/succession");
-	eq(["female line", "matrilineal", "male-preference", "agnatic", "absolute", "youngest", "tanistry", "elected", "by arms", ""].map(writtenRule), ["enatic", "enatic", "male-preference", "agnatic", "absolute", "ultimogeniture", "seniority", "elective", undefined, undefined], "6.0 succession: what a note writes");
+	eq(["female line", "matrilineal", "male-preference", "agnatic", "absolute", "youngest", "tanistry", "elected", "by arms", "", "female"].map(writtenRule), ["enatic", "enatic", "male-preference", "agnatic", "absolute", "ultimogeniture", "seniority", "elective", undefined, undefined, "enatic"], "6.0 succession: what a note writes");
+	const { heirsBy } = require("../src/index/succession");
+	const stranger = { key: "x", name: "Stranger", type: "person" };
+	const lone = { get: (k: string) => (k === "x" ? stranger : { key: k, name: k }), all: () => [stranger], children: () => [], members: () => [] };
+	eq([heirsBy({}, lone, "h", 10, "seniority", 5, "empty"), heirsBy({}, lone, "h", 10, "elective", 5)], [[], []], "6.0 succession: an empty or missing group has no heirs, never a stranger");
 
 	const { clearsBar } = require("../src/index/canon");
 	const note = { importance: 2, props: { canon: "rumour", perspectives: [{ by: "Elves", canon: "canon" }] } };

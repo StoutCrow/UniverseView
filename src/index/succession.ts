@@ -40,7 +40,7 @@ export function writtenRule(value: unknown): AnyRule | undefined {
 	const s = asText(value).trim().toLowerCase();
 	if (!s) return undefined;
 	// Asked first: "female" contains "male", which the old rules match on.
-	if (/\b(enatic|matrilineal)\b|female[- ](preference|line|only|first)|daughters (before|first|only)/.test(s)) return "enatic";
+	if (/\b(enatic|matrilineal)\b|daughters (before|first|only)/.test(s) || (/\bfemale\b/.test(s) && !/\bmale\b/.test(s))) return "enatic";
 	const old = (Object.keys(RULE_NAMES) as SuccessionRule[]).find((r) => s.includes(r.split("-")[0]));
 	if (old) return old;
 	if (/ultimogeniture|youngest/.test(s)) return "ultimogeniture";
@@ -128,20 +128,6 @@ export interface SuccessionReport {
 	holderName: string;
 	law: SuccessionLaw;
 	heirs: HeirEntry[];
-}
-
-/** Parse a free-form succession law string with loose word matching; defaults to "primogeniture". */
-export function parseSuccessionLaw(value: unknown): SuccessionLaw {
-	if (typeof value !== "string") return "primogeniture";
-	const s = value.trim().toLowerCase();
-	if (!s) return "primogeniture";
-	if (/\b(enatic|female|matrilineal|daughter|daughters|uxoric)\b/.test(s)) return "enatic";
-	if (/\b(agnatic|salic|patrilineal|male|son|sons)\b/.test(s)) return "agnatic";
-	if (/\b(ultimogeniture|ultimo|youngest|junior)\b/.test(s)) return "ultimogeniture";
-	if (/\b(seniority|senior|oldest|elder|tanistry)\b/.test(s)) return "seniority";
-	if (/\b(elective|elected|election|vote|council|witan|choose|chosen)\b/.test(s)) return "elective";
-	if (/\b(primogeniture|primo|eldest|firstborn|absolute)\b/.test(s)) return "primogeniture";
-	return "primogeniture";
 }
 
 /**
@@ -325,11 +311,6 @@ function collectGroupMembers(
 			pushIfEligible(idx.get(m.key));
 		}
 	}
-	if (!dynastyKey || out.length === 0) {
-		for (const e of idx.all("person")) {
-			pushIfEligible(e);
-		}
-	}
 	return out;
 }
 
@@ -397,7 +378,7 @@ function computeSuccessionReport(
 				return compareBirthAsc(a, b);
 			});
 		}
-		const groupName = dynastyKey ? idx.get(dynastyKey)?.name ?? dynastyKey : "eligible people";
+		const groupName = dynastyKey ? idx.get(dynastyKey)?.name ?? dynastyKey : "no group";
 		const heirs = pool.slice(0, maxHeirs).map((e, i) => {
 			const reason =
 				law === "seniority"
