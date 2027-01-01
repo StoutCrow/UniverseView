@@ -1,7 +1,8 @@
 import { Modal, Notice } from "obsidian";
 import type UniverseViewPlugin from "../main";
-import { validate, type Issue, type Severity } from "../index/validate";
+import type { Issue, Severity } from "../index/validate";
 import { el, icon, openEntity } from "../render/common";
+import { allChecks } from "./allchecks";
 
 type SeverityFilter = "all" | Severity;
 
@@ -83,7 +84,7 @@ export function continuityToMarkdown(
 }
 
 /**
- * Continuity report modal backed by the cached `validate(plugin.index)` checks.
+ * Continuity report modal backed by the same checks as Check data.
  * Supports severity filtering, text search across note names and messages, and Markdown export.
  */
 export class ContinuityModal extends Modal {
@@ -93,6 +94,7 @@ export class ContinuityModal extends Modal {
 	private chipButtons = new Map<SeverityFilter, HTMLButtonElement>();
 	private chipCounts = new Map<SeverityFilter, HTMLElement>();
 	private summaryEl?: HTMLElement;
+	private issues: Issue[] = [];
 
 	constructor(private plugin: UniverseViewPlugin) {
 		super(plugin.app);
@@ -101,6 +103,7 @@ export class ContinuityModal extends Modal {
 	onOpen() {
 		this.modalEl.addClass("universeview-continuity-modal", "universeview-validate-modal", "universeview-scope");
 		this.titleEl.setText("Continuity report");
+		this.issues = allChecks(this.plugin);
 		this.render();
 	}
 
@@ -113,7 +116,7 @@ export class ContinuityModal extends Modal {
 	}
 
 	private getIssues(): Issue[] {
-		return validate(this.plugin.index);
+		return this.issues;
 	}
 
 	private render() {

@@ -14,7 +14,10 @@ Storytelling, point-of-view lore, continuity checking, external importers, and s
 - **Continuity report** (`Ctrl+P` / Tools → *Continuity report*). Unified contradiction checker with severity filters, search, and Markdown export.
 - **Overhauled "Seen by" & Fog of war.** Unified Viewpoint (`Omniscient`, `Players`, `Person`, `Culture`, `Faith`, `Realm`), `secret:` / `known-from-day:` / `known-by:` frontmatter controls, and `## Seen by <X>` multi-perspective note sections.
 - **Legitimacy & Importance layers.** Added a `Propaganda` level alongside per-perspective legitimacy overrides, plus shared 1–5 importance tiers across views.
-- **Importers & Player export.** Import modal for Azgaar FMG JSON, Watabou city GeoJSON, and Wikidata SPARQL JSON, plus player-safe Markdown export and expanded succession laws.
+- **Importers.** One import window for Azgaar FMG JSON, Watabou city GeoJSON and Wikidata SPARQL JSON.
+- **Player-safe copy** (Tools → *Export a player-safe copy*). One Markdown file for players, a group or a person, without secrets, comments, other sides' accounts or the names of notes they don't get. Read it through before you send it.
+- **More succession laws.** Daughters before sons, youngest child first, oldest of the house, and elected, beside the three from before.
+- **Seen by and filters in more views.** Calendar, Family tree and Organisation chart can be seen by a viewpoint (the Inspector's Seen by tab sets whose telling notes show). Timeline, Calendar and map pins filter by how sure a note is; Calendar and map pins by importance too.
 - **UX & Speed.** Damped wheel zoom on Timeline and trees, 34 px desktop toolbar targets, surfaced Tools entries, and incremental map label and territory caching.
 
 ## 5.4.0 — not released yet

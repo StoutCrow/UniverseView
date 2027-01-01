@@ -1,3 +1,4 @@
+import { IMPORTANCE_CHOICES, LEGITIMACY_CHOICES } from "../index/canon";
 import { Modal, Setting, type ViewStateResult } from "obsidian";
 import { optionsButton, type OptionEntry } from "../render/optionsmenu";
 import type UniverseViewPlugin from "../main";
@@ -93,9 +94,21 @@ export class CalendarView extends UniverseViewBase {
 				o.mode = v as CalendarMode;
 				this.update();
 			}, "Show");
+			if (o.pov) this.povChip(left, o.pov, "The calendar as this viewpoint knows it: click to show everything again", () => {
+				o.pov = undefined;
+				this.fillToolbar();
+				this.update();
+			});
+			else this.viewpointButton(left, o.pov, (next) => {
+				o.pov = next;
+				this.fillToolbar();
+				this.update();
+			});
 			// Moving today on is occasional, so it sits in Options and leaves the bar to what you look at.
 			optionsButton(s.options, () => [
 				{ type: "choice", label: "Calendar", options: [["", "World's calendar"], ...this.plugin.calendars.all().map((c) => [c.id, c.name] as [string, string])], get: () => o.calendar ?? "", set: (v) => { o.calendar = v || undefined; o.year = o.month = undefined; this.update(); } },
+				{ type: "choice", label: "Importance", options: IMPORTANCE_CHOICES, get: () => String(o.minImportance ?? 0), set: (v) => { o.minImportance = +v || undefined; this.update(); } },
+				{ type: "choice", label: "How sure", options: LEGITIMACY_CHOICES, get: () => String(o.minLegitimacy ?? 0), set: (v) => { o.minLegitimacy = +v || undefined; this.update(); } },
 				{ type: "toggle", label: "Moons", get: () => !!o.moons, set: (v) => { o.moons = v; this.update(); } },
 				{ type: "toggle", label: "Holidays", get: () => !!o.holidays, set: (v) => { o.holidays = v; this.update(); } },
 				{ type: "toggle", label: "Birthdays", get: () => !!o.birthdays, set: (v) => { o.birthdays = v; this.update(); } },

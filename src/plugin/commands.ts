@@ -43,6 +43,7 @@ import { ContinuityModal, PromptsModal, SuggestionsModal, suggestionsFor } from 
 import { CleanupModal, CompletenessModal, ContradictionsModal, DuplicatesModal, OrphansModal } from "../ui/tidying";
 import { exportWorldBook } from "../ui/worldbook";
 import { exportWebsite } from "../ui/website";
+import { exportPlayerCopy } from "../ui/playersafe";
 import { applyAppearance } from "../appearance";
 import { ValidateModal } from "../ui/ValidateModal";
 import { MapKeysModal } from "../ui/MapKeysModal";
@@ -581,7 +582,7 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 			return true;
 		} });
 		plugin.addCommand({ id: "continuity-report", name: "Continuity report (check dates and contradictions)", icon: "shield-alert", callback: () => new ContinuityReportModal(plugin).open() });
-		plugin.addCommand({ id: "import-map-data", name: "Import map data (Azgaar FMG or Watabou GeoJSON)…", icon: "map", callback: () => new MapImportModal(plugin).open() });
+		plugin.addCommand({ id: "import-map-data", name: "Import map data…", icon: "map", callback: () => new MapImportModal(plugin).open() });
 		plugin.addCommand({ id: "open-flags", name: "Realm flags", icon: "flag", callback: () => {
 			showHeraldryTab("flag");
 			plugin.runAction("open-heraldry");
@@ -607,7 +608,8 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		// ---- Views and exports ----
 		plugin.addCommand({ id: "save-view", name: "Save this view", icon: "bookmark-plus", callback: () => plugin.saveCurrentView() });
 		plugin.addCommand({ id: "open-saved-view", name: "Open a saved view", icon: "bookmark", callback: () => plugin.pickSavedView() });
-		plugin.addCommand({ id: "website", name: "Export a world as a website", icon: "globe", callback: () => plugin.pickWorld("Website of which world?", (w) => void exportWebsite(plugin, w)) });
+		plugin.addCommand({ id: "player-export", name: "Export a player-safe copy", icon: "users", callback: () => plugin.pickWorld("Player-safe copy of which world?", (w) => exportPlayerCopy(plugin, w ?? "")) });
+	plugin.addCommand({ id: "website", name: "Export a world as a website", icon: "globe", callback: () => plugin.pickWorld("Website of which world?", (w) => void exportWebsite(plugin, w)) });
 		plugin.addCommand({ id: "world-book", name: "Export a world book (web page / PDF)", icon: "book-open", callback: () => plugin.pickWorld("World book of which world?", (w) => void exportWorldBook(plugin, w)) });
 		plugin.addCommand({
 			id: "export-gedcom",

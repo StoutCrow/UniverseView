@@ -1,11 +1,8 @@
 import { Modal, Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { readAliases } from "../index/aliases";
-import { formatDate, parseDate } from "../dates/parser";
-import { buildFieldAliases } from "../settings";
-import { PropReader } from "../index/reader";
-import { timeChecks } from "../index/timechecks";
-import { Issue, Severity, hierarchyIssues, validate } from "../index/validate";
+import type { Issue, Severity } from "../index/validate";
+import { allChecks } from "./allchecks";
 import { el, icon, openEntity } from "../render/common";
 import { plural } from "./filetree";
 
@@ -27,12 +24,7 @@ export class ValidateModal extends Modal {
 	private render() {
 		const { contentEl } = this;
 		contentEl.empty();
-		const aliases = buildFieldAliases(this.plugin.settings.fieldAliases);
-		const issues = [...validate(this.plugin.index), ...hierarchyIssues(this.plugin.index, this.plugin.realms()), ...timeChecks(this.plugin.index, {
-			fmt: (c) => formatDate(c, this.plugin.calendars.get(c.calendar)),
-			parse: (v, calendar) => parseDate(v, this.plugin.calendars.get(calendar)) ?? undefined,
-			dateValues: (e) => new PropReader(e.props, aliases).getAll("date").map((x) => x.value),
-		})];
+		const issues = allChecks(this.plugin);
 		const counts = { error: 0, warning: 0, info: 0 };
 		issues.forEach((i) => counts[i.severity]++);
 		const summary = el("div", { cls: "universeview-validate-summary" }, contentEl);

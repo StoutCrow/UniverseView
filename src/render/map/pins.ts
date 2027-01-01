@@ -1,4 +1,4 @@
-import { canonOf } from "../../index/canon";
+import { canonOf, clearsBar } from "../../index/canon";
 import { importanceLabel } from "../../index/importance";
 import { isSecretNote } from "../../index/viewpoint";
 import { ROW_INFO } from "../../index/membership";
@@ -38,7 +38,7 @@ export function eventsByPlace(mr: MapRenderer): Map<string, Entity[]> {
 		if (within && !e.places.some((p) => within.has(p.key))) continue;
 		if (mr.options.only && !mr.options.only.has(e.key)) continue;
 		if (at !== undefined && (!e.start || e.start.start > at)) continue;
-		if (!mr.seen(e.key)) continue;
+		if (!mr.seen(e.key) || !pinClears(mr, e)) continue;
 		for (const p of e.places) {
 			let key: string | undefined = p.key;
 			for (let depth = 0; key && depth < 12; depth++) {
@@ -161,7 +161,7 @@ export function drawPins(mr: MapRenderer) {
 		const ll = mr.toLatLng(place);
 		if (!ll) continue;
 		if (at !== undefined && !idx.existsAt(place, at)) continue;
-		if (!mr.seen(place.key)) continue;
+		if (!mr.seen(place.key) || !pinClears(mr, place)) continue;
 		// A place drawn as an area shows its icon in the area's label, not as a second pin on top
 		// (except while moving pins, when the pin is the handle).
 		if (!mr.options.editable && mr.options.showTerritories && mr.areasHere(place).some(({ t }) => mr.shapeNow(t))) continue;
@@ -524,4 +524,9 @@ export function applyClusters(mr: MapRenderer) {
 		const mk = L.marker([lat, lng], { icon: L.divIcon({ html, className: "universeview-pin-wrap", iconSize: [0, 0] }), keyboard: true, title: `${group.length} places: zoom in` }).addTo(layer);
 		mk.on("click", () => map.flyToBounds(L.latLngBounds(group.map((g) => L.latLng(g.p.latlng))).pad(0.4), { duration: motionMs(mr.plugin.settings, 500) / 1000 || 0.01 }));
 	}
+}
+
+function pinClears(mr: { options: { pov?: string; minImportance?: number; minLegitimacy?: number }; plugin: { index: { get(key: string | undefined): { name: string } | undefined } } }, e: { importance: number; props: Record<string, unknown> }): boolean {
+	const { pov, minImportance, minLegitimacy } = mr.options;
+	return clearsBar(e, { minImportance, minLegitimacy, by: pov === "__players__" ? "Players" : mr.plugin.index.get(pov)?.name });
 }

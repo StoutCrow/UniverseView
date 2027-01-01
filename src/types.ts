@@ -366,6 +366,9 @@ export interface EntityFilter {
 	from?: number;
 	to?: number;
 	minImportance?: number;
+	/** Only notes at least this sure (canon weight 0 to 5), as `by` (a viewer's name) tells it. */
+	minLegitimacy?: number;
+	by?: string;
 	/** Only these notes (their paths): the rows of a base. */
 	keys?: Set<string>;
 }

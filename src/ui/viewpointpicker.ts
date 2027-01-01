@@ -56,7 +56,7 @@ export function openViewpointMenu(
 			.setTitle("Players")
 			.setIcon("users")
 			.setChecked(current.kind === "players")
-			.onClick(() => onPick(withAt({ kind: "players" }, current.at))),
+			.onClick(() => onPick(withAt({ kind: "players", name: "Players" }, current.at))),
 	);
 
 	const societies = plugin.index.all("culture");

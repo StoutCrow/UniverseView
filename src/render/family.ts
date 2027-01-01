@@ -25,6 +25,8 @@ function elbow(x1: number, y1: number, busY: number, x2: number, y2: number, sty
 }
 
 export interface FamilyOptions {
+	/** Seen by: relatives this viewpoint doesn't know are drawn as unnamed cards. */
+	pov?: string;
 	root?: string;
 	up: number;
 	down: number;
@@ -668,6 +670,12 @@ export class FamilyTreeRenderer {
 		if (!this.slotsByKey.has(n.key)) this.slotsByKey.set(n.key, []);
 		this.slotsByKey.get(n.key)!.push(slot);
 		if (n.key === this.kbKey) slot.addClass("is-kb");
+		// Someone the viewpoint doesn't know keeps their place (their known relatives hang from it), with nothing on it.
+		if (this.options.pov && !this.plugin.knownTo(this.options.pov).has(n.key)) {
+			card.addClass("is-ghost");
+			el("div", { cls: "universeview-card-name", text: "Unknown" }, el("div", { cls: "universeview-card-body" }, card));
+			return;
+		}
 		// What they are to the person at the centre, as a tag on the card's top edge.
 		const rel = e && !n.root && this.options.relations !== false ? relationship(this.kin(), this.options.root!, n.key) : null;
 		if (rel) {

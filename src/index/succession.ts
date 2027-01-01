@@ -24,6 +24,46 @@ export const RULE_NAMES: Record<SuccessionRule, string> = {
 	agnatic: "Sons only, through sons",
 };
 
+/** The three rules of the family tree, plus the laws that pick heirs another way. */
+export type AnyRule = SuccessionRule | "enatic" | "ultimogeniture" | "seniority" | "elective";
+
+export const ALL_RULE_NAMES: Record<AnyRule, string> = {
+	...RULE_NAMES,
+	enatic: "Daughters before sons",
+	ultimogeniture: "Youngest child first",
+	seniority: "Oldest of the house",
+	elective: "Elected",
+};
+
+/** What a `succession:` line asks for; undefined when it names no rule, so the world's own applies. */
+export function writtenRule(value: unknown): AnyRule | undefined {
+	const s = asText(value).trim().toLowerCase();
+	if (!s) return undefined;
+	// Asked first: "female" contains "male", which the old rules match on.
+	if (/\b(enatic|matrilineal)\b|female[- ](preference|line|only|first)|daughters (before|first|only)/.test(s)) return "enatic";
+	const old = (Object.keys(RULE_NAMES) as SuccessionRule[]).find((r) => s.includes(r.split("-")[0]));
+	if (old) return old;
+	if (/ultimogeniture|youngest/.test(s)) return "ultimogeniture";
+	if (/seniority|tanistry/.test(s)) return "seniority";
+	if (/elective|elected|election/.test(s)) return "elective";
+	return undefined;
+}
+
+/** The line after `holder` under any rule. */
+export function heirsBy(
+	g: SuccessionGraph,
+	idx: SuccessionIndex,
+	holder: string,
+	at: number,
+	rule: AnyRule,
+	limit = 25,
+	dynastyKey?: string,
+): Heir[] {
+	if (rule === "absolute" || rule === "male-preference" || rule === "agnatic") return lineOfSuccession(g, holder, at, rule, limit);
+	const report = lineOfSuccession(idx, holder, { law: rule, at, maxHeirs: limit, dynastyKey });
+	return report.heirs.map((h) => ({ key: h.key, depth: 1 }));
+}
+
 export interface Heir {
 	key: string;
 	/** Generations below the holder's nearest shared ancestor (for indenting). */

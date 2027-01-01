@@ -4350,8 +4350,25 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	], new Set(["n1", "n2", "n3", "n4"]), { viewpoint: { kind: "players", name: "England" }, minImportance: 2 });
 	eq(exp.exported.length, 1, "6.0 playerexport: keeps only allowed non-secret non-draft note");
 	eq(exp.exported[0].perspective, "England", "6.0 playerexport: picks matching Seen by version");
-	eq(exp.exported[0].body.includes("Account status: Propaganda"), true, "6.0 playerexport: tags non-canon legitimacy");
+	eq(exp.exported[0].body.includes("Account status: Propaganda"), false, "6.0 playerexport: never tells players an account is propaganda");
 	eq(exp.skipped.length, 3, "6.0 playerexport: records secret, draft, importance skips");
+
+	// 6.0 player copy: nothing hidden gets through.
+	const { scrubForViewer } = require("../src/index/scrub");
+	const dirty = ["---", "secret: true", "---", "Seen. %% gmnote %%", "<!-- gmhtml -->", "```uv-know", "for: Elves", "", "elfsecret", "```", "```uv-know", "for: Players", "", "forplayers", "```", "```uv-tabs", "=== Neutral", "public", "=== Elves", "elftale", "```", "Ask [[Hidden King]] or [[Town|the town]]. ![[portrait.png]]", "%% unclosed gmtail"].join("\n");
+	const clean = scrubForViewer(dirty, { viewer: "Players", hidden: (l: string) => l === "Hidden King" });
+	for (const leak of ["secret: true", "gmnote", "gmhtml", "elfsecret", "elftale", "Hidden King", "portrait", "gmtail", "uv-know"]) eq(clean.includes(leak), false, "6.0 scrub: no " + leak);
+	for (const kept of ["Seen.", "forplayers", "public", "(unknown)", "the town"]) eq(clean.includes(kept), true, "6.0 scrub: keeps " + kept);
+	const shared = buildPlayerExport([{ key: "s", name: "Map", type: "event", importance: 3, body: "Shown.", props: { secret: true, "known-by": "players", canon: "rumour" } }], new Set(["s"]), { viewpoint: { kind: "players" } });
+	eq([shared.exported.length, shared.exported[0]?.body], [1, "Shown."], "6.0 playerexport: a secret shared with players is kept, with no status tag");
+
+	const { writtenRule } = require("../src/index/succession");
+	eq(["female line", "matrilineal", "male-preference", "agnatic", "absolute", "youngest", "tanistry", "elected", "by arms", ""].map(writtenRule), ["enatic", "enatic", "male-preference", "agnatic", "absolute", "ultimogeniture", "seniority", "elective", undefined, undefined], "6.0 succession: what a note writes");
+
+	const { clearsBar } = require("../src/index/canon");
+	const note = { importance: 2, props: { canon: "rumour", perspectives: [{ by: "Elves", canon: "canon" }] } };
+	eq([clearsBar(note, {}), clearsBar(note, { minImportance: 3 }), clearsBar(note, { minLegitimacy: 3 }), clearsBar(note, { minLegitimacy: 5, by: "Elves" })], [true, false, false, true], "6.0 filters: importance, certainty, the viewer's own verdict");
+
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

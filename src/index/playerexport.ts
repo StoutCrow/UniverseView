@@ -8,7 +8,8 @@ import type { Entity } from "../types";
 import { effectiveLegitimacy, meetsLegitimacy } from "./canon";
 import { meetsImportance } from "./importance";
 import { perspectiveBodyFor } from "./perspectives";
-import { isKnownToViewpoint, isSecretNote, type Viewpoint } from "./viewpoint";
+import { isKnownToViewpoint, isSecretNote, sharedWith, type Viewpoint } from "./viewpoint";
+import { scrubForViewer } from "./scrub";
 
 export interface PlayerExportNote {
 	key: string;
@@ -24,8 +25,10 @@ export interface PlayerExportOptions {
 	minImportance?: number;
 	/** Minimum legitimacy weight (default 0 = everything non-draft for players). */
 	minLegitimacy?: number;
-	/** Append a subtle legitimacy tag line when non-canon (default true). */
+	/** Append a legitimacy tag line when non-canon (default true; never for Players, where it is a spoiler). */
 	includeLegitimacyTag?: boolean;
+	/** The note key a link points at, if it is a note in the index: links to notes left out lose their name. */
+	resolve?: (link: string) => string | undefined;
 }
 
 export interface PlayerExportItem {
@@ -55,7 +58,8 @@ export function buildPlayerExport(
 	const skipped: PlayerExportResult["skipped"] = [];
 	const minImp = opts.minImportance ?? 1;
 	const minLeg = opts.minLegitimacy ?? 0;
-	const vpName = opts.viewpoint.kind === "omniscient" ? undefined : opts.viewpoint.name;
+	const players = opts.viewpoint.kind === "players";
+	const vpName = opts.viewpoint.kind === "omniscient" ? undefined : opts.viewpoint.name ?? (players ? "Players" : undefined);
 	const restrictSecrets = opts.viewpoint.kind !== "omniscient";
 
 	for (const note of notes) {
@@ -63,7 +67,7 @@ export function buildPlayerExport(
 			skipped.push({ key: note.key, reason: "unknown" });
 			continue;
 		}
-		if (restrictSecrets && isSecretNote({ props: note.props ?? {} })) {
+		if (restrictSecrets && isSecretNote({ props: note.props ?? {} }) && !sharedWith({ props: note.props ?? {} }, opts.viewpoint)) {
 			skipped.push({ key: note.key, reason: "secret" });
 			continue;
 		}
@@ -82,17 +86,28 @@ export function buildPlayerExport(
 		}
 
 		const resolved = perspectiveBodyFor(note.body, vpName);
-		const prefix = opts.includeLegitimacyTag !== false && leg.id !== "canon"
+		const prefix = !players && opts.includeLegitimacyTag !== false && leg.id !== "canon"
 			? `> *Account status: ${leg.label}*\n\n`
 			: "";
 
 		exported.push({
 			key: note.key,
 			name: note.name,
-			body: prefix + resolved.body.trim(),
+			body: prefix + resolved.body.trim(), // scrubbed below, once every hidden note is known
 			...(resolved.by ? { perspective: resolved.by } : {}),
 			usedFallback: resolved.fallback,
 			legitimacy: leg.id,
+		});
+	}
+
+	const shown = new Set(exported.map((x) => x.key));
+	for (const item of exported) {
+		item.body = scrubForViewer(item.body, {
+			viewer: vpName,
+			hidden: (link) => {
+				const key = opts.resolve?.(link);
+				return key !== undefined && !shown.has(key);
+			},
 		});
 	}
 

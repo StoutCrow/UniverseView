@@ -65,6 +65,11 @@ abstract class SvgChart {
 		return true;
 	}
 
+	/** Not known to the viewpoint the tree is seen by. */
+	protected unknown(key: string): boolean {
+		return !!this.options.pov && !this.plugin.knownTo(this.options.pov).has(key);
+	}
+
 	protected wire(g: Element, key: string) {
 		// Double-click opens the note (a click in an embed), as in every view; right-click centres the tree here.
 		const open = (evt: MouseEvent) => {
@@ -150,6 +155,10 @@ export class FanChartRenderer extends SvgChart {
 				const cell = svg("g", { class: "universeview-fan-cell" + (e ? "" : " is-empty") }, cards);
 				svg("path", { d: sector(r0, r1, a0 + 0.4, a1 - 0.4) }, cell);
 				if (!e) continue;
+				if (this.unknown(e.key)) {
+					svg("title", {}, cell).textContent = "Unknown";
+					continue;
+				}
 				cell.setAttribute("style", `--cell-color: ${entityColor(this.plugin, e)}; --i: ${g}`);
 				const mid = (a0 + a1) / 2;
 				const rm = (r0 + r1) / 2;
@@ -188,10 +197,11 @@ export class FanChartRenderer extends SvgChart {
 		centre.setAttribute("style", `--cell-color: ${entityColor(this.plugin, rootE)}`);
 		svg("path", { d: sector(0.01, R0 - 3, 180, 360) }, centre);
 		const t = svg("text", { x: 0, y: -24, "text-anchor": "middle", class: "universeview-fan-name is-root" }, centre);
-		t.textContent = rootE.name;
+		const hideRoot = this.unknown(rootE.key);
+		t.textContent = hideRoot ? "Unknown" : rootE.name;
 		const ys = svg("text", { x: 0, y: -8, "text-anchor": "middle", class: "universeview-fan-years" }, centre);
-		ys.textContent = formatSpan(rootE.start, rootE.end, this.plugin.calendars.get(rootE.calendar));
-		this.wire(centre, rootE.key);
+		ys.textContent = hideRoot ? "" : formatSpan(rootE.start, rootE.end, this.plugin.calendars.get(rootE.calendar));
+		if (!hideRoot) this.wire(centre, rootE.key);
 		const R = R0 + gens * ring;
 		this.bbox = { x: -R, y: -R, width: 2 * R, height: R + 10 };
 		if (!this.pz.touched) window.requestAnimationFrame(() => this.fit());
@@ -276,6 +286,10 @@ export class TimeTreeRenderer extends SvgChart {
 			const barW = Math.max(6, x(r.b) - x(r.a)) - 14;
 			const years = [r.e.start, r.e.end].map((d) => (d ? pcal.formatYear(pcal.fromDays(d.start).y) : "?")).join("–");
 			const shown = !span ? (r.guessed ? "  (no dates)" : "") : (r.e.name.length + span.length + 2) * 6.2 <= barW ? `  ${span}` : `  ${years}`;
+			if (this.unknown(r.e.key)) {
+				label.textContent = "Unknown";
+				return;
+			}
 			label.textContent = r.e.name + shown;
 			const title = svg("title", {}, g);
 			title.textContent = `${r.e.name}${span ? `\n${span}` : "\nNo birth date: placed about 25 years after their parent"}\n${this.embedded ? "Click" : "Double-click"} to open · right-click to start the tree from them`;

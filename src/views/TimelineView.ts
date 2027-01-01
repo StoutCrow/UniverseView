@@ -1,3 +1,4 @@
+import { LEGITIMACY_CHOICES } from "../index/canon";
 import { Notice, type Menu, type ViewStateResult } from "obsidian";
 import { WHERE } from "../types";
 import { TextPrompt } from "../ui/TextPrompt";
@@ -95,6 +96,9 @@ export class TimelineView extends UniverseViewBase {
 					}
 					list.push({
 						type: "choice", label: "Importance", options: [["0", "All events"], ["3", "3 and up"], ["4", "4 and up"], ["5", "Key events only"]], get: () => String(o.filter.minImportance ?? 0), set: (v) => { o.filter.minImportance = +v || undefined; this.update(); },
+					});
+					list.push({
+						type: "choice", label: "How sure", options: LEGITIMACY_CHOICES, get: () => String(o.filter.minLegitimacy ?? 0), set: (v) => { o.filter.minLegitimacy = +v || undefined; this.update(); },
 					});
 					list.push({
 						type: "action", label: o.filter.places?.length ? "Only in another place…" : "Only in a place…", icon: "map-pin", run: () => new EntityPickerModal(this.plugin, WHERE, (place) => {

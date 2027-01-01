@@ -4,7 +4,7 @@ import type { Entity } from "../types";
 import { dayDate, formatDate, formatSpan } from "../dates/parser";
 import { activeAt } from "../index/EntityIndex";
 import { type KinGraph, relationship } from "../index/kinship";
-import { lineOfSuccession, RULE_NAMES, type SuccessionRule } from "../index/succession";
+import { ALL_RULE_NAMES, heirsBy, writtenRule, type AnyRule } from "../index/succession";
 import { SOLE_ROLE } from "../index/validate";
 import { couldHaveMet } from "../index/timechecks";
 import { generateNames, givenNames, trainNames } from "../index/names";
@@ -152,7 +152,7 @@ export class SuccessionModal extends Modal {
 	private holder?: string;
 	private culture?: string;
 	private day?: number;
-	private rule: SuccessionRule;
+	private rule: AnyRule;
 	private out!: HTMLElement;
 
 	constructor(private plugin: UniverseViewPlugin, key?: string) {
@@ -161,7 +161,7 @@ export class SuccessionModal extends Modal {
 		if (e?.type === "culture") this.culture = e.key;
 		else if (e?.type === "person") this.holder = e.key;
 		const ruleProp = asText(e?.props.succession ?? "").toLowerCase();
-		this.rule = (Object.keys(RULE_NAMES) as SuccessionRule[]).find((r) => ruleProp.includes(r.split("-")[0])) ?? (e ? plugin.index.worldFor(e.path)?.succession : undefined) ?? plugin.settings.successionRule;
+		this.rule = (Object.keys(ALL_RULE_NAMES) as AnyRule[]).find((r) => ruleProp.includes(r.split("-")[0])) ?? (e ? plugin.index.worldFor(e.path)?.succession : undefined) ?? plugin.settings.successionRule;
 	}
 
 	onOpen() {
@@ -197,9 +197,9 @@ export class SuccessionModal extends Modal {
 		});
 		const ruleSetting = new Setting(this.contentEl).setName("Rule").setDesc("How this group inherits. Remember it to save `succession:` on the group's note.").addDropdown((d) => {
 			ruleDrop = d;
-			for (const [k, v] of Object.entries(RULE_NAMES)) d.addOption(k, v);
+			for (const [k, v] of Object.entries(ALL_RULE_NAMES)) d.addOption(k, v);
 			d.setValue(this.rule).onChange((v) => {
-				this.rule = v as SuccessionRule;
+				this.rule = v as AnyRule;
 				this.show();
 			});
 		});
@@ -212,16 +212,15 @@ export class SuccessionModal extends Modal {
 			}
 			void this.plugin.editFrontmatter(file, (f) => {
 				f.succession = this.rule;
-			}, `Succession for ${group.name}`).then(() => new Notice(`${group.name} now inherits: ${RULE_NAMES[this.rule].toLowerCase()}.`));
+			}, `Succession for ${group.name}`).then(() => new Notice(`${group.name} now inherits: ${ALL_RULE_NAMES[this.rule].toLowerCase()}.`));
 		}));
 		this.out = el("div", { cls: "universeview-kin-result" }, this.contentEl);
 		this.show();
 	}
 
 	/** The rule written on a group's note (`succession: male-preference`), if any. */
-	private groupRule(key?: string): SuccessionRule | undefined {
-		const prop = asText(this.plugin.index.get(key)?.props.succession ?? "").toLowerCase();
-		return prop ? (Object.keys(RULE_NAMES) as SuccessionRule[]).find((r) => prop.includes(r.split("-")[0])) : undefined;
+	private groupRule(key?: string): AnyRule | undefined {
+		return writtenRule(this.plugin.index.get(key)?.props.succession);
 	}
 
 	private show() {
@@ -246,13 +245,18 @@ export class SuccessionModal extends Modal {
 		}
 		day ??= holder.end?.end ?? Math.max(...idx.all("person").map((p) => p.start?.start ?? -Infinity));
 		const graph = kinGraph(this.plugin);
-		const heirs = lineOfSuccession({
+		const heirs = heirsBy({
 			children: (k) => idx.children(k, false),
 			parents: (k) => graph.parents(k),
 			born: (k) => idx.get(k)?.start?.start,
 			died: (k) => idx.get(k)?.end?.end,
 			gender: (k) => graph.gender(k),
-		}, holder.key, day, this.rule);
+		}, {
+			get: (k) => { const e = idx.get(k); return e && { ...e, gender: graph.gender(e.key) }; },
+			all: (type) => idx.all(type as Entity["type"] | undefined),
+			children: (k) => idx.children(k, false),
+			members: (k) => idx.members(k),
+		}, holder.key, day, this.rule, 25, this.culture);
 		const cal = this.plugin.calendars.get(holder.calendar);
 		el("div", { cls: "universeview-kin-answer", text: `After ${holder.name}, on ${formatDate(dayDate(day, cal.id), cal)}:` }, out);
 		if (!heirs.length) el("div", { cls: "universeview-dash-muted", text: "No living relatives found in the family tree." }, out);

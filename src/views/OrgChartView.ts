@@ -80,6 +80,16 @@ export class OrgChartView extends UniverseViewBase {
 				this.fillToolbar();
 				this.update();
 			}, "What the chart shows");
+			if (o.pov) this.povChip(left, o.pov, "The chart as this viewpoint knows it: click to show everything again", () => {
+				o.pov = undefined;
+				this.fillToolbar();
+				this.update();
+			});
+			else this.viewpointButton(left, o.pov, (next) => {
+				o.pov = next;
+				this.fillToolbar();
+				this.update();
+			});
 			const mode = o.mode ?? "realms";
 			this.entityPicker(left, mode === "realms" ? ["culture", "place"] : ["culture"], o.root, mode === "realms" ? "Realm or place (all when empty)…" : mode === "dynasties" ? "House (all when empty)…" : "Organisation (all when empty)…", (k) => {
 				o.root = k;

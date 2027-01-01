@@ -298,7 +298,7 @@ export class TimelineRenderer {
 		const idx = plugin.index;
 		const cal = this.calendar;
 		const out: Item[] = [];
-		const filter = options.filter;
+		const filter = { ...options.filter, by: options.pov === "__players__" ? "Players" : this.plugin.index.get(options.pov)?.name };
 		const add = (e: Entity, kind: ItemKind, start: number, end: number, point: boolean, approx: boolean, dateText: string, label = e.name) => {
 			out.push({
 				id: `${kind}:${e.key}`,

@@ -1,3 +1,4 @@
+import { IMPORTANCE_CHOICES, LEGITIMACY_CHOICES } from "../index/canon";
 import { settingWords } from "../index/worldsetting";
 import { warSpan } from "../index/wars";
 import { onEmblemStyle } from "../armoria/themes";
@@ -443,7 +444,7 @@ export class MapView extends UniverseViewBase {
 	/** Through someone's eyes: the journey they made, or the map as only they know it (fog of war). */
 	private lensMenu(menu: Menu) {
 		const o = this.options;
-		const nameOf = (k?: string) => (k ? this.plugin.index.get(k)?.name ?? k : "");
+		const nameOf = (k?: string) => (k === "__players__" ? "Players" : k ? this.plugin.index.get(k)?.name ?? k : "");
 		const pick = (title: string, set: (k: string) => void) => new EntityPickerModal(this.plugin, title.includes("journey") ? ["person", "object"] : ["person"], (p) => {
 			set(p.key);
 			this.fillToolbar();
@@ -518,6 +519,8 @@ export class MapView extends UniverseViewBase {
 			...(o.paint === "house" || o.paint === "culture" || o.paint === "faith" ? [{ type: "choice" as const, label: "Coloured by", options: [["smallest", "Smallest areas"], ["ruled", "As they are ruled"]] as [string, string][], get: () => (o.smallest === false ? "ruled" : "smallest"), set: (v: string) => { o.smallest = v === "ruled" ? false : undefined; this.update(); }, hint: "Smallest areas shows each one's own house, or its own mix of people, as wide a stripe as their part" }] : []),
 			{ type: "choice", label: "Map style", options: [["strategy", "Strategy"], ["atlas", "Atlas"]], get: () => o.style ?? "strategy", set: (v) => { o.style = v as "strategy" | "atlas"; this.update(); }, hint: `Strategy: solid ${many}, bold borders, names across the land. Atlas: light colours, every area outlined and named` },
 			{ type: "heading", label: "Colours" },
+			{ type: "choice", label: "Pin importance", options: IMPORTANCE_CHOICES, get: () => String(o.minImportance ?? 0), set: (v) => { o.minImportance = +v || undefined; this.update(); } },
+			{ type: "choice", label: "How sure", options: LEGITIMACY_CHOICES, get: () => String(o.minLegitimacy ?? 0), set: (v) => { o.minLegitimacy = +v || undefined; this.update(); } },
 			{ type: "choice", label: "Pins", options: colorBy, get: () => (by === "region" ? "realm" : by), set: (v) => { o.colorBy = v as PinColorBy; o.hidden = []; this.update(); } },
 			{ type: "choice", label: w.realms, options: shades, get: () => o.shadeBy ?? "", set: (v) => { o.shadeBy = (v || undefined) as StatKey | undefined; this.update(); } },
 			{ type: "heading", label: "Show on the map" },

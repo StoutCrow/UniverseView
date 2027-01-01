@@ -1,3 +1,4 @@
+import { clearsBar } from "../index/canon";
 import { Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import type { Entity, MoonDef } from "../types";
@@ -24,6 +25,10 @@ export interface CalendarOptions {
 	birthdays: boolean;
 	holidays: boolean;
 	story: boolean;
+	/** Show only what this viewpoint knows, and what clears these bars. */
+	pov?: string;
+	minImportance?: number;
+	minLegitimacy?: number;
 	/** Events remembered on their day in later years, and the dead on the day they died. */
 	anniversaries?: boolean;
 }
@@ -162,7 +167,13 @@ export class CalendarRenderer {
 	/** Dated events in scope. Ages (a golden age, an era) are not days on the calendar: they show above it. */
 	private events(): Entity[] {
 		const f = this.options.folder;
-		return this.plugin.index.all("event").filter((e) => e.start && (!f || e.path.startsWith(f + "/")) && !isAgeKind(e.category));
+		return this.plugin.index.all("event").filter((e) => e.start && (!f || e.path.startsWith(f + "/")) && !isAgeKind(e.category) && this.shows(e));
+	}
+
+	private shows(e: Entity): boolean {
+		const { pov, minImportance, minLegitimacy } = this.options;
+		if (pov && !this.plugin.knownTo(pov).has(e.key)) return false;
+		return clearsBar(e, { minImportance, minLegitimacy, by: pov === "__players__" ? "Players" : this.plugin.index.get(pov)?.name });
 	}
 
 	/** The ages a day falls in, the world's and each society's, for this world. */
@@ -299,7 +310,7 @@ export class CalendarRenderer {
 		}
 		if (this.options.birthdays) {
 			for (const p of idx.all("person")) {
-				if (!inScope(p) || p.start?.precision !== "day") continue;
+				if (!inScope(p) || p.start?.precision !== "day" || !this.shows(p)) continue;
 				const b0 = cal.fromDays(p.start.start);
 				const died = p.end?.start;
 				for (let y = cal.fromDays(a).y; y <= cal.fromDays(b).y; y++) {
@@ -314,13 +325,15 @@ export class CalendarRenderer {
 		// The dead, remembered on the day they died.
 		if (this.options.birthdays && this.options.anniversaries !== false) {
 			for (const p of idx.all("person")) {
-				if (!inScope(p) || p.end?.precision !== "day") continue;
+				if (!inScope(p) || p.end?.precision !== "day" || !this.shows(p)) continue;
 				this.anniversaries(a, b, p.end.start, (day, years) => put(day, { kind: "anniversary", label: `${p.name} died ${years} year${years === 1 ? "" : "s"} ago`, key: p.key, color: entityColor(this.plugin, p), sort: 6 }));
 			}
 		}
 		if (this.options.story) {
 			for (const sc of idx.scenes) {
 				if (f && !sc.path.startsWith(f + "/")) continue;
+				// Story chapters are the author's own: no viewpoint knows them.
+				if (this.options.pov) continue;
 				if (sc.date.precision !== "day") continue;
 				put(sc.date.start, { kind: "story", label: sc.name, key: sc.path, sort: 4 });
 			}

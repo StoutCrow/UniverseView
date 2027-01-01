@@ -2,6 +2,7 @@
  * How sure/legitimate a note is inside the story: `canon:` on any note (an event, a place, a concept, a person).
  * Canon is the default and is not shown; the others say how far to trust it. Pure, so it is testable.
  */
+import { meetsImportance } from "./importance";
 import { asText } from "./text";
 
 export type CanonId = "canon" | "draft" | "rumour" | "questionable" | "legend" | "propaganda";
@@ -68,4 +69,15 @@ export function effectiveLegitimacy(
 		}
 	}
 	return legitimacyOf(props?.canon);
+}
+export const LEGITIMACY_CHOICES: [string, string][] = [["0", "Everything"], ["1", "Not drafts"], ["3", "Canon and disputed"], ["5", "Canon only"]];
+export const IMPORTANCE_CHOICES: [string, string][] = [["0", "Everything"], ["3", "3 and up"], ["4", "4 and up"], ["5", "Key notes only"]];
+
+/** Whether a note clears a view's filters; `by` is the viewer, whose own verdict on the note counts. */
+export function clearsBar(
+	e: { importance: number; props: Record<string, unknown> },
+	o: { minImportance?: number; minLegitimacy?: number; by?: string },
+): boolean {
+	return (!o.minImportance || meetsImportance(e, o.minImportance))
+		&& (!o.minLegitimacy || meetsLegitimacy(effectiveLegitimacy(e.props, o.by).id, o.minLegitimacy));
 }

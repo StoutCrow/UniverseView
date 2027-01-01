@@ -153,6 +153,16 @@ export class FamilyTreeView extends UniverseViewBase {
 				this.fillToolbar();
 				this.app.workspace.requestSaveLayout();
 			}, "Layout");
+			if (o.pov) this.povChip(left, o.pov, "The family as this viewpoint knows it: click to show everything again", () => {
+				o.pov = undefined;
+				this.fillToolbar();
+				this.update();
+			});
+			else this.viewpointButton(left, o.pov, (next) => {
+				o.pov = next;
+				this.fillToolbar();
+				this.update();
+			});
 				// Find someone in a big tree without losing your place.
 				const finder = this.entityPicker(left, ["person"], undefined, "Find in this tree…", (k) => {
 					if (!k) return;

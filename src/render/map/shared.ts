@@ -98,6 +98,9 @@ export interface MapOptions {
 	tiers?: boolean;
 	/** Fog of war: only what this person knows about (by the time slider's date). */
 	pov?: string;
+	/** Pins below this importance or certainty are left off (lands and borders always show). */
+	minImportance?: number;
+	minLegitimacy?: number;
 	/** Legend groups switched off. */
 	hidden?: string[];
 	/** Last viewport per map: [lat, lng, zoom]. */

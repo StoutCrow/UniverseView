@@ -39,7 +39,7 @@ export function knownToOf(plugin: UniverseViewPlugin, person: string, at?: numbe
 		if (!set) {
 			let vp: Viewpoint;
 			if (person === "__players__") {
-				vp = { kind: "players", at };
+				vp = { kind: "players", name: "Players", at };
 			} else {
 				const e = plugin.index.get(person);
 				if (e && e.type !== "person") {

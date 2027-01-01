@@ -8,7 +8,8 @@ import { UniverseViewSettings, FieldName, buildFieldAliases, parseMappingLines }
 import { CalendarRegistry, type Calendar } from "../dates/calendars";
 import { parseDate, parseSpan } from "../dates/parser";
 import { relInverse } from "./relkinds";
-import { RULE_NAMES, lineOfSuccession, type SuccessionRule } from "./succession";
+import { clearsBar } from "./canon";
+import { ALL_RULE_NAMES, heirsBy, writtenRule, type AnyRule } from "./succession";
 import { SOLE_ROLE } from "./validate";
 import { readNames } from "./renames";
 import { parseLasts, parseRepeat } from "./repeat";
@@ -929,15 +930,19 @@ export class EntityIndex extends Events {
 			}
 			if (!holder || done.has(holder.key) || stated(holder.key)) continue;
 			done.add(holder.key);
-			const written = asText(culture.props.succession ?? "").toLowerCase();
-			const rule: SuccessionRule = (Object.keys(RULE_NAMES) as SuccessionRule[]).find((r) => written.includes(r.split("-")[0])) ?? this.worldFor(holder.path)?.succession ?? this.getSettings().successionRule;
-			const first = lineOfSuccession({
+			const rule: AnyRule = writtenRule(culture.props.succession) ?? this.worldFor(holder.path)?.succession ?? this.getSettings().successionRule;
+			const first = heirsBy({
 				children: (k) => this.children(k, false),
 				parents: (k) => (this.entities.get(k)?.parents ?? []).map((r) => r.key),
 				born: (k) => this.entities.get(k)?.start?.start,
 				died: (k) => this.entities.get(k)?.end?.end,
 				gender,
-			}, holder.key, day, rule, 1)[0];
+			}, {
+				get: (k) => { const e = k ? this.entities.get(k) : undefined; return e && { ...e, gender: gender(e.key) }; },
+				all: (type) => [...this.entities.values()].filter((e) => !type || e.type === type),
+				children: (k) => this.children(k, false),
+				members: (k) => this.membersOf.get(k) ?? [],
+			}, holder.key, day, rule, 1, culture.key)[0];
 			const heir = first ? this.entities.get(first.key) : undefined;
 			if (!heir || stated(heir.key)) continue;
 			const ref = (e: Entity): Ref => ({ key: e.key, name: e.name, resolved: true, inferred: true });
@@ -946,7 +951,7 @@ export class EntityIndex extends Events {
 				if (!list.some((l) => l.ref.key === link.ref.key && l.kind === link.kind)) list.push(link);
 				this.relationsOf.set(key, list);
 			};
-			const why = `the family tree and ${RULE_NAMES[rule].toLowerCase()} succession in ${culture.name}`;
+			const why = `the family tree and ${ALL_RULE_NAMES[rule].toLowerCase()} succession in ${culture.name}`;
 			add(holder.key, { ref: ref(heir), kind: "heirs", via: "succession", why });
 			add(heir.key, { ref: ref(holder), kind: "heir-to", via: "succession", why });
 		}
@@ -1077,7 +1082,7 @@ export class EntityIndex extends Events {
 		if (f.keys && !f.keys.has(e.key)) return false;
 		if (f.types && f.types.length && !f.types.includes(e.type)) return false;
 		if (f.folder && !(e.path.startsWith(f.folder.replace(/\/$/, "") + "/"))) return false;
-		if (f.minImportance && e.importance < f.minImportance) return false;
+		if (!clearsBar(e, f)) return false;
 		if (f.search) {
 			const q = f.search.toLowerCase();
 			const hay = [e.name, ...e.tags, ...e.cultures.map((c) => c.ref.name), ...e.participants.map((p) => p.name), ...e.places.map((p) => p.name)]

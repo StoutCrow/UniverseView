@@ -35,6 +35,8 @@ export interface OrgOptions {
 	/** How many levels of sub-organisations to show. */
 	depth: number;
 	calendar?: string;
+	/** Seen by: groups this viewpoint doesn't know are unnamed, and unknown people and ties are left off. */
+	pov?: string;
 	/** Alliances, rivalries, vassalage… drawn between the groups on the chart. */
 	relations?: boolean;
 	/** Relationships between the people listed on the cards. */
@@ -416,12 +418,16 @@ export class OrgChartRenderer {
 
 		// Build the tree.
 		const seen = new Set<string>();
+		const known = o.pov ? this.plugin.knownTo(o.pov, o.at) : undefined;
+		const knows = (key: string) => !known || known.has(key);
+		/** A group the viewpoint hasn't heard of keeps its place, with nothing that says which it is. */
+		const masked = (org: Entity): Entity => (knows(org.key) ? org : { ...org, name: "Unknown", category: undefined, logo: undefined, image: undefined, start: undefined, end: undefined, color: "var(--text-faint)" });
 		const shownKids = (org: Entity) => kidsOf(org).filter((c) => !seen.has(c.key) && exists(c) && (o.root || inScope(c)));
 		const build = (org: Entity, depth: number, tier = depth, cell?: OrgNode["cell"]): OrgNode => {
 			seen.add(org.key);
 			const node: OrgNode = {
-				org, depth, tier, cell, children: [], people: peopleOf(org),
-				ties: [...heldTies(org), ...(o.relations !== false ? allTies.filter((t) => t.a === org.key || t.b === org.key) : [])],
+				org: masked(org), depth, tier, cell, children: [], people: knows(org.key) ? peopleOf(org).filter((t) => knows(t.person.key)) : [],
+				ties: [...heldTies(org), ...(o.relations !== false ? allTies.filter((t) => t.a === org.key || t.b === org.key) : [])].filter((t) => knows(t.a) && knows(t.b)),
 				x: 0, y: 0, w: CARD_W, h: 0, span: 0,
 			};
 			if (depth < o.depth) {
@@ -871,7 +877,7 @@ export class OrgChartRenderer {
 		const mode = this.options.mode ?? "realms";
 		const stats: string[] = [];
 		const node = this.realmTree?.nodes.get(o.key);
-		if (mode === "realms" && node) {
+		if (mode === "realms" && node && o.name !== "Unknown") {
 			// Who holds it, even when they have no note yet.
 			if (node.holder && !node.holder.resolved) stats.push(node.holder.name);
 			if (node.house) stats.push(node.house.name);
@@ -909,7 +915,7 @@ export class OrgChartRenderer {
 				extra: (menu) => menu.addItem((i) => i.setTitle("Put at the top of the chart").setIcon("arrow-up-to-line").onClick(() => this.onReroot?.(o.key))),
 			});
 		});
-		bindHover(this.plugin, head, o.key, this.hoverParent);
+		if (o.name !== "Unknown") bindHover(this.plugin, head, o.key, this.hoverParent);
 
 		// Under the card: folds its branches away, or shows how many are folded.
 		if (kids) {
@@ -1029,7 +1035,7 @@ export class OrgChartRenderer {
 			note(o.start?.start);
 			note(o.end?.end);
 			if (!this.options.members) continue;
-			for (const t of tenures(this.plugin, o)) {
+			for (const t of tenures(this.plugin, o).filter((x) => !this.options.pov || this.plugin.knownTo(this.options.pov, this.options.at).has(x.person.key))) {
 				const a = t.from?.start ?? t.person.start?.start;
 				const b = t.to?.end ?? t.person.end?.end;
 				note(a);

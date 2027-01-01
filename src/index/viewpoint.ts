@@ -69,6 +69,11 @@ function noteRevealedAt(entity: Entity, at: number | undefined): boolean {
 	return true;
 }
 
+/** True when a note is shared with this viewpoint by name (`known-by:` / `seen-by:`), even if secret. */
+export function sharedWith(entity: Pick<Entity, "props">, vp: Viewpoint): boolean {
+	return matchesViewpointToken(knownByNames(entity), vp);
+}
+
 /**
  * Resolve the active `Perspective` override on a note for a given `Viewpoint`.
  * Returns `undefined` when omniscient or when no matching perspective exists (caller falls back to base text).

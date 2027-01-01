@@ -24,6 +24,10 @@ export function seenTab(p: UniverseViewPlugin, body: HTMLElement, e: Entity, red
 	el("span", { text: "Seen by" }, head);
 	helpTip(head, "How a group (a culture, faith, race or country) tells this note: its own name for it, whether it is for or against, how sure it is, and its own account under a “Seen by …” heading.");
 
+	// Which telling the notes themselves show (secret blocks and the like).
+	const as = el("button", { text: p.settings.readAs ? `Reading notes as ${p.settings.readAs}…` : "Read notes as…" }, sec);
+	as.addEventListener("click", () => p.runAction("read-as"));
+
 	/** Changes one group's row in `perspectives:`, making it if the group only had a heading. */
 	const save = (by: string, patch: Partial<Perspective>) => {
 		void p.editFrontmatter(file, (fm) => {
