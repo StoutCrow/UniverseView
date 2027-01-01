@@ -288,7 +288,7 @@ function drawEndedGhosts(mr: MapRenderer, layer: L.LayerGroup) {
 	mr.endedGhosts = [];
 	ghostSigCache.set(mr, { layer, sig });
 	for (const x of items) {
-		const line = L.polygon(x.t.points.map((p) => mr.pointToLatLng(p)), { className: "uv-terr-ghost", interactive: false, fill: false, smoothFactor: 1.5 }).addTo(layer);
+		const line = L.polygon(x.t.points.map((p) => mr.pointToLatLng(p)), { className: "uv-terr-ghost uv-terr-fallen", interactive: false, fill: true, smoothFactor: 1.5 }).addTo(layer);
 		(line.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", x.color);
 		mr.endedGhosts.push(line);
 	}

@@ -1,3 +1,5 @@
+import { dropCrown } from "./anim";
+import { SOLE_ROLE } from "../index/validate";
 import { glide, spots, type Spots } from "./anim";
 import { motionMs } from "../appearance";
 import { Platform } from "obsidian";
@@ -173,12 +175,21 @@ export class FamilyTreeRenderer {
 	private slotsByKey = new Map<string, HTMLElement[]>();
 	private before: Spots = new Map();
 	private offClock?: () => void;
+	private litDay?: number;
 	/** Everyone related was cut short at its limit. */
 	private truncated = false;
 
 	/** On the story clock's date, people not yet born are faint and the dead are dimmed. */
 	private paintLives(day: number | undefined) {
 		const ms = motionMs(this.plugin.settings, 450);
+		const prev = this.litDay;
+		this.litDay = day;
+		if (prev !== undefined && day !== undefined && day > prev) {
+			for (const [key, slots] of this.slotsByKey) {
+				const took = this.plugin.index.get(key)?.cultures.some((c) => c.from && c.from.start > prev && c.from.start <= day && SOLE_ROLE.test((c.role ?? "").trim()));
+				if (took && !slots[0]?.querySelector(".is-ghost")) dropCrown(this.plugin, slots[0]);
+			}
+		}
 		for (const [key, slots] of this.slotsByKey) {
 			const e = this.plugin.index.get(key);
 			for (const slot of slots) {
@@ -914,8 +925,19 @@ export class FamilyTreeRenderer {
 	/** Brightens the people on a line of kinship (and dims the rest); null clears it. */
 	private trace(path: string[] | null) {
 		this.root.toggleClass("is-tracing", !!path);
-		this.cardBox.querySelectorAll(".is-on-path").forEach((s) => s.removeClass("is-on-path"));
-		for (const k of path ?? []) for (const s of this.slotsByKey.get(k) ?? []) s.addClass("is-on-path");
+		this.cardBox.querySelectorAll<HTMLElement>(".is-on-path").forEach((s) => {
+			s.removeClass("is-on-path");
+			s.style.removeProperty("--uv-step");
+		});
+		const root = this.options.root;
+		// The path may be written either way round: light it starting at the centre.
+		const line = path && path[path.length - 1] === root ? [...path].reverse() : (path ?? []);
+		line.forEach((k, i) => {
+			for (const s of this.slotsByKey.get(k) ?? []) {
+				s.style.setProperty("--uv-step", String(i));
+				s.addClass("is-on-path");
+			}
+		});
 	}
 
 	/** Called when the folded branches change, so the view can remember them. */

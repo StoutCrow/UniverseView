@@ -1,3 +1,4 @@
+import { countUp } from "../render/anim";
 import { Keymap, ViewStateResult } from "obsidian";
 import type { Entity, EntityType } from "../types";
 import { rangeOf } from "../index/EntityIndex";
@@ -191,7 +192,8 @@ export class OverviewView extends UniverseViewBase {
 			el("div", { cls: "universeview-ov-tile-title", text: title }, t);
 			el("div", { cls: "universeview-ov-tile-desc", text: desc }, t);
 			const foot = el("div", { cls: "universeview-ov-tile-foot" }, t);
-			el("span", { text: stat }, foot);
+			const count = el("span", { text: stat }, foot);
+			if (!this.contentEl.hasClass("uv-shown")) countUp(p, count);
 			const k = keyFor(p, `open-${type.replace("chronicle-", "")}`);
 			if (k) el("kbd", { text: k }, foot);
 			t.addEventListener("click", (evt) => void p.activateView(type, state, Keymap.isModEvent(evt) ? "tab" : false));

@@ -322,6 +322,7 @@ export default class UniverseViewPlugin extends Plugin {
 	povOf(pov: string | undefined): string | undefined { return this.previewPlayers ? "__players__" : pov; }
 	setPreview(on: boolean) {
 		this.previewPlayers = on;
+		activeDocument.body.toggleClass("uv-previewing", on);
 		this.index.trigger("changed");
 		new Notice(on ? "Previewing as players. Run it again, or press Stop in a view." : "Preview over: showing everything.");
 	}

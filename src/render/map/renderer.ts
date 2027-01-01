@@ -655,6 +655,9 @@ export class MapRenderer {
 		return Pins.groupOf(this, place);
 	}
 
+	/** The places pinned by the last draw, for telling which are new. */
+	shownPins?: { map: string; keys: Set<string> };
+
 	private drawPins() {
 		return Pins.drawPins(this);
 	}

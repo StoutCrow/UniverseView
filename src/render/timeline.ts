@@ -1,3 +1,4 @@
+import { growBars } from "./anim";
 import { eclipseDetail, eclipseName, moonPhase, phaseName, seasonOf } from "../dates/calendars";
 import { isBandKind } from "../index/ages";
 import { moonIcon } from "./calendar";
@@ -868,6 +869,7 @@ export class TimelineRenderer {
 		}
 		this.renderCauses();
 		// Entrance animations belong to the first draw only; panning and zooming redraw everything.
+		if (!this.root.hasClass("is-settled")) growBars(this.plugin, this.root.querySelectorAll(".universeview-tl-item"));
 		this.root.addClass("is-settled");
 	}
 

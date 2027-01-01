@@ -1,3 +1,4 @@
+import { partClouds, stamp } from "../anim";
 import { canonOf, clearsBar } from "../../index/canon";
 import { importanceLabel } from "../../index/importance";
 import { isSecretNote } from "../../index/viewpoint";
@@ -141,6 +142,9 @@ export function drawPins(mr: MapRenderer) {
 		mr.pinCache = { layer: mr.layers, sig, items: new Map() };
 	}
 	const cache = mr.pinCache.items;
+	// What the last draw showed, kept across a rebuilt layer so only really new places stamp in.
+	const seenBefore = mr.shownPins;
+	const arrived: [L.Marker, boolean][] = [];
 	const used = new Set<string>();
 	// The journey's marks are the only other things in the layer: they are redrawn with each draw.
 	mr.traceGroup?.remove();
@@ -181,6 +185,7 @@ export function drawPins(mr: MapRenderer) {
 			if (kept) mr.layers.removeLayer(kept.marker);
 			marker = mr.makeMarker(place, ll, events, group, i++, scale.size);
 			cache.set(place.key, { state, marker });
+			if (seenBefore?.map === mr.options.map && !seenBefore.keys.has(place.key)) arrived.push([marker, !!mr.plugin.povOf(mr.options.pov)]);
 		}
 		used.add(place.key);
 		mr.pins.push({ place, latlng: ll, events, marker, group: group.id, layer: scale.layer, explicitLayer: scale.explicitLayer });
@@ -191,6 +196,15 @@ export function drawPins(mr: MapRenderer) {
 		cache.delete(key);
 	}
 	mr.applyLayers();
+	mr.shownPins = { map: mr.options.map, keys: used };
+	// More than a handful at once is a new view of the map, not news.
+	if (arrived.length <= 12) {
+		for (const [marker, learned] of arrived) {
+			const node = marker.getElement();
+			if (learned) partClouds(mr.plugin, node);
+			else stamp(mr.plugin, node?.querySelector(".universeview-pin-dot"));
+		}
+	}
 	mr.root.toggleClass("has-few-pins", mr.pins.length <= 20);
 	mr.root.toggleClass("hide-labels", !mr.options.showLabels);
 	mr.root.querySelector(".universeview-map-hint")?.remove();
@@ -295,6 +309,10 @@ export function makeMarker(mr: MapRenderer, place: Entity, ll: L.LatLngExpressio
 	// Something is going on here at the time slider's date: the pin pulses.
 	if (happeningAt(events, at)) html.addClass("is-happening");
 	const dot = el("span", { cls: "universeview-pin-dot" }, html);
+	if (happeningAt(events, at) && events.some((ev) => /\b(war|battle|siege|skirmish|clash)\b/i.test(ev.category ?? ""))) {
+		const swords = el("span", { cls: "uv-swords", attr: { "aria-hidden": "true" } }, html);
+		for (const side of ["is-left", "is-right"]) icon(el("span", { cls: side }, swords), "sword");
+	}
 	// A sigil or crest wins; then a photo (when asked for); then the note's own icon; then its category's icon.
 	const firstCulture = place.cultures[0] ? mr.plugin.index.get(place.cultures[0].ref.key) : undefined;
 	const photo = mr.options.photoPins ? resourceUrl(mr.plugin, place.image) : undefined;

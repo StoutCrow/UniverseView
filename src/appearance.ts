@@ -496,6 +496,7 @@ export function applyAppearance(s: UniverseViewSettings) {
 	set("--universeview-female-tint", s.tintFemale);
 	body.classList.toggle("universeview-gender-tint", !!s.genderTint);
 	body.classList.toggle("uv-map-plain", s.themeMap === false);
+	body.classList.toggle("uv-moves", s.motion !== "off" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 	body.classList.toggle("uv-ink", s.inkAnimation !== false && s.motion !== "off" && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 	body.classList.toggle("uv-scope-app", s.themeScope === "app");
 	body.classList.toggle("uv-no-dim", s.dimUnsure === false);
