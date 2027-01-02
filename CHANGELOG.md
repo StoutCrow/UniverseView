@@ -6,16 +6,17 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
-## 6.1.0 — not released yet
-
-- **Plot grid.** A scene or chapter note can name its `plotline:`. *Plot grid…* (a command, and a button under story order on the Timeline) lays chapters down the side and plotlines across as tracks; drag a scene card, or right-click it, and the note's properties are updated.
-- **Maps inside maps.** Right-click a place → *Map inside this place…* to give it a map of its own (a castle's floors, a city in a region). *Go inside* opens it, and a button on that map leads back out.
-- **Hex grid on your own maps.** *Map options → Hex grid and scale…* sets a map's hex width and scale; measuring then counts hexes beside the distance and travel days.
-- **Dates that follow other dates.** Write `date: 3 days after [[Coronation]]` (or weeks, months, years, before, or *same day as*) in a note's properties. Move the coronation and it moves too. A loop of dates is reported as unreadable.
-
 ## 6.0.0 — not released yet
 
 Storytelling, point-of-view lore, continuity checking, external importers, and smoother navigation.
+
+### Maps, dates and stories
+
+- **French.** Every setting, action and dashboard tab that can be translated now is (a French speaker has yet to proofread it). Other screens are still in English.
+- **Plot grid.** A scene or chapter note can name its `plotline:`. *Plot grid…* (in *Actions…*, and a button under story order on the Timeline) lays chapters down the side and plotlines across as tracks; drag a scene card, or right-click it, and the note's properties are updated.
+- **Maps inside maps.** Right-click a place → *Map inside this place…* to give it a map of its own (a castle's floors, a city in a region). *Go inside* opens it, and a button on that map leads back out.
+- **Hex grid on your own maps.** *Map options → Hex grid and scale…* sets a map's hex width and scale; measuring then counts hexes beside the distance and travel days.
+- **Dates that follow other dates.** Write `date: 3 days after [[Coronation]]` (or weeks, months, years, before, or *same day as*) in a note's properties. Move the coronation and it moves too. A loop of dates is reported as unreadable.
 
 ### Finishing what was promised
 

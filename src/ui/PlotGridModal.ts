@@ -136,6 +136,8 @@ export class PlotGridModal extends Modal {
 		this.dragged = undefined;
 		const newRow = rowOf(chapter) !== rowOf(card.chapter);
 		if (from === to && !newRow) return;
+		// A column keeps its place while the grid is open, even when its last card leaves.
+		if (from && !this.added.includes(from)) this.added.push(from);
 		await this.plugin.editFrontmatter(card.file, (f) => {
 			if (from !== to) {
 				const next = movePlotline(f.plotline, from, to);
