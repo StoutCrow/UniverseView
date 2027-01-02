@@ -154,6 +154,44 @@ export function formatDetails(d: Partial<TieDetails>): string {
 	return bits.length ? ` (${bits.join(", ")})` : "";
 }
 
+const LINE_KEYS = ["person", "link", "partner", "from", "to", "kind", "role", "label", "reason"];
+
+/**
+ * A partner written as one line, "[[Name]] (spouse, 1486 – 1503)", which Obsidian's Properties panel can show and edit;
+ * a mapping shows there as raw JSON. Nothing when the line could not say all the mapping does.
+ */
+export function partnerLine(entry: unknown): string | undefined {
+	if (!entry || typeof entry !== "object" || Array.isArray(entry)) return undefined;
+	const o = entry as Record<string, unknown>;
+	if (Object.keys(o).some((k) => !LINE_KEYS.includes(k))) return undefined;
+	const text = (v: unknown) => (v === undefined || v === null ? "" : typeof v === "string" || typeof v === "number" ? String(v).trim() : undefined);
+	const [who, from, to, kind, role, label, reason] = [o.person ?? o.link ?? o.partner, o.from, o.to, o.kind, o.role, o.label, o.reason].map(text);
+	if (!who?.startsWith("[[") || [from, to, kind, role, label, reason].some((v) => v === undefined)) return undefined;
+	// Commas and brackets separate the parts of a line, and only a known kind is read back as one.
+	if ([from, to, role, reason].some((v) => /[(),"]/.test(v!)) || /[()]/.test(label!)) return undefined;
+	if (kind && !(PARTNER_KINDS as readonly string[]).includes(kind)) return undefined;
+	if (role && (/\d/.test(role) || !kind)) return undefined;
+	const span = from && to ? `${from} – ${to}` : to ? `? – ${to}` : from;
+	if (span && !/\d/.test(span)) return undefined;
+	return `${who}${formatDetails({ kind: kind || undefined, words: role ? [role] : [], span: span || undefined, reason: reason || undefined, label: label || undefined })}`;
+}
+
+/** Rewrites mapping entries under the partner properties as lines, leaving the ones `keep` already held. Returns how many. */
+export function linePartners(front: Record<string, unknown>, keys: readonly string[], keep: ReadonlySet<string> = new Set()): number {
+	let count = 0;
+	const turn = (v: unknown) => {
+		const line = keep.has(JSON.stringify(v)) ? undefined : partnerLine(v);
+		if (line !== undefined) count++;
+		return line ?? v;
+	};
+	for (const key of Object.keys(front)) {
+		if (!keys.includes(key.toLowerCase())) continue;
+		const cur = front[key];
+		front[key] = Array.isArray(cur) ? cur.map(turn) : turn(cur);
+	}
+	return count;
+}
+
 /** Kinds that are over by their nature. */
 const OVER_KINDS = new Set(["ex", "widowed"]);
 

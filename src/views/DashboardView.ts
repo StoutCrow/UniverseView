@@ -766,7 +766,7 @@ class ModuleHost {
 					const md = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
 					// A note with no text of its own has no empty card.
 					if (e && !md.trim()) return host.closest("[data-card]")?.remove();
-					void MarkdownRenderer.render(p.app, md, host, file.path, this.view);
+					void MarkdownRenderer.render(p.app, md, host, file.path, this.view).then(() => p.seen?.whole(host, file.path));
 				});
 				break;
 			}

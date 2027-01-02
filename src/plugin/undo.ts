@@ -1,6 +1,8 @@
 import { Notice, TAbstractFile, TFile } from "obsidian";
 import { clickNotice } from "../render/common";
 import { addBodyToStep, addToStep, changesBetween, readHistory, splitBody, remember, restoreFront, stepHasChanges, type UndoNote, type UndoStep } from "../index/undo";
+import { linePartners } from "../index/ties";
+import { buildFieldAliases } from "../settings";
 import type UniverseViewPlugin from "../main";
 
 /** The history is kept beside the plugin, on this device only: it isn't a setting, and Sync leaves it alone. */
@@ -31,6 +33,10 @@ export async function editFrontmatter(plugin: UniverseViewPlugin, file: TFile, f
 		await plugin.app.fileManager.processFrontMatter(file, (front: Record<string, unknown>) => {
 			const before = structuredClone(front);
 			fn(front);
+			// A partner written just now goes in as one readable line; rows already there are left as they are.
+			const keys = buildFieldAliases(plugin.settings.fieldAliases).partners.map((a) => a.toLowerCase());
+			const had = Object.keys(before).filter((k) => keys.includes(k.toLowerCase())).flatMap((k) => ([] as unknown[]).concat(before[k]).map((v) => JSON.stringify(v)));
+			linePartners(front, keys, new Set(had));
 			const changes = changesBetween(before, front);
 			if (!Object.keys(changes).length) return;
 			changed = true;

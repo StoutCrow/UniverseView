@@ -58,6 +58,7 @@ import { setToolsProvider } from "./ui/slots";
 import { FilesPanelView, VIEW_FILES, explorerButton } from "./views/FilesPanelView";
 import { KinshipModal, SuccessionModal } from "./ui/people";
 import { LiveSuggestions, inlineHelpers } from "./ui/writing";
+import { seenBy } from "./ui/seenby";
 import { HoverCards } from "./ui/HoverCard";
 import { applyAppearance, clearAppearance, currentThemeId, setEraTheme, themeFromWord } from "./appearance";
 import { stopLapse } from "./ui/clockchip";
@@ -199,6 +200,10 @@ export default class UniverseViewPlugin extends Plugin {
 		this.safely("Link hover cards", () => this.registerLinkHover(), undefined);
 		// `age: Henry Tudor @ SE 20` and friends, filled in when reading a note.
 		this.safely("Inline helpers", () => this.registerMarkdownPostProcessor(inlineHelpers(this)), undefined);
+		this.safely("Seen by sections", () => {
+			const seen = (this.seen = seenBy(this));
+			this.registerMarkdownPostProcessor((node, ctx) => seen.block(node, ctx));
+		}, undefined);
 		// obsidian://universe-view?view=Name opens a saved view (links you can put in notes); links made
 		// before the rename (obsidian://chronicle?…) still work.
 		for (const action of ["universe-view", "chronicle"]) {
@@ -322,6 +327,7 @@ export default class UniverseViewPlugin extends Plugin {
 
 	/** "Preview as players": while on, every view and secret block shows only what players know. Not saved. */
 	previewPlayers = false;
+	seen?: ReturnType<typeof seenBy>;
 	povOf(pov: string | undefined): string | undefined { return this.previewPlayers ? "__players__" : pov; }
 	setPreview(on: boolean) {
 		this.previewPlayers = on;

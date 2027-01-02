@@ -125,7 +125,7 @@ export class MapView extends UniverseViewBase {
 	protected exportExtras(): ExportExtras {
 		return {
 			caption: () => (this.options.at !== undefined ? formatDay(this.options.at, this.plugin.calendars.get(this.mapCalendar()), "year") : undefined),
-			extra: (menu) => menu.addItem((i) => i.setTitle("Save a time-lapse (video and pictures)…").setIcon("film").onClick(() => this.timelapseSheet())),
+			extra: (menu) => menu.addItem((i) => i.setTitle("Save a time-lapse (video, GIF and pictures)…").setIcon("film").onClick(() => this.timelapseSheet())),
 		};
 	}
 

@@ -1,6 +1,8 @@
 import { setAnimations } from "../ui/flair";
 import { readPair } from "../index/reader";
 import { tidyRows } from "../index/periods";
+import { linePartners } from "../index/ties";
+import { buildFieldAliases } from "../settings";
 import { formatDay } from "../dates/parser";
 import { askDateDiff } from "../ui/DateDiff";
 import { LegendsModal } from "../ui/LegendsModal";
@@ -287,6 +289,19 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		plugin.addCommand({ id: "merge-societies", name: "Merge societies into a successor", icon: "git-merge", callback: () => new MergeSocietiesModal(plugin).open() });
 		plugin.addCommand({ id: "normalise-tags", name: "Normalise all tags", icon: "tags", callback: () => new NormaliseTagsModal(plugin).open() });
 		plugin.addCommand({ id: "tag-scheme", name: "Fix kinds and tags", icon: "tags", callback: () => new NormaliseTagsModal(plugin, true).open() });
+		plugin.addCommand({ id: "tidy-partner-lines", name: "Write partners as readable lines in properties", icon: "heart", callback: () => void (async () => {
+			const keys = buildFieldAliases(plugin.settings.fieldAliases).partners.map((a) => a.toLowerCase());
+			const due = plugin.index.all("person").flatMap((e) => {
+				const file = plugin.app.vault.getAbstractFileByPath(e.path);
+				const fm = file instanceof TFile ? plugin.app.metadataCache.getFileCache(file)?.frontmatter : undefined;
+				return file instanceof TFile && fm && linePartners(structuredClone({ ...fm }), keys) ? [file] : [];
+			});
+			if (!due.length) return void new Notice("Every partner is already a readable line.");
+			await plugin.undoGroup("Write partners as lines", async () => {
+				for (const file of due) await plugin.editFrontmatter(file, (f) => void linePartners(f, keys));
+			});
+			new Notice(`Rewrote partners in ${due.length} note${due.length === 1 ? "" : "s"}. Undo puts them back.`);
+		})() });
 		plugin.addCommand({ id: "tidy-change-rows", name: "Tidy border change lines in properties", icon: "land-plot", callback: () => void (async () => {
 			let notes = 0;
 			await plugin.undoGroup("Tidy border change lines", async () => {

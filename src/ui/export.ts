@@ -1,4 +1,5 @@
 import { Menu, Notice, TFile, normalizePath, requestUrl, type App } from "obsidian";
+import { encodeGif } from "../render/gif";
 import { mainBody, isA } from "./windows";
 import { clickNotice, uvMenu } from "../render/common";
 import type UniverseViewPlugin from "../main";
@@ -327,6 +328,20 @@ export function exportMenu(plugin: UniverseViewPlugin, target: HTMLElement, name
 	menu.showAtMouseEvent(evt);
 }
 
+/** The pictures as a looping GIF, which plays anywhere a picture shows. At most 960 wide, to keep the file small. */
+function framesToGif(imgs: HTMLImageElement[], each = 1200): ArrayBuffer {
+	const scale = Math.min(1, 960 / imgs[0].width);
+	const c = createEl("canvas");
+	c.width = Math.round(imgs[0].width * scale);
+	c.height = Math.round(imgs[0].height * scale);
+	const ctx = c.getContext("2d", { willReadFrequently: true })!;
+	const frames = imgs.map((img) => {
+		ctx.drawImage(img, 0, 0, c.width, c.height);
+		return ctx.getImageData(0, 0, c.width, c.height).data;
+	});
+	return encodeGif(frames, c.width, c.height, each).buffer as ArrayBuffer;
+}
+
 /** The pictures played one after another and recorded (it takes as long as the video runs), or null where the device can't. */
 async function framesToVideo(imgs: HTMLImageElement[], each = 1200): Promise<{ blob: Blob; ext: string } | null> {
 	const type = typeof MediaRecorder === "undefined" ? undefined : ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
@@ -403,7 +418,15 @@ export async function exportTimelapse(plugin: UniverseViewPlugin, target: HTMLEl
 			return null;
 		});
 		if (video) file = await vault.createBinary(normalizePath(`${folder}/Time-lapse.${video.ext}`), await video.blob.arrayBuffer());
-		else new Notice("The video couldn't be recorded here, so you have the pictures only.");
+		else new Notice("The video couldn't be recorded here, so you have the GIF and the pictures.");
+		notice.setMessage("Time-lapse: the GIF…");
+		try {
+			const gif = await vault.createBinary(normalizePath(`${folder}/Time-lapse.gif`), framesToGif(thumbs.map((t) => t.img)));
+			if (!video) file = gif;
+		} catch (err) {
+			console.error("UniverseView time-lapse GIF:", err);
+			new Notice("The GIF couldn't be made.");
+		}
 		thumbs.forEach((t) => URL.revokeObjectURL(t.img.src));
 		done(plugin, file);
 		return file;

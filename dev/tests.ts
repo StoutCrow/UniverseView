@@ -4391,6 +4391,24 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const note = { importance: 2, props: { canon: "rumour", perspectives: [{ by: "Elves", canon: "canon" }] } };
 	eq([clearsBar(note, {}), clearsBar(note, { minImportance: 3 }), clearsBar(note, { minLegitimacy: 3 }), clearsBar(note, { minLegitimacy: 5, by: "Elves" })], [true, false, false, true], "6.0 filters: importance, certainty, the viewer's own verdict");
 
+	const { perspectiveLines } = require("../src/index/perspectives");
+	const told = perspectiveLines("---\ntype: event\n---\nPlain.\n## Seen by Elves\n```\n## Seen by Nobody\n```\n## After\nBoth.");
+	eq([told.names, told.first, told.lines], [["Elves"], 4, [null, null, null, undefined, "Elves", "Elves", "Elves", "Elves", undefined, undefined]], "6.0 seen by: which account each line belongs to");
+
+	const { partnerLine, linePartners } = require("../src/index/ties");
+	eq([partnerLine({ person: "[[A]]", from: "1486-01-18", to: 1503 }), partnerLine({ person: "[[B]]", kind: "betrothed" }), partnerLine({ person: "[[C]]", to: "1503", reason: "death" }), partnerLine({ person: "[[D]]", from: "3 May, 1500" }), partnerLine({ person: "[[E]]", why: "x" })], ["[[A]] (1486-01-18 – 1503)", "[[B]] (betrothed)", "[[C]] (? – 1503, ended: death)", undefined, undefined], "6.0 partners: one readable line, or left as written");
+	const front = { partners: [{ person: "[[Old]]" }, { person: "[[New]]" }], other: [{ person: "[[X]]" }] };
+	eq([linePartners(front, ["partners"], new Set([JSON.stringify({ person: "[[Old]]" })])), front.partners, front.other], [1, [{ person: "[[Old]]" }, "[[New]]"], [{ person: "[[X]]" }]], "6.0 partners: only rows written now are rewritten");
+	const { readTimedRefs } = require("../src/index/reader");
+	const cal = new GregorianCalendar();
+	const back = readTimedRefs([{ alias: "partners", value: ["[[A]] (1486-01-18 – 1503)", "[[C]] (? – 1503, ended: death)"] }], (n: string) => ({ key: n, name: n }), cal, ["partners"], []);
+	eq(back.map((r: any) => [r.ref.name, !!r.from, !!r.to, r.reason]), [["A", true, true, undefined], ["C", false, true, "death"]], "6.0 partners: the line reads back with its dates");
+
+	const { encodeGif } = require("../src/render/gif");
+	const red = [200, 0, 0, 255], blue = [0, 0, 200, 255];
+	const gif = encodeGif([[...red, ...blue], [...blue, ...red]], 2, 1, 1200);
+	eq([String.fromCharCode(...gif.slice(0, 6)), gif[6], gif[8], gif[gif.length - 1], gif.filter((_: number, i: number) => gif[i] === 0x21 && gif[i + 1] === 0xf9).length], ["GIF89a", 2, 1, 0x3b, 2], "6.0 gif: header, size, two frames, end");
+
 }
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

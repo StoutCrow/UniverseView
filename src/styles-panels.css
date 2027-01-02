@@ -1588,6 +1588,13 @@ body.uv-moves[class*="uv-btn-"]:not(#uv-strong):not(#uv-strong) :is(.universevie
 	transition-duration: 40ms;
 }
 
+/* Seen by sections, one account at a time */
+.uv-seen-off:not(#uv-strong) > :not(.uv-seenby) { display: none; }
+.uv-module-note-whole > .uv-seen-off:not(.uv-seenby-holder):not(#uv-strong) { display: none; }
+.uv-seen-off:not(#uv-strong) { margin-block: 0; }
+.uv-seenby { display: flex; flex-wrap: wrap; gap: var(--size-4-1); margin: var(--size-4-2) 0; }
+.uv-seenby > button.is-active { background: var(--interactive-accent); color: var(--text-on-accent); }
+
 /* Preview copy, Meanwhile */
 .uv-copy-left { margin-top: var(--size-4-2); }
 .uv-copy-left > div { color: var(--text-muted); padding: var(--size-4-1) var(--size-4-3); }

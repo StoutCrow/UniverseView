@@ -8,6 +8,13 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 6.0.0 — not released yet
 
+### Finishing what was promised
+
+- **Seen by sections switch as you read.** In reading view and the Library's note card, a row of buttons picks whose account of the note you see; without a pick it is the note's own text. Previewing as players shows only theirs.
+- **Partners read as plain lines** in Obsidian's Properties panel, such as `[[Anne]] (spouse, 1533 – 1536)`. New partners are written that way; old ones are still read and stay as they are until you run *Write partners as readable lines in properties* (Undo puts them back).
+- **Reshaping detailed borders** no longer stalls when you let go of a corner.
+- **Time-lapse as a GIF**, saved beside the video and the pictures.
+
 ### Running a table
 
 - **Preview as players** (Tools, or a command): timeline, calendar, family tree, organisation, relationships, map and secret blocks show only what players know, until switched off. Other views say they are not filtered.

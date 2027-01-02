@@ -123,6 +123,44 @@ export function splitPerspectiveSections(markdown: string): { base: string; vers
 }
 
 /**
+ * Which account each line of a note belongs to, for showing one at a time: a group's name, undefined for
+ * the note's own text, null for the properties block (never hidden). `first` is the first account's heading.
+ */
+export function perspectiveLines(markdown: string): { lines: (string | undefined | null)[]; names: string[]; first: number } {
+	const all = markdown.split(/\r?\n/);
+	const lines: (string | undefined | null)[] = [];
+	const names: string[] = [];
+	let first = -1;
+	let by: string | undefined;
+	let level = 7;
+	let fence: string | undefined;
+	let props = all[0] === "---";
+	all.forEach((line, i) => {
+		if (props) {
+			lines.push(null);
+			if (i && line === "---") props = false;
+			return;
+		}
+		const f = /^\s*(`{3,}|~{3,})/.exec(line);
+		if (f) {
+			if (!fence) fence = f[1][0];
+			else if (f[1][0] === fence) fence = undefined;
+		}
+		const h = !fence && /^(#{1,6})\s+(.+?)\s*#*$/.exec(line);
+		if (h) {
+			const group = groupOfHeading(h[2]);
+			if (group) {
+				[by, level] = [group, h[1].length];
+				if (first < 0) first = i;
+				if (!names.includes(group)) names.push(group);
+			} else if (by && h[1].length <= level) by = undefined;
+		}
+		lines.push(by);
+	});
+	return { lines, names, first };
+}
+
+/**
  * Return the body for a given viewpoint name (matching perspective headings via `groupOfHeading`),
  * or fall back cleanly to the note's `base` body when no matching perspective exists.
  */

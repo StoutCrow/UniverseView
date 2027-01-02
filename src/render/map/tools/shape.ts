@@ -356,7 +356,7 @@ export function startEdit(mr: MapRenderer, ownerKey: string, n: number, what: "t
 			const p = px(pts[k]);
 			moveCorner(k, map.containerPointToLatLng(L.point(p.x + dx, p.y + dy)));
 		}
-		redraw();
+		place(which);
 		return true;
 	};
 	const removePicked = () => {
@@ -397,15 +397,34 @@ export function startEdit(mr: MapRenderer, ownerKey: string, n: number, what: "t
 	mr.modeCleanup.push(() => {
 		for (const nb of neighbours.values()) (nb.poly?.getElement() as SVGElement | undefined)?.classList.remove("is-linked");
 	});
+	/** The handles as drawn, by corner: moving corners moves theirs only, as building a detailed border's again stalls. */
+	let corners: L.Marker[] = [];
+	let mids: (L.Marker | undefined)[] = [];
+	const midpoint = (i: number) => {
+		const [a, b] = [pts[i], pts[(i + 1) % pts.length]];
+		return L.latLng((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
+	};
+	const place = (moved: readonly number[]) => {
+		markLinked();
+		shape.setLatLngs(pts);
+		for (const i of moved) {
+			corners[i]?.setLatLng(pts[i]);
+			(corners[i]?.getElement()?.firstElementChild as HTMLElement | null)?.classList.toggle("is-shared", together && linked.has(i));
+			for (const k of [i, (i - 1 + pts.length) % pts.length]) mids[k]?.setLatLng(midpoint(k));
+		}
+	};
 	const redraw = () => {
 		markLinked();
 		shape.setLatLngs(pts);
 		(shape.getElement() as HTMLElement | undefined)?.style.setProperty("--terr-color", color);
 		handles.clearLayers();
+		corners = [];
+		mids = [];
 		pts.forEach((p, i) => {
 			const d = el("div", { cls: "universeview-vertex is-handle" + (selected.has(i) ? " is-selected" : "") + (together && linked.has(i) ? " is-shared" : "") });
 			d.style.setProperty("--terr-color", color);
 			const h = L.marker(p, { icon: L.divIcon({ html: d, className: "universeview-vertex-wrap", iconSize: [0, 0] }), draggable: true }).addTo(handles);
+			corners[i] = h;
 			h.on("click", (evt: L.LeafletMouseEvent) => {
 				if (!evt.originalEvent.shiftKey) return;
 				L.DomEvent.stop(evt);
@@ -445,7 +464,7 @@ export function startEdit(mr: MapRenderer, ownerKey: string, n: number, what: "t
 			h.on("dragend", () => {
 				ghost(null);
 				if (!starts) joinTo(i, snappedTo);
-				redraw();
+				place(starts ? [...starts.keys()] : [i]);
 			});
 			h.on("contextmenu", (evt: L.LeafletMouseEvent) => {
 				L.DomEvent.stop(evt);
@@ -457,15 +476,13 @@ export function startEdit(mr: MapRenderer, ownerKey: string, n: number, what: "t
 			// A route has no segment from its last point back to the first.
 			if (isRoute && i === pts.length - 1) return;
 			// Midpoint: click to insert a corner.
-			const next = pts[(i + 1) % pts.length];
-			const mid = L.latLng((p.lat + next.lat) / 2, (p.lng + next.lng) / 2);
 			const md = el("div", { cls: "universeview-vertex is-mid" });
 			md.style.setProperty("--terr-color", color);
-			L.marker(mid, { icon: L.divIcon({ html: md, className: "universeview-vertex-wrap", iconSize: [0, 0] }) })
+			mids[i] = L.marker(midpoint(i), { icon: L.divIcon({ html: md, className: "universeview-vertex-wrap", iconSize: [0, 0] }) })
 				.on("click", (evt: L.LeafletMouseEvent) => {
 					L.DomEvent.stop(evt);
 					record();
-					insertCorner(i + 1, mid);
+					insertCorner(i + 1, midpoint(i));
 					redraw();
 				})
 				.addTo(handles);
