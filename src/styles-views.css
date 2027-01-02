@@ -1765,3 +1765,52 @@ button.uv-card-add::before { content: ""; position: absolute; inset: -12px; bord
 	min-height: 32px;
 	padding: 4px 10px;
 }
+
+/* Plot grid: chapters down the side, plotlines across */
+.uv-plot-modal {
+	width: min(900px, 94vw);
+}
+.uv-plot-scroll {
+	max-height: 60vh;
+	overflow: auto;
+}
+.uv-plot {
+	width: 100%;
+	border-collapse: collapse;
+}
+.uv-plot th,
+.uv-plot td {
+	border-bottom: 1px solid var(--background-modifier-border);
+	padding: var(--size-4-2);
+	text-align: left;
+	vertical-align: top;
+}
+.uv-plot td {
+	min-width: 140px;
+}
+.uv-plot thead th {
+	position: sticky;
+	top: 0;
+	background: var(--modal-background, var(--background-primary));
+}
+.uv-plot button.uv-plot-card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	width: 100%;
+	height: auto;
+	margin-bottom: var(--size-4-1);
+	padding: var(--size-4-2);
+	white-space: normal;
+	text-align: left;
+	cursor: grab;
+}
+.uv-plot-card span {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.uv-tl-plot-button {
+	position: absolute;
+	right: var(--size-4-2);
+	bottom: var(--size-4-1);
+}

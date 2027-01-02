@@ -21,6 +21,7 @@ import { battlesOf, eventCategories, isBattle, namedAsWar, occupationsByLand, si
 import { causePath, labelRoom, packLane, rowLayout, stackLevels, type Box, type TimeRange } from "./timelinerows";
 import { dragToReorder } from "../ui/cardlayout";
 import { KIND_LABELS, categoryColor, categoryOf, shapeFor, type ItemKind, type ItemShape } from "./categories";
+import { PlotGridModal } from "../ui/PlotGridModal";
 import { historyOf, writtenReigns, type HistoryKind, type HistoryMark } from "./history";
 import { GROUP_KINDS } from "./houses";
 import { markIcon, markKey } from "./markkey";
@@ -977,6 +978,8 @@ export class TimelineRenderer {
 		box.empty();
 		box.toggleClass("is-on", !!this.options.storyOrder);
 		if (!this.options.storyOrder) return;
+		const grid = el("button", { cls: "uv-tl-plot-button", text: "Plot grid…" }, box);
+		grid.addEventListener("click", () => new PlotGridModal(this.plugin).open());
 		const told = this.told;
 		const chapters = storyChapters(told.map((it) => ({ key: it.key, chapter: it.chapter!, start: it.start })));
 		if (!chapters.length) {

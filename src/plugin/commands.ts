@@ -58,6 +58,7 @@ import { GedcomModal } from "../ui/GedcomModal";
 import { VIEWS } from "./views";
 import { openWizard, wizardList } from "../ui/wizardflows";
 import { openWorldWizard } from "../ui/worldcreator";
+import { PlotGridModal } from "../ui/PlotGridModal";
 import type UniverseViewPlugin from "../main";
 
 const SNIPPETS: { name: string; text: string }[] = [
@@ -88,6 +89,7 @@ class SnippetModal extends SuggestModal<{ name: string; text: string }> {
 }
 
 export function registerCommands(plugin: UniverseViewPlugin) {
+		plugin.addCommand({ id: "plot-grid", name: "Plot grid…", icon: "table", callback: () => new PlotGridModal(plugin).open() });
 		plugin.addCommand({ id: "open-hub-tab", name: "Open another dashboard in a new tab", icon: "plus-square", callback: () => void plugin.openHubBeside("tab") });
 		plugin.addCommand({ id: "open-hub-split", name: "Open another dashboard to the right", icon: "columns-2", callback: () => void plugin.openHubBeside("split", plugin.app.workspace.getActiveViewOfType(HubView)?.place()) });
 		plugin.addCommand({

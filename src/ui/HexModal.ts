@@ -14,7 +14,7 @@ export class HexModal extends Modal {
 		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
 		let hex = asText(fm.hex ?? "");
 		let scale = asText(fm.scale ?? "");
-		this.setTitle("Hex grid");
+		this.titleEl.setText("Hex grid");
 		new Setting(this.contentEl).setName("Hex width").setDesc("Across one hex, in your map's units (pixels if it has no scale). Empty for no grid.")
 			.addText((t) => t.setValue(hex).onChange((v) => (hex = v.trim())));
 		new Setting(this.contentEl).setName("Map scale").setDesc("Such as 100px = 20 miles. Used for distances and travel days too.")

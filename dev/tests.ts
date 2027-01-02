@@ -4412,6 +4412,9 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 
 	const { hexCells, hexSteps } = require("../src/render/hex");
 	eq([hexCells(100, 100, 50).length > 4, hexCells(100000, 100000, 2).length, hexSteps([[0, 0], [100, 0]], 50), hexSteps([[0, 0], [25, 43.3]], 50), hexSteps([[0, 0], [1, 1]], 50)], [true, 0, 2, 1, 0], "6.1 hex grid: cover, cap and steps");
+
+	const { movePlotline, plotlinesOf } = require("../src/index/plotlines");
+	eq([plotlinesOf(["[[Heist]]", "Heist", "War"]), movePlotline(["[[Heist]]", "War"], "Heist", "Love"), movePlotline("War", "War", ""), movePlotline(undefined, "", "War")], [["Heist", "War"], ["War", "Love"], undefined, "War"], "6.1 plotlines: read and move");
 	setDateAnchor(undefined);
 
 	const { encodeGif } = require("../src/render/gif");
