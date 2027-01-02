@@ -88,3 +88,12 @@ SHOTS.push(
 	{ name: "t51-home", js: `${ON51} ${hub("chronicle-overview")} document.querySelector("#main .universeview-ov-board")?.scrollIntoView({ block: "start" }); await wait(1500); ${CLEAN}`, wait: 3500 },
 	{ name: "t51-creator", js: `side(); ${ON51} ${hub("chronicle-overview")} await universeview.quickCreate(); await wait(600); ${type("Henry Fitzroy, 1519, son of Henry VIII, of House of Tudor")} ${CLEAN}`, wait: 2500 },
 );
+
+// ---- 6.0: ties on hover, previewing as players, the continuity report, rails in the Files panel -----------------------
+const CALM = `universeview.settings.showIntroVideo = false; await universeview.saveSettings(); document.querySelectorAll(".modal-container").forEach((m) => m.remove());`;
+const HOVER = (sel, text) => `{ const c = [...document.querySelectorAll('${sel}')].find((x) => x.checkVisibility() && new RegExp("${text}", "i").test(x.textContent)); const r = c.getBoundingClientRect(); c.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse", clientX: r.x + 20, clientY: r.y + 10 })); await wait(1600); }`;
+SHOTS.push(
+	{ name: "v600-ties", js: `${CALM} ${hub("chronicle-family", FAMILY("Henry VIII"))} ${HOVER("#main .universeview-card", "HENRY VIII")}`, wait: 600 },
+	{ name: "v600-preview", js: `${CALM} ${hub("chronicle-family", FAMILY("Henry VIII"))} universeview.setPreview(true); await wait(900); document.querySelectorAll(".notice").forEach((n) => n.remove());`, wait: 600 },
+	{ name: "v600-files", js: `${CALM} side(); ${hub("chronicle-timeline", TUDOR_YEARS)} { const l = new (universeview.app.workspace.getLeaf().constructor)(universeview.app, document.getElementById("uv-side")); await l.setViewState({ type: "chronicle-files" }); } await wait(1200); { const r = [...document.querySelectorAll("#uv-side .universeview-dash-row, #uv-side .tree-item-self")].find((x) => x.textContent.trim().startsWith("People")); r?.click(); await wait(900); [...document.querySelectorAll("#uv-side .universeview-dash-row")].find((x) => x.textContent.includes("Henry VIII"))?.scrollIntoView({ block: "center" }); await wait(500); } ${HOVER("#uv-side .universeview-dash-row", "Henry VIII")}`, wait: 600 },
+);

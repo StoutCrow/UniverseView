@@ -19,13 +19,13 @@ UniverseView began as a timeline and grew in layers, each one standing on the la
 
 <!-- roadmap:start: written by dev/roadmap.mjs from docs/data/roadmap.json; edit that file, not this section -->
 
-## Next: worldbuilding
+## Next: maps and stories
 
-The calm corner layout of the map carried to the timeline, family tree, org chart and connections. Who inherits what, by the rules of each realm, at any date. A rethought "what is known" (fog of war exists today as *Seen by*; this overhauls it): pick a person, a realm or the players, and every view shows only what they knew, and from when. *How related?* polished, with the same answer from every view that shows people. Real history as a quick way to start a world.
+Hex grids over your own maps, with travel measured in them. Maps inside maps (the floors of a castle, a city inside a region). Dates that follow other dates, so "three days after the coronation" stays true when the coronation moves. A story layer: chapters, scenes and plotlines on the timeline, with a plot grid, scene cards and each plotline drawn as its own track.
 
-## Then: maps and stories
+## Then: polish
 
-Import from map makers, hex grids, and better travel on top of the journeys, rings and roads that exist today, maps inside maps (the floors of a castle, a city inside a region). A story layer: chapters, scenes and plotlines on the timeline, with a plot grid, scene cards and each plotline drawn as its own track; a life, place or realm told as a story from its events; chains of cause and effect, with "what if" branches side by side; dates that follow other dates, and one report of every contradiction; and a label on any fact saying whether it is canon, a draft or a rumour. Sharing a world with players while the secrets stay hidden.
+The calm corner layout of the map carried to the timeline, family tree, org chart and connections. *How related?* with the same answer from every view that shows people. A life, place or realm told as a story from its events, ties and wars. Fewer, tabbed views, and more of the screens in other languages.
 
 ## Later: further out
 

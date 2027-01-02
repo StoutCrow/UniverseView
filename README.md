@@ -5,7 +5,7 @@
 <img src="docs/media/hero.jpg" alt="UniverseView: timelines, family trees and maps, drawn from your Obsidian notes">
 </picture>
 
-**[▶ Watch the 45-second trailer](https://www.youtube.com/watch?v=ZJAmUIx-e4o)** · **[▶ Watch the full tour (15 min)](https://www.youtube.com/watch?v=I_OdCQ6nje0)** · [Take the tour](docs/SHOWCASE.md) · [What's new in 5.3](docs/whats-new/5.3.0.md)
+**[▶ Watch the 45-second trailer](https://www.youtube.com/watch?v=ZJAmUIx-e4o)** · **[▶ Watch the full tour (15 min)](https://www.youtube.com/watch?v=I_OdCQ6nje0)** · [Take the tour](docs/SHOWCASE.md) · [What's new in 6.0](docs/whats-new/6.0.0.md)
 
 
 > Full disclosure, **this was completely made with AI**. I 'dictated' it, but know jack about coding. It was coded completely by Claude, using different models: Opus 5.5, and Sonnet 5.5 advised by Opus.
@@ -63,6 +63,16 @@ Or with **BRAT** (*Add beta plugin*, then `StoutCrow/UniverseView`), or by hand:
 [![Where UniverseView is going: Built, Next, Then, Later](docs/media/roadmap.svg)](ROADMAP.md)
 
 Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md), or how it got here on the [timeline of every version](https://stoutcrow.github.io/UniverseView/timeline.html).
+
+## New in 6.0
+
+**Running a table.** *Preview as players* turns the views to show only what your players know, *Reveal to players* lets a secret out, and a player-safe copy says what it leaves out. `## Seen by <name>` sections in a note switch as you read.
+
+**Ties you can see.** Rest the pointer on a person, realm, battle or place and lines show its family, allies, enemies and holders, in the views and down the side of the Files panel.
+
+**Telling it.** A history reader, one continuity report, imports from Azgaar, Watabou and Wikidata, more succession laws, and time-lapses saved as video or GIF.
+
+**Motion that can be turned off** with one switch. The full list is in the [changelog](CHANGELOG.md) and [what's new in 6.0](docs/whats-new/6.0.0.md).
 
 ## New in 5.3
 

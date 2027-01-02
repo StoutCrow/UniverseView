@@ -1,0 +1,47 @@
+1
+00:00:00,000 --> 00:00:13,609
+What's new in UniverseView 6.0. Run a table, see who is tied to whom, and tell the history. Version 6.0.0. Everything you'll see is the real plugin, recorded live.
+
+2
+00:00:13,609 --> 00:00:22,739
+Ties you can see. Rest the pointer on a person, realm, battle or place and see what it is tied to.
+
+3
+00:00:24,339 --> 00:00:32,730
+Rest on anyone. Family, allies, enemies, nation and house light up, each kind in its own colour.
+
+4
+00:00:34,330 --> 00:00:44,026
+A key, and what is off screen. The key counts each kind and names what this view does not show.
+
+5
+00:00:46,826 --> 00:00:55,087
+Ties down the side. In the Files panel each kind of tie gets its own rail beside the names.
+
+6
+00:00:56,687 --> 00:01:06,817
+From the name you rest on. Rails run to every note it is tied to, with a tag on each row.
+
+7
+00:01:08,417 --> 00:01:15,070
+Closed folders count. A folder that is shut says how many are inside.
+
+8
+00:01:17,870 --> 00:01:22,652
+Preview as players. One switch shows only what your players know.
+
+9
+00:01:24,252 --> 00:01:30,470
+Always marked. A strip and a candle-lit edge say you are previewing.
+
+10
+00:01:32,070 --> 00:01:37,570
+Stop. One click brings everything back.
+
+11
+00:01:40,370 --> 00:02:02,500
+Also in 6.0. A history reader, and one continuity report with one-click fixes. Maps from Azgaar, Watabou and Wikidata; time-lapses as video or GIF. Four more succession laws, and partners as readable lines in Properties. Motion everywhere it helps, and one switch to turn it all off.
+
+12
+00:02:02,500 --> 00:02:15,065
+UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.

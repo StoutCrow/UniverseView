@@ -315,3 +315,31 @@ window.CLIP_SCENES = [
 		{ at: 13, label: "Custom…", text: "Write your own form, kept for next time." },
 	] },
 ];
+
+// ---- 6.0 -------------------------------------------------------------------------------------------------------
+window.SCENES.push(
+	{
+		shot: "v600-ties", file: "01-v600-ties", kicker: "New in 6.0", title: "Ties you can see",
+		line: "Rest the pointer on a person, realm, battle or place and see what it is tied to.",
+		points: [
+			{ x: 751, y: 530, label: "Rest on anyone", text: "Family, allies, enemies, nation and house light up, each kind in its own colour." },
+			{ x: 615, y: 862, label: "A key, and what is off screen", text: "The key counts each kind and names what this view does not show." },
+		],
+	},
+	{
+		shot: "v600-preview", file: "02-v600-preview", kicker: "New in 6.0", title: "Preview as players",
+		line: "One switch shows only what your players know.",
+		points: [
+			{ x: 390, y: 130, label: "Always marked", text: "A strip and a candle-lit edge say you are previewing." },
+			{ x: 1365, y: 130, label: "Stop", text: "One click brings everything back." },
+		],
+	},
+	{
+		shot: "v600-files", file: "03-v600-files", kicker: "New in 6.0", title: "Ties down the side",
+		line: "In the Files panel each kind of tie gets its own rail beside the names.",
+		points: [
+			{ x: 1180, y: 554, label: "From the name you rest on", text: "Rails run to every note it is tied to, with a tag on each row." },
+			{ x: 1101, y: 215, label: "Closed folders count", text: "A folder that is shut says how many are inside." },
+		],
+	},
+);

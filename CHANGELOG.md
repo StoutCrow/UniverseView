@@ -8,6 +8,8 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 6.0.0 — not released yet
 
+Storytelling, point-of-view lore, continuity checking, external importers, and smoother navigation.
+
 ### Finishing what was promised
 
 - **Seen by sections switch as you read.** In reading view and the Library's note card, a row of buttons picks whose account of the note you see; without a pick it is the note's own text. Previewing as players shows only theirs.
@@ -36,8 +38,6 @@ Small touches: buttons press the way your theme’s button style would (stamps s
 In UniverseView's Files panel: a folder's icon tips as it opens, new notes stamp in, renamed ones light up, deleted ones fold away, a dragged row lifts and the folder under it breathes, revealing a note sweeps a light to it, counts roll up or down, secret notes wear a wax dot that cracks when revealed, and the story clock's greying eases.
 
 **Animations on or off** (Tools, a command, or the settings) stops all motion at once. If views run slowly, UniverseView offers to turn it off, with "Dismiss and don't show again".
-
-Storytelling, point-of-view lore, continuity checking, external importers, and smoother navigation.
 
 - **History reader** (`Ctrl+P` / Tools → *History reader*). Dwarf Fortress-style chronological chronicle grouped by era, filtered by Viewpoint, Legitimacy, and Importance, with Markdown export.
 - **Continuity report** (`Ctrl+P` / Tools → *Continuity report*). Unified contradiction checker with severity filters, search, and Markdown export.
