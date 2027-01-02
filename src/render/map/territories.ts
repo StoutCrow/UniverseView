@@ -329,9 +329,10 @@ export function drawTerritories(mr: MapRenderer) {
 		mr.imageWidth,
 		mr.imageHeight,
 	].join("|");
+	// Before the skip: a lost land stops showing after some days, which is no map step of its own. It skips itself when nothing changed.
+	drawEndedGhosts(mr, layer);
 	if (sig === mr.territorySig) return;
 	mr.territorySig = sig;
-	drawEndedGhosts(mr, layer);
 	mr.drawnAreas = [];
 	mr.areaPolys = [];
 	mr.drawVersion++;

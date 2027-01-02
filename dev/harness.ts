@@ -205,6 +205,8 @@ const app: any = {
 	_settingTab: null as any,
 };
 const leaf = new WorkspaceLeaf(app, main);
+// For browser checks: the view on screen, so it can be driven.
+(window as any).uvLeaf = leaf;
 workspace.getLeaf = () => leaf;
 workspace.getLeavesOfType = (t: string) => (leaf.view?.getViewType() === t ? [leaf] : []);
 workspace.getMostRecentLeaf = () => leaf;
