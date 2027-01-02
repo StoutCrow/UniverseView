@@ -1497,6 +1497,23 @@ body.uv-t-panels .universeview-inspector .universeview-insp-section .setting-ite
 @keyframes uv-sky { to { transform: translate(-240px, 240px); } }
 .universeview-map.uv-moving .uv-weather > div, .universeview-map.uv-moving .uv-stream { animation-play-state: paused; }
 
+/* Small touches: press, undo turn, pin lift, empty-view drift, tick, fixed row */
+.uv-moves .universeview-scope button { transition-property: background-color, color, border-color, box-shadow, opacity, scale; transition-duration: 120ms; }
+.uv-moves .universeview-scope button:active { scale: 0.95; }
+.uv-moves [aria-label^="Undo"] svg { transition: rotate 200ms ease-out; }
+.uv-moves [aria-label^="Undo"]:active svg { rotate: -100deg; }
+.uv-moves [aria-label^="Redo"] svg { transition: rotate 200ms ease-out; }
+.uv-moves [aria-label^="Redo"]:active svg { rotate: 100deg; }
+.uv-moves .universeview-pin-dot { transition: translate 140ms ease-out; }
+.uv-moves .universeview-pin:hover .universeview-pin-dot { translate: 0 -4px; }
+.uv-moves .universeview-empty svg { animation: uv-drift 2.4s ease-in-out 1; }
+@keyframes uv-drift { 35% { translate: 0 -8px; } 70% { translate: 0 3px; } }
+.uv-tick { display: inline-block; vertical-align: -3px; margin-right: var(--size-4-2); color: var(--color-green); }
+.uv-moves .uv-tick { animation: uv-tick 420ms ease-out; }
+@keyframes uv-tick { from { scale: 0.2; opacity: 0; } 70% { scale: 1.35; opacity: 1; } }
+.is-fixed { overflow: hidden; background: color-mix(in srgb, var(--color-green) 14%, transparent); }
+.uv-slow-actions { display: flex; flex-wrap: wrap; gap: var(--size-4-2); margin-top: var(--size-4-2); }
+
 /* Preview copy, Meanwhile */
 .uv-copy-left { margin-top: var(--size-4-2); }
 .uv-copy-left > div { color: var(--text-muted); padding: var(--size-4-1) var(--size-4-3); }

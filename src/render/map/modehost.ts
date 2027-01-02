@@ -1,3 +1,4 @@
+import { roll } from "../../ui/clockchip";
 import * as L from "leaflet";
 import { Notice } from "obsidian";
 import { mapChangeDays, nextChange } from "../../index/timesteps";
@@ -239,7 +240,11 @@ export class ModeHost {
 
 	private syncDate() {
 		const day = this.day();
-		if (this.dateBox.doc.activeElement !== this.dateBox) this.dateBox.value = day === undefined ? "" : this.dayText(day);
+		if (this.dateBox.doc.activeElement !== this.dateBox) {
+			const was = this.dateBox.value;
+			this.dateBox.value = day === undefined ? "" : this.dayText(day);
+			if (was !== this.dateBox.value) roll(this.env.plugin, this.dateBox);
+		}
 		const sig = [this.env.plugin.index.version, this.mode === "select" ? this.sel ?? "" : "", this.mode === "paint" ? this.paint.war ?? "" : ""].join("|");
 		if (sig === this.tickSig) return;
 		this.tickSig = sig;

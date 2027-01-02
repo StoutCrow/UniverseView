@@ -1,3 +1,4 @@
+import { setAnimations } from "../ui/flair";
 import { readPair } from "../index/reader";
 import { tidyRows } from "../index/periods";
 import { formatDay } from "../dates/parser";
@@ -608,7 +609,8 @@ export function registerCommands(plugin: UniverseViewPlugin) {
 		// ---- Views and exports ----
 		plugin.addCommand({ id: "save-view", name: "Save this view", icon: "bookmark-plus", callback: () => plugin.saveCurrentView() });
 		plugin.addCommand({ id: "open-saved-view", name: "Open a saved view", icon: "bookmark", callback: () => plugin.pickSavedView() });
-		plugin.addCommand({ id: "preview-players", name: "Preview as players", icon: "eye", callback: () => plugin.setPreview(!plugin.previewPlayers) });
+		plugin.addCommand({ id: "toggle-animations", name: "Animations on or off", icon: "sparkles", callback: () => void setAnimations(plugin, plugin.settings.motion === "off") });
+	plugin.addCommand({ id: "preview-players", name: "Preview as players", icon: "eye", callback: () => plugin.setPreview(!plugin.previewPlayers) });
 	plugin.addCommand({ id: "player-export", name: "Export a player-safe copy", icon: "users", callback: () => plugin.pickWorld("Player-safe copy of which world?", (w) => exportPlayerCopy(plugin, w ?? "")) });
 	plugin.addCommand({ id: "website", name: "Export a world as a website", icon: "globe", callback: () => plugin.pickWorld("Website of which world?", (w) => void exportWebsite(plugin, w)) });
 		plugin.addCommand({ id: "world-book", name: "Export a world book (web page / PDF)", icon: "book-open", callback: () => plugin.pickWorld("World book of which world?", (w) => void exportWorldBook(plugin, w)) });

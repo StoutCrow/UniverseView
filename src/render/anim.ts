@@ -84,6 +84,22 @@ export function growBars(plugin: UniverseViewPlugin, bars: ArrayLike<Element>) {
 	for (const bar of Array.from(bars)) bar.animate([{ clipPath: "inset(-20px 100% -20px 0)" }, { clipPath: "inset(-20px -40px)" }], { duration: ms, easing: "ease-out" });
 }
 
+/** What a search found lights once. Not for a crowd. */
+export function flash(plugin: UniverseViewPlugin, found: ArrayLike<Element>) {
+	const ms = motionMs(plugin.settings, 700);
+	if (!ms || found.length > 60) return;
+	for (const node of Array.from(found)) node.animate([{ filter: "brightness(1.6) drop-shadow(0 0 6px var(--interactive-accent))" }, { filter: "none" }], { duration: ms, easing: "ease-out" });
+}
+
+/** A fixed problem folds away before the list is drawn again. */
+export function foldAway(plugin: UniverseViewPlugin, row: HTMLElement | null | undefined, then: () => void) {
+	const ms = motionMs(plugin.settings, 320);
+	if (!ms || !row?.isConnected) return then();
+	row.addClass("is-fixed");
+	row.animate([{ maxHeight: `${row.offsetHeight}px`, opacity: 1 }, { maxHeight: `${row.offsetHeight}px`, opacity: 1, offset: 0.45 }, { maxHeight: "0px", opacity: 0, paddingTop: 0, paddingBottom: 0 }], { duration: ms * 2, easing: "ease-in", fill: "forwards" });
+	window.setTimeout(then, ms * 2);
+}
+
 export type Spots = Map<string, [number, number]>;
 
 /** Too many cards to move at once without stutter: above this they just appear. */
@@ -107,10 +123,22 @@ export function spots(cards: ArrayLike<Element>, at: (card: Element) => [number,
 export function glide(plugin: UniverseViewPlugin, cards: ArrayLike<Element>, before: Spots, at: (card: Element) => [number, number] | undefined, frames: (from: [number, number], to: [number, number]) => Keyframe[]) {
 	const ms = motionMs(plugin.settings, 320);
 	if (!ms || !before.size || cards.length > MOST) return;
+	let arrived = 0;
+	let first: Element | undefined;
 	for (const card of Array.from(cards)) {
 		const from = before.get(card.getAttribute("data-key") ?? "");
 		const to = at(card);
 		if (from && to && (from[0] !== to[0] || from[1] !== to[1])) card.animate(frames(from, to), { duration: ms, easing: "ease-out" });
-		else if (!from && before.has(HERE)) stamp(plugin, card);
+		else if (!from && before.has(HERE)) {
+			if (!arrived++) first = card;
+			else slideIn(card, ms);
+		}
 	}
+	if (arrived === 1) stamp(plugin, first);
+	else if (first) slideIn(first, ms);
+}
+
+/** A branch unfolding slides down into place. The `translate` property, so an SVG card's own place is left alone. */
+function slideIn(node: Element, ms: number) {
+	node.animate([{ translate: "0 -12px", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: ms, easing: "ease-out" });
 }

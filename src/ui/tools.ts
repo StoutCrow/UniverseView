@@ -72,6 +72,7 @@ export const TYPE_TOOLS: Record<"home" | "people" | "groups" | "places" | "time"
 		{ id: "tidy-into-folder-notes", name: "Move into folder notes", icon: "folder-tree", group: "tidy" },
 		{ id: "undo-history", name: "Undo history", icon: "history", group: "tidy" },
 		{ id: "rebuild-index", name: "Rebuild index", icon: "refresh-cw", group: "tidy" },
+		{ id: "toggle-animations", name: "Animations on or off", icon: "sparkles", group: "share" },
 		{ id: "preview-players", name: "Preview as players", icon: "eye", group: "share" },
 		{ id: "player-export", name: "Export a player-safe copy", icon: "users", group: "share" },
 		{ id: "website", name: "Export a website", icon: "globe", group: "share" },

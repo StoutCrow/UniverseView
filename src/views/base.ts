@@ -1,3 +1,4 @@
+import { motionMs } from "../appearance";
 import { UndoHistoryModal } from "../ui/undohistory";
 import { ShortcutsModal } from "../ui/ShortcutsModal";
 import { ItemView, Menu, WorkspaceLeaf, debounce } from "obsidian";
@@ -368,10 +369,16 @@ export abstract class UniverseViewBase extends ItemView {
 		el("div", { cls: "universeview-toolbar-spacer" }, this.toolbar);
 	}
 
+	private blinkedFor?: string;
+
 	/** "Seen by …" while a view shows only what one person knew (fog of war); a click shows everything again. */
 	protected povChip(parent: HTMLElement, key: string, title: string, clear: () => void) {
 		const b = el("button", { cls: "universeview-chip uv-labelled is-active", attr: { "aria-label": title } }, parent);
-		icon(el("span", { cls: "universeview-chip-icon" }, b), "eye");
+		const eye = el("span", { cls: "universeview-chip-icon" }, b);
+		icon(eye, "eye");
+		const ms = motionMs(this.plugin.settings, 420);
+		if (ms && key !== this.blinkedFor) eye.animate([{ scale: "1 1" }, { scale: "1 0.1", offset: 0.35 }, { scale: "1 1", offset: 0.6 }, { scale: "1 0.1", offset: 0.75 }, { scale: "1 1" }], { duration: ms });
+		this.blinkedFor = key;
 		// Right after a reload the index may not have the note yet: show its file name, never the path.
 		const name = key === "__players__" ? "Players" : (this.plugin.index.get(key)?.name ?? (key.split("/").pop() ?? key).replace(/\.md$/, ""));
 		el("span", { text: `Seen by ${name}` }, b);
@@ -382,6 +389,7 @@ export abstract class UniverseViewBase extends ItemView {
 	/** Compact eye button in a view toolbar to switch the active Viewpoint (Omniscient, Players, Culture, Faith, Realm, Person). */
 	protected viewpointButton(parent: HTMLElement, pov: string | undefined, onChange: (nextPov: string | undefined) => void) {
 		if (pov) return;
+		this.blinkedFor = undefined;
 		const current: Viewpoint = { kind: "omniscient" };
 		iconButton(parent, "eye", "Seen by… (filter by viewpoint / fog of war)", (evt) => {
 			openViewpointMenu(evt, this.plugin, current, (vp) => {

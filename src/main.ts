@@ -1,3 +1,4 @@
+import { startFlair } from "./ui/flair";
 import { plainName } from "./plugin/commandname";
 import { keepWrittenOnce } from "./ui/inkonce";
 import { mainBody, trackWindows } from "./ui/windows";
@@ -83,7 +84,7 @@ import * as Views from "./plugin/views";
 import { VIEWS } from "./plugin/views";
 
 /** The commands kept in Obsidian's command palette (everything else is under "Actions…"). */
-const PALETTE_COMMANDS = new Set(["open-hub", "actions", "quick-menu", "quick-add", "new-note", "inspector", "undo", "redo", "jump-to", "go-to-date", "change-borders", "history-reader", "continuity-report", "import-map-data", "player-export", "preview-players"]);
+const PALETTE_COMMANDS = new Set(["open-hub", "actions", "quick-menu", "quick-add", "new-note", "inspector", "undo", "redo", "jump-to", "go-to-date", "change-borders", "history-reader", "continuity-report", "import-map-data", "player-export", "preview-players", "toggle-animations"]);
 
 export default class UniverseViewPlugin extends Plugin {
 	settings!: UniverseViewSettings;
@@ -99,6 +100,7 @@ export default class UniverseViewPlugin extends Plugin {
 	hoverCards?: HoverCards;
 
 	async onload() {
+		this.app.workspace.onLayoutReady(() => startFlair(this));
 		trackWindows(this);
 		await this.loadSettings();
 		loadCustomFields(this.settings.customFields ?? "");
@@ -285,6 +287,7 @@ export default class UniverseViewPlugin extends Plugin {
 	private whatsNewAfterUpdate() { return Startup.whatsNewAfterUpdate(this); }
 
 	onunload() {
+		activeDocument.body.removeClass("uv-previewing");
 		this.saveHistorySoon.run();
 		// Timers and workers that belong to no view.
 		stopLapse();

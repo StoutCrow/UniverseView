@@ -164,6 +164,10 @@ export interface UniverseViewSettings {
 	colors: { accent: string; event: string; person: string; culture: string; place: string };
 	/** How quickly the interface animates. */
 	motion: MotionId;
+	/** The motion in use before animations were switched off, to give it back. */
+	motionBefore?: MotionId;
+	/** "Dismiss and don't show again" on the slow-computer warning. */
+	slowWarningOff?: boolean;
 	density: "compact" | "cozy" | "roomy";
 	/** Corner radius in px; -1 = the theme's. */
 	radius: number;

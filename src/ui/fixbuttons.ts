@@ -1,3 +1,4 @@
+import { foldAway } from "../render/anim";
 import { Notice, TFile } from "obsidian";
 import type UniverseViewPlugin from "../main";
 import { readAliases } from "../index/aliases";
@@ -6,6 +7,8 @@ import { el, icon } from "../render/common";
 
 /** The one-click fix for a check, where the fix is clear. */
 export function fixButtons(plugin: UniverseViewPlugin, issue: Issue, acts: HTMLElement, close: () => void, redraw: () => void) {
+	const draw = redraw;
+	redraw = () => foldAway(plugin, acts.parentElement?.parentElement, draw);
 		const btn = (ic: string, text: string, run: (b: HTMLButtonElement) => void | Promise<void>, cls = "") => {
 			const b = el("button", { cls }, acts);
 			icon(el("span", {}, b), ic);

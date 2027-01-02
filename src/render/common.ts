@@ -439,7 +439,10 @@ export function copyLink(plugin: UniverseViewPlugin, key: string) {
 	const file = plugin.app.vault.getAbstractFileByPath(key);
 	if (!(file instanceof TFile)) return;
 	const link = plugin.app.fileManager.generateMarkdownLink(file, "");
-	void navigator.clipboard?.writeText(link).then(() => new Notice(`Copied ${link}`));
+	void navigator.clipboard?.writeText(link).then(() => new Notice(createFragment((f) => {
+		icon(f.createSpan({ cls: "uv-tick" }), "check");
+		f.append(`Copied ${link}`);
+	})));
 }
 
 /** A menu entry in red, for removing things. */

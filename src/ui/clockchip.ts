@@ -1,3 +1,4 @@
+import { motionMs } from "../appearance";
 import { Notice } from "obsidian";
 import { dayDate, formatDate, parseDate } from "../dates/parser";
 import type UniverseViewPlugin from "../main";
@@ -48,6 +49,12 @@ export function startLapse(plugin: UniverseViewPlugin, by: "step" | "event") {
 	}, by === "event" ? 1400 : 700);
 }
 
+/** A date that has just changed rolls into place, like a dial. */
+export function roll(plugin: UniverseViewPlugin, node: HTMLElement) {
+	const ms = motionMs(plugin.settings, 220);
+	if (ms) node.animate([{ translate: "0 60%", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: ms, easing: "ease-out" });
+}
+
 /** One chip for the story clock in a view's toolbar: shows the date, and a menu to step, jump or go back to now. */
 export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTMLElement {
 	const chip = el("button", { cls: "universeview-chip uv-clock-chip", attr: { "aria-haspopup": "menu", title: "The story clock: the date every view shows (map, Library, inspector…)", "aria-label": "Story clock" } }, parent);
@@ -55,7 +62,9 @@ export function clockChip(parent: HTMLElement, plugin: UniverseViewPlugin): HTML
 	const label = el("span", {}, chip);
 	const tip = "The story clock: the date every view shows (map, Library, inspector…)";
 	const paint = (day: number | undefined) => {
+		const was = label.textContent;
 		label.setText(clockText(plugin, day));
+		if (was && was !== label.textContent) roll(plugin, label);
 		chip.toggleClass("is-set", day !== undefined);
 		// The ages that date falls in, the world's and each society's, under the tip.
 		const ages = day === undefined ? [] : agesAt(day, plugin.agesInPlay());
