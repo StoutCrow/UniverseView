@@ -21,6 +21,7 @@ import { TIMED, mark } from "../timing";
 import { coalesce } from "../index/coalesce";
 import { exportTimelapse, type ExportExtras } from "../ui/export";
 import { HexModal } from "../ui/HexModal";
+import { placeAround } from "../ui/innermap";
 import { toolSheet } from "../ui/toolsheet";
 import { ModeHost } from "../render/map/modehost";
 import { formatDay } from "../dates/parser";
@@ -378,6 +379,9 @@ export class MapView extends UniverseViewBase {
 				this.fillToolbar();
 				this.update();
 			}, "Map");
+			// On the map of a place's inside: the way back up.
+			const around = placeAround(this.plugin, o.map);
+			if (around) iconButton(left, "corner-left-up", `Back out of ${around.name}`, () => this.focus(around.key));
 			this.entityPicker(left, ["place", "culture"], undefined, "Find a place…", (k) => {
 				if (k) this.focus(k);
 			});
