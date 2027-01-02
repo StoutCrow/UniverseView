@@ -1533,11 +1533,12 @@ body.uv-t-panels .universeview-inspector .universeview-insp-section .setting-ite
 .uv-bonds { position: fixed; overflow: hidden; pointer-events: none; z-index: calc(var(--layer-popover) - 1); }
 .uv-bonds > svg { position: absolute; inset: 0; }
 .uv-bond { fill: none; stroke: var(--bond, var(--interactive-accent)); stroke-width: 2px; stroke-linecap: round; }
-.is-family { --bond: var(--interactive-accent); }
+.is-family { --bond: var(--color-pink); }
 .is-ally { --bond: var(--color-green); }
 .is-enemy { --bond: var(--color-red); }
 .is-rival { --bond: var(--color-orange); }
-.is-liege, .is-vassal { --bond: var(--color-blue); }
+.is-liege { --bond: var(--color-blue); }
+.is-vassal { --bond: var(--color-cyan); }
 .is-nation { --bond: var(--color-purple); }
 .is-side-a { --bond: var(--color-blue); }
 .is-side-b { --bond: var(--color-red); }
@@ -1555,6 +1556,42 @@ body.uv-t-panels .universeview-inspector .universeview-insp-section .setting-ite
 .uv-bond-key { position: absolute; left: var(--size-4-3); bottom: var(--size-4-3); max-width: min(360px, 80%); display: flex; flex-wrap: wrap; gap: var(--size-2-2) var(--size-4-3); padding: var(--size-4-2) var(--size-4-3); background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); font-size: var(--font-ui-smaller); }
 .uv-bond-key > div { display: flex; align-items: center; gap: var(--size-4-1); }
 .uv-bond-key .uv-bond-note { flex-basis: 100%; color: var(--text-muted); }
+/* The Files panel: a rail per kind of tie, and the row it reaches washed in its colour. */
+.uv-strand, .uv-strand-pulse { fill: none; stroke: var(--bond); stroke-linecap: round; stroke-linejoin: round; }
+.uv-strand { stroke-width: 2.5px; stroke-dasharray: 1; }
+.uv-strand-pulse { stroke: color-mix(in srgb, var(--bond) 45%, var(--background-primary)); stroke-width: 4.5px; stroke-dasharray: 0.08 2; stroke-dashoffset: 0.08; }
+.uv-strand-dot { fill: var(--bond); stroke: var(--background-primary); stroke-width: 1.5px; transform-box: fill-box; transform-origin: center; }
+.uv-strand-tags { position: absolute; display: flex; gap: var(--size-2-2); translate: 0 -50%; white-space: nowrap; }
+.uv-strand-tag { padding: 0 var(--size-4-1); border-radius: var(--radius-s); background: color-mix(in srgb, var(--bond) 18%, var(--background-primary)); color: color-mix(in srgb, var(--bond) 55%, var(--text-normal)); font-size: var(--font-ui-smaller); line-height: 1.5; }
+.uv-bond-key.is-rows { left: auto; right: var(--size-4-3); }
+.universeview-dash-row.uv-bonded:not(#uv-strong) { filter: none; background: linear-gradient(90deg, color-mix(in srgb, var(--bond) 24%, transparent), color-mix(in srgb, var(--bond) 5%, transparent) 70%); box-shadow: inset 3px 0 0 var(--bond); transition: background-color 200ms, box-shadow 200ms; }
+
+/* Each button style presses its own way; every theme brings one of them. */
+body.uv-btn-quiet { --uvb-ps: 0.92; }
+body.uv-btn-outlined { --uvb-ps: 0.98; --uvb-psh: inset 0 0 0 2px currentColor; }
+body.uv-btn-filled { --uvb-ps: 0.94; --uvb-pf: brightness(0.86); }
+body.uv-btn-pill { --uvb-ps: 1.1 0.86; --uvb-pe: cubic-bezier(0.3, 2.4, 0.5, 1); }
+body.uv-btn-stamp { --uvb-ps: 0.97; --uvb-pt: 3px 3px; --uvb-psh: 0 0 0 var(--text-normal); --uvb-pr: -2deg; }
+body.uv-btn-glow { --uvb-ps: 0.96; --uvb-pf: brightness(1.35); --uvb-psh: 0 0 22px var(--universeview-accent, var(--interactive-accent)), inset 0 0 10px var(--universeview-accent, var(--interactive-accent)); }
+body.uv-btn-ruled { --uvb-pt: 0 2px; --uvb-psh: inset 0 -4px 0 var(--universeview-accent, var(--interactive-accent)); }
+body.uv-btn-dashed { --uvb-pr: -4deg; --uvb-ps: 0.97; --uvb-pe: cubic-bezier(0.3, 2.6, 0.4, 1); }
+body.uv-btn-solid { --uvb-pt: 0 3px; --uvb-pf: brightness(0.8); }
+body.uv-btn-bracket { --uvb-ps: 0.82 1; --uvb-pe: cubic-bezier(0.3, 1.8, 0.5, 1); }
+body.uv-btn-soft { --uvb-ps: 0.96; --uvb-psh: inset 0 3px 6px rgba(0, 0, 0, 0.28); }
+body.uv-btn-glass { --uvb-ps: 1.09; --uvb-pf: brightness(1.3) saturate(1.4); --uvb-pe: cubic-bezier(0.3, 2, 0.4, 1); }
+body.uv-btn-neu { --uvb-ps: 0.97; }
+body.uv-btn-pixel { --uvb-pt: 3px 3px; --uvb-psh: 0 0 0 var(--text-normal); --uvb-pe: steps(2, end); }
+body.uv-moves[class*="uv-btn-"]:not(#uv-strong) :is(.universeview-chip, .universeview-icon-btn, .uv-lin-chip, .universeview-segment):not(.uv-pv *) {
+	transition: scale 260ms var(--uvb-pe, ease-out), translate 260ms var(--uvb-pe, ease-out), rotate 260ms var(--uvb-pe, ease-out), filter 200ms, box-shadow 200ms, background-color 150ms, color 150ms;
+}
+body.uv-moves[class*="uv-btn-"]:not(#uv-strong):not(#uv-strong) :is(.universeview-chip, .universeview-icon-btn, .uv-lin-chip, .universeview-segment):not(.uv-pv *):active {
+	scale: var(--uvb-ps, 1);
+	translate: var(--uvb-pt, 0 0);
+	rotate: var(--uvb-pr, 0deg);
+	filter: var(--uvb-pf, none);
+	box-shadow: var(--uvb-psh, var(--uvb-osh, var(--uvb-sh)));
+	transition-duration: 40ms;
+}
 
 /* Preview copy, Meanwhile */
 .uv-copy-left { margin-top: var(--size-4-2); }

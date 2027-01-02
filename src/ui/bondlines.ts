@@ -6,6 +6,7 @@ import type UniverseViewPlugin from "../main";
 import { motionMs } from "../appearance";
 import { bondsFor, chainBetween, type Bond, type BondKind, type BondOptions } from "../index/bonds";
 import { el, svg } from "../render/common";
+import { drawRails } from "./bondrails";
 
 export type Keyed = Element & { uvKey?: string | (() => string) };
 
@@ -89,6 +90,15 @@ export function startBonds(plugin: UniverseViewPlugin) {
 		overlay = el("div", { cls: "uv-bonds", attr: { "aria-hidden": "true" } }, node.ownerDocument.body);
 		overlay.setCssStyles({ left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
 		const layer = svg("svg", { width: box.width, height: box.height }, overlay);
+		if (node.matches(".universeview-dash-row")) {
+			const name = (k: string) => plugin.index.get(k)?.name ?? k.replace(/^\?/, "");
+			const missing = drawRails({ overlay, layer, box, node, bonds, labels: LABELS, ms, name, light: (row, kind) => { row.addClass("uv-bonded", `is-${kind}`); lit.push(row); } });
+			if (chain || missing.length) {
+				const note = el("div", { cls: "uv-bond-key is-rows" }, overlay);
+				el("div", { cls: "uv-bond-note", text: chain ? chain.map(name).join(" → ") : `Not in view: ${missing.slice(0, 6).join(", ")}${missing.length > 6 ? ` and ${missing.length - 6} more` : ""}` }, note);
+			}
+			return;
+		}
 		// The family tree draws its own family lines: there, relatives only light up.
 		const drawnAlready = !!host.querySelector(".universeview-family-cards");
 		const missing: string[] = [];
