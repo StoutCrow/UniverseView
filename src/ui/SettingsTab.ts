@@ -1634,6 +1634,8 @@ export class UniverseViewSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName("Motion and density").setHeading();
 		new Setting(containerEl).setName("Animations").setDesc("Every moving touch, in one switch.")
 			.addToggle((t) => t.setValue(s.motion !== "off").onChange((v) => void setAnimations(this.plugin, v)));
+		new Setting(containerEl).setName("Tie lines on hover").setDesc("Rest the pointer on someone or something to see their ties. Hold Shift on a second one for the chain between them. Needs animations on.")
+			.addToggle((t) => t.setValue(s.bondLines !== false).onChange(async (v) => { s.bondLines = v; await save(); }));
 		new Setting(containerEl).setName("Warn when this computer struggles").setDesc("Offers to turn animations off if views run slowly.")
 			.addToggle((t) => t.setValue(!s.slowWarningOff).onChange(async (v) => { s.slowWarningOff = !v; await save(); }));
 		new Setting(containerEl)

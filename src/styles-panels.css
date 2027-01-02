@@ -1529,6 +1529,33 @@ body.uv-t-panels .universeview-inspector .universeview-insp-section .setting-ite
 .uv-sweep { position: absolute; inset: 0 auto 0 0; width: 45%; pointer-events: none; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--interactive-accent) 40%, transparent), transparent); }
 .universeview-dash-row.is-leaving { overflow: hidden; pointer-events: none; }
 
+/* Tie lines on hover: colour and dash both tell the kinds apart */
+.uv-bonds { position: fixed; overflow: hidden; pointer-events: none; z-index: calc(var(--layer-popover) - 1); }
+.uv-bonds > svg { position: absolute; inset: 0; }
+.uv-bond { fill: none; stroke: var(--bond, var(--interactive-accent)); stroke-width: 2px; stroke-linecap: round; }
+.is-family { --bond: var(--interactive-accent); }
+.is-ally { --bond: var(--color-green); }
+.is-enemy { --bond: var(--color-red); }
+.is-rival { --bond: var(--color-orange); }
+.is-liege, .is-vassal { --bond: var(--color-blue); }
+.is-nation { --bond: var(--color-purple); }
+.is-side-a { --bond: var(--color-blue); }
+.is-side-b { --bond: var(--color-red); }
+.is-here { --bond: var(--color-cyan); }
+.is-owner { --bond: var(--color-yellow); }
+.is-cause, .is-effect { --bond: var(--text-muted); }
+.is-path { --bond: var(--interactive-accent); }
+.uv-bond.is-enemy { stroke-dasharray: 8 5; }
+.uv-bond.is-rival { stroke-dasharray: 1 6; stroke-width: 3px; }
+.uv-bond.is-liege, .uv-bond.is-vassal { stroke-width: 3px; }
+.uv-bond.is-nation { stroke-dasharray: 10 4 2 4; }
+.uv-bond.is-cause { stroke-dasharray: 4 4; }
+.uv-bond.is-path { stroke-width: 4px; }
+.uv-bonded { filter: drop-shadow(0 0 5px var(--bond)) drop-shadow(0 0 2px var(--bond)); }
+.uv-bond-key { position: absolute; left: var(--size-4-3); bottom: var(--size-4-3); max-width: min(360px, 80%); display: flex; flex-wrap: wrap; gap: var(--size-2-2) var(--size-4-3); padding: var(--size-4-2) var(--size-4-3); background: var(--background-primary); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); font-size: var(--font-ui-smaller); }
+.uv-bond-key > div { display: flex; align-items: center; gap: var(--size-4-1); }
+.uv-bond-key .uv-bond-note { flex-basis: 100%; color: var(--text-muted); }
+
 /* Preview copy, Meanwhile */
 .uv-copy-left { margin-top: var(--size-4-2); }
 .uv-copy-left > div { color: var(--text-muted); padding: var(--size-4-1) var(--size-4-3); }

@@ -24,6 +24,8 @@ Also: a family line lights up person by person on hover; a crown drops when the 
 
 Small touches: buttons press, undo and redo turn, the eye blinks when the viewpoint changes, timeline matches flash, the clock's date rolls, a fixed problem folds away, a copied link ticks, inspector fields glow when changed, unfolded branches slide, pins lift under the pointer, empty views' icons drift once and switches pop.
 
+**Tie lines.** Rest the pointer on a person to see family, allies, enemies, rivals, nation and house; on a realm, its liege, vassals tier by tier, wars and alliances; on a battle, its sides; on an event, its causes and effects; on a place, who was born, lived or died there; on a thing with holders, who held it in order. Hold Shift on a second one for the shortest chain between the two. Lines follow the story clock and Seen by, and can be turned off in the settings.
+
 In UniverseView's Files panel: a folder's icon tips as it opens, new notes stamp in, renamed ones light up, deleted ones fold away, a dragged row lifts and the folder under it breathes, revealing a note sweeps a light to it, counts roll up or down, secret notes wear a wax dot that cracks when revealed, and the story clock's greying eases.
 
 **Animations on or off** (Tools, a command, or the settings) stops all motion at once. If views run slowly, UniverseView offers to turn it off, with "Dismiss and don't show again".

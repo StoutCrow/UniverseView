@@ -1,3 +1,4 @@
+import { startBonds } from "./bondlines";
 /** Small touches of motion that belong to no one view, the switch for all motion, and the watch for a slow PC. */
 import { Notice } from "obsidian";
 import type UniverseViewPlugin from "../main";
@@ -81,4 +82,5 @@ export function startFlair(plugin: UniverseViewPlugin) {
 		}, 0);
 	}, true);
 	watchSpeed(plugin);
+	startBonds(plugin);
 }

@@ -4364,6 +4364,17 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	eq(["Winter", "Autumn", "Fall", "Deepfrost", "Summer", "Nightfall", undefined].map(weatherFor), ["snow", "leaves", "leaves", "snow", undefined, undefined, undefined], "6.0 weather: by the season's name");
 	const { isStruggling } = require("../src/index/slow");
 	eq([Array(120).fill(16), Array(20).fill(100), [16, 16, 5000, 16], Array(100).fill(16).concat(Array(2).fill(80)), []].map(isStruggling), [false, true, false, false, false], "6.0 slow: only sustained slow frames count, not a sleeping window");
+	const { bondsFor, chainBetween } = require("../src/index/bonds");
+	const mk = (key: string, more: object = {}) => [key, { key, type: "person", cultures: [], causes: [], effects: [], places: [], residences: [], ...more }];
+	const notes = new Map<string, any>([mk("a", { cultures: [{ ref: { key: "n" } }] }), mk("b"), mk("c"), mk("n", { type: "culture" }), mk("k", { type: "culture" }), mk("v", { type: "culture" }), mk("w", { type: "culture" }), mk("sword", { type: "object", holders: [{ ref: { key: "b" }, from: { start: 20 } }, { ref: { key: "a" }, from: { start: 10 } }] })] as [string, any][]);
+	const world = { get: (k: string) => notes.get(k), all: () => [...notes.values()], relationsOf: new Map([["a", [{ kind: "enemies", ref: { key: "c" } }]], ["b", []]]), parentsOf: (k: string) => (k === "a" ? [{ key: "b" }] : []), children: (k: string) => (k === "b" ? ["a"] : []), partners: () => [], siblings: () => [] };
+	const realm = { under: (k: string) => (k === "n" ? "k" : undefined), below: (k: string) => (k === "k" ? ["v"] : k === "v" ? ["w"] : []) };
+	const show = (list: any[]) => list.map((b) => `${b.from}>${b.to} ${b.kind} ${b.step}`);
+	eq(show(bondsFor(world, "a", { realm })), ["a>c enemy 0", "a>b family 0", "a>n nation 0", "n>k liege 1"], "6.0 bonds: a person's enemy, family, nation and its liege");
+	eq(show(bondsFor(world, "k", { realm })), ["k>v vassal 0", "v>w vassal 1"], "6.0 bonds: vassals arrive a tier at a time");
+	eq(show(bondsFor(world, "sword", {})), ["sword>a owner 0", "a>b owner 1"], "6.0 bonds: holders in order");
+	eq(show(bondsFor(world, "a", { known: (k: string) => k !== "c" && k !== "n" })), ["a>b family 0"], "6.0 bonds: what the viewpoint doesn't know stays hidden");
+	eq([chainBetween(world, "b", "c"), chainBetween(world, "b", "c", { known: (k: string) => k !== "a" })], [["b", "a", "c"], undefined], "6.0 bonds: shortest chain, never through the unknown");
 	const across = buildPlayerExport([{ key: "c", name: "C", type: "event", importance: 3, body: "Open. %%\n## Seen by Players\nburied\n%%", props: {} }], null, { viewpoint: { kind: "players" } });
 	eq(across.exported[0].body, "Open.", "6.0 playerexport: a comment across a telling's heading stays hidden");
 	const shared = buildPlayerExport([{ key: "s", name: "Map", type: "event", importance: 3, body: "Shown.", props: { secret: true, "known-by": "players", canon: "rumour" } }], new Set(["s"]), { viewpoint: { kind: "players" } });

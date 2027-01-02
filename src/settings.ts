@@ -168,6 +168,8 @@ export interface UniverseViewSettings {
 	motionBefore?: MotionId;
 	/** "Dismiss and don't show again" on the slow-computer warning. */
 	slowWarningOff?: boolean;
+	/** Lines to what is tied to the thing under the pointer. On unless set off. */
+	bondLines?: boolean;
 	density: "compact" | "cozy" | "roomy";
 	/** Corner radius in px; -1 = the theme's. */
 	radius: number;

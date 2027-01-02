@@ -1,3 +1,4 @@
+import type { Keyed } from "../ui/bondlines";
 import { revealState, setRevealed } from "../ui/reveal";
 import { MeanwhileModal } from "../ui/MeanwhileModal";
 import { Keymap, Menu, MenuItem, Notice, Platform, TFile, TFolder, WorkspaceLeaf, setIcon } from "obsidian";
@@ -378,6 +379,9 @@ export function clickOrDouble(target: Element, single: (evt: MouseEvent) => void
 /** `key` may be a function, for targets whose note changes (a map area shown as its realm when zoomed out). */
 export function bindHover(plugin: UniverseViewPlugin, target: Element, key: string | (() => string), hoverParent: { hoverPopover: unknown } | HTMLElement) {
 	plugin.hoverCards?.attach(target, key);
+	// What the tie lines find it by.
+	(target as Keyed).uvKey = key;
+	target.setAttribute("data-uv-k", "");
 	target.addEventListener("mouseover", (evt) => {
 		plugin.app.workspace.trigger("hover-link", {
 			event: evt,
