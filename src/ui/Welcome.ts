@@ -15,8 +15,7 @@ const RELEASE = "https://github.com/StoutCrow/UniverseView/releases";
 /** The trailer, pinned to the release it was uploaded to so the link outlives later releases. */
 export const TRAILER: Video = {
 	title: "Welcome to UniverseView",
-	src: `${RELEASE}/download/5.1.0/universeview-5.1-trailer.mp4`,
-	youtube: "https://www.youtube.com/watch?v=ZJAmUIx-e4o",
+	src: `${RELEASE}/download/6.0.0/universeview-6.0-trailer.mp4`,
 };
 
 /** The narrated full tour of 5.0 on YouTube, with chapters. */
