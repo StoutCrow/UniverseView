@@ -1,5 +1,6 @@
 import type { ChronDate, Precision } from "../types";
 import type { Calendar } from "./calendars";
+import { stepBy } from "./calendars";
 
 const APPROX_PREFIX = /^(?:c\.|ca\.|circa|abt\.?|about|around|approx\.?|~)\s*/i;
 const BEFORE_PREFIX = /^(?:before|bef\.?|<)\s*/i;
@@ -103,9 +104,29 @@ function toDateString(value: unknown): string | null {
 	return null;
 }
 
+/** "3 days after [[Coronation]]", "a year before [[The Fire]]", "same day as [[X]]". */
+const RELATIVE = /^(?:(\d+|an?|one)\s+(day|week|month|year)s?\s+(after|before)|(?:the\s+)?same\s+day\s+as)\s+\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]$/i;
+
+/** What the note a relative date leans on is dated; set by whoever knows the notes. */
+let anchorDate: ((name: string) => ChronDate | null) | undefined;
+export function setDateAnchor(fn: ((name: string) => ChronDate | null) | undefined) {
+	anchorDate = fn;
+}
+
+function relativeDate(raw: string, m: RegExpExecArray, cal: Calendar): ChronDate | null {
+	const base = anchorDate?.(m[4].trim());
+	if (!base) return null;
+	const n = (/^\d+$/.test(m[1] ?? "") ? Number(m[1]) : m[1] ? 1 : 0) * (m[3]?.toLowerCase() === "before" ? -1 : 1);
+	const unit = (m[2]?.toLowerCase() ?? "day") as "day" | "week" | "month" | "year";
+	const move = (day: number) => (n ? stepBy(day, unit, cal, n) : day);
+	return { ...base, start: move(base.start), end: move(base.end), calendar: cal.id, raw };
+}
+
 export function parseDate(value: unknown, cal: Calendar): ChronDate | null {
 	const raw = toDateString(value);
 	if (!raw) return null;
+	const rel = RELATIVE.exec(raw);
+	if (rel) return relativeDate(raw, rel, cal);
 	// "8,000" → "8000" (digit grouping, not a list).
 	let s = raw.replace(/^\[\[|\]\]$/g, "").replace(/(\d),(?=\d{3}\b)/g, "$1").trim();
 	let approx = false;

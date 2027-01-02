@@ -6,6 +6,10 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 **The eras**: versions 1 to 4 built the plugin itself. The 5 line is about functions and seeing the worlds you have: 5.0 overhauled the functions, 5.1 brings styles, themes and the way you work together into one workspace, 5.2 adds worldbuilding (successions, diplomacy, fog of war), and later 5.x versions fix things and add smaller features. The 6 line starts with storytelling; looks and making a world from nothing come after.
 
+## 6.1.0 — not released yet
+
+- **Dates that follow other dates.** Write `date: 3 days after [[Coronation]]` (or weeks, months, years, before, or *same day as*) in a note's properties. Move the coronation and it moves too. A loop of dates is reported as unreadable.
+
 ## 6.0.0 — not released yet
 
 Storytelling, point-of-view lore, continuity checking, external importers, and smoother navigation.

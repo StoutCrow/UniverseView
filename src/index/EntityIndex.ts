@@ -6,7 +6,7 @@ import { App, Events, TFile, debounce, getAllTags } from "obsidian";
 import type { ChronDate, Entity, EntityFilter, EntityType, Ref, Scene, Territory, TimedRef } from "../types";
 import { UniverseViewSettings, FieldName, buildFieldAliases, parseMappingLines } from "../settings";
 import { CalendarRegistry, type Calendar } from "../dates/calendars";
-import { parseDate, parseSpan } from "../dates/parser";
+import { parseDate, parseSpan, setDateAnchor } from "../dates/parser";
 import { relInverse } from "./relkinds";
 import { clearsBar } from "./canon";
 import { ALL_RULE_NAMES, heirsBy, writtenRule, type AnyRule } from "./succession";
@@ -143,10 +143,34 @@ export class EntityIndex extends Events {
 		this.flushUpdates();
 	}
 
+	/** Notes that relative dates lean on, and names no note had yet: a change to one of them rereads everything. */
+	private anchors = new Set<string>();
+	private missingAnchors = new Set<string>();
+
+	/** The date of the note called `name`, following its own relative date; null in a loop. */
+	private anchorDate(name: string, seen: Set<string>): ChronDate | null {
+		const file = this.app.metadataCache.getFirstLinkpathDest(name, "");
+		if (!file) {
+			this.missingAnchors.add(name.split("/").pop()!.toLowerCase());
+			return null;
+		}
+		this.anchors.add(file.path);
+		if (seen.has(file.path)) return null;
+		const fm: Record<string, unknown> = this.app.metadataCache.getFileCache(file)?.frontmatter ?? {};
+		const keys = [...(["date", "born", "founded", "made"] as const).flatMap((k) => (this.aliases as Record<string, string[]>)[k] ?? [k]), "start", ...SCENE_DATE_KEYS];
+		const value = keys.map((k) => fm[k]).find((v) => v !== undefined && v !== null && v !== "");
+		const folder = file.parent?.path ?? "";
+		seen.add(file.path);
+		const date = parseDate(value, this.calendars.get(this.calendarFor(folder === "/" ? "" : folder, fm.calendar)));
+		seen.delete(file.path);
+		return date;
+	}
+
 	private applyUpdates() {
 		const paths = [...this.dirty];
 		this.dirty.clear();
 		if (!paths.length) return;
+		if (paths.some((p) => this.anchors.has(p) || this.missingAnchors.has(p.split("/").pop()!.replace(/\.md$/i, "").toLowerCase()))) return this.rebuild();
 		this.skipFolders = undefined;
 		const worldsBefore = new Set([...this.worlds.values()].map((w) => w.path));
 		const worldsNow = this.readWorlds();
@@ -201,6 +225,11 @@ export class EntityIndex extends Events {
 	rebuild() {
 		this.skipFolders = undefined;
 		this.applySettings();
+		this.anchors.clear();
+		this.missingAnchors.clear();
+		// One stack for the whole chain, so a loop of dates ends instead of going round.
+		const seen = new Set<string>();
+		setDateAnchor((name) => this.anchorDate(name, seen));
 		this.worlds = this.readWorlds();
 		const entities = new Map<string, Entity>();
 		// Every note's other names first, so a link written with one resolves while the notes are read.
