@@ -21,6 +21,23 @@ export interface Rails {
 	name: (key: string) => string;
 }
 
+/** A tie as every view draws it: it grows out, a bright bead runs along it, and a dot lands on what it reaches. */
+export function strand(layer: SVGElement, d: string, kind: BondKind, x: number, y: number, delay: number, ms: number) {
+	const line = svg("path", { class: `uv-strand is-${kind}`, d, pathLength: 1 }, layer);
+	line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: ms, delay, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)", fill: "backwards" });
+	const pulse = svg("path", { class: `uv-strand-pulse is-${kind}`, d, pathLength: 1 }, layer);
+	pulse.animate([{ strokeDashoffset: 0.08 }, { strokeDashoffset: -1 }], { duration: ms * 2.2, delay: delay + ms, iterations: 2, easing: "ease-in-out" });
+	const dot = svg("circle", { class: `uv-strand-dot is-${kind}`, cx: x, cy: y, r: 3.5 }, layer);
+	dot.animate([{ transform: "scale(0)" }, { transform: "scale(1.8)", offset: 0.7 }, { transform: "scale(1)" }], { duration: 260, delay: delay + ms * 0.8, fill: "backwards" });
+}
+
+/** The name of a tie, beside what it reaches. */
+export function tagPill(parent: HTMLElement, kind: BondKind, text: string, delay: number) {
+	const pill = el("span", { cls: `uv-strand-tag is-${kind}`, text }, parent);
+	pill.animate([{ opacity: 0, translate: "-6px 0" }, { opacity: 1, translate: "0 0" }], { duration: 200, delay, easing: "ease-out", fill: "backwards" });
+	return pill;
+}
+
 /** Where a row's words end: the name box stretches across the row, so measure what is in it. */
 function textEnd(row: Element): number {
 	const name = row.querySelector(".universeview-dash-row-name");
@@ -99,13 +116,7 @@ export function drawRails({ overlay, layer, box, node, bonds, labels, ms, light,
 		const d = `M${textEnd(start) - box.left + 8},${from} H${x - turn} Q${x},${from} ${x},${from + way * turn} V${to - way * turn} Q${x},${to} ${x - turn},${to} H${tx}`;
 		const delay = bond.step * 160 + (Math.abs(r.top - source.top) / far) * ms * 0.4;
 
-		const line = svg("path", { class: `uv-strand is-${bond.kind}`, d, pathLength: 1 }, layer);
-		line.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: ms, delay, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)", fill: "backwards" });
-		// A bright bead runs down the rail once it is there.
-		const pulse = svg("path", { class: `uv-strand-pulse is-${bond.kind}`, d, pathLength: 1 }, layer);
-		pulse.animate([{ strokeDashoffset: 0.08 }, { strokeDashoffset: -1 }], { duration: ms * 2.2, delay: delay + ms, iterations: 2, easing: "ease-in-out" });
-		const dot = svg("circle", { class: `uv-strand-dot is-${bond.kind}`, cx: tx, cy: to, r: 3.5 }, layer);
-		dot.animate([{ transform: "scale(0)" }, { transform: "scale(1.8)", offset: 0.7 }, { transform: "scale(1)" }], { duration: 260, delay: delay + ms * 0.8, fill: "backwards" });
+		strand(layer, d, bond.kind, tx, to, delay, ms);
 
 		let tag = tags.get(row);
 		if (!tag) {
@@ -113,8 +124,7 @@ export function drawRails({ overlay, layer, box, node, bonds, labels, ms, light,
 			tag.setCssStyles({ left: `${tagAt}px`, top: `${to}px` });
 			tags.set(row, tag);
 		}
-		const pill = el("span", { cls: `uv-strand-tag is-${bond.kind}`, text: inside ? `${labels[bond.kind]} · ${inside} inside` : labels[bond.kind] }, tag);
-		pill.animate([{ opacity: 0, translate: "-6px 0" }, { opacity: 1, translate: "0 0" }], { duration: 200, delay: delay + ms * 0.8, easing: "ease-out", fill: "backwards" });
+		tagPill(tag, bond.kind, inside ? `${labels[bond.kind]} · ${inside} inside` : labels[bond.kind], delay + ms * 0.8);
 	}
 	return missing;
 }

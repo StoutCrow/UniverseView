@@ -6,7 +6,7 @@ import type UniverseViewPlugin from "../main";
 import { motionMs } from "../appearance";
 import { bondsFor, chainBetween, type Bond, type BondKind, type BondOptions } from "../index/bonds";
 import { el, svg } from "../render/common";
-import { drawRails } from "./bondrails";
+import { drawRails, strand, tagPill } from "./bondrails";
 
 export type Keyed = Element & { uvKey?: string | (() => string) };
 
@@ -110,6 +110,7 @@ export function startBonds(plugin: UniverseViewPlugin) {
 			a.addClass("uv-bonded", `is-${kind}`);
 			lit.push(a);
 		};
+		const placed: DOMRect[] = [];
 		for (const b of bonds) {
 			const from = anchors(b.from)[0];
 			// Someone can be on screen twice: take the nearer.
@@ -123,9 +124,16 @@ export function startBonds(plugin: UniverseViewPlugin) {
 			if (!from || from === to || (drawnAlready && b.kind === "family")) continue;
 			const [x1, y1] = middle(from);
 			const [x2, y2] = middle(to);
-			const bow = Math.min(60, Math.hypot(x2 - x1, y2 - y1) / 5);
-			const line = svg("path", { class: `uv-bond is-${b.kind}`, d: `M${x1},${y1} Q${(x1 + x2) / 2},${(y1 + y2) / 2 - bow} ${x2},${y2}` }, layer);
-			line.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, delay: b.step * 160, easing: "ease-out", fill: "backwards" });
+			const bow = Math.min(90, Math.hypot(x2 - x1, y2 - y1) / 4);
+			const delay = b.step * 160;
+			strand(layer, `M${x1},${y1} Q${(x1 + x2) / 2},${(y1 + y2) / 2 - bow} ${x2},${y2}`, b.kind, x2, y2, delay, ms);
+			// A tag under what it reaches, unless another is already there: the key still names the colours.
+			const tag = el("div", { cls: "uv-strand-tags is-under" }, overlay);
+			tag.setCssStyles({ left: `${x2}px`, top: `${boxOf(to).bottom - box.top + 2}px` });
+			tagPill(tag, b.kind, LABELS[b.kind], delay + ms * 0.8);
+			const r = tag.getBoundingClientRect();
+			if (placed.some((o) => r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top)) tag.remove();
+			else placed.push(r);
 		}
 
 		const key_ = el("div", { cls: "uv-bond-key" }, overlay);
