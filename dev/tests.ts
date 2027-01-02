@@ -4403,6 +4403,7 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const cal = new GregorianCalendar();
 	const back = readTimedRefs([{ alias: "partners", value: ["[[A]] (1486-01-18 – 1503)", "[[C]] (? – 1503, ended: death)"] }], (n: string) => ({ key: n, name: n }), cal, ["partners"], []);
 	eq(back.map((r: any) => [r.ref.name, !!r.from, !!r.to, r.reason]), [["A", true, true, undefined], ["C", false, true, "death"]], "6.0 partners: the line reads back with its dates");
+	eq([partnerLine({ person: "[[A]]", kind: "annulled", from: "1509", to: "1533" }), readTimedRefs([{ alias: "partners", value: ["[[A]] (annulled, 1509 – 1533)"] }], (n: string) => ({ key: n, name: n }), cal, ["partners"], [])[0].kind], ["[[A]] (annulled, 1509 – 1533)", "annulled"], "6.0 partners: an annulled marriage keeps its kind");
 
 	const { encodeGif } = require("../src/render/gif");
 	const red = [200, 0, 0, 255], blue = [0, 0, 200, 255];

@@ -25,6 +25,9 @@ export interface TieDetails {
 	words: string[];
 }
 
+/** How a marriage was ended, as people write it for a kind; read back as the kind in any bracket. */
+const ENDING_KINDS = ["annulled", "divorced", "separated"] as const;
+
 /** Splits at commas that are not inside quotes. */
 export function splitParts(inside: string): string[] {
 	const out: string[] = [];
@@ -53,7 +56,7 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/[\s_]+/g, "-");
 /** What the part after a name says. `kinds` is the vocabulary of kind words for this sort of tie. */
 export function parseDetails(inside: string, kinds: readonly string[] = []): TieDetails {
 	const out: TieDetails = { words: [] };
-	const vocab = new Set(kinds.map(norm));
+	const vocab = new Set([...kinds, ...ENDING_KINDS].map(norm));
 	for (const part of splitParts(inside)) {
 		const ended = /^(?:ended|reason)\s*:\s*(.+)$/i.exec(part);
 		if (ended) out.reason ??= ended[1].trim();
@@ -169,7 +172,7 @@ export function partnerLine(entry: unknown): string | undefined {
 	if (!who?.startsWith("[[") || [from, to, kind, role, label, reason].some((v) => v === undefined)) return undefined;
 	// Commas and brackets separate the parts of a line, and only a known kind is read back as one.
 	if ([from, to, role, reason].some((v) => /[(),"]/.test(v!)) || /[()]/.test(label!)) return undefined;
-	if (kind && !(PARTNER_KINDS as readonly string[]).includes(kind)) return undefined;
+	if (kind && !([...PARTNER_KINDS, ...ENDING_KINDS] as readonly string[]).includes(kind)) return undefined;
 	if (role && (/\d/.test(role) || !kind)) return undefined;
 	const span = from && to ? `${from} – ${to}` : to ? `? – ${to}` : from;
 	if (span && !/\d/.test(span)) return undefined;
