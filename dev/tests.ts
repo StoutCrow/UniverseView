@@ -4409,6 +4409,9 @@ import { labelAnchor, labelPriority, nameWidth, placeLabels, shortName } from ".
 	const coronation = rel("1533-06-01", cal);
 	setDateAnchor((n: string) => (n === "Coronation" ? coronation : null));
 	eq([rel("3 days after [[Coronation]]", cal).start - coronation.start, rel("1 week before [[Coronation|it]]", cal).start - coronation.start, rel("same day as [[Coronation]]", cal).start - coronation.start, rel("a year after [[Coronation]]", cal).start - coronation.start, rel("3 days after [[Nothing]]", cal)], [3, -7, 0, 365, null], "6.1 dependent dates: offsets from another note's date");
+
+	const { hexCells, hexSteps } = require("../src/render/hex");
+	eq([hexCells(100, 100, 50).length > 4, hexCells(100000, 100000, 2).length, hexSteps([[0, 0], [100, 0]], 50), hexSteps([[0, 0], [25, 43.3]], 50), hexSteps([[0, 0], [1, 1]], 50)], [true, 0, 2, 1, 0], "6.1 hex grid: cover, cap and steps");
 	setDateAnchor(undefined);
 
 	const { encodeGif } = require("../src/render/gif");

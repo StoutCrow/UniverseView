@@ -3,6 +3,7 @@ import { Notice } from "obsidian";
 import type { Entity } from "../../../types";
 import { motionMs } from "../../../appearance";
 import { el } from "../../common";
+import { hexSteps } from "../../hex";
 import { days, kmPerUnit, parseScale, planJourney, ROUTE_SPEED, SPEED_KM, TERRAIN_SLOW, terrainFactor, type RouteLine, type XY } from "../../travel";
 import { EntityPickerModal } from "../../../ui/suggest";
 import type { MapRenderer } from "../renderer";
@@ -24,20 +25,27 @@ export function startMeasure(mr: MapRenderer, from?: L.LatLng) {
 		for (let i = 1; i < all.length; i++) d += mr.distance(all[i - 1], all[i]);
 		return d;
 	};
-	const fmt = (d: number) => {
+	/** " · 12 hexes" on a map with a hex grid. */
+	const hexes = (all: L.LatLng[]) => {
+		const w = mr.hexWidth();
+		if (!w) return "";
+		const n = hexSteps(all.map((p) => mr.fromLatLng(p)), w);
+		return ` · ${n} hex${n === 1 ? "" : "es"}`;
+	};
+	const fmt = (d: number, all: L.LatLng[]) => {
 		const travel = d > 0 ? mr.travelText(d, "measure") : undefined;
 		const base = !mr.isImageMap
 			? d >= 1000 ? `${(d / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 })} km · ${(d / 1609.34).toLocaleString(undefined, { maximumFractionDigits: 1 })} mi` : `${Math.round(d)} m`
 			: !scale ? `${Math.round(d).toLocaleString()} px` : `${(d * scale.perPx).toLocaleString(undefined, { maximumFractionDigits: 1 })} ${scale.unit}`;
 		const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-		return travel ? `${esc(base)}<br><span class="universeview-route-travel">${esc(travel)}</span>` : esc(base);
+		return travel ? `${esc(base + hexes(all))}<br><span class="universeview-route-travel">${esc(travel)}</span>` : esc(base + hexes(all));
 	};
 	const update = (cursor?: L.LatLng) => {
 		line.setLatLngs(pts);
 		rubber.setLatLngs(pts.length && cursor ? [pts[pts.length - 1], cursor] : []);
 		const at = cursor ?? pts[pts.length - 1];
 		if (at && pts.length) {
-			tip.setLatLng(at).setContent(fmt(total(cursor)));
+			tip.setLatLng(at).setContent(fmt(total(cursor), cursor ? [...pts, cursor] : pts));
 			if (!layer.hasLayer(tip)) tip.addTo(layer);
 		}
 	};

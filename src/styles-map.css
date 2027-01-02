@@ -604,3 +604,9 @@ body.uv-map-compass .universeview-map:not(.is-embedded) .universeview-map-canvas
 /* While the map moves (renderer.ts "uv-moving"), SVG filters wait: each is painted again every frame. */
 .universeview-map.uv-moving :is(.uv-terr-texture, .uv-realm-edge, .uv-map-flag, .universeview-territory, .universeview-territory-icon):not(#uv-strong) { filter: none; }
 .universeview-map.uv-moving .uv-terr-texture.uv-pat-grain:not(#uv-strong) { visibility: hidden; }
+/* Hex grid over a picture map */
+.uv-hex-grid {
+	stroke: var(--text-normal);
+	stroke-opacity: 0.35;
+	vector-effect: non-scaling-stroke;
+}

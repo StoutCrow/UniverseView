@@ -10,6 +10,7 @@ import { PinColorBy, parseMapCategories } from "../../settings";
 import { motionMs } from "../../appearance";
 import { el, emptyState, uvMenu } from "../common";
 import { Pt, Raster } from "../fill";
+import { hexCells } from "../hex";
 import { type RouteLine, type XY } from "../travel";
 import { type Tiers } from "../tiers";
 import { type RealmTree } from "../../index/realms";
@@ -445,6 +446,7 @@ export class MapRenderer {
 		const layers: [string, () => void][] = [
 			["territories", () => this.drawTerritories()],
 			["occupation", () => this.drawOccupation()],
+			["hex", () => this.drawHex()],
 			["routes", () => this.drawRoutes()],
 			["movements", () => this.drawMovements()],
 			["wars", () => this.drawWars()],
@@ -465,6 +467,30 @@ export class MapRenderer {
 		}
 		// An open border check follows the map as it changes (an edit, the time slider).
 		if (this.checkPanel) void this.checkBorders();
+	}
+
+	/** The hex grid's layer and what it was drawn from: redrawn only when that changes. */
+	private hexDrawn?: { key: string; map: L.Map; layer: L.Layer };
+
+	/** The map note's `hex:` (how wide one hex is, in the map's units) in pixels; picture maps only. */
+	/** @internal */ hexWidth(): number | undefined {
+		if (!this.isImageMap) return undefined;
+		const size = Number(this.plugin.index.get(this.options.map)?.props.hex);
+		return size > 0 ? size / (this.mapScale()?.perPx ?? 1) : undefined;
+	}
+
+	private drawHex() {
+		const w = this.hexWidth();
+		const key = w ? `${this.options.map} ${w} ${this.imageWidth} ${this.imageHeight}` : "";
+		if (this.hexDrawn && (this.hexDrawn.key !== key || this.hexDrawn.map !== this.map)) {
+			this.hexDrawn.layer.remove();
+			this.hexDrawn = undefined;
+		}
+		if (!w || !this.map || this.hexDrawn) return;
+		const cells = hexCells(this.imageWidth, this.imageHeight, w);
+		// One path for the whole grid: thousands of shapes of their own would slow every pan.
+		const layer = L.polygon(cells.map((c) => [c.map((p) => this.pointToLatLng(p))]), { className: "uv-hex-grid", fill: false, weight: 1, interactive: false }).addTo(this.map);
+		this.hexDrawn = { key, map: this.map, layer };
 	}
 
 	/** Fog of war: whether the person the map is seen by knows about this note (always, when it's seen by no one). */

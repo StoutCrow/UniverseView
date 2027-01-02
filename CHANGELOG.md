@@ -8,6 +8,7 @@ What changed in each version of UniverseView. The [README](README.md) describes 
 
 ## 6.1.0 — not released yet
 
+- **Hex grid on your own maps.** *Map options → Hex grid and scale…* sets a map's hex width and scale; measuring then counts hexes beside the distance and travel days.
 - **Dates that follow other dates.** Write `date: 3 days after [[Coronation]]` (or weeks, months, years, before, or *same day as*) in a note's properties. Move the coronation and it moves too. A loop of dates is reported as unreadable.
 
 ## 6.0.0 — not released yet

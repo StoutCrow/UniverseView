@@ -20,6 +20,7 @@ import { UniverseViewBase, TimeSlider } from "./base";
 import { TIMED, mark } from "../timing";
 import { coalesce } from "../index/coalesce";
 import { exportTimelapse, type ExportExtras } from "../ui/export";
+import { HexModal } from "../ui/HexModal";
 import { toolSheet } from "../ui/toolsheet";
 import { ModeHost } from "../render/map/modehost";
 import { formatDay } from "../dates/parser";
@@ -518,6 +519,7 @@ export class MapView extends UniverseViewBase {
 			...(folders.length >= 2 ? [{ type: "choice" as const, label: "Folder", options: [["", "All folders"], ...folders.map((f) => [f, f] as [string, string])] as [string, string][], get: () => o.folder ?? "", set: (v: string) => { o.folder = v || undefined; this.slider?.updateRange(); this.update(); }, hint: "Show only what is in this folder" }] : []),
 			...(o.paint === "house" || o.paint === "culture" || o.paint === "faith" ? [{ type: "choice" as const, label: "Coloured by", options: [["smallest", "Smallest areas"], ["ruled", "As they are ruled"]] as [string, string][], get: () => (o.smallest === false ? "ruled" : "smallest"), set: (v: string) => { o.smallest = v === "ruled" ? false : undefined; this.update(); }, hint: "Smallest areas shows each one's own house, or its own mix of people, as wide a stripe as their part" }] : []),
 			{ type: "choice", label: "Map style", options: [["strategy", "Strategy"], ["atlas", "Atlas"]], get: () => o.style ?? "strategy", set: (v) => { o.style = v as "strategy" | "atlas"; this.update(); }, hint: `Strategy: solid ${many}, bold borders, names across the land. Atlas: light colours, every area outlined and named` },
+			...(o.map !== WORLD_MAP ? [{ type: "action" as const, label: "Hex grid and scale…", icon: "hexagon", run: () => new HexModal(this.plugin, o.map).open() }] : []),
 			{ type: "heading", label: "Colours" },
 			{ type: "choice", label: "Pin importance", options: IMPORTANCE_CHOICES, get: () => String(o.minImportance ?? 0), set: (v) => { o.minImportance = +v || undefined; this.update(); } },
 			{ type: "choice", label: "How sure", options: LEGITIMACY_CHOICES, get: () => String(o.minLegitimacy ?? 0), set: (v) => { o.minLegitimacy = +v || undefined; this.update(); } },
