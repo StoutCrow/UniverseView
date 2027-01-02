@@ -12,42 +12,16 @@
     "Maps that change over time",
     "Realms and houses that carry on",
     "What each side knows",
-    "Maps from other map makers"
+    "Maps from other map makers",
+    "Hex grids, maps inside maps, linked dates",
+    "Chapters, scenes and a plot grid"
   ],
   "stages": [
     {
       "k": "next",
       "name": "Next",
-      "sub": "maps and stories",
-      "text": "Hex grids over your own maps, with travel measured in them. Maps inside maps (the floors of a castle, a city inside a region). Dates that follow other dates, so \"three days after the coronation\" stays true when the coronation moves. A story layer: chapters, scenes and plotlines on the timeline, with a plot grid, scene cards and each plotline drawn as its own track.",
-      "items": [
-        {
-          "label": "Hex grids",
-          "detail": "A hex grid over your own map, with distances and travel counted in it"
-        },
-        {
-          "label": "Maps inside maps",
-          "detail": "The floors of a castle, a city inside a region"
-        },
-        {
-          "label": "Dates that follow dates",
-          "detail": "\"Three days after the coronation\" stays true when the coronation moves"
-        },
-        {
-          "label": "Chapters and scenes",
-          "detail": "Chapters and scenes as notes of your own, shown on the timeline"
-        },
-        {
-          "label": "Plotlines and plot grid",
-          "detail": "Each plotline drawn as its own track, with a plot grid and scene cards"
-        }
-      ]
-    },
-    {
-      "k": "then",
-      "name": "Then",
       "sub": "polish",
-      "text": "The calm corner layout of the map carried to the timeline, family tree, org chart and connections. *How related?* with the same answer from every view that shows people. A life, place or realm told as a story from its events, ties and wars. Fewer, tabbed views, and more of the screens in other languages.",
+      "text": "The calm corner layout of the map carried to the timeline, family tree, org chart and connections. *How related?* with the same answer from every view that shows people. A life, place or realm told as a story from its events, ties and wars. More of the screens in other languages.",
       "items": [
         {
           "label": "Calm layout in every view",
@@ -60,10 +34,6 @@
         {
           "label": "A life told as a story",
           "detail": "A life, place or realm told as a story from its events, ties and wars"
-        },
-        {
-          "label": "Fewer, tabbed views",
-          "detail": "Views that belong together become one tab with a switch"
         },
         {
           "label": "More languages",

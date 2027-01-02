@@ -1,6 +1,6 @@
 # Voice-over script: 6.0.0
 
-The tour lasts 2:15 in 3 sections, each its own video in `dev/showcase/out/6.0.0/`.
+The tour lasts 2:41 in 3 sections, each its own video in `dev/showcase/out/6.0.0/`.
 Times are from the start of each section's video. Each line shows when its caption is on screen and how long it stays.
 The captions are paced at about 180 words a minute; say them in your own words if you like. Each section has its subtitles beside its video.
 
@@ -8,7 +8,7 @@ The captions are paced at about 180 words a minute; say them in your own words i
 
 - **0:00** (13.6 s): What's new in UniverseView 6.0. Run a table, see who is tied to whom, and tell the history. Version 6.0.0. Everything you'll see is the real plugin, recorded live.
 
-## 01-main (1:48)
+## 01-main (2:14)
 
 
 **Ties you can see**
@@ -29,9 +29,17 @@ The captions are paced at about 180 words a minute; say them in your own words i
 - **1:10** (6.2 s): Always marked. A strip and a candle-lit edge say you are previewing.
 - **1:18** (5.5 s): Stop. One click brings everything back.
 
+**A plot grid**
+
+- **1:26** (9.4 s): A plot grid. Chapters down the side, plotlines across. Drag a scene and its note is updated.
+
+**Hexes on your own maps**
+
+- **1:36** (10.7 s): Hexes on your own maps. Set a grid and a scale, measure a line, and read hexes and travel days.
+
 **Also in 6.0**
 
-- **1:26** (22.1 s): Also in 6.0. A history reader, and one continuity report with one-click fixes. Maps from Azgaar, Watabou and Wikidata; time-lapses as video or GIF. Four more succession laws, and partners as readable lines in Properties. Motion everywhere it helps, and one switch to turn it all off.
+- **1:48** (26.9 s): Also in 6.0. Dates that follow other dates, maps inside maps, and French settings. A history reader, and one continuity report with one-click fixes. Maps from Azgaar, Watabou and Wikidata; time-lapses as video or GIF. Four more succession laws, and partners as readable lines in Properties. Motion everywhere it helps, and one switch to turn it all off.
 
 ## 02-end (0:12)
 

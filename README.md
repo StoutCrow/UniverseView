@@ -70,6 +70,8 @@ Ideas, not promises, and no dates: see the [roadmap](ROADMAP.md), or how it got 
 
 **Ties you can see.** Rest the pointer on a person, realm, battle or place and lines show its family, allies, enemies and holders, in the views and down the side of the Files panel.
 
+**Stories and maps.** A plot grid of chapters and plotlines, hex grids with travel counted in them, maps inside maps, dates that follow other dates, and French settings.
+
 **Telling it.** A history reader, one continuity report, imports from Azgaar, Watabou and Wikidata, more succession laws, and time-lapses saved as video or GIF.
 
 **Motion that can be turned off** with one switch. The full list is in the [changelog](CHANGELOG.md) and [what's new in 6.0](docs/whats-new/6.0.0.md).

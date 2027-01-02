@@ -39,9 +39,17 @@ Always marked. A strip and a candle-lit edge say you are previewing.
 Stop. One click brings everything back.
 
 11
-00:01:40,370 --> 00:02:02,500
-Also in 6.0. A history reader, and one continuity report with one-click fixes. Maps from Azgaar, Watabou and Wikidata; time-lapses as video or GIF. Four more succession laws, and partners as readable lines in Properties. Motion everywhere it helps, and one switch to turn it all off.
+00:01:40,370 --> 00:01:49,761
+A plot grid. Chapters down the side, plotlines across. Drag a scene and its note is updated.
 
 12
-00:02:02,500 --> 00:02:15,065
+00:01:50,361 --> 00:02:01,057
+Hexes on your own maps. Set a grid and a scale, measure a line, and read hexes and travel days.
+
+13
+00:02:01,657 --> 00:02:28,570
+Also in 6.0. Dates that follow other dates, maps inside maps, and French settings. A history reader, and one continuity report with one-click fixes. Maps from Azgaar, Watabou and Wikidata; time-lapses as video or GIF. Four more succession laws, and partners as readable lines in Properties. Motion everywhere it helps, and one switch to turn it all off.
+
+14
+00:02:28,570 --> 00:02:41,135
 UniverseView for Obsidian. Install it with BRAT, or from the latest release on GitHub. UniverseView is coded entirely by Claude, Anthropic's AI.

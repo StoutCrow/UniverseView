@@ -342,4 +342,14 @@ window.SCENES.push(
 			{ x: 1101, y: 215, label: "Closed folders count", text: "A folder that is shut says how many are inside." },
 		],
 	},
+	{
+		shot: "v600-plot", file: "04-v600-plot", kicker: "New in 6.0", title: "A plot grid",
+		line: "Chapters down the side, plotlines across. Drag a scene and its note is updated.",
+		points: [],
+	},
+	{
+		shot: "v600-hex", file: "05-v600-hex", kicker: "New in 6.0", title: "Hexes on your own maps",
+		line: "Set a grid and a scale, measure a line, and read hexes and travel days.",
+		points: [],
+	},
 );

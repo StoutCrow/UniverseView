@@ -19,13 +19,9 @@ UniverseView began as a timeline and grew in layers, each one standing on the la
 
 <!-- roadmap:start: written by dev/roadmap.mjs from docs/data/roadmap.json; edit that file, not this section -->
 
-## Next: maps and stories
+## Next: polish
 
-Hex grids over your own maps, with travel measured in them. Maps inside maps (the floors of a castle, a city inside a region). Dates that follow other dates, so "three days after the coronation" stays true when the coronation moves. A story layer: chapters, scenes and plotlines on the timeline, with a plot grid, scene cards and each plotline drawn as its own track.
-
-## Then: polish
-
-The calm corner layout of the map carried to the timeline, family tree, org chart and connections. *How related?* with the same answer from every view that shows people. A life, place or realm told as a story from its events, ties and wars. Fewer, tabbed views, and more of the screens in other languages.
+The calm corner layout of the map carried to the timeline, family tree, org chart and connections. *How related?* with the same answer from every view that shows people. A life, place or realm told as a story from its events, ties and wars. More of the screens in other languages.
 
 ## Later: further out
 
