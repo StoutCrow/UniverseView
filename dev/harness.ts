@@ -124,6 +124,7 @@ vault.process = async (f: TFile, fn: (text: string) => string) => {
 };
 vault.create = async (p: string, text: string) => {
 	const f = addFile(p, text);
+	f.stat.ctime = Date.now();
 	vault.trigger("create", f);
 	metadataCache.trigger("changed", f);
 	return f;

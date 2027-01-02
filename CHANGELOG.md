@@ -24,6 +24,8 @@ Also: a family line lights up person by person on hover; a crown drops when the 
 
 Small touches: buttons press, undo and redo turn, the eye blinks when the viewpoint changes, timeline matches flash, the clock's date rolls, a fixed problem folds away, a copied link ticks, inspector fields glow when changed, unfolded branches slide, pins lift under the pointer, empty views' icons drift once and switches pop.
 
+In UniverseView's Files panel: a folder's icon tips as it opens, new notes stamp in, renamed ones light up, deleted ones fold away, a dragged row lifts and the folder under it breathes, revealing a note sweeps a light to it, counts roll up or down, secret notes wear a wax dot that cracks when revealed, and the story clock's greying eases.
+
 **Animations on or off** (Tools, a command, or the settings) stops all motion at once. If views run slowly, UniverseView offers to turn it off, with "Dismiss and don't show again".
 
 Storytelling, point-of-view lore, continuity checking, external importers, and smoother navigation.

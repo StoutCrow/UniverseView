@@ -1,3 +1,6 @@
+import { TreeMotion } from "./treemotion";
+import { revealState } from "./reveal";
+import { motionMs } from "../appearance";
 import { groupKind } from "../render/houses";
 import { FuzzySuggestModal, Keymap, Menu, Notice, TFile, TFolder, type App } from "obsidian";
 import type UniverseViewPlugin from "../main";
@@ -126,8 +129,10 @@ class MoveToModal extends FuzzySuggestModal<TFolder> {
 /** Every folder and note, with counts by type, problems marked, search and keyboard control. */
 export class FileTree {
 	private options!: TreeOptions;
+	private motion: TreeMotion;
 
 	constructor(private plugin: UniverseViewPlugin, private list: HTMLElement, private state: () => TreeState, private hooks: TreeHooks) {
+		this.motion = new TreeMotion(plugin, list);
 		list.setAttribute("role", "tree");
 		list.addEventListener("keydown", (evt) => this.onKey(evt));
 		list.addEventListener("pointerdown", (evt) => this.onDragStart(evt));
@@ -170,6 +175,7 @@ export class FileTree {
 
 	/** The selection and open folders stay with what was renamed or moved, wherever that happened. */
 	followRename(to: string, from: string) {
+		this.motion.followRename(to, from);
 		const s = this.state();
 		if (s.selected) s.selected = followPath(s.selected, from, to);
 		s.expanded = s.expanded.map((p) => followPath(p, from, to));
@@ -298,6 +304,7 @@ export class FileTree {
 		const s = this.state();
 		const focused = list.querySelector<HTMLElement>(".universeview-dash-row:focus")?.dataset.path;
 		const scroll = list.scrollTop;
+		this.motion.note();
 		list.empty();
 		const tree = this.build();
 		if (!tree.total) {
@@ -322,6 +329,7 @@ export class FileTree {
 			for (const f of n.files.sort((a, b) => a.basename.localeCompare(b.basename))) if (f !== own) this.fileRow(f, depth);
 		};
 		children(tree, 0);
+		this.motion.play();
 		list.scrollTop = scroll;
 		const first = list.querySelector<HTMLElement>(".universeview-dash-row");
 		if (first) first.tabIndex = 0;
@@ -331,6 +339,10 @@ export class FileTree {
 	private phaseFor(e: ReturnType<UniverseViewPlugin["index"]["get"]>, day: number | undefined) {
 		const when = day === undefined || !e ? "yes" : e.type === "person" ? aliveAt(e, day) : spanAt(e.start, e.end, day);
 		return { when, phase: day === undefined ? "now" : phaseOf(when, e?.start?.start, day) };
+	}
+
+	private waxMark(row: HTMLElement, e: ReturnType<UniverseViewPlugin["index"]["get"]>) {
+		if (e && revealState(e) === "reveal") el("span", { cls: "uv-wax", attr: { title: "Secret: players don't have it", "aria-label": "Secret" } }, row);
 	}
 
 	private unsureMark(row: HTMLElement) {
@@ -377,6 +389,7 @@ export class FileTree {
 		this.dress(row, note?.path ?? n.path, open ? "folder-open" : "folder");
 		el("span", { cls: "universeview-dash-row-name", text: n.name }, row);
 		const entity = note ? this.plugin.index.get(note.path) : undefined;
+		this.waxMark(row, entity);
 		if (this.options.kinds && entity?.category) el("span", { cls: "universeview-dash-row-meta", text: kindLabel(entity.category) }, row);
 		const counts = el("span", { cls: "universeview-dash-counts" }, row);
 		if (this.options.counts) for (const t of ENTITY_TYPES) {
@@ -446,6 +459,7 @@ export class FileTree {
 		if (when === "no" && this.options.atDate === "hide") { row.remove(); return; }
 		if (phase !== "now") row.classList.add(`uv-at-${phase}`);
 		el("span", { cls: "universeview-dash-row-name", text: f.basename }, row);
+		this.waxMark(row, e);
 		if (when === "maybe") this.unsureMark(row);
 		if (this.options.kinds && e?.category) el("span", { cls: "universeview-dash-row-meta", text: kindLabel(e.category) }, row);
 		if (e?.issues.length) el("span", { cls: "universeview-dash-issue", text: "!", attr: { title: e.issues.join("\n") } }, row);
@@ -555,6 +569,9 @@ export class FileTree {
 		if (at < 0) return;
 		const depth = Number(rows[at].style.getPropertyValue("--depth"));
 		rows[at].addClass("is-opening");
+		const ms = motionMs(this.plugin.settings, 320);
+		// The folder's own icon tips open.
+		if (ms) rows[at].querySelector(".universeview-dash-chev + *")?.animate([{ rotate: "0deg" }, { rotate: "-18deg", scale: "1.15", offset: 0.5 }, { rotate: "0deg" }], { duration: ms, easing: "ease-out" });
 		let n = 0;
 		for (let i = at + 1; i < rows.length && Number(rows[i].style.getPropertyValue("--depth")) > depth; i++) {
 			rows[i].addClass("uv-unfold");
@@ -603,6 +620,17 @@ export class FileTree {
 		if (!row) return false;
 		row.scrollIntoView({ block: "center" });
 		row.addClass("is-revealed");
+		// A light sweeps across to the note that was asked for.
+		const ms = motionMs(this.plugin.settings, 700);
+		if (ms) {
+			const sweep = el("span", { cls: "uv-sweep", attr: { "aria-hidden": "true" } }, row);
+			sweep.animate([{ translate: "-100% 0" }, { translate: "250% 0" }], { duration: ms, easing: "ease-in-out" });
+			row.addClass("is-sweeping");
+			window.setTimeout(() => {
+				sweep.remove();
+				row.removeClass("is-sweeping");
+			}, ms);
+		}
 		window.setTimeout(() => row.removeClass("is-revealed"), 1600);
 		return true;
 	}
